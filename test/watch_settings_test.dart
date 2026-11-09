@@ -1,0 +1,113 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:path/path.dart' as p;
+import 'package:vesper/core/addons/streams.dart';
+import 'package:vesper/core/addons/watch_rows.dart';
+import 'package:vesper/core/data/addon_data.dart';
+import 'package:vesper/core/store.dart';
+import 'package:vesper/screens/watch/watch_routes.dart';
+import 'package:vesper/ui/look.dart';
+import 'package:vesper/ui/tv.dart';
+
+import 'quiet_store.dart';
+import 'watch_fixtures.dart';
+
+http.Response _json(Object body) => http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+
+void main() {
+  late Store store;
+  late Directory dir;
+
+  Future<void> boot(WidgetTester t, {bool tv = false}) async {
+    tvMode = tv;
+    FlutterSecureStorage.setMockInitialValues({});
+    addonHttp = MockClient((r) async => r.url.path.endsWith('/manifest.json') ? _json(fakeManifest) : _json({'metas': <Object>[]}));
+    dir = Directory.systemTemp.createTempSync('vwst');
+    store = (await t.runAsync(() async {
+      final s = quietStore(p.join(dir.path, 'v.db'), dir.path);
+      await s.addAddon('https://a.example.test/k/manifest.json');
+      return s;
+    }))!;
+    final root = GlobalKey<NavigatorState>();
+    final router = GoRouter(navigatorKey: root, initialLocation: '/watch/settings', routes: [watchRoutes]);
+    addTearDown(() async {
+      router.dispose();
+      await t.pumpWidget(const SizedBox());
+      await t.runAsync(() async => store.dispose());
+      dir.deleteSync(recursive: true);
+      addonHttp = null;
+      tvMode = null;
+    });
+    t.view.physicalSize = const Size(1600, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(StoreScope(store: store, child: MaterialApp.router(theme: buildTheme(accentFrom(null)), routerConfig: router, builder: tv ? (_, c) => TvFrame(navigator: root, child: c!) : null)));
+    await t.pump(const Duration(milliseconds: 400));
+  }
+
+  List<String> order() => [for (final c in store.homeRowChoices()) c.title];
+
+  testWidgets('Look lists every Home row, to hide, show again and drag into order', (t) async {
+    await boot(t);
+    expect(find.text('Home rows'), findsOneWidget);
+    expect(order(), ['Popular movies', 'Popular series']);
+    final shows = find.byKey(const ValueKey('switch Show Popular series from Test Meta'));
+    await t.ensureVisible(shows);
+    await t.tap(shows);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(store.homeRowChoices().last.hidden, isTrue);
+    await t.tap(find.text('Show hidden rows'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(store.homeRowChoices().every((c) => !c.hidden), isTrue);
+    expect(find.text('Show hidden rows'), findsNothing);
+
+    final handle = find.byKey(ValueKey('drag ${store.homeRowChoices().last.key}'));
+    final g = await t.startGesture(t.getCenter(handle));
+    await t.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 10; i++) {
+      await g.moveBy(const Offset(0, -12));
+      await t.pump(const Duration(milliseconds: 30));
+    }
+    await g.up();
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(order(), ['Popular series', 'Popular movies']);
+    expect(store.watchPref(watchRowsPref), isNotNull);
+  });
+
+  testWidgets('on TV rows move with the up and down keys', (t) async {
+    await boot(t, tv: true);
+    final down = find.bySemanticsLabel('Move Popular movies down');
+    await t.scrollUntilVisible(down, 200, scrollable: find.ancestor(of: find.text('Accent'), matching: find.byType(Scrollable)).first);
+    await t.ensureVisible(down);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(down);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(order(), ['Popular series', 'Popular movies']);
+  });
+
+  testWidgets('Playback offers the autoplay choices in plain words', (t) async {
+    await boot(t);
+    await t.tap(find.text('Playback'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(StreamPrefs.read(store.watchPref).skipCam, isTrue, reason: 'on by default');
+    await t.tap(find.text('1080p'));
+    await t.tap(find.text('Spanish'));
+    await t.tap(find.byKey(const ValueKey('switch Skip CAM and screener copies')));
+    await t.tap(find.byKey(const ValueKey('switch Prefer smaller files')));
+    await t.pump(const Duration(milliseconds: 300));
+    final p = StreamPrefs.read(store.watchPref);
+    expect([p.maxQuality, p.language, p.skipCam, p.smaller], [1080, 'Spanish', false, true]);
+    await t.tap(find.text('Any'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(StreamPrefs.read(store.watchPref).language, isNull);
+  });
+}

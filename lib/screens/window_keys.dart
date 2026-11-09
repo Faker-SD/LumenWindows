@@ -1,0 +1,29 @@
+import 'package:flutter/material.dart';
+import 'package:window_manager/window_manager.dart';
+
+import '../ui/look.dart';
+
+/// Minimize, maximize and close, for a window drawn without the system's frame.
+class WindowKeys extends StatelessWidget {
+  const WindowKeys({super.key, this.color = Ink0.dim});
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      WindowKey(Icons.remove_rounded, 'Minimize', windowManager.minimize, color: color),
+      WindowKey(Icons.crop_square_rounded, 'Maximize', () async => await windowManager.isMaximized() ? windowManager.unmaximize() : windowManager.maximize(), color: color),
+      WindowKey(Icons.close_rounded, 'Close', windowManager.close, color: color),
+    ],
+  );
+}
+
+class WindowKey extends StatelessWidget {
+  const WindowKey(this.icon, this.tip, this.onTap, {super.key, this.color = Ink0.dim});
+  final IconData icon;
+  final String tip;
+  final VoidCallback onTap;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => IconButton(onPressed: onTap, tooltip: tip, iconSize: 15, visualDensity: VisualDensity.compact, icon: Icon(icon, color: color));
+}

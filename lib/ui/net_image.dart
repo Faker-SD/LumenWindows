@@ -1,0 +1,251 @@
+import 'dart:async';
+import 'dart:io' show HandshakeException, HttpClient, HttpOverrides, HttpStatus, TlsException;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../core/log.dart';
+
+// Addresses that just failed, when each may be tried again, and whether its
+// site said it has no such picture. A failed image is not kept by the image
+// cache, so without a pause every new tile would ask the server again. It is
+// only a pause: one bad moment on the network must not cost a logo for the
+// rest of the session.
+final _dead = <String, ({DateTime until, bool gone})>{};
+const _tryAgainAfter = Duration(seconds: 45);
+
+/// Notes that an image failed. [gone] when its site has no such picture. [now] is for tests.
+void artFailed(String url, {bool gone = false, DateTime? now}) => _dead[url] = (until: (now ?? DateTime.now()).add(_tryAgainAfter), gone: gone);
+
+({Duration left, bool gone})? _resting(String url, {DateTime? now}) {
+  final d = _dead[url];
+  if (d == null) return null;
+  final left = d.until.difference(now ?? DateTime.now());
+  if (left > Duration.zero) return (left: left, gone: d.gone);
+  _dead.remove(url);
+  return null;
+}
+
+/// A web address for a picture, or null for blank or local ones.
+String? webArt(String? raw) {
+  final u = raw?.trim();
+  return u != null && (u.startsWith('http://') || u.startsWith('https://')) ? u : null;
+}
+
+/// A usable image address, or null for blank, local or resting ones.
+String? artUrl(String? raw, {DateTime? now}) {
+  final u = webArt(raw);
+  return u == null || _resting(u, now: now) != null ? null : u;
+}
+
+// Logos whose site's certificate failed, by their own address. Many logo hosts
+// let a certificate lapse while still serving the same files over http, so a
+// logo is fetched that way instead for the rest of the session. A logo carries
+// no login, and nothing but the picture comes back.
+final _plain = <String>{};
+
+String _over(String url) => _plain.contains(url) && url.startsWith('https://') ? 'http://${url.substring(8)}' : url;
+
+// One set of connections for every picture, a few at a time to each site.
+// Asked for all at once, the hundreds of crests on Sports made Windows give
+// up on more than half the connections after 21 seconds; six at a time loads
+// every one of them in about four.
+HttpClient? _client;
+HttpOverrides? _clientFor;
+HttpClient get _http {
+  final o = HttpOverrides.current;
+  if (_client == null || !identical(o, _clientFor)) {
+    _clientFor = o;
+    _client = HttpClient()
+      ..maxConnectionsPerHost = 6
+      ..connectionTimeout = const Duration(seconds: 10);
+  }
+  return _client!;
+}
+
+// A site that takes its connection and then sends nothing would hold one of
+// those six for good, and every other picture from that site behind it.
+const _slowest = Duration(seconds: 20);
+
+/// What came back was not a picture Vesper can draw: an SVG or a web page, say.
+class _NotAPicture implements Exception {
+  const _NotAPicture(this.svg);
+  final bool svg;
+}
+
+class _Picture extends ImageProvider<_Picture> {
+  const _Picture(this.url);
+  final String url;
+
+  @override
+  Future<_Picture> obtainKey(ImageConfiguration configuration) => SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(_Picture key, ImageDecoderCallback decode) => MultiFrameImageStreamCompleter(codec: _load(key, decode), scale: 1);
+
+  Future<ui.Codec> _load(_Picture key, ImageDecoderCallback decode) async {
+    try {
+      final asked = await _http.getUrl(Uri.parse(url));
+      final stop = Timer(_slowest, asked.abort);
+      try {
+        final got = await asked.close();
+        if (got.statusCode != HttpStatus.ok) {
+          await got.drain<void>();
+          throw NetworkImageLoadException(statusCode: got.statusCode, uri: Uri.parse(url));
+        }
+        final bytes = await consolidateHttpClientResponseBytes(got);
+        try {
+          return await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+        } catch (_) {
+          throw _NotAPicture(String.fromCharCodes(bytes.take(400)).contains('<svg'));
+        }
+      } finally {
+        stop.cancel();
+      }
+    } catch (_) {
+      // So the next try asks the site again, rather than getting this failure back.
+      scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(key));
+      rethrow;
+    }
+  }
+
+  @override
+  bool operator ==(Object other) => other is _Picture && other.url == url;
+  @override
+  int get hashCode => url.hashCode;
+}
+
+/// Starts loading a picture into memory, decoded [cacheWidth] across, so a
+/// [NetImage] with the same address and width paints at once when it appears.
+/// An address resting after a failure is left alone, and a failure is quiet.
+void warmNetImage(BuildContext context, String url, {int? cacheWidth}) {
+  if (_resting(url) != null) return;
+  unawaited(precacheImage(ResizeImage.resizeIfNeeded(cacheWidth, null, _Picture(_over(url))), context, onError: (_, _) {}));
+}
+
+/// A picture from the network. A site whose certificate fails gets one more try
+/// over http; anything else that fails shows [failed], and the address rests a
+/// while before it is asked for again.
+class NetImage extends StatefulWidget {
+  const NetImage(this.url, {super.key, required this.failed, this.fit = BoxFit.cover, this.width, this.height, this.cacheWidth, this.frameBuilder});
+  final String url;
+  final Widget failed;
+  final BoxFit fit;
+  final double? width;
+  final double? height;
+  final int? cacheWidth;
+  final ImageFrameBuilder? frameBuilder;
+  @override
+  State<NetImage> createState() => _NetImageState();
+}
+
+// A picture whose connection failed is asked for again a few times, further
+// apart each time, so a moment when the network was busy does not leave
+// initials in place of logos until the page reopens.
+const _retries = 3;
+const _retryAfter = Duration(seconds: 15);
+
+class _NetImageState extends State<NetImage> {
+  late String _at;
+  int _tries = 0;
+  // Resting from an earlier failure, so [NetImage.failed] shows until it is tried again.
+  bool _waiting = false;
+  // A second go, so [NetImage.failed] stays while it loads rather than blinking to a blank.
+  bool _again = false;
+  bool _told = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  void _start() {
+    _at = _over(widget.url);
+    _tries = 0;
+    _waiting = _again = false;
+    _timer?.cancel();
+    final rest = _resting(widget.url);
+    if (rest == null) return;
+    _waiting = true;
+    // A site that said it has no such picture is not asked again from here. A
+    // connection that failed is, once the rest is over.
+    if (!rest.gone) {
+      _timer = Timer(rest.left, () {
+        if (!mounted) return;
+        setState(() {
+          _waiting = false;
+          _again = true;
+        });
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(NetImage old) {
+    super.didUpdateWidget(old);
+    if (old.url != widget.url) _start();
+  }
+
+  Widget _failed(Object error) {
+    if (_at.startsWith('https://') && (error is HandshakeException || error is TlsException)) {
+      final asked = widget.url;
+      _plain.add(asked);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.url == asked) setState(() => _at = _over(asked));
+      });
+      return widget.failed;
+    }
+    // A site that answered with an error (404, say) or with something that is
+    // not a picture has nothing to give, so only a failed connection is tried again.
+    final gone = error is NetworkImageLoadException || error is _NotAPicture;
+    artFailed(widget.url, gone: gone);
+    if (error is _NotAPicture && !_told) {
+      _told = true;
+      vlog.info('image', error.svg ? 'A logo is an SVG drawing, which Vesper cannot show' : 'A logo address gave back something that is not a picture');
+    }
+    if (!gone && _tries < _retries && !(_timer?.isActive ?? false)) {
+      vlog.info('image', 'A logo did not load (${error.runtimeType}); trying again');
+      final asked = _at;
+      _timer = Timer(_retryAfter * (_tries + 1), () {
+        if (!mounted || _at != asked) return;
+        setState(() {
+          _tries++;
+          _again = true;
+        });
+      });
+    }
+    return widget.failed;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_waiting) return widget.failed;
+    return Image(
+      image: ResizeImage.resizeIfNeeded(widget.cacheWidth, null, _Picture(_at)),
+      // A new key on each try, so the image is asked for afresh.
+      key: ValueKey(_tries),
+      fit: widget.fit,
+      width: widget.width,
+      height: widget.height,
+      gaplessPlayback: true,
+      frameBuilder: (context, child, frame, sync) {
+        if (frame != null) {
+          _dead.remove(widget.url);
+        } else if (_again) {
+          return widget.failed;
+        }
+        return widget.frameBuilder?.call(context, child, frame, sync) ?? child;
+      },
+      errorBuilder: (_, error, _) => _failed(error),
+    );
+  }
+}

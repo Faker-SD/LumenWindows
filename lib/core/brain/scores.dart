@@ -1,0 +1,32 @@
+/// Every match weight lives here, so tuning the brain touches one file.
+class Score {
+  static const eventBoth = 95;
+  static const guideBoth = 90;
+  static const guideLeagueOnNetwork = 82;
+  static const network = 70;
+  static const eventOne = 62;
+  static const guideOne = 58;
+
+  /// The guide shows the game's competition on that channel while it is on.
+  static const guideLeague = 52;
+  static const eventName = 78;
+  static const guideEvent = 74;
+  static const guideSport = 66;
+  static const sportChannel = 56;
+
+  static const perQualityRank = 2;
+  static const watchedBefore = 3;
+  static const perVote = 12;
+  static const votedWrong = -100;
+
+  // These only reorder feeds, through Feed.lift. They are large on purpose: a
+  // feed in your language or your local station is the one you came for.
+  static const feedLanguage = 40;
+  static const homeArea = 30;
+
+  static const sure = 85;
+  static const likely = 65;
+
+  static const fuzzyMaxEdits = 2;
+  static const linkTokenMatch = 75;
+}

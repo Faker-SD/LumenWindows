@@ -1,0 +1,55 @@
+name: vesper
+description: "A new Flutter project."
+publish_to: 'none'
+version: 1.0.3+21
+
+environment:
+  # 3.13.4 is the Dart in flutter-tizen, which builds for Samsung TVs.
+  sdk: ^3.13.4
+
+dependencies:
+  crypto: ^3.0.8
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  flutter_secure_storage_tizen: ^0.1.6
+  go_router: ^18.1.2
+  http: ^1.6.0
+  media_kit: ^1.2.6
+  media_kit_libs_video: ^1.0.7
+  media_kit_video: ^2.0.1
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  path_provider_tizen: ^2.3.3
+  qr: ^4.0.1
+  sqlite3: ^3.8.0
+  video_player_avplay: ^0.8.22
+  # Windows' WebView2, only for YouTube highlights on a game page (ADR 0013).
+  webview_windows: ^0.4.0
+  window_manager: ^0.5.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # Subtitle fonts, each free under the SIL Open Font License, whose text ships beside it.
+  assets:
+    - assets/fonts/OFL-AtkinsonHyperlegible.txt
+    - assets/fonts/OFL-Inter.txt
+    - assets/fonts/OFL-Archivo.txt
+  fonts:
+    - family: VesperSubEasy
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700
+    - family: VesperSubClean
+      fonts:
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+    - family: VesperSubClassic
+      fonts:
+        - asset: assets/fonts/Archivo-ExtraBold.ttf
+          weight: 800

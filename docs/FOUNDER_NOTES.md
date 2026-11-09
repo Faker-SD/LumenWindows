@@ -1,0 +1,91 @@
+# Founder notes
+
+Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
+
+## 2026-11-04, PC: For You, published as 0.1.16
+
+**Did:** published 0.1.16. For You, a built-in group in Live of the person's own local stations, regional sports channels and national channels, ranked by where they live, with a three-step setup (where you live, sports, teams) and a Settings section. Design in `docs/superpowers/specs/2026-11-03-for-you-design.md`, plan in `docs/superpowers/plans/2026-11-03-for-you.md`, decision in ADR 0013.
+
+**Decided:** Kids profiles have no For You (the owner's call). Vesper carries its own city and station lists, so nothing about where someone lives leaves the device. Nearby cities reach about 400 miles, so Los Angeles shows for San Francisco.
+
+**For the Mac, when merging:** all new files, plus small edits to `live.dart`, `live_side.dart`, `channel_menu.dart`, `channel_data.dart`, `my_group_data.dart`, `settings_sections.dart`, `welcome.dart`, `store.dart` and `db.dart`. `db.dart`'s later migrations moved into `db_later.dart` (a `part` of `db.dart`), and `store.dart`'s old-titles step moved into `title_data.dart`; if the Mac changed either spot, keep both changes. Nothing is platform-specific. Run `flutter test` after the merge.
+
+## 2026-11-03, PC: data folder, previews, Live and Sports, for the Mac to merge
+
+**Did:** published 0.1.11 to 0.1.15 from `wip/first-build`.
+- The data folder: 0.1.1 had renamed `CompanyName`/`ProductName` in `windows/runner/Runner.rc`, which moved everyone's Windows data and passwords; they are back, with a test, and a copy whose data sat only in `%APPDATA%\Vesper\Vesper` has it moved back at launch (`lib/core/data_folder.dart`, Windows only).
+- Games left live from an earlier day get their final score.
+- Previews: a volume bar on Live, Guide and game previews (`PreviewVolume` and `previewEngine` in `screens/popout.dart`); volume, not mpv's mute, because a player that starts muted starts at volume 0. Going full screen hands the preview's running engine to the player (`PlayArgs.warm`, `Engine.promote`), so there is no new connection.
+- A game's page has its preview top left, the score in the middle and Also on now on the right (`screens/game_preview.dart`).
+- Live: a bigger preview, Arrange groups to drag or sort channel groups (`screens/live_arrange.dart`), and Edit channels over the channel list.
+- Sports: Customize to order and hide sections (`core/data/sports_layout_data.dart`, `screens/sports_customize.dart`).
+- A bigger Back button with a hover (`ui/back_key.dart`).
+- Logos whose site's certificate lapsed load over http (`ui/net_image.dart`), and both artwork widgets share that loader.
+- Closing hides the window at once and ends the process directly instead of waiting on players (`_Closing` in `main.dart`); each start clears clip buffers earlier runs left.
+- Splits to keep big files from growing: `core/engine_types.dart` (BufferSize, Rewind, cacheSpan, MasterCache, re-exported by engine.dart) and `screens/sports_teams.dart` (the Favorites dialog).
+
+**Found:** the Claude desktop app is an MSIX package, so a Vesper that Claude starts keeps its data in `%LOCALAPPDATA%\Packages\Claude_…\LocalCache`, not the owner's real `%APPDATA%`. The owner's whole setup had been there; the Vesper they open from the Start menu is the real one. RUNBOOK, Where things live, says how to look at the real folder. Claude no longer starts Vesper for the owner's own use.
+
+**For the Mac, when merging `wip/first-build` into `wip/macos`:**
+- `main.dart`'s `_Closing` changed on both sides. Keep both: hide the window, hand off recordings, close the pop-out, then the Mac's `MpvPlayback.closeAll()` (it waits at most 2 seconds, so closing stays quick), flush the log, `exit(0)`. Without `closeAll` before `exit`, the Mac's crash on closing with video playing may come back.
+- `Engine.promote` turns a preview's tile engine into a full player without a new `Playback`, so the Mac's open-player registry keeps counting it once; check that a preview taken full screen and then closed leaves nothing open.
+- Most channel logos are plain http. The Mac build has no `NSAppTransportSecurity` exception; check logos show on the Mac, and if they don't, add one.
+- Run `flutter test` after the merge (1,073 pass on the PC).
+
+**Next:** the owner tries 0.1.15: full screen from a preview, the volume bar, Arrange groups, Customize Sports. One logo server answers 503 for all its logos (about 5%); nothing to fix on our side unless it stays down. `player.dart`, `sports.dart`, `look.dart`, `art.dart` and `store.dart` are still over 500 lines.
+
+## 2026-11-02, evening: logo, updates for friends, recordings and clips
+
+**Did:** Vesper has its logo everywhere (the evening star over water, gold on evening black) and ships it as the default look. Friends get updates: releases live in the public `Anarr9/vesper-releases` (installers only, no code), every copy checks when it opens and hourly, and a line at the top installs an update with one press. A whole copy of everyone's setup is saved before each update. The installer replaces any older copy. Published 0.1.1 to 0.1.10; 0.1.10 is current. Recordings run with Vesper closed on Windows. Clip saves the last 30 seconds, minute or five minutes of a live channel. The player got a taller dock, a LIVE tag that returns to live, quicker-hiding controls, and window dragging by the picture. Everything on this PC moved to `D:\Vesper`.
+
+**Decided:** No accounts or sync for now; if ever, Cloudflare, and provider logins never leave the device. Clips go through a local relay rather than a new video engine (ADR 0012). Version numbers stay 0.1.x until real-TV testing passes, then 1.0.0. The PC project zip is the full source: only for someone trusted with it.
+
+**Keep safe, off this PC:** `D:\Vesper\certificates` holds the Samsung certificate and the Android release key with its password file. Losing the Android key means everyone reinstalls once. The MacBook needs `android\vesper-release.jks` and `android\key.properties` copied in to build signed APKs.
+
+**Next, on the MacBook:** a macOS version of Vesper, which does not exist yet. Add the macOS platform, get playback working (media_kit's macOS libraries are a new dependency, so ask the owner first), then the Mac's own updates (the Windows installer and Task Scheduler pieces are Windows-only), recording while closed (launchd), and the Keychain for passwords. Sharing it without an Apple Developer account means a Gatekeeper warning for friends. The Android key and Samsung certificate are not on GitHub on purpose; they are needed only to publish Android or Samsung builds from the Mac.
+
+**Then:** test on a real Android TV, Google TV or Fire TV box (Downloader link in RUNBOOK, Release), including Update now. Record a real show with Vesper closed. Clips for HLS channels, and letting Record share the relay's one connection. The test suite leaves its temp folders behind (24,852 were cleared today): the tests should delete them. The Mac's `native-app` and `app-snappy` branches were not on GitHub at the end of today.
+
+## 2026-11-02, Samsung TVs
+
+**Did:** Vesper builds for Samsung TVs (Tizen) from the same code, with flutter-tizen, and runs on a Samsung TV emulator on this PC. Playback goes through Vesper's own `Playback` layer: mpv on Windows and Android, the TV's own player on Samsung. Android remotes' Last, CC, Audio, Record and Zoom keys work in the player, and a box with no voice service, like a Fire TV, hides the mic. Testing on the emulator found and fixed: SQLite in the wrong folder on a TV, Up and Down skipping text boxes on every TV build, labels on the edge of text boxes, and Segoe's spacing crowding other fonts.
+
+**Decided:** the owner accepted the Tizen SDK and Samsung TV SDK licences and made a Samsung certificate (`vesper-samsung`) with their Samsung account. One Samsung package targets 2021 sets (Tizen 6.0) for now. Real logins stay out of testing, as rule 4 says, even when offered: the emulator used a local fake playlist.
+
+**Setup lives on this PC only:** flutter-tizen in `D:\Vesper\tools\flutter-tizen`, the SDK in `D:\tizen-sdk`, Java 8 in `D:\tizen-dl\jre8`, and the certificate in `D:\Vesper\certificates\SamsungCertificate` (all moved from C later that day; see RUNBOOK, Where things live). Back up the certificate: an update on a TV needs the same one. The MacBook would need its own setup, see TV.md, Samsung TVs.
+
+**Next:** on a real Samsung TV from 2021 or later: put it in developer mode, add its DUID to the certificate, install with `sdb install`, and check a picture, the remote's Back after typing, and Ch + and -. Report the flutter-tizen path bug upstream.
+
+## 2026-11-01, match accuracy
+
+**Did:** audited sports and guide matching on a read-only copy of the owner's library, then fixed what it showed. Sports no longer offers another sport's game, a game dated for another day, a game against a different opponent, "TBD" players, a golf event for a tennis one, or the ESPN channel for ESPN+. Guide matching now knows each channel's country from its group and the guide's from its name, and treats a different number as a different station. Only a name confirmed in the same country links on its own. Review matches has Match all, which links everything sure and takes off guesses that were wrong, with Undo. A guide id one provider uses for 433 unrelated channels is ignored.
+
+**Measured on the copy:** guide matches went from 8,155 to 10,773 of about 35,800, with 421 wrong guesses taken off. The copy was deleted afterwards.
+
+**Decided:** bulk accepts are not locked, so a refresh can still improve them. Single Accept and Pick still lock. At the owner's ask, every fix is a general rule rather than tuned to this one account: the country is read however a provider writes its groups or names, and a provider that tags no country keeps plain name matching. See "Built on one account, meant for any" in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+**Next:** the owner presses Match all and looks over the Low confidence tab. A fuller guide source is the bigger lever, see [BACKLOG.md](BACKLOG.md).
+
+## 2026-11-01, search and TV rework
+
+**Did:** Sports, Movies, Series, Saved and Clips have their own search box, with a mic on TV, and Home's box opens the full search. The owner found the first TV pass had too much scrolling and whitespace, so Sports sections are now single sideways rows, Live has tighter rows and no title, and TV pages use more of the width. The Saved page's lag is fixed. The sample channels are gone from the app, and any left in a library go at the next start.
+
+**Next:** the owner reviews the TV layout on the PC or a box. Picture on Android is still unproven.
+
+## 2026-11-01, TV
+
+**Did:** the TV version ran for the first time, on Android TV and Google TV emulators, and a huge fake account loaded on a 2 GB emulator. Fixed what that showed: Check and add could not be reached by remote, focus was invisible on the first button of a page, the Guide left three channel rows, Movies filters were cut off, posters were uneven, and rows stopped dead at the margin. The remote's search key opens speech and a spoken word lands in Search. Built the APKs for real boxes.
+
+**Decided, all open to change:** mpv's normal video output stays the default, with Direct to screen as a choice for slow boxes. The bar is hidden until there is a source. See [ADR 0010](adr/0010-tv-shell.md).
+
+**Not proven:** a picture on Android. The emulators could not show one on any path. A device that can't start video now says so.
+
+**Next:** the owner sideloads `app-armeabi-v7a-release.apk` on a box and tries a channel, following the first section of [TV.md](TV.md). Then the mic, Ch + and -, and speed. The first Windows build with the logo fix and Ch + and - inside a list is ready to open.
+
+## 2026-11-01
+
+**Did:** the owner's real account loaded in full, about 293,000 items in about 2 minutes, after fixing the series timeout. Every failure now gives its specific reason. Adding an account runs in parallel across all cores. Search reaches every match and types smoothly. Sports and teams can be favorited. Live streams hold a cushion through gaps. Title cleanup removes shelf codes, which needs a Refresh to apply. The Live page has three panes, and the player has a slim glass dock. Rebuilt the project's brain and docs from the owner's planning template. Cut dropped frames across the app, and added previews beside a pop-out.
+
+**Decided:** no VPN settings or recommendations. Claude may read the owner's catalog only when asked, never the login. Scheduled refreshes wait while the player is open. Below 1100 wide the Live preview makes way.
+
+**Next:** the owner tries a channel on the new build. If it still buffers, read the pause lines in the log, see [RUNBOOK.md](RUNBOOK.md). Then test the brain on the real account. The open topics in [PLAN.md](PLAN.md) need answers. The code is now in the private repo `Anarr9/vesper-player`.

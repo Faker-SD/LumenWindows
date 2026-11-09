@@ -1,0 +1,16 @@
+Vesper, the Windows project
+
+This is the Windows part of Vesper, a Flutter app. To build and run it:
+
+1. Install Flutter 3.47 for Windows: https://docs.flutter.dev/get-started/install/windows
+2. Install Visual Studio 2022 with the "Desktop development with C++" workload.
+3. In this folder, run:
+     flutter pub get
+     flutter run -d windows
+
+Tests: flutter test
+Installer: windows\installer\build-installer.ps1 (needs Inno Setup 6)
+
+The app's code is in lib, the tests in test, and the Windows shell in windows.
+README.md, CLAUDE.md and the docs folder explain how it is put together.
+Vesper comes with no channels. Add your own source from Settings.
