@@ -7,11 +7,16 @@ import '../addons/watch_next.dart' show nextVideo, outAt;
 import '../addons/watch_rows.dart';
 import '../db.dart';
 import '../store.dart';
-import 'addon_data.dart' show holdsAddonLink;
+import 'addon_data.dart' show AddonData, holdsAddonLink;
 import 'profile_data.dart';
 
 /// Below this, a start is not worth coming back to.
-const watchKeepFrom = Duration(seconds: 60);
+const watchKeepFrom = Duration(seconds: 30);
+
+/// How many seconds in a title goes on Continue watching: Movies & Shows'
+/// Playback settings, 30 unless chosen (the owner's call, 2026-11-09).
+const watchKeepFromPref = 'watch.keep_from';
+const watchKeepFromChoices = {10: '10 s', 30: '30 s', 60: '1 min', 120: '2 min', 300: '5 min'};
 
 /// From here on a film or episode counts as finished.
 const watchDoneAt = 0.92;
@@ -102,7 +107,8 @@ int _nowMs() => DateTime.now().millisecondsSinceEpoch;
 extension WatchProgressData on Store {
   /// Keeps where [videoId] of [meta] stopped. Less than a minute in is not kept.
   void saveWatchProgress({required MetaPreview meta, required String videoId, required int posMs, required int lenMs, StreamPick? pick, String? label}) {
-    if (kidsMode || posMs < watchKeepFrom.inMilliseconds || lenMs <= 0) return;
+    final from = int.tryParse(watchPref(watchKeepFromPref) ?? '') ?? watchKeepFrom.inSeconds;
+    if (kidsMode || posMs < from * 1000 || lenMs <= 0) return;
     db.execute(
       'INSERT OR REPLACE INTO me.watch_progress (type, id, video_id, pos_ms, len_ms, name, poster, background, label, pick, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       // Artwork that carries an addon's own address, key and all, is left out.

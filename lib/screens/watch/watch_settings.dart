@@ -4,6 +4,7 @@ import '../../core/addons/streams.dart';
 import '../../core/addons/watch_rows.dart';
 import '../../core/data/addon_data.dart';
 import '../../core/data/watch_look_data.dart';
+import '../../core/data/watch_progress_data.dart' show watchKeepFrom, watchKeepFromChoices, watchKeepFromPref;
 import '../../core/downloads/downloader.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';

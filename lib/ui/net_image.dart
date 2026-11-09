@@ -1,8 +1,10 @@
 import 'dart:async';
-import 'dart:io' show HandshakeException, HttpClient, HttpOverrides, HttpStatus, TlsException;
+import 'dart:convert' show utf8;
+import 'dart:io' show Directory, File, FileSystemException, HandshakeException, HttpClient, HttpOverrides, HttpStatus, TlsException;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:crypto/crypto.dart' show sha1;
 import 'package:flutter/material.dart';
 
 import '../core/log.dart';
@@ -64,6 +66,31 @@ HttpClient get _http {
   return _client!;
 }
 
+/// Where pictures are kept between runs, so posters show at once at the next
+/// launch instead of coming down again (the owner's report, 2026-11-09). Set
+/// by main.dart on a PC; null keeps them in memory only. A file is named by a
+/// hash of its address, never the address, which can carry an addon's key.
+String? netImageDir;
+
+File? _kept(String url) => netImageDir == null ? null : File('$netImageDir/${sha1.convert(utf8.encode(url))}');
+
+/// Keeps the folder under [mb]: files unused for 30 days go, then the oldest.
+Future<void> trimNetImages({int mb = 400}) async {
+  final dir = netImageDir == null ? null : Directory(netImageDir!);
+  if (dir == null || !dir.existsSync()) return;
+  try {
+    final files = [for (final f in dir.listSync()) if (f is File) (f, f.statSync())]..sort((a, b) => b.$2.modified.compareTo(a.$2.modified));
+    final old = DateTime.now().subtract(const Duration(days: 30));
+    var total = 0;
+    for (final (f, st) in files) {
+      total += st.size;
+      if (st.modified.isBefore(old) || total > mb * 1048576) f.deleteSync();
+    }
+  } on FileSystemException {
+    // Trimming is only tidying.
+  }
+}
+
 // A site that takes its connection and then sends nothing would hold one of
 // those six for good, and every other picture from that site behind it.
 const _slowest = Duration(seconds: 20);
@@ -85,6 +112,17 @@ class _Picture extends ImageProvider<_Picture> {
   ImageStreamCompleter loadImage(_Picture key, ImageDecoderCallback decode) => MultiFrameImageStreamCompleter(codec: _load(key, decode), scale: 1);
 
   Future<ui.Codec> _load(_Picture key, ImageDecoderCallback decode) async {
+    final kept = _kept(url);
+    if (kept != null && kept.existsSync()) {
+      try {
+        return await decode(await ui.ImmutableBuffer.fromUint8List(await kept.readAsBytes()));
+      } catch (_) {
+        // A file cut short or spoiled: fetched again below.
+        try {
+          kept.deleteSync();
+        } on FileSystemException {/**/}
+      }
+    }
     try {
       final asked = await _http.getUrl(Uri.parse(url));
       final stop = Timer(_slowest, asked.abort);
@@ -96,7 +134,9 @@ class _Picture extends ImageProvider<_Picture> {
         }
         final bytes = await consolidateHttpClientResponseBytes(got);
         try {
-          return await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+          final codec = await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+          if (kept != null) unawaited(kept.parent.create(recursive: true).then((_) => kept.writeAsBytes(bytes, flush: false)).then((_) {}, onError: (Object _) {}));
+          return codec;
         } catch (_) {
           throw _NotAPicture(String.fromCharCodes(bytes.take(400)).contains('<svg'));
         }

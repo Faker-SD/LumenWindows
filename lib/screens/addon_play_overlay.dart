@@ -140,11 +140,12 @@ class _PlayOverlayState extends State<PlayOverlay> {
   void _started() {
     _tried.add(_stream.url);
     _startWait?.cancel();
-    // A source still not moving after 5 s (20 before; the owner saw 15 s
-    // starts, 2026-11-09) gives way to the next ready one.
+    // The owner's rule (2026-11-09): a source gets 8 s to start, then the next
+    // ready one; after two that failed, the Sources list opens to pick from,
+    // and one picked there gets 12 s before the list opens again.
     _firstPos = null;
     _began = false;
-    _startWait = Timer(const Duration(seconds: 5), () => mounted && !_began ? _onFailed(force: true) : null);
+    _startWait = Timer(Duration(seconds: _picked ? 12 : 8), () => mounted && !_began ? _onFailed(force: true) : null);
     _subsAdded = false;
     _playingSince = null;
     _skipped.clear();
@@ -158,11 +159,19 @@ class _PlayOverlayState extends State<PlayOverlay> {
   Future<void> _onFailed({bool force = false}) async {
     if (!mounted || (!force && !widget.engine.failed.value)) return;
     _startWait?.cancel();
-    final st = await _s.nextStream(_type, _video?.id ?? widget.item.id, _tried);
-    if (!mounted || st == null) return;
+    final st = _picked || _autoTries >= 2 ? null : await _s.nextStream(_type, _video?.id ?? widget.item.id, _tried);
+    if (!mounted) return;
+    if (st == null) {
+      _say('That source did not play. Pick another one.');
+      return setState(() => _panel = 'sources');
+    }
+    _autoTries++;
     _say('That source did not play. Trying the next one.');
-    _switchTo(st);
+    _switchTo(st, picked: false);
   }
+
+  int _autoTries = 0;
+  bool _picked = false;
 
   Future<void> _addSubtitles() async {
     final mpv = widget.engine.player.mpv;
@@ -190,7 +199,11 @@ class _PlayOverlayState extends State<PlayOverlay> {
 
   void _moved(Duration pos) {
     _firstPos ??= pos;
-    if ((pos - _firstPos!).abs() > const Duration(milliseconds: 500)) _began = true;
+    if (!_began && (pos - _firstPos!).abs() > const Duration(milliseconds: 500)) {
+      _began = true;
+      _autoTries = 0;
+      _picked = false;
+    }
     // Moving, so not paused, whatever the player said.
     if (_showPause) setState(() => _showPause = false);
     final dur = widget.engine.player.state.duration;
@@ -274,6 +287,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
   }
 
   Future<void> _playEpisode(AddonVideo v, {bool byItself = false}) async {
+    _autoTries = 0;
+    _picked = false;
     _tick?.cancel();
     // Several in a row with no press: ask before going on.
     if (byItself) {
@@ -310,7 +325,9 @@ class _PlayOverlayState extends State<PlayOverlay> {
   }
 
   // Another stream of what is playing, from where it is.
-  void _switchTo(AddonStream st) {
+  void _switchTo(AddonStream st, {bool picked = true}) {
+    _picked = picked;
+    if (picked) _panel = null;
     final at = widget.engine.player.state.position;
     final v = _video;
     final now = Playable(st.url, false, v == null ? widget.item.name : widget.titleOf(v));

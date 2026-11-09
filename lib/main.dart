@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async' show Timer, unawaited;
 import 'dart:io' show Platform, exit;
 
 import 'package:flutter/material.dart';
@@ -22,6 +22,9 @@ import 'core/downloads/downloader.dart' show Downloader;
 import 'core/log.dart';
 import 'core/popout_wire.dart' show popOutFlag;
 import 'core/store.dart';
+import 'core/addons/watch_rows.dart' show WatchRows;
+import 'core/data/catalog_data.dart' show CatalogData;
+import 'core/data/addon_data.dart' show AddonData;
 import 'core/tv_box.dart';
 import 'core/updates.dart';
 import 'core/voice.dart';
@@ -53,6 +56,7 @@ import 'screens/watch/watch_routes.dart';
 import 'screens/window_keys.dart';
 import 'ui/logo.dart';
 import 'ui/look.dart';
+import 'ui/net_image.dart' show netImageDir, trimNetImages;
 import 'ui/scale.dart';
 import 'ui/subtitle_look.dart' show addSubtitleFontLicenses;
 import 'ui/tv.dart';
@@ -80,6 +84,11 @@ Future<void> main(List<String> args) async {
   final saves = hasWindow ? await getApplicationDocumentsDirectory() : (await getExternalStorageDirectory() ?? support);
   final home = p.join(saves.path, 'Vesper');
   vlog.open(p.join(support.path, 'logs'));
+  // Posters kept on disk between runs, on a PC (lib/ui/net_image.dart).
+  if (hasWindow && !isTv && !background) {
+    netImageDir = p.join(support.path, 'pictures');
+    unawaited(trimNetImages());
+  }
   await finishReset(support.path, home);
   final store = Store(p.join(support.path, 'vesper.db'), support.path, home);
   // No runApp, so no frame is ever drawn and the window is never shown.
@@ -104,6 +113,20 @@ Future<void> main(List<String> args) async {
     );
   }
   runApp(StoreScope(store: store, child: const VesperApp()));
+  // Movies & Shows made ready a moment after launch: the addons' links read
+  // from the keystore (slow on Windows) and Home's rows from the kept replies,
+  // so opening it is not a black wait (the owner's report, 2026-11-09).
+  if (hasWindow && !isTv && !background) {
+    Timer(const Duration(seconds: 2), () async {
+      try {
+        await store.watchCatalogKey();
+        await store.warmAddonLinks();
+        await store.loadHomeRows((_) {});
+      } on Object {
+        // Only a head start; Movies & Shows does all this itself when opened.
+      }
+    });
+  }
   // TV mode on a PC fills the screen, the way a TV shows it. F leaves full
   // screen. Only after the first frame: going full screen before it left the
   // picture white at the old window size.
