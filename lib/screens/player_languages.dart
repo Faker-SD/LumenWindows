@@ -17,6 +17,7 @@ import 'player.dart';
 import 'player_dock.dart';
 import 'player_remote.dart' show RemoteKey;
 import 'player_round.dart';
+import 'popout.dart' show popOutFeedOf;
 
 export 'player_round.dart' show roundKey;
 
@@ -82,7 +83,8 @@ String? takeMovedTo() {
 /// The channel to preview on game [id]'s page, back from its player. Read once.
 String? takePendingPreview(String id) {
   final p = _pendingPreview;
-  if (p == null || p.$1 != id) return null;
+  // Its pop-out playing, the page's preview takes that stream back.
+  if (p == null || p.$1 != id) return popOutFeedOf(id);
   _pendingPreview = null;
   return p.$2;
 }

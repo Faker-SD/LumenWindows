@@ -11,6 +11,7 @@ import '../core/store.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'channel_menu.dart' show ChannelNumber;
+import 'flag_logo.dart';
 
 /// What the picker hands back. `why` is set when the brain chose the channel.
 class PickedChannel {
@@ -167,7 +168,7 @@ class _ChannelPickerState extends State<ChannelPicker> {
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: Logo0(f.logo, f.title, size: 30),
+                  leading: FlagLogo.of(context, Logo0(f.logo, f.title, size: 30), f.id, flag: 16),
                   title: Text(f.title, overflow: TextOverflow.ellipsis, style: ts(14)),
                   subtitle: Text('${f.certainty}: ${f.why}', overflow: TextOverflow.ellipsis, style: ts(12.5, c: Ink0.dim)),
                   onTap: () => Navigator.of(context).pop(PickedChannel(f.id, '${f.certainty}: ${f.why}')),

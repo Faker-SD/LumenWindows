@@ -11,6 +11,7 @@ import '../core/db.dart';
 import '../core/engine.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
+import '../ui/team_split.dart';
 import '../ui/tv.dart';
 import 'player.dart';
 import 'popout.dart';
@@ -136,6 +137,23 @@ class _SpotlightState extends State<Spotlight> {
     await e.play(pl, from: s.kind == 'movie' ? _previewFrom : null);
   }
 
+  Future<void> _choose(BuildContext k) async {
+    final s = context.storeOnce;
+    final box = k.findRenderObject() as RenderBox?;
+    final at = box == null ? Offset.zero : box.localToGlobal(Offset(0, box.size.height));
+    await showMenu<void>(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
+      items: [
+        for (final e in spotlightKinds.entries)
+          PopupMenuItem<void>(
+            onTap: () => s.setSpotlightShows(e.key, s.spotlightOff.contains(e.key)),
+            child: Row(children: [Icon(s.spotlightOff.contains(e.key) ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 18), const SizedBox(width: 10), Text(e.value)]),
+          ),
+      ],
+    );
+  }
+
   void _leave(VoidCallback go) {
     setState(_dropPreview);
     go();
@@ -214,6 +232,14 @@ class _SpotlightState extends State<Spotlight> {
                       onLeave: _leave,
                     ),
                   ),
+                  // What shows here: live games, channels on now, recent movies and series.
+                  Positioned(
+                    top: 14,
+                    right: 14,
+                    child: Builder(
+                      builder: (k) => GlassKey(Icons.tune_rounded, tip: 'Choose what shows here', onTap: () => _choose(k)),
+                    ),
+                  ),
                   if (many) ...[
                     Positioned(left: 14, top: 0, bottom: 0, child: Center(child: GlassKey(Icons.chevron_left_rounded, tip: 'Previous', onTap: () => _press(-1)))),
                     Positioned(right: 14, top: 0, bottom: 0, child: Center(child: GlassKey(Icons.chevron_right_rounded, tip: 'Next', onTap: () => _press(1)))),
@@ -243,6 +269,13 @@ class _SlideView extends StatelessWidget {
   String? get _art => r['logo'] as String?;
 
   Widget _backdrop(BuildContext context) {
+    // A game: both teams' colours on a slant, the crests large and high, as a sports app's live card.
+    if (s.kind == 'game') {
+      String n(String side) => '${r[side] ?? ''}';
+      // Crests large and high in each half, as the game slide had them.
+      Widget crest(String side) => Align(alignment: const Alignment(0, -0.42), child: TeamCrest(r['${side}_logo'] as String?, n(side), short: r['${side}_short'] as String?, size: 128));
+      return TeamSplit(left: teamColor(r['away_color'] as String?, n('away')), right: teamColor(r['home_color'] as String?, n('home')), leftCrest: crest('away'), rightCrest: crest('home'), height: double.infinity);
+    }
     final wash = s.kind == 'game' ? CrestWash(r['away_logo'] as String?, r['home_logo'] as String?) : Wash(_art, cache: s.kind == 'channel' ? logoCache : posterCache, sigma: 34, opacity: s.kind == 'channel' ? 0.5 : 0.72);
     // Only what a title page already fetched. Home itself never asks TMDB.
     final wide = s.kind == 'movie' || s.kind == 'series' ? context.storeOnce.backdropOf(r['id'] as String) : null;
@@ -299,7 +332,7 @@ class _SlideView extends StatelessWidget {
     final previews = s.kind == 'channel' || s.kind == 'movie';
     return [
       switch (s.kind) {
-        'game' => Action0('See feeds', main: true, start: true, icon: Icons.emoji_events_rounded, onTap: () => onLeave(() => openGame(context, id))),
+        'game' => Action0('Watch live', main: true, start: true, icon: Icons.play_arrow_rounded, onTap: () => onLeave(() => openGame(context, id))),
         'channel' => Action0('Watch now', main: true, start: true, icon: Icons.play_arrow_rounded, onTap: () => onLeave(() => playChannel(context, id))),
         'movie' => Action0('Play', main: true, start: true, icon: Icons.play_arrow_rounded, onTap: () => onLeave(() => playMovie(context, context.storeOnce.openCopy(id)))),
         _ => Action0('View series', main: true, start: true, icon: Icons.video_library_rounded, onTap: () => onLeave(() => openTitle(context, id))),
@@ -330,7 +363,7 @@ class _SlideView extends StatelessWidget {
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [Ink0.bg.withValues(alpha: video == null ? 0.9 : 0.72), Ink0.bg.withValues(alpha: video == null ? 0.42 : 0.08)],
+              colors: [Ink0.bg.withValues(alpha: s.kind == 'game' ? 0.35 : (video == null ? 0.9 : 0.72)), Ink0.bg.withValues(alpha: s.kind == 'game' ? 0 : (video == null ? 0.42 : 0.08))],
               stops: const [0.28, 1],
             ),
           ),
@@ -341,7 +374,7 @@ class _SlideView extends StatelessWidget {
           ),
         ),
         // The title comes first, so in a narrow window the artwork gives way.
-        if (video == null && width - (width * 0.56).clamp(420.0, 680.0) - 144 >= (s.kind == 'game' ? 340 : 200)) Positioned(right: 72, top: 30, bottom: 30, child: Center(child: _feature(context))),
+        if (video == null && s.kind != 'game' && width - (width * 0.56).clamp(420.0, 680.0) - 144 >= 200) Positioned(right: 72, top: 30, bottom: 30, child: Center(child: _feature(context))),
         Positioned(
           left: 72,
           bottom: 34,
@@ -357,7 +390,17 @@ class _SlideView extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(36, w: FontWeight.w700).copyWith(height: 1.15)),
+              if (s.kind == 'game')
+                // The teams one above the other, with the score beside each, big.
+                for (final side in const ['away', 'home'])
+                  Row(
+                    children: [
+                      Flexible(child: Text('${r[side] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(38, w: FontWeight.w800).copyWith(height: 1.1))),
+                      if (r['state'] != 'pre' && !context.store.hideScores && r['${side}_score'] != null) ...[const SizedBox(width: 18), Text('${r['${side}_score']}', style: ts(38, w: FontWeight.w800).copyWith(height: 1.1))],
+                    ],
+                  )
+              else
+                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(36, w: FontWeight.w700).copyWith(height: 1.15)),
               if (facts != null) ...[const SizedBox(height: 8), Text(facts, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14.5, c: Ink0.dim))],
               if (s.kind == 'channel' && start != null && end != null && end > start) ...[
                 const SizedBox(height: 10),

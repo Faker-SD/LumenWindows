@@ -3,6 +3,8 @@ import '../kids.dart';
 import '../library.dart';
 import '../store.dart';
 import 'channel_data.dart';
+import 'sports_data.dart';
+import 'channel_game_data.dart';
 import 'look_data.dart' show LookData, providerVodPaths;
 
 /// Home sections in their default order. Spotlight always stays on top.
@@ -105,7 +107,12 @@ final _kept = Expando<_Kept>();
 const _keepS = 45;
 const _keepWhileImportingS = 6;
 const _finishedAt = 0.95;
-const _slideCount = 8;
+const _slideCount = 12;
+
+const _spotOffPref = 'home.spotlight_off';
+
+/// What the Spotlight can show, each turned on or off from its edit key.
+const spotlightKinds = {'game': 'Live games', 'channel': 'Channels on now', 'movie': 'Recent movies', 'series': 'Recent series'};
 
 String _shown(String kind) => "i.kind = '$kind' AND i.hidden = 0 AND (i.category_id IS NULL OR i.category_id NOT IN (SELECT id FROM category WHERE hidden = 1)) AND $kidsSafe";
 
@@ -166,13 +173,24 @@ extension HomeData on Store {
     for (final r in sql('SELECT i.id FROM star s CROSS JOIN item i ON i.id = s.item_id WHERE $liveVisible ORDER BY s.at DESC LIMIT ?', [limit])) r['id'] as String,
   ]);
 
+  /// The kinds the Spotlight leaves out.
+  Set<String> get spotlightOff => (pref(_spotOffPref) ?? '').split(',').where((x) => x.isNotEmpty).toSet();
+  void setSpotlightShows(String kind, bool on) {
+    final off = spotlightOff;
+    on ? off.remove(kind) : off.add(kind);
+    // One kind always stays, so the Spotlight and its edit key never vanish.
+    if (off.length >= spotlightKinds.length) return;
+    setPref(_spotOffPref, off.join(','));
+    freshenShelves();
+  }
   List<Slide> _slides(List<Row0> on, List<Row0> movies, List<Row0> series, List<Row0> games) {
+    final off = spotlightOff;
     final lanes = [
-      [for (final g in games.take(2)) Slide('game', g)],
+      [for (final g in games) Slide('game', g)],
       [for (final c in on.take(3)) Slide('channel', c)],
       [for (final m in movies.where(_hasArt).take(4)) Slide('movie', m)],
       [for (final m in series.where(_hasArt).take(2)) Slide('series', m)],
-    ];
+    ].where((l) => l.isEmpty || !off.contains(l.first.kind)).toList();
     final out = <Slide>[];
     for (var i = 0; out.length < _slideCount && lanes.any((l) => i < l.length); i++) {
       for (final lane in lanes) {
@@ -193,7 +211,8 @@ extension HomeData on Store {
     final on = onNow(limit: 12);
     final movies = vod ? recentMedia('movie') : <Row0>[];
     final series = vod ? recentMedia('series') : <Row0>[];
-    final live = sql("SELECT * FROM game WHERE state = 'in' AND start_at > ? ORDER BY start_at LIMIT 2", [now - 36000]);
+    // As Sports has them: followed teams first, then favourite sports; none that are over.
+    final live = board().live.take(_slideCount).toList();
     final shelves = HomeShelves(on, movies, series, _slides(on, movies, series, live));
     _kept[this] = _Kept(shelves, key, now);
     return shelves;
@@ -209,6 +228,9 @@ extension HomeData on Store {
     final feeds = <Object?>{};
     for (final c in channelRows(recent.keys.toList())) {
       if (!feeds.add(c['feed'] ?? c['id'])) continue;
+      // A channel named for a game that is over has nothing left to come back to.
+      final named = '${c['now_title'] ?? ''} ${c['title']}';
+      if (namedDayGone(named) || gameOver(gameNamed(named))) continue;
       final start = c['now_start'] as int?;
       final end = c['now_end'] as int?;
       out.add(ContinueItem('live', c, recent[c['id']] ?? 0, title: '${c['now_title'] ?? c['title']}', subtitle: c['now_title'] == null ? 'Live channel' : '${c['title']}', progress: start == null || end == null || end <= start ? null : (now - start) / (end - start)));

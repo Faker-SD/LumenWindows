@@ -1,23 +1,26 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../core/brain/finder.dart';
 import '../core/data/play_data.dart';
 import '../core/engine.dart';
+import '../core/store.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart' show Press0;
+import 'flag_logo.dart';
 import 'guide_preview.dart' show previewsOff;
-import 'player_languages.dart' show takeHandedBack, takeQuietReturn;
+import 'player_languages.dart' show WatchingGame, takeHandedBack, takeQuietReturn;
 import 'popout.dart';
 import 'preview_watch.dart';
 
 /// A feed playing on the game page, muted unless previews have sound: the one
 /// the user pressed Preview on, or the best feed by itself, as `previewsGame` decides.
 class GamePreview extends StatefulWidget {
-  const GamePreview(this.id, {super.key, required this.onFull, required this.onClose, this.onFailed});
+  const GamePreview(this.id, {super.key, required this.onFull, required this.onClose, this.onFailed, this.game});
   final String id;
+
+  /// The game, kept with the stream when it goes on in the pop-out.
+  final WatchingGame Function()? game;
 
   /// Called when this feed does not play, to try the next one.
   final VoidCallback? onFailed;
@@ -35,9 +38,15 @@ class _GamePreviewState extends State<GamePreview> {
   bool _dead = false;
 
 
+  /// Kept for when the page closes, to hand a heard preview to the pop-out.
+  Store? _store;
+  WatchingGame? _game;
+
   @override
   void initState() {
     super.initState();
+    _store = context.storeOnce;
+    _game = widget.game?.call();
     WidgetsBinding.instance.addPostFrameCallback((_) => _open());
   }
 
@@ -50,6 +59,14 @@ class _GamePreviewState extends State<GamePreview> {
       back.tile = true;
       setPreviewVolume(back, 0);
       setState(() => _e = back);
+      return;
+    }
+    // The pop-out playing this game's feed comes back here, sound and all.
+    final out = popOut.current;
+    if (out != null && out.channel == widget.id && out.game?.game != null && out.grab == null && out.captureId == null) {
+      popOut.handBack();
+      out.engine.tile = true;
+      setState(() => _e = out.engine);
       return;
     }
     if (popOut.busy || previewsOff) return;
@@ -83,7 +100,8 @@ class _GamePreviewState extends State<GamePreview> {
       _covered = true;
       final e = _e;
       _e = null;
-      e?.dispose();
+      // Left by back or the menu with its sound on, it goes on in the pop-out.
+      if (!popOutHeardPreview(e, widget.id, _store, game: _game)) e?.dispose();
     } else if (shown && _covered) {
       _covered = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => _open());
@@ -92,8 +110,9 @@ class _GamePreviewState extends State<GamePreview> {
 
   @override
   void dispose() {
-    // A preview stops with its page, heard or not (the owner's call, 2026-11-04).
-    _e?.dispose();
+    // Heard and left behind with its page: it carries on in the pop-out
+    // (the owner asked for this back, 2026-11-04). Otherwise it stops.
+    if (!popOutHeardPreview(_e, widget.id, _store, game: _game)) _e?.dispose();
     super.dispose();
   }
 
@@ -134,8 +153,11 @@ class _GamePreviewState extends State<GamePreview> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (e != null) ...[PreviewVolume(e), const SizedBox(width: 8)],
-              // Plays the same feed again from fresh, as the full player's Reload does.
-              if (e != null) ...[GlassKey(Icons.refresh_rounded, size: 32, tip: 'Reload', onTap: () => unawaited(e.retry())), const SizedBox(width: 8)],
+              // A fresh start of the same feed, for a picture that froze, as the full player's Reload.
+              if (e?.current case final now?) ...[
+                GlassKey(Icons.refresh_rounded, size: 32, tip: 'Reload this channel', onTap: () => e!.play(now, fresh: true)),
+                const SizedBox(width: 8),
+              ],
               GlassKey(Icons.fullscreen_rounded, size: 32, tip: 'Watch full screen', onTap: _full),
               const SizedBox(width: 8),
               GlassKey(Icons.close_rounded, size: 32, tip: 'Stop preview', onTap: widget.onClose),
@@ -159,7 +181,7 @@ class PreviewSlot extends StatelessWidget {
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Logo0(f.logo, f.title, size: 44),
+        FlagLogo.of(context, Logo0(f.logo, f.title, size: 44), f.id),
         const SizedBox(height: 10),
         Text(f.title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(15, w: FontWeight.w600)),
         const SizedBox(height: 14),

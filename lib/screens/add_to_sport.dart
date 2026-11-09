@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../core/brain/teams.dart';
 import '../core/data/sports_data.dart';
 import '../core/db.dart';
+import '../ui/art.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'game_card.dart' show sportIcon;
-import 'sports_fold.dart' show leagueBadge;
 
 /// From a channel's right click on Live: add it to the competitions it shows,
 /// so it is in the feeds of every game in them. This is the same pin as Pin
@@ -36,10 +36,24 @@ class _AddToSportState extends State<_AddToSport> {
     onTap: () => setState(() => context.storeOnce.setPinned(league, _id, !on)),
     child: Row(
       children: [
-        // The competition's own logo or flag where it has one, else its sport's icon.
-        SizedBox(width: 22, child: Center(child: leagueBadge(league, size: 20) ?? Icon(sportIcon(sport), size: 19, color: on ? context.accent : Ink0.dim))),
+        // The competition's logo, else its sport's icon; its country's flag after the name.
+        SizedBox.square(
+          dimension: 24,
+          child: Art(leagueLogo(league), cache: 72, fit: BoxFit.contain, fallback: Icon(sportIcon(sport), size: 19, color: on ? context.accent : Ink0.dim)),
+        ),
         const SizedBox(width: 12),
-        Expanded(child: Text(league, style: ts(15, w: on ? FontWeight.w600 : FontWeight.w500))),
+        // The name and flag take the room between, so every row's end lines up.
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(child: Text(league, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: on ? FontWeight.w600 : FontWeight.w500))),
+              if (leagueFlag(league) case final flag?) ...[
+                const SizedBox(width: 8),
+                SizedBox(width: 20, height: 14, child: ClipRRect(borderRadius: BorderRadius.circular(2), child: Art(flag, cache: 60, fit: BoxFit.cover, fallback: const SizedBox()))),
+              ],
+            ],
+          ),
+        ),
         if (note != null) ...[Text(note, style: ts(13, c: Ink0.faint)), const SizedBox(width: 10)],
         Icon(on ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded, size: 20, color: on ? context.accent : Ink0.dim),
       ],

@@ -318,7 +318,22 @@ extension TitleData on Store {
   }
 
   /// Matching channels with what is on each one now. See [searchChannelIdsOn].
-  List<Row0> searchChannels(String text, {int limit = 12, int? group}) => channelRows(searchChannelIdsOn(db, text, limit: limit, group: group));
+  /// After them, channels whose programme on now matches, as South Park finds Comedy Central.
+  List<Row0> searchChannels(String text, {int limit = 12, int? group}) {
+    final ids = [...searchChannelIdsOn(db, text, limit: limit, group: group)];
+    final t = norm(text);
+    if (ids.length < limit && t.length >= 3) {
+      final now = nowS() - guideShiftS;
+      final seen = {...ids};
+      for (final r in sql(
+        "SELECT min(i.id) AS id FROM listing l JOIN item i ON i.guide_id = l.guide_id WHERE l.start_at > ? AND l.start_at <= ? AND l.end_at > ? AND l.title LIKE ? AND $liveVisible ${group == null ? '' : 'AND i.category_id = ?'} GROUP BY l.guide_id LIMIT ?",
+        [now - 43200, now, now, '%${t.replaceAll(' ', '%')}%', ?group, limit],
+      )) {
+        if (seen.add(r['id'] as String) && ids.length < limit) ids.add(r['id'] as String);
+      }
+    }
+    return channelRows(ids);
+  }
 
   /// What was fetched for a title, from whichever copy asked. Only copies the
   /// open profile may see count.

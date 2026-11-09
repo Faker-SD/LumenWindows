@@ -87,8 +87,13 @@ class StatPair {
 }
 
 class PlayerRow {
-  const PlayerRow(this.name, this.values, {this.starter = false, this.position, this.note});
+  const PlayerRow(this.name, this.values, {this.starter = false, this.position, this.note, this.onCourt = false, this.photo, this.jersey});
   final String name;
+
+  /// On the floor right now, as basketball's box score marks it.
+  final bool onCourt;
+  final String? photo;
+  final String? jersey;
   final List<String> values;
   final bool starter;
   final String? position;

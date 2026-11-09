@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../core/brain/finder.dart';
+import '../core/data/sports_data.dart';
 import '../core/db.dart';
 import '../ui/look.dart';
+import '../ui/reorder.dart';
+import '../ui/tv.dart' show isTv;
+import 'flag_logo.dart';
 import 'game_card.dart' show CertaintyChip;
 
 // The rows of a game's feeds column: the best feed, the others, and what it
@@ -34,7 +38,7 @@ class BestFeed extends StatelessWidget {
         const SizedBox(height: 14),
         Row(
           children: [
-            Logo0(f.logo, f.title, size: 54),
+            FlagLogo.of(context, Logo0(f.logo, f.title, size: 54), f.id, flag: 22),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -81,7 +85,7 @@ class FeedRow extends StatelessWidget {
       pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       child: Row(
         children: [
-          Logo0(f.logo, f.title, size: 40),
+          FlagLogo.of(context, Logo0(f.logo, f.title, size: 40), f.id),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -127,3 +131,38 @@ class NoFeed extends StatelessWidget {
     );
   }
 }
+
+// No page scroll to drive: the feeds of a game fit on a screen or two.
+final _still = EdgeScroll(ScrollController());
+
+/// A game's feed that can be dragged onto another to take its place. [order]
+/// is the feeds' ids as listed. The new order is kept for [league], as Move up
+/// and Move down keep it, then handed to [onOrder]. A feed not in [order], as
+/// one found by search, stays where it is.
+class FeedDrag extends StatelessWidget {
+  const FeedDrag(this.f, this.order, {super.key, required this.league, required this.onOrder, required this.child});
+  final Feed f;
+  final List<String> order;
+  final String league;
+  final ValueChanged<List<String>> onOrder;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isTv || !order.contains(f.id)) return child;
+    return DragTitle(
+      id: f.id,
+      label: f.title,
+      order: order,
+      edge: _still,
+      hint: false,
+      onMove: (from, to) {
+        final ids = movedTo(order, from, to);
+        if (league.isNotEmpty) context.storeOnce.saveFeedOrder(league, ids);
+        onOrder(ids);
+      },
+      child: child,
+    );
+  }
+}
+

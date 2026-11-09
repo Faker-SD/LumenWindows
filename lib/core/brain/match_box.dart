@@ -106,7 +106,7 @@ PlayerTable? _table(Map<dynamic, dynamic> group, List<String> labels, _Box spec,
     final stats = asList(a['stats']);
     final position = asText(asMap(who['position'])['abbreviation']);
     if (a['didNotPlay'] != true && stats.length == labels.length) {
-      played.add(PlayerRow(name, pick(stats), starter: a['starter'] == true, position: position));
+      played.add(PlayerRow(name, pick(stats), starter: a['starter'] == true, position: position, onCourt: a['active'] == true, photo: asText(asMap(who['headshot'])['href']), jersey: asText(who['jersey'])));
     } else if (spec.split) {
       out.add(PlayerRow(name, const [], position: position, note: _reason(a)));
     }

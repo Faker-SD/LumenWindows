@@ -14,6 +14,8 @@ import '../core/store.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
 import 'popout_keys.dart';
+import 'player_languages.dart' show WatchingGame, watchingGame;
+import 'player_round.dart' show closeRound;
 
 export 'popout_keys.dart';
 
@@ -33,7 +35,7 @@ Offset keepOnScreen(Offset at, Size window, Size box) {
 
 /// A stream handed over by the full player, with what it needs to go back.
 class PoppedOut {
-  const PoppedOut({required this.engine, required this.now, this.channel, this.home, this.episode, this.clip, this.captureId, this.grab});
+  const PoppedOut({required this.engine, required this.now, this.channel, this.home, this.episode, this.clip, this.captureId, this.grab, this.game});
   final Engine engine;
   final Playable now;
   final String? channel;
@@ -42,6 +44,10 @@ class PoppedOut {
   final int? clip;
   final int? captureId;
   final StreamGrab? grab;
+
+  /// The game it came from, so Expand goes back to that game's player and its
+  /// page can take the stream back into its preview.
+  final WatchingGame? game;
 }
 
 /// Something besides a live stream that can sit in the pop-out window. Movies
@@ -70,6 +76,9 @@ class PopOut extends ChangeNotifier {
   /// A film or episode from Movies & Shows, when that is what is popped out.
   PopOutGuest? guest;
   Store? _store;
+
+  /// The store the window plays for, while it holds a stream.
+  Store? get store => _store;
   Timer? _beat;
 
   /// Anything playing in the pop-out, live or from Movies & Shows. Previews
@@ -150,6 +159,15 @@ class PopOut extends ChangeNotifier {
 }
 
 final popOut = PopOut();
+
+/// The channel the pop-out plays for game [gameId], when it holds that game's
+/// stream and nothing records from it: the game's page takes it back into its
+/// preview, where it plays on as it was.
+String? popOutFeedOf(String gameId) {
+  final p = popOut.current;
+  if (p == null || p.game?.game != gameId || p.grab != null || p.captureId != null) return null;
+  return p.channel;
+}
 
 /// Where a preview would be while the pop-out holds the stream, with the way to
 /// have both. One press covers every preview until the pop-out closes.
@@ -499,4 +517,52 @@ void leavePage(VoidCallback go) {
   _leftAt?.cancel();
   _leftAt = Timer(const Duration(seconds: 1), () => leavingPage = false);
   go();
+}
+
+/// A preview with its sound on, closing because its page was left by its
+/// back key or the side menu, carries on in the pop-out, small and movable,
+/// instead of stopping. True when it did, so the preview must not close its
+/// stream. Not on a TV or Android box, where nothing could move or close it.
+bool popOutHeardPreview(Engine? e, String? channel, Store? store, {WatchingGame? game}) {
+  if (!canPopOut || !leavingPage || e == null || store == null || popOut.active || e.failed.value || e.current == null || e.player.state.volume <= 0) return false;
+  // The preview closes while the screen is being torn down, when nothing may
+  // be rebuilt, so the pop-out takes the stream a moment later.
+  final now = e.current!;
+  scheduleMicrotask(() {
+    try {
+      popOut.take(PoppedOut(engine: e, now: now, channel: channel, home: channel, game: game), store);
+    } catch (_) {
+      // A stream nobody can see or close is worse than none.
+      unawaited(e.dispose());
+    }
+  });
+  return true;
+}
+
+
+/// Opens the full player from the pop-out with [open]. A game page's preview
+/// keeps its game, so the player has the same keys as from the scores: its
+/// feeds, languages and the other games. Closed with its close key, it goes
+/// back to the pop-out.
+Future<void> expandPopOut(PoppedOut p, Future<void> Function() open) async {
+  final g = p.game;
+  if (g == null) return open();
+  watchingGame = g;
+  try {
+    await open();
+  } finally {
+    if (identical(watchingGame, g)) watchingGame = null;
+    closeRound();
+    final e = g.handed;
+    g.handed = null;
+    final s = popOut.store;
+    final now = e?.current;
+    if (e != null) {
+      if (s != null && now != null && !popOut.active) {
+        popOut.take(PoppedOut(engine: e, now: now, channel: g.backTo, home: g.backTo, game: g), s);
+      } else {
+        unawaited(e.dispose());
+      }
+    }
+  }
 }

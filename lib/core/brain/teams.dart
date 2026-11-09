@@ -223,6 +223,29 @@ const _leagueShort = {
 /// League. Titles on the page keep the full name.
 String leagueShort(String league) => _leagueShort[league] ?? league;
 
+// The competition's own logo, where the score feed's image host has one.
+// Soccer by its id there, the big American leagues by their short name.
+const _soccerLogos = {
+  'Premier League': 23, 'Championship': 24, 'FA Cup': 40, 'Carabao Cup': 41, 'La Liga': 15, 'Copa del Rey': 80,
+  'Bundesliga': 10, 'Serie A': 12, 'Ligue 1': 9, 'MLS': 19, 'Liga MX': 22, 'Eredivisie': 11, 'Primeira Liga': 14,
+  'Argentine Primera': 1, 'Brasileirao': 85, 'Libertadores': 58, 'World Cup': 4, ..._leagueLogos,
+};
+const _usLogos = {'NFL': 'nfl', 'NBA': 'nba', 'WNBA': 'wnba', 'MLB': 'mlb', 'NHL': 'nhl'};
+
+/// A competition's own logo, or null when none is known. A failed one shows the sport's icon.
+String? leagueLogo(String league) {
+  if (_soccerLogos[league] case final id?) return 'https://a.espncdn.com/i/leaguelogos/soccer/500/$id.png';
+  if (_usLogos[league] case final k?) return 'https://a.espncdn.com/i/teamlogos/leagues/500/$k.png';
+  return null;
+}
+
+/// The flag of the country a league is played in, or null for one across countries.
+String? leagueFlag(String league) => switch (_leagueFlags[league]) {
+  final f? => 'https://a.espncdn.com/i/teamlogos/countries/500/$f.png',
+  _ when league == 'CFL' => 'https://a.espncdn.com/i/teamlogos/countries/500/can.png',
+  _ => const {'NFL', 'NBA', 'WNBA', 'MLB', 'NHL', 'UFL', 'NWSL'}.contains(league) || league.startsWith('NCAA') ? 'https://a.espncdn.com/i/teamlogos/countries/500/usa.png' : null,
+};
+
 /// The picture shown beside a league's name, or null for one with none.
 String? leagueMark(String league) {
   final logo = _leagueLogos[league];

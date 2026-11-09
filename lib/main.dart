@@ -333,10 +333,8 @@ class _VesperAppState extends State<VesperApp> {
           banner: const UpdateStrip(),
           bannerInset: _bannerInset,
           child: PopOutLayer(
-            onExpand: (p) => _router.push<void>(
-              '/play',
-              extra: PlayArgs(popped: p, clip: p.clip),
-            ),
+            // Back to the game's own player when the stream came from one.
+            onExpand: (p) => expandPopOut(p, () => _router.push<void>('/play', extra: PlayArgs(popped: p, clip: p.clip))),
             child: child ?? const SizedBox.shrink(),
           ),
         );

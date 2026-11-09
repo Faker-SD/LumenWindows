@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/data/channel_data.dart';
+import '../core/data/explore_data.dart';
 import '../core/data/for_you_data.dart';
 import '../core/data/guide_data.dart';
 import '../core/data/profile_data.dart';
@@ -11,6 +12,7 @@ import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'add_to_sport.dart';
 import 'channel_dialogs.dart';
+import 'live_explore.dart';
 import 'player.dart';
 
 const _hiddenPage = 100;
@@ -306,6 +308,7 @@ class _CleanupState extends State<_Cleanup> {
               final g = list[i];
               final watched = g['watched'] as int;
               return _Pick(
+                lead: _flag('${g['name']}'),
                 label: '${g['name']}',
                 note: watched > 0 ? 'You watched $watched here' : 'Never watched',
                 count: g['n'] as int,
@@ -319,7 +322,9 @@ class _CleanupState extends State<_Cleanup> {
     );
   }
 
-  Widget _bucketList(List<GroupBucket> list, String empty) {
+  Widget? _flag(String group) => switch (countryOf(group)) { final c? => foldMark(Fold(c.code, c.name, country: c)), _ => null };
+
+  Widget _bucketList(List<GroupBucket> list, String empty, {bool flags = false}) {
     if (list.isEmpty) return Blank('Nothing to sort', empty);
     return ListView.builder(
       itemExtent: 56,
@@ -328,6 +333,7 @@ class _CleanupState extends State<_Cleanup> {
         final b = list[i];
         final names = b.groups.take(3).map((g) => g['name']).join(', ');
         return _Pick(
+          lead: flags ? _flag('${b.groups.first['name']}') : null,
           label: b.label,
           note: '${b.groups.length} ${b.groups.length == 1 ? 'group' : 'groups'}: $names',
           count: b.channels,
@@ -342,7 +348,7 @@ class _CleanupState extends State<_Cleanup> {
   Widget build(BuildContext context) {
     final body = switch (_tab) {
       0 => _groupList(),
-      1 => _bucketList(bucketGroups(_groups, groupPrefix, minGroups: 2), 'No group names here start with a country or language.'),
+      1 => _bucketList(bucketGroups(_groups, (n) => countryOf(n)?.name), 'No group names here say a country or language.', flags: true),
       2 => _bucketList(bucketGroups(_groups, groupKind), 'No group names here say what they carry.'),
       _ => HiddenList(onRestored: () => setState(() => _groups = context.storeOnce.cleanupGroups())),
     };
@@ -386,7 +392,8 @@ class _CleanupState extends State<_Cleanup> {
 }
 
 class _Pick extends StatelessWidget {
-  const _Pick({required this.label, required this.note, required this.count, required this.on, required this.onTap});
+  const _Pick({this.lead, required this.label, required this.note, required this.count, required this.on, required this.onTap});
+  final Widget? lead;
   final String label;
   final String note;
   final int count;
@@ -404,6 +411,7 @@ class _Pick extends StatelessWidget {
         children: [
           Icon(on ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, size: 21, color: on ? context.accent : Ink0.faint),
           const SizedBox(width: 12),
+          if (lead != null) ...[lead!, const SizedBox(width: 10)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

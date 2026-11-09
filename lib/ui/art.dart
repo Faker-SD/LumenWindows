@@ -64,7 +64,7 @@ class Art extends StatelessWidget {
           : AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
               layoutBuilder: (c, prev) => Stack(fit: StackFit.expand, children: [...prev, ?c]),
-              child: KeyedSubtree(key: ValueKey(frame != null), child: frame != null ? child : fallback),
+              child: KeyedSubtree(key: ValueKey((u, frame != null)), child: frame != null ? child : fallback),
             ),
     );
   }

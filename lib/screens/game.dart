@@ -212,7 +212,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget _player(Store s, Row0 g, Feed f) =>
-      GamePreview(f.id, key: ValueKey(f.id), onFull: (warm) => _watch(s, g, f, warm, true), onClose: () => _preview(null), onFailed: () => _previewNext(s, g, f));
+      GamePreview(f.id, key: ValueKey(f.id), onFull: (warm) => _watch(s, g, f, warm, true), onClose: () => _preview(null), onFailed: () => _previewNext(s, g, f), game: () => WatchingGame(gameTitle(g), _load(s, g), '${g['id']}'));
 
   // A feed that does not play hands the preview to the next one in the list,
   // so a run of dead channels can be passed over without pressing each.
@@ -297,7 +297,8 @@ class _GameScreenState extends State<GameScreen> {
     // Also on now is the same sport, this competition first; the rest of that
     // sport, then the other sports, follow below. With no other game of the
     // sport on, the other sports take its place.
-    final live = s.otherLive(widget.id).where((o) => !sameFolk(o)).toList();
+    // Every live game, so the side lists can sort them by sport and competition.
+    final live = s.otherLive(widget.id, limit: 80).where((o) => !sameFolk(o)).toList();
     final sport = gameSport(g);
     final mine = [...live.where((o) => gameSport(o) == sport && o['league'] == g['league']), ...live.where((o) => gameSport(o) == sport && o['league'] != g['league'])];
     final rest = live.where((o) => gameSport(o) != sport).toList();
@@ -331,7 +332,7 @@ class _GameScreenState extends State<GameScreen> {
               : PreviewSlot(feeds.first, onPreview: () => _preview(feeds.first.id)),
         );
         // As many other games as stand beside the preview; the rest go below.
-        final fit = trio && others.isNotEmpty ? ((previewH - _onNowTitleH) / (GameCard.height + 10)).floor().clamp(1, others.length) : 0;
+        final fit = trio && others.isNotEmpty ? ((previewH - _onNowTitleH + 10) / (GameCard.height + 10)).floor().clamp(1, others.length) : 0;
         final below = others.skip(fit).take(10).toList();
         // The rest of the competition's round, under what else is on, without games already listed there.
         final round = spoils ? const <Row0>[] : s.sameRound(g).where((o) => !others.any((x) => x['id'] == o['id'])).toList();
