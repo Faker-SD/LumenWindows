@@ -123,8 +123,12 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
 
   @override
   void dispose() {
-    // After the page is gone, so nothing tells the screens while they close.
-    Future.microtask(_save);
+    // After the page is gone, so nothing tells the screens while they close;
+    // then Home is told, so Continue watching shows the place at once.
+    Future.microtask(() {
+      _save();
+      _s.changed();
+    });
     unawaited(_place?.cancel());
     super.dispose();
   }
