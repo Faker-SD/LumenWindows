@@ -28,7 +28,7 @@ import 'addon_streams_board.dart';
 /// - The title's details while paused.
 /// - Subtitles from the addons, added to the player's own subtitle list.
 class PlayOverlay extends StatefulWidget {
-  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow});
+  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow, this.addonSubs = true});
 
   /// Opens Sources or Episodes from outside, such as the player's own keys;
   /// 'next' plays the next episode.
@@ -39,6 +39,7 @@ class PlayOverlay extends StatefulWidget {
 
   /// The stream or episode changed, for the player's title line.
   final void Function(AddonStream stream, AddonVideo? video)? onNow;
+  final bool addonSubs; // False when Movies & Shows' subtitles are in use.
   final Engine engine;
   final Store store;
   final AddonItem item;
@@ -194,7 +195,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
     if (_showPause) setState(() => _showPause = false);
     final dur = widget.engine.player.state.duration;
     if (pos > Duration.zero) _playingSince ??= DateTime.now(); // Subtitles wait 6 s, not to slow the start.
-    if (dur > Duration.zero && !_subsAdded && DateTime.now().difference(_playingSince ?? DateTime.now()).inSeconds >= 6) {
+    if (widget.addonSubs && dur > Duration.zero && !_subsAdded && DateTime.now().difference(_playingSince ?? DateTime.now()).inSeconds >= 6) {
       _subsAdded = true;
       unawaited(_addSubtitles());
     }

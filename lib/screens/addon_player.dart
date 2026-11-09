@@ -15,6 +15,7 @@ import '../ui/look.dart';
 import 'addon_play_overlay.dart';
 import 'addon_player_sheets.dart';
 import 'player_panels.dart' show applySavedTracks, subtitleLook, trackKey;
+import 'watch/watch_our_subs.dart' show OurSubs;
 
 /// The player's gold, where Nuvio uses blue.
 const gold = Color(0xFFD4A84A);
@@ -29,7 +30,7 @@ const _speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 /// volume and the time on the right. Episodes, skipping and the next episode
 /// come from [PlayOverlay], drawn over it.
 class AddonPlayerScreen extends StatefulWidget {
-  const AddonPlayerScreen({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.now, required this.titleOf, this.video, this.onTmdb});
+  const AddonPlayerScreen({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.now, required this.titleOf, this.video, this.onTmdb, this.subs});
   final Engine engine;
   final Store store;
   final AddonItem item;
@@ -39,6 +40,9 @@ class AddonPlayerScreen extends StatefulWidget {
   final AddonVideo? video;
   final String Function(AddonVideo v) titleOf;
   final void Function(TmdbTitle t)? onTmdb;
+
+  /// Movies & Shows' subtitles, used in place of our own when given.
+  final OurSubs? subs;
   @override
   State<AddonPlayerScreen> createState() => _AddonPlayerScreenState();
 }
@@ -104,7 +108,8 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
   }
 
   void _tracks(Tracks t) {
-    if (_tracksSet) return;
+    // Movies & Shows' subtitles choose audio and subtitles themselves.
+    if (_tracksSet || widget.subs != null) return;
     // Remembered per title, as a channel's are, else the preferred languages.
     _tracksSet = applySavedTracks(widget.store, _e, 'addon:${widget.item.id}', t);
   }
@@ -304,7 +309,9 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                 onTmdb: widget.onTmdb,
                 panel: _panel,
                 pills: false,
+                addonSubs: widget.subs == null,
                 onNow: (s, v) => setState(() {
+                  widget.subs?.now(s, v);
                   _stream = s;
                   _video = v;
                   _tracksSet = false;
@@ -435,7 +442,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     final t = _e.player.state.tracks;
     final now = _e.player.state.track;
     if (_sheet == 'subs') {
-      return SubtitleSheet(engine: _e, store: widget.store, itemId: widget.item.id, delay: _subDelay, onDelay: _setDelay, onSynced: (v) => setState(() => _subDelay = v), onClose: _shut);
+      return SubtitleSheet(engine: _e, store: widget.store, itemId: widget.item.id, delay: _subDelay, onDelay: _setDelay, onSynced: (v) => setState(() => _subDelay = v), onClose: _shut, picker: widget.subs?.picker());
     }
     return switch (_sheet) {
       'fit' => PlayerListSheet(title: 'Picture Size', onClose: _shut, rows: [

@@ -18,6 +18,7 @@ import '../../core/store.dart';
 import '../../ui/look.dart' show Ctx;
 import '../addon_player.dart';
 import '../popout.dart' show popOut;
+import 'watch_our_subs.dart';
 import 'watch_play_args.dart';
 
 // Movies & Shows plays in our movies player (the owner's call, 2026-11-09):
@@ -65,6 +66,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
   late final _stream0 = _stream(widget.args.stream);
   late final Playable _now;
   final _e = Engine();
+  late final _subs0 = OurSubs(_s, _e, meta: widget.args.meta, streams: widget.args.streams, first: widget.args.stream, videoId: widget.args.videoId);
   StreamSubscription<Duration>? _place;
   var _saved = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -91,6 +93,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     // Movies & Shows' Continue watching keeps its own place too, every ten
     // seconds, with the title's full details so its card has its picture.
     _place = _e.player.stream.position.listen(_keep);
+    _subs0; // Movies & Shows' subtitles start asking the addons now.
     unawaited(_s.loadMeta(widget.args.meta.type, widget.args.meta.id).then((m) => _full = m ?? _full, onError: (Object _) => null));
     _opened.start();
   }
@@ -130,10 +133,15 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
       _s.changed();
     });
     unawaited(_place?.cancel());
+    try {
+      _subs0.dispose();
+    } on Object {
+      // The engine closed first; nothing of it is left to let go of.
+    }
     super.dispose();
   }
 
   // The player itself closes the engine when it goes.
   @override
-  Widget build(BuildContext context) => AddonPlayerScreen(engine: _e, store: _s, item: _item0, kind: _item0.type, stream: _stream0, now: _now, video: _video0, titleOf: _titleOf);
+  Widget build(BuildContext context) => AddonPlayerScreen(engine: _e, store: _s, item: _item0, kind: _item0.type, stream: _stream0, now: _now, video: _video0, titleOf: _titleOf, subs: _subs0);
 }

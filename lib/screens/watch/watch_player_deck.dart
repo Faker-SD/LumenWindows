@@ -112,21 +112,31 @@ abstract class WatchDeck extends ChangeNotifier {
 /// The engine every Vesper player uses. Its status line only ever says
 /// "Opening a title": the link holds the person's debrid key.
 class EngineDeck extends WatchDeck {
-  EngineDeck(Store s) : this.bare(s.playerPrefs, BufferSize.named(s.pref('player.buffer')));
+  factory EngineDeck(Store s) => EngineDeck.bare(s.playerPrefs, BufferSize.named(s.pref('player.buffer')));
 
   /// With the Playback page given, for the pop-out window, which has no database.
-  EngineDeck.bare(PlayerPrefs prefs, BufferSize buffer) : _e = Engine() {
-    _e.prefs = prefs;
-    _e.setBuffer(buffer);
-    _e.failed.addListener(_failed);
-    _e.status.addListener(_status);
+  factory EngineDeck.bare(PlayerPrefs prefs, BufferSize buffer) {
+    final d = EngineDeck._(Engine(), true);
+    final e = d._e
+      ..prefs = prefs
+      ..setBuffer(buffer);
     // The engine asks for another stream after two tries on this one. The
     // player opens it itself, so the place is kept, and the engine stands down
     // because a new stream is playing.
-    _e.fallback = () async {
-      await stuck?.call();
+    e.fallback = () async {
+      await d.stuck?.call();
       return null;
     };
+    return d;
+  }
+
+  /// Over an engine our movies player owns, for this module's subtitles
+  /// (watch_our_subs.dart): it reads and sets tracks, and never closes [e].
+  EngineDeck.over(Engine e) : this._(e, false);
+
+  EngineDeck._(this._e, this._owns) {
+    _e.failed.addListener(_failed);
+    _e.status.addListener(_status);
     final st = _e.player.stream;
     _subs.addAll([
       st.position.listen((p) {
@@ -151,6 +161,7 @@ class EngineDeck extends WatchDeck {
   }
 
   final Engine _e;
+  final bool _owns;
   final _subs = <StreamSubscription<dynamic>>[];
   var _audio = <String, AudioTrack>{};
   var _subtitle = <String, SubtitleTrack>{};
@@ -313,11 +324,13 @@ class EngineDeck extends WatchDeck {
     _gone = true;
     _e.failed.removeListener(_failed);
     _e.status.removeListener(_status);
-    _e.fallback = null;
     for (final s in _subs) {
       s.cancel();
     }
-    unawaited(_e.dispose());
+    if (_owns) {
+      _e.fallback = null;
+      unawaited(_e.dispose());
+    }
     super.dispose();
   }
 }

@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+
+import '../../core/addons/streams.dart';
+import '../../core/addons/stremio.dart' show MetaPreview;
+import '../../core/engine.dart';
+import '../../core/sources/stremio.dart' show AddonStream, AddonVideo;
+import '../../core/store.dart';
+import 'watch_player_deck.dart';
+import 'watch_player_tracks.dart';
+import 'watch_subtitle_picker.dart';
+
+/// Movies & Shows' subtitles inside our movies player (the owner's call,
+/// 2026-11-09): the addons are asked with the file's own name, size and hash,
+/// so the closest release comes first; languages are listed with the person's
+/// own first, with a search; and a choice is kept for the whole show. The
+/// player's own Style column stays beside it.
+class OurSubs extends ChangeNotifier {
+  OurSubs(this._s, Engine e, {required this.meta, required this._streams, required WatchStream first, required String videoId}) : _deck = EngineDeck.over(e) {
+    _deck.addListener(_moved);
+    _open(first, videoId);
+  }
+
+  final Store _s;
+  final EngineDeck _deck;
+  final MetaPreview meta;
+  final List<WatchStream> _streams;
+  WatchTracks? _t;
+
+  void _moved() {
+    _t?.onDeck();
+    notifyListeners();
+  }
+
+  void _open(WatchStream ws, String videoId) {
+    _t?.dispose();
+    _t = WatchTracks(_s, _deck, type: meta.type, videoId: videoId, showId: meta.id)..addListener(notifyListeners);
+    _t!.open(ws);
+  }
+
+  /// Another source, or the next episode, began in the player.
+  void now(AddonStream st, AddonVideo? v) {
+    final ws = _streams.where((w) => w.url == st.url).firstOrNull ??
+        parseStreams({
+          'streams': [
+            {'url': st.url, 'name': st.name, 'title': st.title},
+          ],
+        }, addonId: 0, addonName: st.addon).firstOrNull;
+    if (ws != null) _open(ws, v?.id ?? meta.id);
+  }
+
+  /// The languages and their subtitles, for the player's Subtitles sheet.
+  Widget picker() => ListenableBuilder(
+    listenable: this,
+    builder: (_, _) {
+      final t = _t;
+      if (t == null) return const SizedBox.shrink();
+      return SubtitlePicker(tracks: _deck.subtitles, current: _deck.subtitleId, groups: t.groups, loading: !t.addonDone, wanted: t.wanted, onPick: t.pickSubtitle, onAddon: t.pickAddon);
+    },
+  );
+
+  @override
+  void dispose() {
+    _deck.removeListener(_moved);
+    _t?.dispose();
+    _deck.dispose();
+    super.dispose();
+  }
+}

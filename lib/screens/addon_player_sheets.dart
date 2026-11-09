@@ -160,7 +160,10 @@ String languageName(String? code) {
 /// Subtitles over the whole picture, as Nuvio's: the languages, that
 /// language's subtitles, each marked Built-in or Addon, and the style.
 class SubtitleSheet extends StatefulWidget {
-  const SubtitleSheet({super.key, required this.engine, required this.store, required this.itemId, required this.delay, required this.onDelay, required this.onSynced, required this.onClose});
+  const SubtitleSheet({super.key, required this.engine, required this.store, required this.itemId, required this.delay, required this.onDelay, required this.onSynced, required this.onClose, this.picker});
+
+  /// Movies & Shows' languages and subtitles, in place of the two lists here.
+  final Widget? picker;
 
   /// The delay mpv set itself, from a sync key.
   final ValueChanged<double> onSynced;
@@ -329,6 +332,7 @@ class _SubtitleSheetState extends State<SubtitleSheet> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (widget.picker case final picker?) _keep(8, 900, picker) else ...[
                         _keep(3, 340, ListView(
                             shrinkWrap: true,
                             children: [
@@ -355,6 +359,7 @@ class _SubtitleSheetState extends State<SubtitleSheet> {
                                 }, tag: _tag(addonSubtitleTitles.contains(x.title) ? 'Addon' : 'Built-in', x.id == now.id)),
                             ],
                           )),
+                        ],
                         const SizedBox(width: 30),
                         _keep(4, 440, _style()),
                       ],
