@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/addons/streams.dart';
-import '../../core/addons/stremio.dart' show MetaPreview;
+import '../../core/addons/stremio.dart' show Meta, MetaPreview, MetaVideo;
 import '../../core/addons/watch_rows.dart' show WatchRows;
 import '../../core/log.dart';
 import '../../core/addons/watch_next.dart' show keptAt;
@@ -27,7 +27,7 @@ import 'watch_play_args.dart';
 // here, in case it is wanted back.
 
 /// The title as our player knows one.
-AddonItem _item(WatchPlayArgs a) => AddonItem(
+AddonItem _item(WatchPlayArgs a, [Meta? full]) => AddonItem(
   id: a.meta.id,
   type: a.meta.type,
   name: a.meta.name,
@@ -38,6 +38,11 @@ AddonItem _item(WatchPlayArgs a) => AddonItem(
   year: a.meta.releaseInfo,
   rating: a.meta.imdbRating,
   genres: a.meta.genres,
+  // The episodes, for Next and Episodes in the player.
+  videos: [
+    for (final v in full?.videos ?? const <MetaVideo>[])
+      if (v.season != null && v.episode != null) AddonVideo(v.id, v.title, v.season!, v.episode!, thumbnail: v.thumbnail, overview: v.overview ?? '', released: DateTime.tryParse(v.released ?? '')),
+  ],
 );
 
 /// The episode, from an id such as tt123:1:2; null for a film.
@@ -61,7 +66,7 @@ class WatchOurPlayer extends StatefulWidget {
 
 class _WatchOurPlayerState extends State<WatchOurPlayer> {
   late final Store _s = context.storeOnce;
-  late final _item0 = _item(widget.args);
+  late var _item0 = _item(widget.args);
   late final _video0 = _video(widget.args);
   late final _stream0 = _stream(widget.args.stream);
   late final Playable _now;
@@ -94,7 +99,11 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     // seconds, with the title's full details so its card has its picture.
     _place = _e.player.stream.position.listen(_keep);
     _subs0; // Movies & Shows' subtitles start asking the addons now.
-    unawaited(_s.loadMeta(widget.args.meta.type, widget.args.meta.id).then((m) => _full = m ?? _full, onError: (Object _) => null));
+    unawaited(_s.loadMeta(widget.args.meta.type, widget.args.meta.id).then((m) {
+      if (m == null || !mounted) return;
+      _full = m;
+      if (m.videos.isNotEmpty) setState(() => _item0 = _item(widget.args, m));
+    }, onError: (Object _) => null));
     _opened.start();
   }
 
@@ -110,6 +119,11 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     if (_opened.isRunning) {
       _opened.stop();
       vlog.info('player', 'A title began in ${_opened.elapsedMilliseconds} ms');
+      // Once it plays, a film reads far ahead: about 1 GB, minutes of even a
+      // 4K file, so a skip forward inside it needs no new wait (2026-11-09).
+      final mpv = _e.player.mpv;
+      unawaited(mpv?.setProperty('demuxer-max-bytes', '${1024 * 1048576}'));
+      unawaited(mpv?.setProperty('demuxer-max-back-bytes', '${256 * 1048576}'));
     }
     _last = (pos, len);
     if (DateTime.now().difference(_saved).inSeconds < 10) return;
@@ -121,7 +135,10 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     final (pos, len) = _last ?? (Duration.zero, Duration.zero);
     if (len <= Duration.zero) return;
     final a = widget.args;
-    _s.saveWatchProgress(meta: _full ?? a.meta, videoId: a.videoId, posMs: keptAt(pos, len), lenMs: len.inMilliseconds, pick: StreamPick.of(a.stream), label: a.label);
+    // After Next, the episode playing now, not the one opened.
+    final v = _subs0.video;
+    final same = v == null || v.id == a.videoId;
+    _s.saveWatchProgress(meta: _full ?? a.meta, videoId: same ? a.videoId : v.id, posMs: keptAt(pos, len), lenMs: len.inMilliseconds, pick: same ? StreamPick.of(a.stream) : null, label: same ? a.label : 'S${v.season} E${v.episode}');
   }
 
   @override

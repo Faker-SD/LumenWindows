@@ -31,7 +31,12 @@ class OurSubs extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// What plays now, for Continue watching: the episode changes with Next.
+  String videoId = '';
+  AddonVideo? video;
+
   void _open(WatchStream ws, String videoId) {
+    this.videoId = videoId;
     _t?.dispose();
     _t = WatchTracks(_s, _deck, type: meta.type, videoId: videoId, showId: meta.id)..addListener(notifyListeners);
     _t!.open(ws);
@@ -45,6 +50,7 @@ class OurSubs extends ChangeNotifier {
             {'url': st.url, 'name': st.name, 'title': st.title},
           ],
         }, addonId: 0, addonName: st.addon).firstOrNull;
+    video = v ?? video;
     if (ws != null) _open(ws, v?.id ?? meta.id);
   }
 
