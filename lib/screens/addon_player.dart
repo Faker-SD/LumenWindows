@@ -231,7 +231,12 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     _panel.removeListener(_redraw);
     _focus.dispose();
     _panel.dispose();
-    if (widget.store.keepVolume) widget.store.setPref(volumePref, '${_e.player.state.volume}');
+    // Kept once the page is gone: a pref tells every screen, which must not
+    // happen while the tree is closing (it froze the app, 2026-11-09).
+    if (widget.store.keepVolume) {
+      final (store, volume) = (widget.store, _e.player.state.volume);
+      Future.microtask(() => store.setPref(volumePref, '$volume'));
+    }
     if (_full && !_wasFull) unawaited(windowManager.setFullScreen(false));
     unawaited(_e.dispose());
     super.dispose();

@@ -270,8 +270,10 @@ class PlayerPrefs {
     'cache': bufferSeconds > 0 ? 'yes' : 'auto',
     'cache-secs': '${bufferSeconds > 0 ? bufferSeconds : 3600}',
     'demuxer-readahead-secs': '${bufferSeconds > 0 ? bufferSeconds : 1}',
-    'cache-pause-initial': bufferSeconds > 0 || live ? 'yes' : 'no',
-    'cache-pause-wait': '${bufferSeconds > 0 ? bufferSeconds : (live ? liveCushionS : 1)}',
+    // A film or episode starts at once, whatever buffer is set for channels:
+    // the owner asked for films to start as fast as they can (2026-11-09).
+    'cache-pause-initial': live ? 'yes' : 'no',
+    'cache-pause-wait': '${!live ? 1 : (bufferSeconds > 0 ? bufferSeconds : liveCushionS)}',
     'stream-lavf-o': _resume,
     'deinterlace': deinterlace ? 'yes' : 'no',
     'audio-spdif': (live ? spdifLive : spdifFilms) ? _dtsAndDolby : '',

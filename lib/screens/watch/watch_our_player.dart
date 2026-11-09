@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/addons/streams.dart';
+import '../../core/addons/stremio.dart' show MetaPreview;
+import '../../core/addons/watch_rows.dart' show WatchRows;
+import '../../core/log.dart';
 import '../../core/addons/watch_next.dart' show keptAt;
 import '../../core/data/addon_watch.dart';
 import '../../core/data/player_prefs.dart';
@@ -85,16 +88,26 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     if (_s.keepVolume) unawaited(_e.player.setVolume(double.tryParse(_s.pref(volumePref) ?? '') ?? 100));
     unawaited(_e.play(_now, from: widget.args.from ?? _s.addonResumeAt(_item0.id, _video0?.id)));
     _s.followAddonPlay(_e, _now, _item0, _item0.type, _video0);
-    // Movies & Shows' Continue watching keeps its own place too, every ten seconds.
+    // Movies & Shows' Continue watching keeps its own place too, every ten
+    // seconds, with the title's full details so its card has its picture.
     _place = _e.player.stream.position.listen(_keep);
+    unawaited(_s.loadMeta(widget.args.meta.type, widget.args.meta.id).then((m) => _full = m ?? _full, onError: (Object _) => null));
+    _opened.start();
   }
 
   // The last place heard, since the engine may be closed before this page goes.
   (Duration, Duration)? _last;
 
+  MetaPreview? _full;
+  final _opened = Stopwatch();
+
   void _keep(Duration pos) {
     final len = _e.player.state.duration;
     if (len <= Duration.zero || pos <= Duration.zero) return;
+    if (_opened.isRunning) {
+      _opened.stop();
+      vlog.info('player', 'A title began in ${_opened.elapsedMilliseconds} ms');
+    }
     _last = (pos, len);
     if (DateTime.now().difference(_saved).inSeconds < 10) return;
     _saved = DateTime.now();
@@ -105,12 +118,13 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     final (pos, len) = _last ?? (Duration.zero, Duration.zero);
     if (len <= Duration.zero) return;
     final a = widget.args;
-    _s.saveWatchProgress(meta: a.meta, videoId: a.videoId, posMs: keptAt(pos, len), lenMs: len.inMilliseconds, pick: StreamPick.of(a.stream), label: a.label);
+    _s.saveWatchProgress(meta: _full ?? a.meta, videoId: a.videoId, posMs: keptAt(pos, len), lenMs: len.inMilliseconds, pick: StreamPick.of(a.stream), label: a.label);
   }
 
   @override
   void dispose() {
-    _save();
+    // After the page is gone, so nothing tells the screens while they close.
+    Future.microtask(_save);
     unawaited(_place?.cancel());
     super.dispose();
   }
