@@ -293,12 +293,9 @@ class RemovedFeedsBar extends StatelessWidget {
   }
 }
 
-/// Under the best feed: search every channel, as Search does, to watch or
-/// preview another one. [row] draws each result like the other feeds, and
+/// Under the best feed: search every channel, as Live's filter does (by name,
+/// or by what the guide shows now), to watch or preview another one. [row] draws each result like the other feeds, and
 /// [onFound] hands the results to the page so a preview can play one.
-// About eight results' height (Tier 2).
-const _boxH = 8 * 71.0;
-
 class FeedSearch extends StatefulWidget {
   const FeedSearch({super.key, required this.row, required this.onFound});
   final Widget Function(Feed f) row;
@@ -307,8 +304,15 @@ class FeedSearch extends StatefulWidget {
   State<FeedSearch> createState() => _FeedSearchState();
 }
 
+// As many as Live would list, within reason; eight show at once and the rest
+// scroll inside the box, so the score and the preview stay in sight.
+const _most = 300;
+const _shown = 8;
+const _rowH = 71.0;
+
 class _FeedSearchState extends State<FeedSearch> {
   final _text = TextEditingController();
+  final _scroll = ScrollController();
   Timer? _wait;
   List<Feed> _found = const [];
 
@@ -320,10 +324,8 @@ class _FeedSearchState extends State<FeedSearch> {
 
   void _search(String text) {
     if (!mounted) return;
-    // The same search as Live's filter: by name, and from three letters by what
-    // the guide shows on now too, across every channel.
     final t = text.trim();
-    final rows = t.length < 2 ? const <Row0>[] : context.storeOnce.channelPage(ChannelView(filter: t), limit: 300);
+    final rows = t.length < 2 ? const <Row0>[] : context.storeOnce.channelPage(ChannelView(filter: t), limit: _most);
     final found = [for (final r in rows) Feed('${r['id']}', '${r['title'] ?? ''}', r['logo'] as String?, r['quality'] as String?, 0, 'From your search')];
     setState(() => _found = found);
     widget.onFound(found);
@@ -338,6 +340,7 @@ class _FeedSearchState extends State<FeedSearch> {
   void dispose() {
     _wait?.cancel();
     _text.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -363,14 +366,17 @@ class _FeedSearchState extends State<FeedSearch> {
       // Inside the box a remote cannot reach the clear key, so a TV has its own.
       if (isTv && _text.text.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Align(alignment: Alignment.centerLeft, child: Tag('Clear search', icon: Icons.close_rounded, onTap: _clear))),
       if (_found.isNotEmpty) ...[
-        const SizedBox(height: 10),
-        Text(_found.length == 1 ? '1 channel matches' : '${_found.length >= 300 ? '300 or more' : _found.length} channels match', style: ts(13, c: Ink0.dim)),
-        const SizedBox(height: 6),
-        // About eight at a time in a box of its own, so the wheel moves the
-        // results and the score and preview stay in sight.
+        const SizedBox(height: 12),
+        Text(_found.length >= _most ? 'The first $_most channels that match' : '${_found.length} ${_found.length == 1 ? 'channel matches' : 'channels match'}', style: ts(13, c: Ink0.faint)),
+        const SizedBox(height: 8),
+        // Its own scroll: the wheel moves the results, not the page.
         ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: _boxH),
-          child: ListView.builder(shrinkWrap: true, padding: EdgeInsets.zero, itemCount: _found.length, itemBuilder: (_, i) => widget.row(_found[i])),
+          constraints: const BoxConstraints(maxHeight: _shown * _rowH),
+          child: Scrollbar(
+            controller: _scroll,
+            thumbVisibility: _found.length > _shown,
+            child: ListView.builder(controller: _scroll, shrinkWrap: true, itemExtent: _rowH, itemCount: _found.length, itemBuilder: (_, i) => widget.row(_found[i])),
+          ),
         ),
       ],
       if (_found.isEmpty && _text.text.trim().length >= 2)

@@ -473,7 +473,7 @@ class Scout {
     final start = g['start_at'] as int;
     // The league under every name guides give it (league_names.dart).
     final names = leagueNames('${g['league'] ?? ''}');
-    final rows = q(db, 'SELECT l.title, i.id, i.title AS channel, i.logo, i.quality, i.feed FROM listing l JOIN item i ON i.guide_id = l.guide_id WHERE l.end_at > ? AND l.start_at < ? AND i.kind = \'live\' AND (${[for (final _ in [a, b, ...names]) 'l.title LIKE ?'].join(' OR ')}) LIMIT 400', [start, start + 10800, '%$a%', '%$b%', for (final n in names) '%$n%']);
+    final rows = q(db, 'SELECT l.title, i.id, i.title AS channel, i.logo, i.quality, i.feed FROM listing l JOIN item i ON i.guide_id = l.guide_id WHERE l.start_at > ? AND l.end_at > ? AND l.start_at < ? AND i.kind = \'live\' AND (${[for (final _ in [a, b, ...names]) 'l.title LIKE ?'].join(' OR ')}) LIMIT 400', [start - 43200, start, start + 10800, '%$a%', '%$b%', for (final n in names) '%$n%']);
     final carried = {for (final n in networks) ...channelNamesFor(n)};
     final aWord = RegExp('\\b${RegExp.escape(a)}\\b');
     final bWord = RegExp('\\b${RegExp.escape(b)}\\b');
@@ -493,7 +493,7 @@ class Scout {
         add(c, Score.guideOne, 'The guide mentions one team');
       } else if (carried.contains(r['feed'])) {
         add(c, Score.guideLeagueOnNetwork, 'The guide and the broadcast schedule agree');
-      } else if (league.isNotEmpty && leagueNamed(title, league)) {
+      } else if (league.isNotEmpty && leagueNamed(title, league) && !_wrongSport(title, g)) {
         add(c, Score.guideLeague, 'The guide shows $league at this time');
       }
     }

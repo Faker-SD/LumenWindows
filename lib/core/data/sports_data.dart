@@ -96,6 +96,8 @@ const _homeFirstSports = {'Soccer', 'Rugby', 'Cricket', 'Aussie rules', 'Field h
 
 /// Whether a game shows its home side on the left: on the board, the cards,
 /// the stats, the pitch, the momentum chart and the timeline.
+final _overWords = RegExp(r'^(final|ft|full time|ended|retired|walkover|w/o|aet|after pens)', caseSensitive: false);
+
 bool homeFirst(Row0 g) {
   final sport = g['sport'] as String? ?? leagueList.where((l) => l.name == g['league']).firstOrNull?.sport;
   return _homeFirstSports.contains(sport);
@@ -338,10 +340,13 @@ extension SportsData on Store {
     );
     final mine = followed;
     final liked = favoriteSports.toSet();
+    // A match the scores still call live but which has a winner, or says it is
+    // over, as tennis often does for a while, is a result now.
+    bool over(Row0 g) => g['state'] == 'post' || (g['state'] == 'in' && (g['winner'] != null || _overWords.hasMatch('${g['clock'] ?? ''}')));
     return Board(
-      _followedFirst(rows.where((g) => g['state'] == 'in').toList(), mine, liked),
+      _followedFirst(rows.where((g) => g['state'] == 'in' && !over(g)).toList(), mine, liked),
       _followedFirst(rows.where((g) => g['state'] == 'pre' && (g['start_at'] as int) < midnight).toList(), mine, liked),
-      _followedFirst(rows.where((g) => g['state'] == 'post').toList().reversed.toList(), mine, liked),
+      _followedFirst(rows.where(over).toList().reversed.toList(), mine, liked),
       _followedFirst(rows.where((g) => g['state'] == 'pre' && (g['start_at'] as int) >= midnight).toList(), mine, liked),
     );
   }

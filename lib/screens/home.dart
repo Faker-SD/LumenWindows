@@ -12,6 +12,7 @@ import '../core/store.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
+import 'channel_game_art.dart';
 import 'continue_menu.dart';
 import 'home_spotlight.dart';
 import 'page_search.dart';
@@ -82,7 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
               title: t.title, subtitle: t.subtitle,
               progress: t.progress,
               live: t.kind == 'live',
-              art: t.kind == 'live' ? LogoPlate(logo, '${t.row['title']}') : PosterPlate(logo, t.title),
+              art: t.kind == 'live' ? ChannelArt(t.row, '${t.title} ${t.row['title']}') : PosterPlate(logo, t.title),
               onTap: () => switch (t.kind) {
                 'live' => playChannel(c, t.row['id'] as String),
                 'movie' => playMovie(c, t.row['id'] as String),
@@ -124,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
               title: '${r['now_title'] ?? r['title']}',
               subtitle: on ? '${r['title']} · ${left(end - now < 0 ? 0 : end - now)} left' : (r['now_title'] == null ? 'Nothing listed' : '${r['title']}'),
               progress: on ? (now - start) / (end - start) : null,
-              art: LogoPlate(r['logo'] as String?, '${r['title']}', logo: width < 240 ? 56 : 72),
+              art: ChannelArt(r, '${r['now_title'] ?? ''} ${r['title']}', logo: width < 240 ? 56 : 72),
               onTap: () => playChannel(c, r['id'] as String),
             );
           },

@@ -51,9 +51,13 @@ class _LivePreviewState extends State<LivePreview> {
   /// The channel gave nothing to play.
   bool _dead = false;
 
+  /// Kept for when the page closes, to hand a heard preview to the pop-out.
+  Store? _store;
+
   @override
   void initState() {
     super.initState();
+    _store = context.storeOnce;
     widget.onReady(_watch);
     _start();
   }
@@ -110,8 +114,9 @@ class _LivePreviewState extends State<LivePreview> {
   @override
   void dispose() {
     widget.onReady(null);
-    // A preview stops with its page, heard or not (the owner's call, 2026-11-04).
-    _e?.dispose();
+    // Heard and left behind with its page: it carries on in the pop-out
+    // (the owner asked for this back, 2026-11-04). Otherwise it stops.
+    if (!popOutHeardPreview(_e, widget.c['id'] as String?, _store)) _e?.dispose();
     super.dispose();
   }
 

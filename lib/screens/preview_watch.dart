@@ -13,6 +13,11 @@ const _gaveUpAfter = Duration(seconds: 5);
 // Long enough to read that it did not play before the next one starts.
 const _nextAfter = Duration(milliseconds: 1500);
 
+/// Held by a click on a preview that is loading or not playing: no next
+/// channel is tried until another click lets it go. Kept from one channel's
+/// preview to the next.
+final skipHeld = ValueNotifier(false);
+
 /// What a preview says over its picture until the picture comes: loading,
 /// taking long, or not playing. When it does not play and [onFailed] is
 /// given, that is called once, a moment later, so the next channel can be
@@ -33,9 +38,6 @@ class _PreviewWatchState extends State<PreviewWatch> {
   bool _slow = false;
   bool _gaveUp = false;
   bool _told = false;
-
-  // A click on the note stops here: no next channel is tried until another click.
-  bool _held = false;
   StreamSubscription<Duration>? _moved;
   Timer? _slowTimer;
   Timer? _gaveUpTimer;
@@ -57,6 +59,7 @@ class _PreviewWatchState extends State<PreviewWatch> {
       if (mounted && !_playing) setState(() => _gaveUp = true);
     });
     e.failed.addListener(_changed);
+    skipHeld.addListener(_changed);
   }
 
   static bool _picture(Engine e) => e.player.state.position > Duration.zero && (e.player.state.width ?? 0) > 0;
@@ -68,6 +71,7 @@ class _PreviewWatchState extends State<PreviewWatch> {
   @override
   void dispose() {
     widget.engine.failed.removeListener(_changed);
+    skipHeld.removeListener(_changed);
     unawaited(_moved?.cancel());
     _slowTimer?.cancel();
     _gaveUpTimer?.cancel();
@@ -81,10 +85,11 @@ class _PreviewWatchState extends State<PreviewWatch> {
   Widget build(BuildContext context) {
     final failed = _failed;
     final onFailed = widget.onFailed;
-    if (failed && onFailed != null && !_told && !_held) {
+    final held = onFailed != null && skipHeld.value;
+    if (failed && onFailed != null && !_told && !held) {
       _told = true;
       _next = Timer(_nextAfter, () {
-        if (mounted && !_held) onFailed();
+        if (mounted) onFailed();
       });
     }
     return ValueListenableBuilder<String?>(
@@ -93,13 +98,14 @@ class _PreviewWatchState extends State<PreviewWatch> {
         // Reconnecting shows again over a picture that had started.
         final loading = !_playing || status == 'Reconnecting';
         if (!failed && !loading) return const SizedBox.shrink();
-        final skips = onFailed != null;
-        final (String head, String? line) = failed
-            ? ('Not playing', !skips ? 'This channel gave nothing. Try another one.' : (_held ? 'Stopped on this channel. Click to go on.' : 'Trying the next channel. Click to stop here.'))
+        final (String head, String? line) = held
+            ? (failed ? 'Not playing' : 'Loading', 'Stopped on this channel. Click to go on to the next ones.')
+            : failed
+            ? ('Not playing', onFailed == null ? 'This channel gave nothing. Try another one.' : 'Trying the next channel. Click to stop here.')
             : _slow
-            ? ('Still loading', skips ? (_held ? 'Stopped on this channel. Click to go on.' : 'The next one is tried in a moment. Click to stop here.') : 'The next one is tried in a moment.')
-            : (status == 'Reconnecting' ? 'Reconnecting' : 'Loading', skips && _held ? 'Stopped on this channel. Click to go on.' : null);
-        final note = ColoredBox(
+            ? ('Still loading', onFailed == null ? 'The next one is tried in a moment.' : 'The next one is tried in a moment. Click to stop here.')
+            : (status == 'Reconnecting' ? 'Reconnecting' : 'Loading', onFailed == null ? null : 'Click to stop here');
+        final box = ColoredBox(
           color: const Color(0xB3000000),
           child: Center(
             child: Padding(
@@ -107,7 +113,9 @@ class _PreviewWatchState extends State<PreviewWatch> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (failed)
+                  if (held)
+                    const Icon(Icons.pause_circle_outline_rounded, size: 34, color: Ink0.dim)
+                  else if (failed)
                     const Icon(Icons.error_outline_rounded, size: 34, color: Ink0.dim)
                   else
                     const SizedBox.square(dimension: 30, child: CircularProgressIndicator(strokeWidth: 3, color: Ink0.text)),
@@ -119,19 +127,11 @@ class _PreviewWatchState extends State<PreviewWatch> {
             ),
           ),
         );
-        if (!skips) return note;
-        // A click holds the skip, and another lets it go. A failed channel then
-        // moves on as it would have.
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() {
-            _held = !_held;
-            if (_held) {
-              _next?.cancel();
-              _told = false;
-            }
-          }),
-          child: MouseRegion(cursor: SystemMouseCursors.click, child: note),
+        if (onFailed == null) return box;
+        // A click holds the list on this channel, or lets it move on again.
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => skipHeld.value = !skipHeld.value, child: box),
         );
       },
     );
