@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
@@ -166,4 +167,22 @@ class _MpvViewState extends State<_MpvView> {
   @override
   Widget build(BuildContext context) =>
       Video(key: _video, controller: widget.controller, controls: NoVideoControls, fit: widget.fit, aspectRatio: widget.aspectRatio, fill: widget.fill, subtitleViewConfiguration: widget.subtitles);
+}
+
+/// Smooth motion for a full player: mpv shows each frame at the screen's own
+/// beat, nudging the sound a hair to keep step, and blends frames between, so
+/// 24 frames on a 60 Hz screen run evenly instead of in small jumps.
+Future<void> smoothMotion(NativePlayer n) async {
+  try {
+    final hz = ui.PlatformDispatcher.instance.displays.map((d) => d.refreshRate).where((r) => r > 20).firstOrNull;
+    if (hz != null) await n.setProperty('override-display-fps', hz.toStringAsFixed(3));
+    // With -vdrop, should the sound drift off the picture, frames are dropped or
+    // shown twice to bring them back together, so the two never part.
+    await n.setProperty('video-sync', 'display-resample-vdrop');
+    await n.setProperty('video-sync-max-audio-change', '0.05');
+    await n.setProperty('interpolation', 'yes');
+    await n.setProperty('tscale', 'oversample');
+  } on Object {
+    // An mpv without these keeps its own timing.
+  }
 }

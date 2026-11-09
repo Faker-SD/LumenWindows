@@ -30,3 +30,7 @@ bool playerOnTop = false;
 
 /// True to show each channel once, on its best copy.
 bool groupVariants = false;
+
+/// Frames timed to the screen's own rate and blended between, so motion runs
+/// even rather than in small jumps. Settings, Playback, Smooth motion.
+bool videoSmooth = false;

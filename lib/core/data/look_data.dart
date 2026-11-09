@@ -167,5 +167,6 @@ extension LookData on Store {
     videoOutput = decodeMode.output;
     videoHwdec = decodeMode.hwdec;
     videoSimple = simpleRendering;
+    videoSmooth = pref(smoothPref) == '1';
   }
 }

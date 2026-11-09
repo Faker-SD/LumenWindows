@@ -19,48 +19,8 @@ import 'store.dart';
 
 export 'engine_types.dart';
 
-// Fast start on heavy HLS
-// -----------------------
-// FFmpeg's HLS demuxer has no option to open one variant. Given a master
-// playlist it downloads every variant's playlist, one after another, opens the
-// first segment of each, and only then does mpv pick a stream. With many
-// variants that is the 20 seconds. The options that look relevant do not help:
-// `hls-bitrate` only chooses after the open, and `demuxer-lavf-o` has nothing
-// for it. So the only real fix is not handing it the master:
-//
-//  1. For `.m3u8` URLs, fetch the master ourselves and open one variant's own
-//     playlist (see HlsMaster.choose). mpv has no adaptive switching, so the
-//     stream never used the others anyway. Quality in the More menu picks one.
-//  2. When a master must be opened whole (separate audio, or a film with
-//     subtitles), `demuxer-lavf-probe-info=nostreams` skips
-//     avformat_find_stream_info, which would otherwise read from every stream.
-//     Everything else keeps that probe: it fills in codec details, and one
-//     stream costs little.
-//  3. `demuxer-lavf-analyzeduration=2` caps the probe on plain MPEG-TS, where
-//     a teletext or subtitle stream that never yields data otherwise holds the
-//     start for the full 5 second default.
-//
-// Channel changes
-// ---------------
-// On an HLS source the master read in step 1 is the one network wait of ours in
-// a channel change. MasterCache reads the neighbouring channels' masters ahead,
-// so Up and Down skip that wait. A reconnect, a retry and a quality change never
-// use it: they always read the master again, because a saved variant URL can
-// carry a token that has since expired. A zap that lands on a stale one fails
-// like any other open, and the reconnect after it reads fresh.
-//
-// Live rewind
-// -----------
-// media_kit turns on `cache-on-disk`. mpv then applies the byte limits to
-// packet metadata only, and the cache file grows for as long as a stream plays
-// (several GB an hour, per stream). So the cache is kept in memory, where
-// `demuxer-max-back-bytes` is a real limit, and BufferSize sets the window.
-// `force-seekable` lets mpv seek in live streams, which it otherwise refuses.
-//
-// Passwords
-// ---------
-// Stream URLs contain the password, and mpv prints the URL. Its output reaches
-// the log only with Detailed logging on, and only through `redact`.
+// How fast start on heavy HLS, channel changes, live rewind and passwords in
+// stream URLs work here: docs/ENGINE_NOTES.md.
 
 int get _tileForwardMb => budget.tileForwardMb;
 int get _tileBackMb => budget.tileBackMb;
@@ -109,7 +69,7 @@ class Engine {
           }
         }
       }));
-    _watch = Timer.periodic(const Duration(seconds: 3), (_) => _check());
+    _watch = Timer.periodic(const Duration(seconds: 1), (_) => _check());
     if (!tile) _meter = Timer.periodic(const Duration(seconds: 1), (_) => _measure());
   }
 
@@ -151,6 +111,11 @@ class Engine {
   Playable? _lastPlayed;
   Duration _last = Duration.zero;
   DateTime _moved = DateTime.now();
+
+  // The last picture shown and when it changed. A live stream can keep its
+  // clock running while the picture stays put, so the frames are watched too.
+  String _frame = '';
+  DateTime _framed = DateTime.now();
   DateTime? _goodSince;
   int _tries = 0;
   int _gen = 0;
@@ -196,7 +161,7 @@ class Engine {
     await n.setProperty('force-seekable', 'yes');
     await n.setProperty('demuxer-seekable-cache', 'yes');
     await n.setProperty('demuxer-lavf-analyzeduration', '2');
-    if (isTv) await _lightenForTv(n);
+    await (isTv ? _lightenForTv(n) : (!tile && videoSmooth ? smoothMotion(n) : Future<void>.value()));
     versions ??= [await n.getProperty('mpv-version'), await n.getProperty('ffmpeg-version')].where((v) => v.isNotEmpty).join('\n');
     if (tile) {
       await _setCache(_tileForwardMb, _tileBackMb);
@@ -303,6 +268,8 @@ class Engine {
       if (gen != _gen || _gone) return;
     }
     _moved = DateTime.now();
+    _frame = '';
+    _framed = DateTime.now();
     await player.open(url, start: from);
   }
 
@@ -415,11 +382,34 @@ class Engine {
       _moved = DateTime.now();
       return;
     }
-    // A stream gets longer to start than it gets to stall once it is running.
-    final limit = _started ? 12 : 30;
+    // A picture still for 12 seconds reconnects (3 reconnected too often, the
+    // owner found); one that has not started in 9 goes to its next feed.
+    final limit = _started ? 12 : 9;
     if (DateTime.now().difference(_moved).inSeconds >= limit) {
       if (_started) stalls.value++;
       vlog.info('player', _started ? 'The stream stalled' : 'The stream did not start');
+      _recover();
+    } else if (_started && !_noPicture && (player.state.width ?? 0) > 0) {
+      unawaited(_checkFrames());
+    }
+  }
+
+  // The clock moves but no new picture has come for 12 seconds: a frozen
+  // picture, which reconnects like any stall. `video-pts` is the time of the
+  // last frame shown; the clock follows the sound, so it runs on without one.
+  // A stream that gives no frame time is left to the clock alone.
+  Future<void> _checkFrames() async {
+    final n = _native;
+    if (n == null || _busy || _gone) return;
+    final f = await n.getProperty('video-pts');
+    if (f.isEmpty || _gone) return;
+    if (f != _frame) {
+      _frame = f;
+      _framed = DateTime.now();
+    } else if (DateTime.now().difference(_framed).inSeconds >= 12) {
+      _framed = DateTime.now();
+      stalls.value++;
+      vlog.info('player', 'The picture froze while the stream went on');
       _recover();
     }
   }
@@ -436,7 +426,7 @@ class Engine {
         _relayOff = true;
         vlog.info('relay', 'This channel failed through the relay, so it now plays directly');
       }
-      if (_tries > _triesBeforeFeed && fallback != null) {
+      if ((_tries > _triesBeforeFeed || (p.live && !_started)) && fallback != null) {
         status.value = 'Trying another feed';
         final next = await fallback!();
         if (!identical(current, p)) return;

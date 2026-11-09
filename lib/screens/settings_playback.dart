@@ -85,6 +85,7 @@ class PlaybackSection extends StatelessWidget {
             ),
             _flip(s, 'Offer to switch freezing streams', 'When a stream keeps freezing, Vesper offers another feed of the same channel.', offerSwitchPref),
             _flip(s, 'Check feeds before offering', 'Briefly asks up to three other feeds which ones answer. Only when your account has a spare stream.', checkFeedsPref),
+            _flip(s, 'Smooth motion', 'Times each frame to your screen and blends between them, so a film made at 24 frames runs more evenly on a 60 Hz screen. On some computers the sound drifts behind the picture with it: then leave it off. Applies to the next stream.', smoothPref, on: false),
             _flip(s, 'Lower quality to stop buffering', 'When no other feed helps, drops to a lower quality of the same stream until you change channel.', lowerQualityPref),
             if (!isTizen)
               _flip(

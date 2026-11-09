@@ -44,6 +44,7 @@ const subtitleColorPref = 'player.sub_color';
 /// Before outline and box were settings of their own: outline, shaded or solid.
 /// Still read while those two are unset. See subtitle_data.dart.
 const subtitleBackPref = 'player.sub_back';
+const smoothPref = 'player.smooth';
 const subtitleOutlinePref = 'player.sub_outline';
 const subtitleEdgePref = 'player.sub_edge';
 const subtitleBoxPref = 'player.sub_box';
