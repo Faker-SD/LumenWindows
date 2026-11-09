@@ -88,11 +88,18 @@ String _likeArg(String text) => '%${text.replaceAllMapped(RegExp(r'[\\%_]'), (m)
 
 /// A whole list reads `item_place` in order and stops at the page. Left alone the
 /// planner sorts every channel, while a group is quicker through its own index.
-String channelScan(ChannelView v) => v.group == null && v.myGroup == null && v.canMove ? 'INDEXED BY item_place' : '';
+String channelScan(ChannelView v) => v.group == null && v.myGroup == null && v.canMove && !wholeByGroups ? 'INDEXED BY item_place' : '';
+
+/// Whether the whole list follows the sidebar's order of groups, set once Live has ranked them.
+var wholeByGroups = false;
+const _groupRank = 'COALESCE((SELECT r.at FROM group_rank r WHERE r.id = i.category_id), 1000000)';
+
+// The whole list's order: by group as the sidebar has them, then by place.
+String _whole(ChannelView v) => v.group == null && v.myGroup == null && wholeByGroups ? '$_groupRank, $chanOrder' : chanOrder;
 
 String _order(ChannelView v) {
   if (v.recent) return '(SELECT at FROM watched w WHERE w.item_id = i.id) DESC, i.id';
-  final place = v.myGroup == null ? chanOrder : '(SELECT g.pos FROM my_group_item g WHERE g.group_id = ${v.myGroup} AND g.item_id = i.id), i.id';
+  final place = v.myGroup == null ? _whole(v) : '(SELECT g.pos FROM my_group_item g WHERE g.group_id = ${v.myGroup} AND g.item_id = i.id), i.id';
   if (v.caredFirst) return '(i.id NOT IN (SELECT item_id FROM star)), COALESCE((SELECT at FROM watched w WHERE w.item_id = i.id), 0) DESC, $place';
   return v.starsFirst ? '(i.id NOT IN (SELECT item_id FROM star)), $place' : place;
 }
@@ -152,6 +159,24 @@ List<GroupBucket> bucketGroups(List<Row0> groups, String? Function(String name) 
   ];
   out.sort((a, b) => b.channels.compareTo(a.channels));
   return out;
+}
+
+/// The channels of [v] that may mark a part, as ###### UK ######, each with its
+/// place in the list and the place after the last channel of its group, so a
+/// part never runs into the next group. One pass, however long the list.
+List<Row0> markRowsOn(Database db, ChannelView v) {
+  final (where, args) = channelClause(v);
+  const marks = "('#', '=', '*', '~', '-', '_', '|')";
+  return q(
+    db,
+    'SELECT id, title, name, pos, last FROM ('
+    'SELECT i.id, i.title, i.name, row_number() OVER (ORDER BY ${_order(v)}) - 1 AS pos, i.category_id AS cat FROM item i WHERE $where'
+    ') x JOIN (SELECT cat AS c, max(pos) + 1 AS last FROM ('
+    'SELECT row_number() OVER (ORDER BY ${_order(v)}) - 1 AS pos, i.category_id AS cat FROM item i WHERE $where'
+    ') GROUP BY cat) y ON y.c IS x.cat '
+    'WHERE substr(ltrim(title), 1, 1) IN $marks OR substr(ltrim(name), 1, 1) IN $marks ORDER BY pos',
+    [...args, ...args],
+  );
 }
 
 /// Channel lists, renames, hiding and restoring. Lists are always paged.
@@ -230,6 +255,11 @@ extension ChannelData on Store {
       final at = sql('SELECT pos FROM my_group_item WHERE group_id = ? AND item_id = ?', [v.myGroup, id]).firstOrNull?['pos'];
       if (at == null) return 0;
       return sql('SELECT count(*) n FROM item i JOIN my_group_item g ON g.item_id = i.id AND g.group_id = ? WHERE $where AND (g.pos, i.id) < (?, ?)', [v.myGroup, ...args, at, id]).first['n'] as int;
+    }
+    if (v.group == null && wholeByGroups) {
+      final me = sql('SELECT $_groupRank AS g, i.source_id, $chanPlace AS k FROM item i WHERE i.id = ?', [id]).firstOrNull;
+      if (me == null) return 0;
+      return sql('SELECT count(*) n FROM item i WHERE $where AND ($_groupRank, i.source_id, $chanPlace, i.id) < (?, ?, ?, ?)', [...args, me['g'], me['source_id'], me['k'], id]).first['n'] as int;
     }
     final me = sql('SELECT i.source_id, $chanPlace AS k FROM item i WHERE i.id = ?', [id]).firstOrNull;
     if (me == null) return 0;

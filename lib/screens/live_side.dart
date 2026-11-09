@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/data/channel_data.dart';
 import '../core/data/channel_edit_data.dart';
+import '../core/data/explore_data.dart';
 import '../core/data/for_you_data.dart';
-import '../core/data/group_folds.dart';
 import '../core/data/my_group_data.dart';
 import '../core/data/profile_data.dart';
 import '../core/db.dart';
@@ -17,7 +17,8 @@ import '../ui/tv.dart';
 import 'channel_dialogs.dart';
 import 'channel_menu.dart';
 import 'live_arrange.dart';
-import 'live_folds.dart';
+import 'live_explore.dart';
+import 'live_group_country.dart';
 
 /// Bumped when Live is pressed in the side menu while Live is already open.
 final liveAgain = ValueNotifier(0);
@@ -32,15 +33,22 @@ const _shelfH = 42.0;
 
 /// Sidebar counts cost a table scan each, so they load once per store change.
 class LiveSide {
-  LiveSide(Store s)
+  LiveSide(Store s) : this._(s, _ranked(s));
+
+  // The groups in the sidebar's order, which the whole list then follows.
+  static List<Row0> _ranked(Store s) {
+    final g = s.categories('live');
+    s.rankGroups(g);
+    return g;
+  }
+
+  LiveSide._(Store s, this.groups)
     : all = s.channelTotal(const ChannelView()),
       starred = s.channelTotal(const ChannelView(starred: true)),
       recent = s.channelTotal(const ChannelView(recent: true)),
-      groups = s.categories('live'),
       mine = s.myGroups(),
       sources = s.sql('SELECT count(*) n FROM source').first['n'] as int,
       kids = s.kidsMode,
-      picked = s.pickedCountries,
       forYou = s.hasForYou ? s.channelTotal(const ChannelView(myGroup: forYouGroup)) : null;
   final int all;
   final int starred;
@@ -49,15 +57,6 @@ class LiveSide {
   final List<Row0> mine;
   final int sources;
   final bool kids;
-
-  /// Countries picked by hand, by group name.
-  final Map<String, String> picked;
-
-  /// The groups gathered into folds by country, 24/7, Relax or a shared tag.
-  late final List<SideEntry> entries = foldGroups(groups, picked: picked);
-
-  /// Each group's country, by group id, for the flags on channel rows.
-  late final Map<int, Country?> countryByGroup = {for (final g in groups) g['id'] as int: countryOf('${g['name']}', picked: picked)};
 
   /// Null on a profile without For You, such as Kids.
   final int? forYou;
@@ -75,6 +74,16 @@ class LiveSidebar extends StatefulWidget {
 
 class _LiveSidebarState extends State<LiveSidebar> {
   bool _arranging = false;
+
+  // Folds opened to their groups. Kept while the app runs, so coming back to
+  // Live finds them as left, and closed again when the app starts.
+  static final _open = <String>{};
+  int? _opened;
+
+
+  void _flip(String key) {
+    setState(() => _open.contains(key) ? _open.remove(key) : _open.add(key));
+  }
   final _scroll = ScrollController();
   late final _edge = EdgeScroll(_scroll);
 
@@ -85,62 +94,28 @@ class _LiveSidebarState extends State<LiveSidebar> {
     super.dispose();
   }
 
-  // A row is dragged onto another to take its place: a fold moves whole, and a
-  // group inside a fold stays in it. The order is saved at once, the same order
-  // Arrange groups keeps and the Guide follows.
-  void _moveEntry(String from, String to) {
-    final ids = moveInFolds(side.entries, from, to);
-    if (ids == null) {
-      if (!from.startsWith('f:')) tellUndo(context, 'A group stays inside its country. Right-click it and choose Country… to move it to another.');
-      return;
+  // A group is dragged onto another to take its place. The order is saved at
+  // once, the same order Arrange groups keeps and the Guide follows.
+  // A drop in the list, read as the folds show it: a country (f:KEY) or a loose
+  // group moves as one block to the block it lands on; a group inside a country
+  // moves only among that country's groups, since its name makes it that country's.
+  void _moveGroup(String from, String to) {
+    final units = foldGroups(side.groups);
+    int unitOf(String id) => id.startsWith('f:') ? units.indexWhere((u) => u.$1?.key == id.substring(2)) : units.indexWhere((u) => u.$2.any((g) => '${g['id']}' == id));
+    final (a, b) = (unitOf(from), unitOf(to));
+    if (a < 0 || b < 0) return;
+    if (!from.startsWith('f:') && units[a].$1 != null) {
+      if (a != b || to.startsWith('f:')) {
+        return tellUndo(context, 'A group stays with its country. Use Country… on it to move it to another one.');
+      }
+      final list = units[a].$2;
+      final ids = movedTo([for (final g in list) '${g['id']}'], from, to);
+      list.sort((x, y) => ids.indexOf('${x['id']}').compareTo(ids.indexOf('${y['id']}')));
+    } else {
+      if (a == b) return;
+      units.insert(b, units.removeAt(a));
     }
-    context.storeOnce.setGroupOrder(ids);
-  }
-
-  // The groups part of the list: each fold, its groups while it is open, and
-  // the groups on their own.
-  List<_Row> _rows() {
-    final shown = view.where == null ? null : foldKeyOf(view.where);
-    return [
-      for (final e in side.entries)
-        if (e.fold case final f?) ...[
-          _Row('f:${f.key}', f.label, fold: f, on: shown == f.key),
-          if (openFolds.contains(f.key))
-            for (final g in f.groups) _Row('${g['id']}', foldLabel('${g['name']}', f), group: g, inFold: f, on: view.group == g['id']),
-        ] else
-          _Row('${e.group!['id']}', plainLabel('${e.group!['name']}'), group: e.group, on: view.group == e.group!['id']),
-    ];
-  }
-
-  // A press on a fold opens it and lists every channel of its groups. A second
-  // press while that list shows closes it.
-  void _pressFold(Fold f) {
-    final shown = foldKeyOf(view.where) == f.key;
-    if (shown && openFolds.contains(f.key)) {
-      setState(() => openFolds.remove(f.key));
-      return;
-    }
-    setState(() => openFolds.add(f.key));
-    onPick(ChannelView(where: foldWhere(f)));
-  }
-
-  Widget _row(_Row r) {
-    final f = r.fold;
-    if (f != null) {
-      return Builder(builder: (c) => FoldShelf(f, open: openFolds.contains(f.key), on: r.on, onTap: () => _pressFold(f)));
-    }
-    final g = r.group!;
-    final country = r.inFold == null ? countryOf('${g['name']}', picked: side.picked) : null;
-    return _Shelf(
-      r.label,
-      g['n'] as int,
-      null,
-      mark: country == null ? null : FlagMark(country, size: 14),
-      indent: r.inFold != null,
-      on: r.on,
-      onTap: () => onPick(ChannelView(group: g['id'] as int)),
-      menu: (c) => _providerMenu(c, g, hide: !side.kids),
-    );
+    context.storeOnce.setGroupOrder([for (final (_, list) in units) for (final g in list) g['id'] as int]);
   }
   LiveSide get side => widget.side;
   ChannelView get view => widget.view;
@@ -175,6 +150,9 @@ class _LiveSidebarState extends State<LiveSidebar> {
       return _Shelf(liveSportsGroup, n, Icons.sensors_rounded, on: id != null && view.myGroup == id, onTap: _openLiveSports);
     }
     i -= 1;
+    // Every group by country and kind, as one list.
+    if (i == 0) return _Shelf('Explore', null, Icons.travel_explore_rounded, on: view.where != null, onTap: () => showExplore(context, onPick));
+    i -= 1;
     if (i == 0) return _Shelf('New group', null, Icons.add_rounded, on: false, onTap: () => showNameGroup(context));
     if (_offerSports) {
       if (i == 1) return _Shelf('Make a Sports group', null, Icons.emoji_events_outlined, on: false, onTap: _makeSports);
@@ -201,7 +179,12 @@ class _LiveSidebarState extends State<LiveSidebar> {
       i -= 1;
       if (i < mine.length) {
         final g = mine[i];
-        return _Shelf('${g['name']}', g['n'] as int, Icons.folder_special_outlined, on: view.myGroup == g['id'], onTap: () => onPick(ChannelView(myGroup: g['id'] as int)), group: g);
+        return _Shelf('${g['name']}', g['n'] as int, Icons.folder_special_outlined, on: view.myGroup == g['id'], onTap: () {
+          // A group kept from Explore fills again from the groups as they are now.
+          final s = context.storeOnce;
+          if (s.exploreOf(g['id'] as int) != null) s.refillExplore(g['id'] as int);
+          onPick(ChannelView(myGroup: g['id'] as int));
+        }, group: g);
       }
     }
     return const _Head('Channel groups');
@@ -210,11 +193,30 @@ class _LiveSidebarState extends State<LiveSidebar> {
   @override
   Widget build(BuildContext context) {
     final groups = side.groups;
-    final top = 7 + (_offerSports ? 1 : 0) + (side.forYou == null ? 0 : 1) + (_mine.isEmpty ? 0 : _mine.length + 1);
+    final top = 8 + (_offerSports ? 1 : 0) + (side.forYou == null ? 0 : 1) + (_mine.isEmpty ? 0 : _mine.length + 1);
     // A TV has no dragging, and a Kids profile cannot rearrange.
     final drag = !isTv && !side.kids && groups.length > 1;
-    final rows = _rows();
-    final order = [for (final r in rows) r.id];
+    // Groups tagged for a country, or 24/7, gather where their first group stood.
+    final folds = foldGroups(groups);
+    // Going into a group opens its fold once; after that a press can still close it.
+    if (view.group != _opened) {
+      _opened = view.group;
+      for (final (f, list) in folds) {
+        if (f != null && list.any((x) => x['id'] == view.group)) _open.add(f.key);
+      }
+    }
+    final rows = <(Fold?, Row0?, List<Row0>)>[
+      for (final (f, list) in folds)
+        if (f == null)
+          (null, list.single, const [])
+        else ...[
+          (f, null, list),
+          if (_open.contains(f.key))
+            for (final x in list) (f, x, const []),
+        ],
+    ];
+    // Every row's id as the list shows it, a country as f:KEY.
+    final order = [for (final (f, g, _) in rows) g == null ? 'f:${f!.key}' : '${g['id']}'];
     return SizedBox(
       width: widget.width,
       child: Pane0(
@@ -231,10 +233,35 @@ class _LiveSidebarState extends State<LiveSidebar> {
               itemCount: top + rows.length,
               itemBuilder: (c, i) {
                 if (i < top) return _top(c, i);
-                final r = rows[i - top];
-                final row = _row(r);
+                final (f, g, mine) = rows[i - top];
+                if (g == null) {
+                  // A fold: its flag and name, opening to its groups.
+                  // A press lights it and lists every channel of its groups, opening it to
+                  // them; a press while it is lit and open closes it.
+                  final open = _open.contains(f!.key);
+                  final lit = foldKeyOf(view.where) == f.key;
+                  final shelf = _Shelf(
+                    f.name,
+                    mine.fold<int>(0, (t, x) => t + (x['n'] as int)),
+                    null,
+                    on: lit,
+                    lead: foldMark(f),
+                    trail: Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 17, color: Ink0.dim),
+                    onTap: () {
+                      if (lit && open) return _flip(f.key);
+                      if (!open) _flip(f.key);
+                      if (!lit) onPick(ChannelView(where: foldWhere(f, mine)));
+                    },
+                  );
+                  if (!drag) return shelf;
+                  return DragTitle(id: 'f:${f.key}', label: f.name, order: order, edge: _edge, hint: false, onMove: _moveGroup, child: shelf);
+                }
+                final inner = f != null;
+                // Under 24/7 a group keeps its country as a flag.
+                final flag = inner && f.country == null ? countryOf('${g['name']}') : null;
+                final row = _Shelf(inner ? foldLabel(f, '${g['name']}') : '${g['name']}', g['n'] as int, null, indent: inner ? 18 : 0, lead: flag == null ? null : foldMark(Fold(flag.code, flag.name, country: flag), small: true), on: view.group == g['id'], onTap: () => onPick(ChannelView(group: g['id'] as int)), menu: (c) => _providerMenu(c, g, hide: !side.kids));
                 if (!drag) return row;
-                return DragTitle(id: r.id, label: r.label, order: order, edge: _edge, hint: false, onMove: _moveEntry, child: row);
+                return DragTitle(id: '${g['id']}', label: plainLabel('${g['name']}'), order: order, edge: _edge, hint: false, onMove: _moveGroup, child: row);
               },
             ),
           ),
@@ -267,30 +294,20 @@ class _Head extends StatelessWidget {
   );
 }
 
-/// One row of the groups part of the list.
-class _Row {
-  const _Row(this.id, this.label, {this.fold, this.group, this.inFold, this.on = false});
-  final String id;
-  final String label;
-  final Fold? fold;
-  final Row0? group;
-  final Fold? inFold;
-  final bool on;
-}
-
 class _Shelf extends StatelessWidget {
-  const _Shelf(this.label, this.count, this.icon, {required this.on, required this.onTap, this.group, this.menu, this.mark, this.indent = false});
+  const _Shelf(this.label, this.count, this.icon, {required this.on, required this.onTap, this.group, this.menu, this.lead, this.indent = 0, this.trail});
   final String label;
+
+  /// A picture before the name in place of the icon, such as a country's flag.
+  final Widget? lead;
+  final double indent;
+
+  /// After the count, such as the arrow of a country that folds.
+  final Widget? trail;
   final int? count;
   final IconData? icon;
   final bool on;
   final VoidCallback onTap;
-
-  /// A flag before the name, for a group whose country is known.
-  final Widget? mark;
-
-  /// A group shown inside its fold.
-  final bool indent;
 
   /// One of your groups, which has a menu of its own.
   final Row0? group;
@@ -301,21 +318,21 @@ class _Shelf extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final card = Padding(
-      padding: EdgeInsets.only(bottom: 2, left: indent ? 16 : 0),
+      padding: const EdgeInsets.only(bottom: 2),
       child: Card0(
         onTap: onTap,
         instant: true,
         radius: 9,
         color: on ? context.accent.withValues(alpha: 0.2) : Colors.transparent,
         hoverColor: on ? context.accent.withValues(alpha: 0.26) : Ink0.panel,
-        pad: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        pad: EdgeInsets.fromLTRB(11 + indent, 7, 11, 7),
         child: Row(
           children: [
-            if (icon != null) ...[Icon(icon, size: 17, color: on ? context.accent : Ink0.dim), const SizedBox(width: 9)],
-            if (mark != null) ...[SizedBox(width: 24, child: Center(child: mark)), const SizedBox(width: 8)],
+            if (lead != null) ...[lead!, const SizedBox(width: 9)] else if (icon != null) ...[Icon(icon, size: 17, color: on ? context.accent : Ink0.dim), const SizedBox(width: 9)],
             Expanded(child: Text(plainLabel(label), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, w: on ? FontWeight.w600 : FontWeight.w400))),
             const SizedBox(width: 6),
             if (count != null) Text('$count', style: ts(12.5, c: on ? Ink0.dim : Ink0.faint)),
+            if (trail != null) ...[const SizedBox(width: 4), trail!],
             if (group != null && !isTv) ...[
               const SizedBox(width: 2),
               Tooltip(
@@ -369,7 +386,7 @@ Future<void> _providerMenu(BuildContext c, Row0 g, {bool hide = true}) async {
         child: Text('Add all to For You', style: ts(14.5)),
       ),
     PopupMenuItem(value: () => showAddToGroup(c, whole: whole), height: 42, child: Text('Add all to a group', style: ts(14.5))),
-    if (hide) PopupMenuItem(value: () => showPickCountry(c, '${g['name']}'), height: 42, child: Text('Country…', style: ts(14.5))),
+    PopupMenuItem(value: () => pickGroupCountry(c, '${g['name']}'), height: 42, child: Text('Country…', style: ts(14.5))),
   ]);
   if (run != null && c.mounted) run();
 }

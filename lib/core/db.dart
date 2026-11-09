@@ -187,6 +187,13 @@ Database openDb(String path, {bool profile = true}) {
     PRAGMA cache_size = -64000;
   ''');
   db.execute('$_schema$_forYouShared$_catalogShared');
+  // Where each group stands in the sidebar, so the whole list follows it.
+  db.execute('CREATE TABLE IF NOT EXISTS group_rank (id INTEGER PRIMARY KEY, at INTEGER NOT NULL)');
+  // The guide by time, so finding a game's feeds and searching what is on now
+  // read only the hours asked for, not the whole guide. Built once.
+  db.execute('CREATE INDEX IF NOT EXISTS listing_start ON listing(start_at)');
+  // A programme's picture from the guide, added where missing.
+  if (!{for (final r in db.select('PRAGMA table_info(listing)')) r['name']}.contains('icon')) db.execute('ALTER TABLE listing ADD COLUMN icon TEXT');
   _migrate(db, path);
   if (profile) attachProfile(db, path, activeProfile(db));
   return db;
@@ -470,7 +477,7 @@ String channelSql(int now) {
   return '''
   SELECT i.id, i.name, i.custom_name, i.category_id, COALESCE(i.custom_name, $channelNameColumn) AS title, $chanNumber AS number, i.logo, i.quality, i.feed, i.source_id, i.guide_id, i.shift_s, i.catchup_days,
     (SELECT 1 FROM star s WHERE s.item_id = i.id) AS starred,
-    n.title AS now_title, n.start_at + $s + $own AS now_start, n.end_at + $s + $own AS now_end, n.blurb AS now_blurb,
+    n.title AS now_title, n.start_at + $s + $own AS now_start, n.end_at + $s + $own AS now_end, n.blurb AS now_blurb, n.icon AS now_icon,
     (SELECT title FROM main.listing x WHERE x.guide_id = i.guide_id AND x.start_at >= n.end_at ORDER BY x.start_at LIMIT 1) AS next_title,
     (SELECT start_at + $s + $own FROM main.listing x WHERE x.guide_id = i.guide_id AND x.start_at >= n.end_at ORDER BY x.start_at LIMIT 1) AS next_start
   FROM item i

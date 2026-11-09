@@ -625,7 +625,7 @@ class _Run {
     }
     String? trouble;
     final horizon = stamp - _guideKeepS;
-    final ins = db.prepare('INSERT OR REPLACE INTO listing (guide_id, start_at, end_at, title, blurb, kind) VALUES (?, ?, ?, ?, ?, ?)');
+    final ins = db.prepare('INSERT OR REPLACE INTO listing (guide_id, start_at, end_at, title, blurb, kind, icon) VALUES (?, ?, ?, ?, ?, ?, ?)');
     final name = db.prepare('INSERT OR REPLACE INTO guide_name (name, guide_id) VALUES (?, ?)');
     final shows = <List<Object?>>[];
     final names = <List<Object?>>[];
@@ -661,7 +661,7 @@ class _Run {
           if (p.stop < horizon) return;
           final kind = programmeKind(p.category);
           kinds = kinds || kind != null;
-          shows.add([p.channel, p.start, p.stop, p.title, p.description, kind]);
+          shows.add([p.channel, p.start, p.stop, p.title, p.description, kind, p.icon != null && p.icon!.startsWith('http') ? p.icon : null]);
           if (++n % 25000 == 0) {
             flush();
             emit(ImportEvent('Loading guide', count: n));

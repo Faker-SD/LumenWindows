@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../knobs.dart';
 import '../log.dart';
+import 'explore_data.dart';
 import '../store.dart';
 import 'addon_data.dart' show AddonData;
 import 'player_prefs.dart';
@@ -168,5 +169,6 @@ extension LookData on Store {
     videoHwdec = decodeMode.hwdec;
     videoSimple = simpleRendering;
     videoSmooth = pref(smoothPref) == '1';
+    readGroupCountries(pref(groupCountryPref));
   }
 }

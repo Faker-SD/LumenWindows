@@ -2,6 +2,7 @@ import '../db.dart';
 import '../kids.dart';
 import '../store.dart';
 import 'channel_data.dart';
+import 'explore_data.dart' show ExploreData;
 
 /// Highest number a channel can be given. Number typing stops at six digits.
 const maxChannelNumber = 999999;
@@ -241,15 +242,25 @@ extension ChannelEdit on Store {
   }
 
   /// Saves the order of the groups in [ids]. Null goes back to the provider's.
-  void setGroupOrder(List<int>? ids) => _edit(() {
-    if (ids == null) {
-      db.execute("UPDATE category SET my_pos = NULL WHERE kind = 'live'");
-    } else {
-      for (final (at, id) in ids.indexed) {
-        db.execute('UPDATE category SET my_pos = ? WHERE id = ?', [at, id]);
+  /// All channels follows the new order at once, ranked before anything redraws.
+  void setGroupOrder(List<int>? ids) {
+    db.execute('BEGIN');
+    try {
+      if (ids == null) {
+        db.execute("UPDATE category SET my_pos = NULL WHERE kind = 'live'");
+      } else {
+        for (final (at, id) in ids.indexed) {
+          db.execute('UPDATE category SET my_pos = ? WHERE id = ?', [at, id]);
+        }
       }
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
     }
-  });
+    rankGroups(categories('live'));
+    changed();
+  }
 
   /// Every hidden channel and group comes back. A Kids profile changes nothing,
   /// or it could bring back what the owner hid.

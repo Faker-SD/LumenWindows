@@ -4,16 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/data/channel_data.dart';
+import '../core/data/explore_data.dart' show Country, ExploreData;
 import '../core/data/for_you_data.dart';
-import '../core/data/group_folds.dart';
+import '../core/data/live_sections_data.dart';
 import '../core/db.dart';
-import '../core/sources/normalize.dart' show isDivider;
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'for_you_list.dart';
 import 'for_you_setup.dart' show offerForYouSetup;
 import 'live_edit.dart';
-import 'live_folds.dart' show LiveDividerRow;
 import 'live_preview.dart';
 import 'live_side.dart';
 import 'live_tile.dart';
@@ -46,16 +45,21 @@ class LiveScreen extends StatefulWidget {
 class _LiveScreenState extends State<LiveScreen> {
   final _scroll = ScrollController();
   final _filter = TextEditingController();
-
-  // "Filter all channels" searches every channel from inside any list, and
-  // goes back to the list it left once cleared.
+  // Searches every channel from inside any list; clearing it goes back to [_before].
   final _everywhere = TextEditingController();
   ChannelView? _before;
   final _pages = <int, List<Row0>>{};
   late ChannelView _view = ChannelView(starred: widget.starred);
   Row0? _sel;
   int? _total;
+  // The parts of a group split by marking channels, and the ones folded away.
+  (ChannelView, String?, LiveSections?)? _parts;
+  // Folded parts, kept for next time by their marking channel.
+  static const _shutPref = 'live.parts_shut';
+  late final _shut = {...?context.storeOnce.pref(_shutPref)?.split('\n').where((k) => k.isNotEmpty)};
+  void _keepShut() => context.storeOnce.keepQuiet(_shutPref, _shut.join('\n'));
   LiveSide? _side;
+  String? _rankSeen;
   bool _editing = false;
   Timer? _typing;
   ModalRoute<Object?>? _page;
@@ -91,29 +95,31 @@ class _LiveScreenState extends State<LiveScreen> {
     _show(ChannelView());
   }
 
-  // Picking a list in the side list ends a search of every channel.
-  void _pick(ChannelView v) {
-    _everywhere.clear();
-    _before = null;
-    _show(v.withFilter(_filter.text.trim()));
-  }
-
-  // Searches every channel, and goes back to the list it left once cleared.
-  // The list is kept without its filter, so nothing unseen narrows it after.
-  void _searchEverywhere(String text) {
+  void _searchAll(String text) {
     _typing?.cancel();
     _typing = Timer(const Duration(milliseconds: 160), () {
       final t = text.trim();
       if (t.isEmpty) {
-        final back = _before;
+        final back = _before ?? const ChannelView();
         _before = null;
-        _show((back ?? const ChannelView()).withFilter(_filter.text.trim()));
-        return;
+        return _show(back);
       }
+      // Kept without its filter, since the field showing it is cleared here.
       _before ??= _view.withFilter('');
-      if (_filter.text.isNotEmpty) _filter.clear();
-      _show(const ChannelView().withFilter(t));
+      _filter.clear();
+      _show(ChannelView(filter: t));
     });
+  }
+
+  // Picking from the sidebar ends a search of every channel.
+  void _pick(ChannelView v) {
+    if (_before != null || _everywhere.text.isNotEmpty) {
+      _everywhere.clear();
+      _before = null;
+      return _show(v);
+    }
+    // The filter goes along only as the field shows it, never one left behind unseen.
+    _show(v.withFilter(_filter.text.trim()));
   }
 
   @override
@@ -139,10 +145,22 @@ class _LiveScreenState extends State<LiveScreen> {
     _shell = ModalRoute.of(Navigator.of(context).context);
     _pages.clear();
     _total = null;
+    _parts = null;
     _side = null;
   }
 
-  Row0? _row(int i) {
+  // Kept for the list and the order of groups, which moves the parts of All channels.
+  LiveSections? get _sec {
+    final s = context.storeOnce;
+    final p = _parts;
+    if (p != null && p.$1 == _view && p.$2 == s.rankedOrder) return p.$3;
+    return (_parts = (_view, s.rankedOrder, s.sectionsOf(_view))).$3;
+  }
+
+  // The [i]th row that shows, past any folded part.
+  Row0? _row(int i) => _rowAt(_sec?.at(i, _shut) ?? i);
+
+  Row0? _rowAt(int i) {
     final page = i ~/ _pageSize;
     final rows = _pages[page] ??= context.storeOnce.channelPage(_view, limit: _pageSize, offset: page * _pageSize);
     final at = i % _pageSize;
@@ -160,13 +178,12 @@ class _LiveScreenState extends State<LiveScreen> {
 
   void _setFilter(String text) {
     _typing?.cancel();
-    // Typing here ends a search of every channel, back in the list it left.
-    final back = _before;
-    if (back != null) {
-      _before = null;
+    // Filtering this list leaves the search of every channel.
+    if (_before != null) {
       _everywhere.clear();
+      _before = null;
     }
-    _typing = Timer(const Duration(milliseconds: 160), () => _show((back ?? _view).withFilter(text.trim())));
+    _typing = Timer(const Duration(milliseconds: 160), () => _show(_view.withFilter(text.trim())));
   }
 
   // Nothing on this page may take digits while a dialog, the player or a text field has them.
@@ -239,10 +256,16 @@ class _LiveScreenState extends State<LiveScreen> {
       });
       return;
     }
-    final index = hit.index;
     _sel = s.channelRow(hit.id);
     _digits = '';
     _show(view, top: false);
+    // A number in a folded part opens that part, so its row is there to land on.
+    final sec = _editing ? null : _sec;
+    if (sec != null && sec.shown(hit.index, _shut) == null) {
+      _shut.remove(sec.partOf(hit.index)?.id);
+      _keepShut();
+    }
+    final index = sec?.shown(hit.index, _shut) ?? hit.index;
     _landOn = isTv && !_editing ? hit.id : null;
     final rowH = _editing ? editRowH : _rowH;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -273,21 +296,20 @@ class _LiveScreenState extends State<LiveScreen> {
   }
 
   // A channel whose preview does not play moves the pick to the next one in
-  // the list, kept in sight, so a run of dead channels passes by itself.
+  // the list, so a run of dead channels passes by itself. The list stays where
+  // it is, so you can keep looking further down while it tries.
   void _skip() {
     final id = _sel?['id'];
-    final total = _total ?? 0;
+    final total = _sec?.count(_shut) ?? _total ?? 0;
     for (var i = 0; i + 1 < total; i++) {
       if (_row(i)?['id'] != id) continue;
-      // A marking row is a heading, so the skip steps past it.
-      var j = i + 1;
-      while (j + 1 < total && isDivider(_row(j)?['title'] as String?)) {
-        j++;
+      // Past a block's heading to the next channel.
+      for (var j = i + 1; j < total && j < i + 3; j++) {
+        final next = _row(j);
+        if (next == null) continue;
+        if (mounted) setState(() => _sel = next);
+        return;
       }
-      final next = _row(j);
-      if (next == null || !mounted || isDivider(next['title'] as String?)) return;
-      // The list keeps still, so it can be read further down while channels are tried.
-      setState(() => _sel = next);
       return;
     }
   }
@@ -297,17 +319,24 @@ class _LiveScreenState extends State<LiveScreen> {
     final s = context.store;
     if (_sel != null && !s.isVisible(_sel!['id'] as String)) _sel = null;
     final side = _side ??= LiveSide(s);
+    // Groups moved: the pages read in the old order go.
+    if (s.rankedOrder != _rankSeen) {
+      _rankSeen = s.rankedOrder;
+      _pages.clear();
+    }
     // Hiding the group on screen would otherwise leave an empty list with nothing selected.
     final forYou = _view.myGroup == forYouGroup && side.forYou != null;
     if ((_view.group != null && !side.groups.any((g) => g['id'] == _view.group)) || (_view.myGroup != null && !forYou && !side.mine.any((g) => g['id'] == _view.myGroup))) {
-      _view = ChannelView(filter: _view.filter);
+      _view = ChannelView(filter: _filter.text.trim());
       _pages.clear();
       _total = null;
     }
-    final total = _total ??= s.channelTotal(_view);
+    final all = _total ??= s.channelTotal(_view);
+    final sec = _editing ? null : _sec;
+    final total = sec?.count(_shut) ?? all;
     // Too narrow for a preview beside the list, so a press opens the channel.
     final tight = MediaQuery.sizeOf(context).width < _tightBelow;
-    Widget tile(Row0 c, {bool guess = false}) => LiveChannelTile(c, selected: _sel?['id'] == c['id'], sourceBar: side.sources > 1, onTap: () => tight ? playChannel(context, c['id'] as String, within: _view) : _press(c), onFocus: isTv && !guess ? (on) => _focused(c, on) : null, focusNode: _landOn == c['id'] ? _landing : null, country: channelCountryOf(c['name'] as String?, side.countryByGroup[c['category_id']]));
+    Widget tile(Row0 c, {bool guess = false, Country? country}) => LiveChannelTile(c, country: country, selected: _sel?['id'] == c['id'], sourceBar: side.sources > 1, onTap: () => tight ? playChannel(context, c['id'] as String, within: _view) : _press(c), onFocus: isTv && !guess ? (on) => _focused(c, on) : null, focusNode: _landOn == c['id'] ? _landing : null);
     return Padding(
       padding: EdgeInsets.fromLTRB(28, isTv ? 0 : 8, 28, isTv ? 6 : 20),
       child: Column(
@@ -347,34 +376,18 @@ class _LiveScreenState extends State<LiveScreen> {
                               ],
                               const SizedBox(width: 12),
                               // Gives up width before the row would spill over.
-                              Flexible(
-                                flex: 3,
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(maxWidth: tight ? 150 : 190),
-                                  child: TvField(
-                                  child: TextField(
-                                    controller: _filter,
-                                    onChanged: _setFilter,
-                                    style: ts(14),
-                                    decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 8), prefixIcon: Icon(Icons.search_rounded, size: 17), prefixIconConstraints: BoxConstraints(minWidth: 34, minHeight: 32), hintText: 'Filter this list'),
-                                  ),
-                                  ),
-                                ),
-                              ),
-                              // Every channel, from inside any list. Left out where the row has no room.
-                              if (!tight) ...[
-                                const SizedBox(width: 8),
+                              for (final (field, hint, on) in [(_filter, 'Filter this list', _setFilter), (_everywhere, 'Filter all channels', _searchAll)]) ...[
+                                if (field == _everywhere) const SizedBox(width: 8),
                                 Flexible(
                                   flex: 3,
                                   child: ConstrainedBox(
-                                    constraints: const BoxConstraints(maxWidth: 190),
+                                    constraints: BoxConstraints(maxWidth: tight ? 140 : 190),
                                     child: TvField(
                                       child: TextField(
-                                        key: const Key('live-filter-all'),
-                                        controller: _everywhere,
-                                        onChanged: _searchEverywhere,
+                                        controller: field,
+                                        onChanged: on,
                                         style: ts(14),
-                                        decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 8), prefixIcon: Icon(Icons.travel_explore_rounded, size: 17), prefixIconConstraints: BoxConstraints(minWidth: 34, minHeight: 32), hintText: 'Filter all channels'),
+                                        decoration: InputDecoration(isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 8), prefixIcon: Icon(field == _everywhere ? Icons.travel_explore_rounded : Icons.search_rounded, size: 17), prefixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 32), hintText: hint),
                                       ),
                                     ),
                                   ),
@@ -387,7 +400,7 @@ class _LiveScreenState extends State<LiveScreen> {
                           child: Stack(
                             children: [
                               if (_editing)
-                                ChannelEditor(view: _view, total: total, rowAt: _row, scroll: _scroll, onDone: () => setState(() => _editing = false))
+                                ChannelEditor(view: _view, total: all, rowAt: _rowAt, scroll: _scroll, onDone: () => setState(() => _editing = false))
                               else if (forYou && _view.filter.isEmpty)
                                 TvStart(child: ForYouList(total: total, rowAt: _row, tile: (c, {guess = false}) => SizedBox(height: _rowH, child: tile(c, guess: guess)), scroll: _scroll))
                               else if (total == 0)
@@ -400,10 +413,17 @@ class _LiveScreenState extends State<LiveScreen> {
                                     itemExtent: _rowH,
                                     itemCount: total,
                                     itemBuilder: (_, i) {
-                                      final c = _row(i);
+                                      final at = sec?.at(i, _shut) ?? i;
+                                      final c = _rowAt(at);
                                       if (c == null) return const SizedBox.shrink();
-                                      // A provider's marking row reads as a heading, not a channel.
-                                      return isDivider(c['title'] as String?) ? LiveDividerRow(c['title'] as String) : tile(c);
+                                      if (sec?.markAt(at) case final part?) {
+                                        final open = !_shut.contains(part.id);
+                                        return LiveSectionRow(c, part, open: open, onTap: () {
+                                          setState(() => open ? _shut.add(part.id) : _shut.remove(part.id));
+                                          _keepShut();
+                                        });
+                                      }
+                                      return tile(c, country: sec?.partOf(at)?.country);
                                     },
                                   ),
                                 ),
