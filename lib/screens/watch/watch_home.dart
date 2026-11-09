@@ -15,6 +15,7 @@ import '../../ui/tv.dart';
 import '../../core/data/watch_look_data.dart';
 import '../../ui/watch_look.dart';
 import '../../core/addons/watch_filter.dart';
+import 'watch_go.dart' show watchOpenTitle;
 import 'watch_continue.dart';
 import 'watch_customize.dart';
 import 'watch_filters.dart';
@@ -231,7 +232,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
 
   void _open(MetaPreview m) {
     _hover.currentState?.shut();
-    context.push('/watch/title/${Uri.encodeComponent(m.type)}/${Uri.encodeComponent(m.id)}');
+    watchOpenTitle(context, m.type, m.id);
   }
 
   void _focused(MetaPreview m) {

@@ -19,6 +19,12 @@ part 'watch_settings_play.dart';
 const watchAutoplayPref = 'watch.autoplay';
 const watchAutoplayChoices = {'off': 'Off, I pick', 'best': 'Best ready stream', 'last': 'Same as last time'};
 
+/// What clicking a film's poster does: open its page (the default), or play
+/// it at once, as Play does (the owner's ask, 2026-11-09). A series always
+/// opens its page, where the episode is chosen.
+const watchClickPref = 'watch.click';
+const watchClickChoices = {'page': 'Open its page', 'play': 'Play it'};
+
 enum WatchSettingsTab { look, addons, playback, downloads }
 
 /// Movies & Shows' own settings: how it looks, its addons, and playback.

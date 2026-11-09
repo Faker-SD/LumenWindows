@@ -21,6 +21,11 @@ class _Playback extends StatelessWidget {
           child: _Choices<String>(items: watchAutoplayChoices, value: auto, onPick: (v) => s.setWatchPref(watchAutoplayPref, v)),
         ),
         _Row(
+          'Clicking a film',
+          about: 'Open its page, or play it straight away the way Autoplay says',
+          child: _Choices<String>(items: watchClickChoices, value: s.watchPref(watchClickPref) == 'play' ? 'play' : 'page', onPick: (v) => s.setWatchPref(watchClickPref, v)),
+        ),
+        _Row(
           'Best quality up to',
           about: 'Autoplay never picks sharper than this',
           child: _Choices<int>(items: const {2160: '4K', 1080: '1080p', 720: '720p'}, value: p.maxQuality, onPick: (v) => s.setWatchPref(StreamPrefs.maxKey, '$v')),

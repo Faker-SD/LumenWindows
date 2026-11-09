@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/addons/stremio.dart';
 import '../../core/data/addon_data.dart' show AddonData;
@@ -12,8 +11,8 @@ import '../../ui/net_image.dart' show warmNetImage;
 import '../../ui/strip_drag.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
+import 'watch_go.dart' show watchOpenTitle;
 import 'watch_hover_card.dart';
-import 'watch_next.dart';
 import 'watch_preview.dart';
 
 /// A page of posters that open a hover card on a PC: Home, Search and See all.
@@ -152,7 +151,7 @@ class WatchHoverHostState extends State<WatchHoverHost> {
   void _open(MetaPreview m) {
     shut();
     final open = widget.onOpen;
-    open != null ? open(m) : context.push(watchTitlePath(m.type, m.id));
+    open != null ? open(m) : watchOpenTitle(context, m.type, m.id);
   }
 
   @override
