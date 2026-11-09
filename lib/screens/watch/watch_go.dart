@@ -1,0 +1,205 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/addons/streams.dart';
+import '../../core/addons/stremio.dart';
+import '../../core/addons/watch_rows.dart';
+import '../../core/addons/watch_streams.dart';
+import '../../core/data/addon_data.dart';
+import '../../core/data/watch_download_data.dart' show WatchDownloadData;
+import '../../core/data/watch_progress_data.dart';
+import '../../core/store.dart';
+import '../../ui/look.dart';
+import '../../ui/tv.dart';
+import '../../ui/watch_look.dart';
+import 'watch_download_play.dart' show playDownload;
+import 'watch_loading.dart';
+import 'watch_next.dart';
+import 'watch_play_args.dart';
+import 'watch_settings.dart' show watchAutoplayPref;
+
+// Pressing Play on a film or an episode goes straight to its best stream, as
+// Netflix does: the title's picture and logo show while the streams arrive,
+// then the player takes over in the same frame. The streams page stays for
+// choosing a source by hand.
+
+/// Best ready stream, unless the person said otherwise.
+String watchAutoplay(Store s) => switch (s.watchPref(watchAutoplayPref)) {
+  'off' => 'off',
+  'last' => 'last',
+  _ => 'best',
+};
+
+/// After the first stream that could play arrives, how long the others get to
+/// answer, so a better one from a slower addon still wins.
+const goGrace = Duration(milliseconds: 1500);
+
+/// The address that finds and plays the best stream.
+String watchGoPath(String type, String id, {String? videoId}) {
+  final at = '/watch/go/${Uri.encodeComponent(type)}/${Uri.encodeComponent(id)}';
+  return videoId == null || videoId == id ? at : '$at?video=${Uri.encodeQueryComponent(videoId)}';
+}
+
+/// The streams page to choose a source by hand, with no autoplay of its own.
+String watchPickPath(String type, String id, {String? videoId}) {
+  final at = watchStreamsPath(type, id, videoId: videoId);
+  return '$at${at.contains('?') ? '&' : '?'}pick=1';
+}
+
+/// Where Play goes: the best stream, or the streams page when autoplay is off.
+String watchPlayPath(Store s, String type, String id, {String? videoId}) => watchAutoplay(s) == 'off' ? watchStreamsPath(type, id, videoId: videoId) : watchGoPath(type, id, videoId: videoId);
+
+/// Plays a film or an episode, the way the person's setting says, or from
+/// its file when it is downloaded, which needs no internet.
+void watchPlay(BuildContext context, String type, String id, {String? videoId}) {
+  final kept = context.storeOnce.keptDownload(type, id, videoId ?? id);
+  if (kept != null && playDownload(context, kept)) return;
+  unawaited(context.push(watchPlayPath(context.storeOnce, type, id, videoId: videoId)));
+}
+
+class WatchGoPage extends StatefulWidget {
+  const WatchGoPage({super.key, required this.type, required this.id, this.videoId});
+  final String type;
+  final String id;
+  final String? videoId;
+  @override
+  State<WatchGoPage> createState() => _WatchGoPageState();
+}
+
+class _WatchGoPageState extends State<WatchGoPage> {
+  late final Store _s = context.storeOnce;
+  final _focus = FocusNode(debugLabel: 'watch go');
+  Meta? _meta;
+  WatchProgress? _known;
+  WatchProgress? _place;
+  StreamPick? _pick;
+  List<WatchStream> _ranked = const [];
+  StreamPrefs _prefs = const StreamPrefs();
+  Timer? _grace;
+  bool _done = false;
+  bool _gone = false;
+
+  String get _video => widget.videoId ?? widget.id;
+  MetaVideo? get _episode => widget.videoId == null ? null : _meta?.videos.where((v) => v.id == widget.videoId).firstOrNull;
+
+  @override
+  void initState() {
+    super.initState();
+    _known = _s.watchProgress(widget.type, widget.id);
+    final here = _s.watchProgress(widget.type, widget.id, videoId: _video);
+    _place = here != null && !here.done ? here : null;
+    _pick = here?.pick ?? _known?.pick;
+    _prefs = StreamPrefs.read(_s.watchPref);
+    unawaited(_fetchMeta());
+    unawaited(_fetchStreams());
+  }
+
+  @override
+  void dispose() {
+    _gone = true;
+    _grace?.cancel();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchMeta() async {
+    try {
+      final m = await _s.loadMeta(widget.type, widget.id);
+      if (mounted && m != null) setState(() => _meta = m);
+    } catch (_) {}
+  }
+
+  Future<void> _fetchStreams() async {
+    try {
+      await _s.loadStreams(widget.type, _video, (groups) {
+        if (_gone) return;
+        _ranked = rankStreams(prefs: _prefs, [
+          for (final g in groups)
+            for (final s in g.streams)
+              if (s.playable) s,
+        ]);
+        if (_choice() != null) _grace ??= Timer(goGrace, _go);
+      });
+    } catch (_) {}
+    // Every addon has answered, or given up.
+    _go();
+  }
+
+  WatchStream? _choice() {
+    if (watchAutoplay(_s) == 'last') {
+      if (_pick?.find(_ranked) case final s?) return s;
+    }
+    return bestStream(_ranked, prefs: _prefs);
+  }
+
+  void _go() {
+    if (_done || _gone || !mounted) return;
+    _done = true;
+    _grace?.cancel();
+    final s = _choice();
+    final router = GoRouter.of(context);
+    // Nothing ready to play at once: the streams page lists the rest.
+    if (s == null) {
+      unawaited(router.pushReplacement(watchPickPath(widget.type, widget.id, videoId: widget.videoId)));
+      return;
+    }
+    final k = _known;
+    final v = _episode;
+    final at = _place;
+    final meta = _meta ?? MetaPreview(id: widget.id, type: widget.type, name: k?.name ?? '', poster: k?.poster, background: k?.background);
+    unawaited(
+      router.pushReplacement(
+        '/watch/play',
+        extra: WatchPlayArgs(
+          meta: meta,
+          videoId: _video,
+          stream: s,
+          label: v == null ? at?.label : episodeCode(v),
+          episodeTitle: v == null || v.title.isEmpty ? null : v.title,
+          streams: List.of(_ranked),
+          from: at == null ? null : Duration(milliseconds: at.posMs),
+        ),
+      ),
+    );
+  }
+
+  void _leave() {
+    _done = true;
+    _grace?.cancel();
+    if (context.canPop()) context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = _meta;
+    final k = _known;
+    final v = _episode;
+    final line = v == null ? null : [?episodeCode(v), if (v.title.isNotEmpty) v.title].join(' · ');
+    final layer = WatchLoadingLayer(title: m?.name ?? k?.name ?? '', background: m?.background ?? k?.background, logo: m?.logo, line: line, status: 'Finding the best stream');
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): _leave, const SingleActivator(LogicalKeyboardKey.goBack): _leave},
+      child: Focus(
+        focusNode: _focus,
+        autofocus: true,
+        child: Material(
+          color: Colors.black,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              layer,
+              if (!isTv)
+                Positioned(
+                  left: 56,
+                  top: 36,
+                  child: WRound(Icons.arrow_back_rounded, tip: 'Back (Esc)', size: 42, onTap: _leave),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

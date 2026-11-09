@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movies & Shows app tile</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--page:#141414;--chrome:#1b1b1b;--chromeText:#d8d8d8;--acc:#E53935;--acc2:#FFA726}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--page:#e9e9ea;--chrome:#fff;--chromeText:#222}}
+:root[data-theme="dark"]{--page:#141414;--chrome:#1b1b1b;--chromeText:#d8d8d8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--page);font-family:Inter,system-ui,sans-serif;color:var(--chromeText);padding:16px}
+.wrap{max-width:1600px;margin:0 auto}
+h1{font-size:20px;font-weight:700;margin:4px 0 6px}
+.lead{font-size:14px;opacity:.75;max-width:80ch;margin-bottom:14px}
+nav.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+nav.tabs a{font-size:14px;font-weight:600;text-decoration:none;color:var(--chromeText);background:var(--chrome);padding:8px 14px;border-radius:999px;border:1px solid rgba(128,128,128,.25)}
+nav.tabs a.on{background:#F5F5F5;color:#111}
+.note{font-size:14px;line-height:1.55;background:var(--chrome);border-radius:12px;padding:14px 16px;margin-top:14px;max-width:110ch}
+.stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
+.screen{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;overflow:hidden;color:#fff}
+.view{display:none}.view.on{display:block}
+svg{display:block}
+/* Vesper's own look */
+.vbg{position:absolute;inset:0;background:radial-gradient(120% 80% at 70% 0%,#13243a 0,#08111c 55%,#05090f 100%)}
+.side{position:absolute;left:14px;top:14px;bottom:14px;width:236px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);padding:12px 10px}
+.vlogo{display:flex;align-items:center;gap:10px;height:40px;padding-left:8px;font-weight:800;letter-spacing:.14em;font-size:16px}
+.vlogo i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#7fb2ff,#3a6fd8);display:block}
+/* The app tile */
+.app{position:relative;margin:10px 0 12px;border-radius:16px;padding:10px;display:flex;align-items:center;gap:10px;overflow:hidden;
+  background:linear-gradient(135deg,rgba(229,57,53,.20),rgba(255,167,38,.10) 60%,rgba(255,255,255,.04));border:1px solid rgba(255,140,90,.35)}
+.app::after{content:"";position:absolute;inset:0;background:radial-gradient(80% 120% at 0% 0%,rgba(255,255,255,.12),transparent 60%);pointer-events:none}
+.icon{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,var(--acc) 0%,#8e1b2c 55%,#2a0a14 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(229,57,53,.35)}
+.app b{display:block;font-size:14px;font-weight:700;white-space:nowrap}
+.app span{display:block;font-size:12px;color:rgba(255,255,255,.65);margin-top:2px}
+.app .go{margin-left:auto;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;flex:none}
+.search{display:flex;align-items:center;gap:8px;border-radius:9px;background:rgba(255,255,255,.09);padding:8px 10px;font-size:13px;color:#aab;margin-bottom:10px}
+.grp{font-size:11px;font-weight:700;letter-spacing:.08em;color:#8a93a3;margin:12px 8px 6px;text-transform:none}
+.item{display:flex;align-items:center;gap:10px;font-size:14px;padding:9px 10px;border-radius:9px;color:#dde}
+.item.on{background:rgba(255,255,255,.1)}
+.item i{width:16px;height:16px;border-radius:4px;border:2px solid #8ea0b8;display:block}
+.page{position:absolute;left:270px;right:24px;top:24px;bottom:24px}
+.page h2{font-size:30px;font-weight:700;margin:20px 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tile{height:150px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06)}
+.ring{position:absolute;border:2px dashed #ffd166;border-radius:20px;pointer-events:none}
+.tag{position:absolute;background:#ffd166;color:#111;font-size:13px;font-weight:700;padding:6px 10px;border-radius:8px}
+/* Movies & Shows look */
+.mbg{position:absolute;inset:0;background:#0D0D0D}
+.mart{position:absolute;right:0;top:0;width:78%;height:560px;background:radial-gradient(110% 90% at 70% 30%,#3c5a7a 0,#1b2a3b 45%,#0b1118 100%)}
+.mfade{position:absolute;left:0;right:0;top:0;height:560px;background:linear-gradient(90deg,#0D0D0D 0%,rgba(13,13,13,.85) 25%,rgba(13,13,13,.3) 55%,rgba(13,13,13,0) 75%),linear-gradient(180deg,rgba(13,13,13,0) 60%,#0D0D0D 100%)}
+.back{position:absolute;left:24px;top:16px;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:rgba(20,20,20,.6);border:1px solid rgba(255,255,255,.1);font-size:14px;font-weight:600;z-index:3}
+.back .vi{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#7fb2ff,#3a6fd8)}
+.pill{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:5px;border-radius:999px;background:rgba(20,20,20,.55);border:1px solid rgba(255,255,255,.08);z-index:3}
+.pill span{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding:9px 16px;border-radius:999px;color:#ccc}
+.pill span.on{background:rgba(245,245,245,.18);color:#fff}
+.pill .av{width:34px;height:34px;padding:0;justify-content:center;border-radius:50%;background:#3b6fd1;color:#fff;font-size:14px}
+.brand{position:absolute;right:28px;top:20px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;z-index:3}
+.brand .icon{width:34px;height:34px;border-radius:10px}
+.htitle{position:absolute;left:64px;top:300px;font-size:64px;font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
+.posters{position:absolute;left:64px;top:610px;display:flex;gap:12px}
+.posters i{width:176px;height:264px;border-radius:12px;display:block;background:linear-gradient(160deg,#2d2d2d,#1a1a1a)}
+/* TV */
+.tvbar{position:absolute;left:48px;right:48px;top:27px;height:46px;display:flex;align-items:center;gap:4px;z-index:3}
+.tvbar .vl{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.14em;margin-right:14px}
+.tvbar .vl i{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#7fb2ff,#3a6fd8);display:block}
+.tvbar .tab{font-size:15px;font-weight:600;color:#aab;padding:8px 14px;border-radius:17px}
+.tvbar .tab.on{background:rgba(255,255,255,.12);color:#fff}
+.tvapp{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:20px;margin-right:12px;background:linear-gradient(135deg,rgba(229,57,53,.28),rgba(255,167,38,.12));border:1px solid rgba(255,140,90,.45);font-size:15px;font-weight:700}
+.tvapp.focus{background:#fff;color:#111;border-color:#fff}
+.tvapp .icon{width:32px;height:32px;border-radius:10px}
+.rail{position:absolute;left:0;top:0;bottom:0;width:104px;display:flex;flex-direction:column;align-items:center;padding-top:30px;gap:14px;z-index:4;background:linear-gradient(90deg,rgba(13,13,13,.95),rgba(13,13,13,0))}
+.rail .icon{width:52px;height:52px;border-radius:15px;margin-bottom:10px}
+.rail .r{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.rail .r.on{background:#303030}
+.rail small{font-size:11px;color:#999;margin-top:-10px}
+/* Settings */
+.set{position:absolute;left:64px;right:64px;top:90px;bottom:40px;display:flex;gap:28px}
+.setnav{width:220px;flex:none}
+.setnav div{font-size:15px;font-weight:600;padding:12px 16px;border-radius:12px;color:#bbb;margin-bottom:6px}
+.setnav div.on{background:#242424;color:#fff}
+.setbody{flex:1;display:flex;gap:28px;min-width:0}
+.opts{flex:1;min-width:0}
+.opts h3{font-size:26px;font-weight:700;margin-bottom:18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#1A1A1A;border-radius:14px;padding:14px 18px;margin-bottom:10px}
+.row b{font-size:15px;font-weight:600}
+.row small{display:block;font-size:12.5px;color:#888;margin-top:3px;font-weight:400}
+.sw{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.sw span{font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;background:#2D2D2D;color:#ccc}
+.sw span.on{background:#F5F5F5;color:#111}
+.dots{display:flex;gap:8px}
+.dots i{width:28px;height:28px;border-radius:50%;display:block;border:2px solid transparent}
+.dots i.on{border-color:#fff;box-shadow:0 0 0 3px #0D0D0D inset}
+.toggle{width:46px;height:26px;border-radius:13px;background:#F5F5F5;position:relative;flex:none}
+.toggle::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#111}
+.toggle.off{background:#2D2D2D}.toggle.off::after{left:3px;right:auto;background:#888}
+.preview{width:420px;flex:none}
+.preview .pv{border-radius:16px;overflow:hidden;background:#000;border:1px solid #2a2a2a;height:300px;position:relative}
+.pv .pa{position:absolute;right:0;top:0;width:75%;height:180px;background:radial-gradient(110% 90% at 70% 30%,#7a4a2c 0,#3a2014 50%,#000 100%)}
+.pv .pf{position:absolute;left:0;right:0;top:0;height:180px;background:linear-gradient(90deg,#000 0,rgba(0,0,0,.6) 40%,transparent 75%),linear-gradient(180deg,transparent 60%,#000)}
+.pv .pt{position:absolute;left:18px;top:70px;font-size:24px;font-weight:800;text-transform:uppercase}
+.pv .pb{position:absolute;left:18px;top:112px;font-size:11px;font-weight:700;background:#E53935;color:#fff;padding:6px 12px;border-radius:999px}
+.pv .pp{position:absolute;left:18px;top:190px;display:flex;gap:8px}
+.pv .pp i{width:58px;height:87px;border-radius:8px;display:block;background:linear-gradient(160deg,#2d2d2d,#1a1a1a)}
+.pv .pp i.f{outline:2px solid #E53935}
+.preview p{font-size:13px;color:#999;margin-top:10px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Movies & Shows as its own app</h1>
+  <p class="lead">A mockup to react to. Movies & Shows leaves the menu list and becomes its own app tile under the Vesper logo, with its own icon. Inside it you get its own look settings. Red is just one of the accent choices shown.</p>
+  <nav class="tabs">
+    <a href="#pc" data-v="pc">PC menu</a>
+    <a href="#inside" data-v="inside">Inside Movies & Shows</a>
+    <a href="#tv" data-v="tv">TV bar</a>
+    <a href="#tvinside" data-v="tvinside">TV inside</a>
+    <a href="#look" data-v="look">Look settings</a>
+  </nav>
+  <div class="stage" id="stage"><div class="screen" id="screen">
+
+  <section class="view" id="v-pc">
+    <div class="vbg"></div>
+    <div class="side">
+      <div class="vlogo"><i></i>VESPER</div>
+      <div class="app">
+        <div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4-2.5z" fill="#fff" stroke="none"/></svg></div>
+        <div><b>Movies & Shows</b><span>Films and series</span></div>
+        <div class="go"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M9 5l7 7-7 7"/></svg></div>
+      </div>
+      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#aab" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</div>
+      <div class="grp">Watch</div>
+      <div class="item on"><i></i>Home</div>
+      <div class="item"><i></i>Live</div>
+      <div class="item"><i></i>Guide</div>
+      <div class="item"><i></i>Sports</div>
+      <div class="item"><i></i>Multi</div>
+      <div class="grp">Library</div>
+      <div class="item"><i></i>Movies</div>
+      <div class="item"><i></i>Series</div>
+      <div class="item"><i></i>Saved</div>
+      <div class="item"><i></i>Recordings</div>
+    </div>
+    <div class="page"><h2>Home</h2><div class="tiles"><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div></div></div>
+    <div class="ring" style="left:18px;top:70px;width:228px;height:84px"></div>
+    <div class="tag" style="left:262px;top:96px">Its own app tile, under the logo</div>
+  </section>
+
+  <section class="view" id="v-inside">
+    <div class="mbg"></div><div class="mart"></div><div class="mfade"></div>
+    <div class="back"><span class="vi"></span>Back to Vesper</div>
+    <div class="pill">
+      <span class="on">Home</span><span>Search</span><span>Settings</span><span class="av">B</span>
+    </div>
+    <div class="brand"><div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4-2.5z" fill="#fff" stroke="none"/></svg></div>Movies & Shows</div>
+    <div class="htitle">Northbound</div>
+    <div class="posters"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="ring" style="left:18px;top:10px;width:186px;height:54px"></div>
+    <div class="tag" style="left:24px;top:74px">Back to the rest of Vesper</div>
+    <div class="ring" style="right:20px;top:12px;width:212px;height:50px"></div>
+    <div class="tag" style="right:24px;top:72px">Its own name and icon</div>
+  </section>
+
+  <section class="view" id="v-tv">
+    <div class="vbg"></div>
+    <div class="tvbar">
+      <div class="vl"><i></i>VESPER</div>
+      <div class="tvapp focus"><div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4-2.5z" fill="#fff" stroke="none"/></svg></div>Movies & Shows</div>
+      <div class="tab on">Home</div><div class="tab">Live</div><div class="tab">Guide</div><div class="tab">Sports</div><div class="tab">Multi</div><div class="tab">Movies</div><div class="tab">Series</div><div class="tab">Saved</div>
+    </div>
+    <div class="page" style="left:48px;top:110px"><div class="tiles"><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div></div></div>
+    <div class="tag" style="left:200px;top:86px">Next to the logo, shown with the remote's focus on it</div>
+  </section>
+
+  <section class="view" id="v-tvinside">
+    <div class="mbg"></div><div class="mart" style="height:100%;width:72%"></div><div class="mfade" style="height:100%"></div>
+    <div class="rail">
+      <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4-2.5z" fill="#fff" stroke="none"/></svg></div>
+      <div class="r on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></div><small>Home</small>
+      <div class="r"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div><small>Search</small>
+      <div class="r"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div><small>Settings</small>
+      <div class="r"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg></div><small>Live TV</small>
+    </div>
+    <div class="htitle" style="left:140px;top:200px">The Glass Orchard</div>
+    <div class="posters" style="left:140px;top:560px"><i style="outline:3px solid #fff"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="tag" style="left:120px;top:40px">The app's own icon tops the rail</div>
+  </section>
+
+  <section class="view" id="v-look">
+    <div class="mbg"></div>
+    <div class="pill"><span>Home</span><span>Search</span><span class="on">Settings</span><span class="av">B</span></div>
+    <div class="set">
+      <div class="setnav"><div class="on">Look</div><div>Addons</div><div>Playback</div></div>
+      <div class="setbody">
+        <div class="opts">
+          <h3>Look</h3>
+          <div class="row"><div><b>Accent</b><small>Play buttons, focus and the app tile</small></div>
+            <div class="dots"><i style="background:#F5F5F5"></i><i class="on" style="background:#E53935"></i><i style="background:#1E88E5"></i><i style="background:#8E24AA"></i><i style="background:#43A047"></i><i style="background:#FB8C00"></i><i style="background:#D81B60"></i></div></div>
+          <div class="row"><div><b>Pure black</b><small>Best on OLED screens</small></div><div class="toggle"></div></div>
+          <div class="row"><div><b>Home banner</b><small>The big title at the top of Home</small></div><div class="sw"><span class="on">Changes</span><span>Still</span><span>Off</span></div></div>
+          <div class="row"><div><b>Poster size</b></div><div class="sw"><span>Small</span><span class="on">Medium</span><span>Large</span></div></div>
+          <div class="row"><div><b>Names under posters</b></div><div class="toggle off"></div></div>
+          <div class="row"><div><b>Info card on hover</b><small>PC only</small></div><div class="sw"><span>Off</span><span>1 s</span><span class="on">2 s</span><span>3 s</span></div></div>
+          <div class="row"><div><b>Corners</b></div><div class="sw"><span>Square</span><span>Soft</span><span class="on">Round</span></div></div>
+        </div>
+        <div class="preview">
+          <div class="pv"><div class="pa"></div><div class="pf"></div><div class="pt">Low Tide</div><div class="pb">Play</div><div class="pp"><i class="f"></i><i></i><i></i><i></i><i></i></div></div>
+          <p>A live preview. Every change shows here and on every Movies & Shows page right away, and each profile keeps its own.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div></div>
+  <div class="note" id="note"></div>
+</div>
+<script>
+const notes={
+ pc:'<b>PC menu.</b> Movies & Shows leaves the menu list and gets its own app tile, right under the Vesper logo, with its own icon and a short line about it. When the menu is folded down to icons, only the app icon shows.',
+ inside:'<b>Inside Movies & Shows.</b> The top left reads <b>Back to Vesper</b> with Vesper\'s mark, and the top right carries the Movies & Shows name and icon, so it always feels like its own app. Settings joins the pill, holding the look settings and your addons.',
+ tv:'<b>TV bar.</b> On a TV the tile sits beside the Vesper logo, before the usual tabs. It is the first thing Left reaches. Here it is shown with the remote\'s focus on it.',
+ tvinside:'<b>TV inside.</b> The rail on the left starts with the Movies & Shows icon. Then come Home, Search, Settings and Live TV.',
+ look:'<b>Look settings.</b> These belong only to Movies & Shows: accent color, pure black, the Home banner, poster size, names under posters, the hover card, and corners. A preview on the right changes as you pick, and each profile keeps its own choices.'
+};
+const views=Object.keys(notes);
+function show(v){if(!views.includes(v))v='pc';document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));document.getElementById('note').innerHTML=notes[v];}
+function fit(){document.getElementById('screen').style.transform='scale('+(document.getElementById('stage').clientWidth/1600)+')';}
+addEventListener('resize',fit);addEventListener('hashchange',()=>show(location.hash.slice(1)));fit();show(location.hash.slice(1));
+</script>
+</body>
+</html>

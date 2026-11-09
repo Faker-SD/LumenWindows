@@ -1,0 +1,310 @@
+import 'package:flutter/material.dart';
+
+import '../../core/addons/stremio.dart';
+import '../../core/addons/watch_rows.dart';
+import '../../core/data/watch_library_data.dart';
+import '../../ui/art.dart';
+import '../../ui/look.dart';
+import '../../ui/net_image.dart';
+import '../../ui/tv.dart';
+import '../../ui/watch_look.dart';
+import 'watch_hero.dart';
+import 'watch_hover.dart';
+import 'watch_release.dart' show WatchCinemaTag;
+
+/// Poster size: 176x264 on a PC and 150x225 on a TV at Medium, scaled by the
+/// profile's Poster size.
+Size watchPosterSize(BuildContext c) {
+  final w = wlook(c).posterWidth(tv: isTv);
+  return Size(w, (w * 1.5).roundToDouble());
+}
+
+// Room for a name under each poster, when the profile shows them.
+const _nameRoom = 48.0;
+
+// Room above and below a row's posters for their growth and focus ring.
+const _lift = 10.0;
+
+/// One row on Home: its name, then its posters sideways, or one quiet line
+/// saying why it is empty.
+class WatchRowView extends StatefulWidget {
+  const WatchRowView({
+    super.key,
+    required this.row,
+    required this.items,
+    required this.side,
+    required this.onOpen,
+    this.onMore,
+    this.onFocusItem,
+    this.firstNode,
+    this.onSeeAll,
+    this.onArrange,
+    this.first = false,
+    this.last = false,
+  });
+  final WatchRow row;
+
+  /// The row's titles with any further pages added.
+  final List<MetaPreview> items;
+  final double side;
+  final ValueChanged<MetaPreview> onOpen;
+
+  /// Asks for the next page. Null when the row has no more.
+  final VoidCallback? onMore;
+  final ValueChanged<MetaPreview>? onFocusItem;
+
+  /// Given to the first poster, so a TV can start there.
+  final FocusNode? firstNode;
+
+  /// Opens the whole list, from the round arrow by the row's name.
+  final VoidCallback? onSeeAll;
+
+  /// Move up, Move down or Hide row, from the header's menu.
+  final ValueChanged<RowMove>? onArrange;
+
+  /// The row's place among those shown, so the menu offers only real moves.
+  final bool first, last;
+  @override
+  State<WatchRowView> createState() => _WatchRowViewState();
+}
+
+/// What a row header's menu can do.
+enum RowMove { up, down, hide }
+
+class _WatchRowViewState extends State<WatchRowView> {
+  ScrollController? _scroll;
+  late final _seeAll = FocusNode(debugLabel: 'watch see all ${widget.row.title}');
+
+  @override
+  void dispose() {
+    _seeAll.dispose();
+    super.dispose();
+  }
+
+  // Right-click the header on a PC, or the menu key on its arrow on a TV.
+  Future<void> _menu(BuildContext at) async {
+    final arrange = widget.onArrange;
+    if (arrange == null) return;
+    final move = await showMenuBelow<RowMove>(at, [
+      PopupMenuItem(value: RowMove.up, enabled: !widget.first, child: const Text('Move up')),
+      PopupMenuItem(value: RowMove.down, enabled: !widget.last, child: const Text('Move down')),
+      const PopupMenuItem(value: RowMove.hide, child: Text('Hide row')),
+    ]);
+    if (move != null) arrange(move);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSoon();
+  }
+
+  @override
+  void didUpdateWidget(WatchRowView old) {
+    super.didUpdateWidget(old);
+    if (old.items.length != widget.items.length || (old.onMore == null) != (widget.onMore == null)) _checkSoon();
+  }
+
+  void _checkSoon() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _check();
+  });
+
+  // Near the end, or a row too short to fill the width, asks for more.
+  void _check() {
+    final s = _scroll;
+    if (widget.onMore == null || s == null || !s.hasClients) return;
+    if (s.position.extentAfter < watchPosterSize(context).width * 4) widget.onMore!();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final row = widget.row;
+    final size = watchPosterSize(context);
+    final Widget body;
+    if (row.problem != null) {
+      body = Padding(
+        padding: EdgeInsets.symmetric(horizontal: widget.side),
+        child: Text(
+          row.problem!,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: wt(15, c: W0.text3),
+        ),
+      );
+    } else if (widget.items.isEmpty) {
+      // Keeps the names' room too, so nothing jumps when the posters arrive.
+      body = SizedBox(
+        height: size.height + _lift * 2 + (wlook(context).names ? _nameRoom : 0),
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.symmetric(horizontal: widget.side, vertical: _lift),
+          itemCount: 8,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (_, _) => Align(
+            alignment: Alignment.topCenter,
+            child: Container(
+              width: size.width,
+              height: size.height,
+              decoration: BoxDecoration(color: W0.raised, borderRadius: BorderRadius.circular(wlook(context).posterRadius)),
+            ),
+          ),
+        ),
+      );
+    } else {
+      final names = wlook(context).names;
+      body = SizedBox(
+        height: size.height + _lift * 2 + (names ? _nameRoom : 0),
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: (_) {
+            _check();
+            return false;
+          },
+          child: Strip0.list(
+            wheel: false,
+            arrowsAt: _lift + size.height / 2,
+            builder: (c) {
+              _scroll = c;
+              return ListView.separated(
+                controller: c,
+                scrollDirection: Axis.horizontal,
+                clipBehavior: tvClip,
+                padding: EdgeInsets.symmetric(horizontal: widget.side, vertical: _lift),
+                itemCount: widget.items.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (_, i) =>
+                    WatchPoster(widget.items[i], size: size, named: names, node: i == 0 ? widget.firstNode : null, onTap: () => widget.onOpen(widget.items[i]), onFocus: widget.onFocusItem),
+              );
+            },
+          ),
+        ),
+      );
+    }
+    final title = Text(
+      row.title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: wt(isTv ? 18 : 21, w: FontWeight.w700),
+    );
+    final see = widget.onSeeAll;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Builder(
+          builder: (at) => GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onSecondaryTap: () => _menu(at),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: widget.side),
+              child: Row(
+                children: [
+                  Flexible(child: title),
+                  if (see != null) ...[
+                    const SizedBox(width: 12),
+                    TvMenu(
+                      onMenu: () => _menu(at),
+                      child: WRound(Icons.chevron_right_rounded, tip: 'See all ${row.title}', size: isTv ? 30 : 36, focusNode: _seeAll, onTap: see),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: row.problem != null ? 8 : 12 - _lift),
+        body,
+      ],
+    );
+  }
+}
+
+/// Opens Save to Library or Remove from Library under [at], for [m].
+Future<void> posterMenu(BuildContext at, MetaPreview m) async {
+  final store = at.storeOnce;
+  final saved = store.inLibrary(m.type, m.id);
+  final go = await showMenuBelow<bool>(at, [PopupMenuItem(value: true, child: Text(saved ? 'Remove from Library' : 'Save to Library'))]);
+  if (go != true) return;
+  saved ? store.removeFromLibrary(m.type, m.id) : store.saveToLibrary(m);
+}
+
+/// One poster that opens its title. Right-click (a TV's long press or menu
+/// key) offers Save to Library. With [named], its name and year sit under it.
+class WatchPoster extends StatelessWidget {
+  const WatchPoster(this.m, {super.key, required this.size, required this.onTap, this.named = false, this.node, this.onFocus});
+  final MetaPreview m;
+  final Size size;
+  final VoidCallback onTap;
+  final bool named;
+  final FocusNode? node;
+  final ValueChanged<MetaPreview>? onFocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final poster = Builder(
+      builder: (at) => TvMenu(
+        onMenu: () => posterMenu(at, m),
+        child: GestureDetector(onSecondaryTap: () => posterMenu(at, m), child: _art(at)),
+      ),
+    );
+    if (!named) return poster;
+    return SizedBox(
+      width: size.width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          poster,
+          const SizedBox(height: 7),
+          // The poster already says its name to a screen reader.
+          ExcludeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  m.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: wt(14, w: FontWeight.w600),
+                ),
+                if (m.releaseInfo != null) Text(m.releaseInfo!, maxLines: 1, style: wt(12, c: W0.text3)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _art(BuildContext context) {
+    final url = webArt(watchArt(m.poster));
+    final gap = WArtGap(m.name);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    Widget out = WFocus(
+      focusNode: node,
+      onTap: onTap,
+      // A TV rings the focused poster without growing it.
+      grow: isTv ? 1 : 1.045,
+      onFocus: (v) {
+        if (v) onFocus?.call(m);
+      },
+      builder: (_, _) => ClipRRect(
+        borderRadius: BorderRadius.circular(wlook(context).posterRadius),
+        child: SizedBox.fromSize(
+          size: size,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (url == null) gap else NetImage(url, failed: gap, cacheWidth: (size.width * dpr).round(), frameBuilder: (_, child, frame, _) => frame == null ? gap : child),
+              // A recent film in cinemas, or still to come, says so.
+              if (m.type == 'movie') Positioned(left: 8, top: 8, right: 8, child: Align(alignment: Alignment.topLeft, child: WatchCinemaTag(m))),
+            ],
+          ),
+        ),
+      ),
+    );
+    // Its own pointer watch, as the lift's hover depends on the focus highlight
+    // mode. The page's hover host opens the card once the pointer rests.
+    final host = WatchHoverHost.maybeOf(context);
+    if (host != null) out = MouseRegion(onEnter: (_) => host.near(m, context, true), onExit: (_) => host.near(m, context, false), child: out);
+    return Semantics(label: m.name, button: true, excludeSemantics: true, child: out);
+  }
+}

@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+
+import '../core/brain/finder.dart';
+import '../core/db.dart';
+import '../ui/look.dart';
+import 'game_card.dart' show CertaintyChip;
+
+// The rows of a game's feeds column: the best feed, the others, and what it
+// says when there are none.
+
+/// The brain's pick. With automatic previews on, it plays muted above after a moment.
+class BestFeed extends StatelessWidget {
+  const BestFeed(this.f, {super.key, required this.live, required this.previewing, required this.onWatch, required this.onPreview, required this.onWrong});
+  final Feed f;
+  final bool live;
+  final bool previewing;
+  final VoidCallback onWatch;
+  final VoidCallback onPreview;
+  final VoidCallback onWrong;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(20),
+    decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(18)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text('Best feed', style: ts(14, w: FontWeight.w500, c: Ink0.dim)),
+            const SizedBox(width: 10),
+            CertaintyChip(f),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Logo0(f.logo, f.title, size: 54),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(f.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(21, w: FontWeight.w600)),
+                  const SizedBox(height: 3),
+                  Text(f.quality == null ? '${f.why}.' : '${f.why}. ${f.quality!.toUpperCase()}.', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(14.5, c: Ink0.dim)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        // Wraps onto a second line where the column is narrow, as on a TV.
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Action0('Watch', main: true, start: true, icon: Icons.play_arrow_rounded, onTap: onWatch),
+            Action0(previewing ? 'Stop preview' : 'Preview', icon: previewing ? Icons.stop_rounded : Icons.picture_in_picture_alt_rounded, onTap: onPreview),
+            TextButton(onPressed: onWrong, child: Text('Wrong channel', style: ts(13.5, c: Ink0.faint))),
+            if (!live) Text('It has not started yet.', style: ts(13.5, c: Ink0.faint)),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// Pressing the row watches; its Preview plays it at the top of the page instead.
+class FeedRow extends StatelessWidget {
+  const FeedRow(this.f, {super.key, required this.previewing, required this.onWatch, required this.onPreview});
+  final Feed f;
+  final bool previewing;
+  final VoidCallback onWatch;
+  final VoidCallback onPreview;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Card0(
+      onTap: onWatch,
+      pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      child: Row(
+        children: [
+          Logo0(f.logo, f.title, size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(f.quality == null ? f.title : '${f.title}  ${f.quality!.toUpperCase()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: FontWeight.w500)),
+                Text(f.why, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, c: Ink0.dim)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          CertaintyChip(f),
+          const SizedBox(width: 10),
+          Tag(previewing ? 'Previewing' : 'Preview', on: previewing, icon: previewing ? Icons.stop_rounded : Icons.picture_in_picture_alt_rounded, onTap: onPreview),
+          const SizedBox(width: 10),
+          const Icon(Icons.play_arrow_rounded, size: 21, color: Ink0.dim),
+        ],
+      ),
+    ),
+  );
+}
+
+/// What the feeds column says when no channel was found.
+class NoFeed extends StatelessWidget {
+  const NoFeed(this.g, {super.key});
+  final Row0 g;
+  @override
+  Widget build(BuildContext context) {
+    final nets = '${g['networks'] ?? ''}';
+    return Card0(
+      pad: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('No feed found', style: ts(17, w: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Text(
+            nets.isEmpty ? 'Channel names and your guide do not mention this yet.' : 'Channel names and your guide do not mention this, and no channel matches $nets.',
+            style: ts(14.5, c: Ink0.dim),
+          ),
+        ],
+      ),
+    );
+  }
+}

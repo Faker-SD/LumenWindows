@@ -1,0 +1,111 @@
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/db.dart';
+import '../../main.dart' show shellPage;
+import '../../ui/look.dart';
+import 'watch_see_all.dart';
+import 'watch_settings.dart';
+import 'watch_home.dart';
+import 'watch_go.dart';
+import 'watch_library.dart';
+import 'watch_play_args.dart';
+import 'watch_download_keys.dart' show watchDownloadsPath;
+import 'watch_download_show.dart';
+import 'watch_downloads.dart';
+import 'watch_player.dart';
+import 'watch_search.dart';
+import 'watch_shell.dart';
+import 'watch_streams_page.dart';
+import 'watch_title.dart';
+
+/// Movies & Shows lives under /watch, in its own frame rather than Vesper's.
+final watchRoutes = ShellRoute(
+  builder: (_, s, child) => WatchShell(path: s.uri.path, child: child),
+  routes: [
+    GoRoute(
+      path: '/watch',
+      pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchHome())),
+    ),
+    GoRoute(
+      path: '/watch/search',
+      pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchSearch())),
+    ),
+    GoRoute(
+      path: '/watch/library',
+      pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchLibrary())),
+    ),
+    GoRoute(
+      path: watchDownloadsPath,
+      pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchDownloads())),
+    ),
+    GoRoute(
+      path: '$watchDownloadShowPath/:id',
+      pageBuilder: (_, s) => shellPage(s, _PerProfile(child: WatchDownloadShow(id: s.pathParameters['id']!))),
+    ),
+    GoRoute(
+      path: '/watch/all/:addon/:type/:catalog',
+      pageBuilder: (_, s) => shellPage(
+        s,
+        _PerProfile(
+          child: WatchSeeAll(addonId: int.tryParse(s.pathParameters['addon']!) ?? 0, type: s.pathParameters['type']!, catalog: s.pathParameters['catalog']!, genre: s.uri.queryParameters['genre']),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: '/watch/settings',
+      pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchSettings())),
+    ),
+    // Addons live in Settings now; the old address still lands there.
+    GoRoute(
+      path: '/watch/addons',
+      pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchSettings(tab: WatchSettingsTab.addons))),
+    ),
+    GoRoute(
+      path: '/watch/streams/:type/:id',
+      pageBuilder: (_, s) => shellPage(
+        s,
+        _PerProfile(
+          child: WatchStreamsPage(type: s.pathParameters['type']!, id: s.pathParameters['id']!, videoId: s.uri.queryParameters['video'], pick: s.uri.queryParameters['pick'] == '1'),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: '/watch/title/:type/:id',
+      pageBuilder: (_, s) => shellPage(
+        s,
+        _PerProfile(
+          child: WatchTitle(type: s.pathParameters['type']!, id: s.pathParameters['id']!),
+        ),
+      ),
+    ),
+  ],
+);
+
+/// Each profile has its own addons, so a switch builds the page afresh.
+class _PerProfile extends StatelessWidget {
+  const _PerProfile({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => KeyedSubtree(key: ValueKey(activeProfile(context.store.db)), child: child);
+}
+
+/// Finding the best stream fills the window too, so the player starts in the same frame.
+final watchGoRoute = GoRoute(
+  path: '/watch/go/:type/:id',
+  pageBuilder: (_, s) => NoTransitionPage<void>(
+    key: s.pageKey,
+    child: _PerProfile(
+      child: WatchGoPage(type: s.pathParameters['type']!, id: s.pathParameters['id']!, videoId: s.uri.queryParameters['video']),
+    ),
+  ),
+);
+
+/// The player fills the whole window, outside Movies & Shows' frame.
+final watchPlayRoute = GoRoute(
+  path: '/watch/play',
+  pageBuilder: (_, s) => NoTransitionPage<void>(
+    key: s.pageKey,
+    child: WatchPlayer(args: s.extra! as WatchPlayArgs),
+  ),
+);

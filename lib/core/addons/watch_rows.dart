@@ -1,0 +1,207 @@
+import 'dart:async';
+import 'dart:convert';
+
+import '../data/addon_data.dart';
+import '../store.dart';
+import 'addon_client.dart';
+import 'stremio.dart';
+
+/// One row of Movies & Shows: a catalog from one addon.
+class WatchRow {
+  const WatchRow({required this.addonId, required this.addonName, required this.catalog, this.items = const [], this.problem, this.loading = false});
+  final int addonId;
+  final String addonName;
+  final AddonCatalog catalog;
+  final List<MetaPreview> items;
+
+  /// Why the row is empty, in plain words.
+  final String? problem;
+  final bool loading;
+
+  /// The row's own title, such as "Popular movies".
+  String get title {
+    final kind = switch (catalog.type) {
+      'movie' => 'movies',
+      'series' => 'series',
+      'anime' => 'anime',
+      final t => t,
+    };
+    var name = catalog.name.trim();
+    // Vesper says series, never shows, even where an addon, or a list kept
+    // from an older Vesper, says shows.
+    if (catalog.type == 'series') name = name.replaceAllMapped(RegExp(r'\b([Ss])hows\b'), (m) => m[1] == 'S' ? 'Series' : 'series');
+    return name.toLowerCase().contains(kind) || name.toLowerCase().contains(catalog.type) ? name : '$name $kind';
+  }
+
+  /// The row's title among search results, where the catalog's own name
+  /// ("Popular") would mislead: just what kind of thing it holds.
+  String get kindTitle => switch (catalog.type) {
+    'movie' => 'Movies',
+    'series' => 'Series',
+    'anime' => 'Anime',
+    final t => t.isEmpty ? t : '${t[0].toUpperCase()}${t.substring(1)}',
+  };
+
+  WatchRow _with({List<MetaPreview>? items, String? problem, bool loading = false}) =>
+      WatchRow(addonId: addonId, addonName: addonName, catalog: catalog, items: items ?? this.items, problem: problem, loading: loading);
+
+  /// Names this row among all of a profile's rows, for its saved place.
+  String get key => '$addonId ${catalog.type} ${catalog.id}';
+
+  static const empty = WatchRow(addonId: 0, addonName: '', catalog: AddonCatalog(type: '', id: '', name: ''));
+}
+
+/// The profile's own order of Home rows and the ones it hid, by [WatchRow.key].
+const watchRowsPref = 'watch.rows';
+
+/// One Home row as Settings lists it, before anything is fetched.
+typedef HomeRowChoice = ({String key, String title, String addon, bool hidden});
+
+extension WatchRows on Store {
+  ({List<String> order, Set<String> hidden}) get _plan {
+    final raw = watchPref(watchRowsPref);
+    try {
+      final j = raw == null ? null : jsonDecode(raw);
+      if (j is Map) return (order: [for (final k in j['order'] as List? ?? const []) '$k'], hidden: {for (final k in j['hidden'] as List? ?? const []) '$k'});
+    } catch (_) {}
+    return (order: const <String>[], hidden: const <String>{});
+  }
+
+  void _keep(List<String> order, Set<String> hidden) => setWatchPref(watchRowsPref, jsonEncode({'order': order, 'hidden': [...hidden]}));
+
+  /// Every row Home could show, in the profile's order: rows it placed come
+  /// first as placed, newer ones follow in addon order. Hidden ones included.
+  List<WatchRow> _allRows() {
+    final rows = [
+      for (final a in watchAddons(enabledOnly: true))
+        for (final c in a.manifest.catalogs)
+          if (!c.needsExtra) WatchRow(addonId: a.id, addonName: a.manifest.name, catalog: c, loading: true),
+    ];
+    final order = _plan.order;
+    int place(int i) => switch (order.indexOf(rows[i].key)) { -1 => order.length + i, final at => at };
+    final at = [for (var i = 0; i < rows.length; i++) place(i)];
+    final idx = [for (var i = 0; i < rows.length; i++) i]..sort((a, b) => at[a] - at[b]);
+    return [for (final i in idx) rows[i]];
+  }
+
+  /// Every row, for Settings, Look.
+  List<HomeRowChoice> homeRowChoices() {
+    final hidden = _plan.hidden;
+    return [for (final r in _allRows()) (key: r.key, title: r.title, addon: r.addonName, hidden: hidden.contains(r.key))];
+  }
+
+  /// Moves row [key] [by] places. With [skipHidden], as on Home, it passes
+  /// hidden rows so the shown order always changes.
+  void moveHomeRow(String key, int by, {bool skipHidden = true}) {
+    final hidden = _plan.hidden;
+    final keys = [for (final r in _allRows()) r.key];
+    final steps = [for (final k in keys) if (!skipHidden || !hidden.contains(k) || k == key) k];
+    final from = steps.indexOf(key);
+    final to = from + by;
+    if (from < 0 || to < 0 || to >= steps.length || by == 0) return;
+    final target = steps[to];
+    keys.remove(key);
+    keys.insert(keys.indexOf(target) + (by > 0 ? 1 : 0), key);
+    _keep(keys, hidden);
+  }
+
+  /// Puts the rows in [keys]' order, as a drag in Settings leaves them.
+  void reorderHomeRows(List<String> keys) => _keep(keys, _plan.hidden);
+
+  void setHomeRowHidden(String key, bool hidden) {
+    final p = _plan;
+    _keep([for (final r in _allRows()) r.key], {...p.hidden.where((k) => k != key), if (hidden) key});
+  }
+
+  void showHiddenHomeRows() => _keep(_plan.order, const {});
+
+  /// Every row from the person's addons, in their order, hidden ones left out.
+  /// [onRows] hears the whole list each time any row changes: kept replies
+  /// first, then newer ones. Every row is asked at the same time, and a slow
+  /// addon holds up only its own.
+  Future<void> loadHomeRows(void Function(List<WatchRow> rows) onRows) async {
+    pruneAddonCache();
+    final hidden = _plan.hidden;
+    final rows = [
+      for (final r in _allRows())
+        if (!hidden.contains(r.key)) r,
+    ];
+    onRows(List.of(rows));
+    await _fill(rows, (r) => AddonClient.catalogPath(r.catalog.type, r.catalog.id), onRows);
+  }
+
+  /// Rows of results for [words] from every catalog that can search.
+  Future<void> searchWatch(String words, void Function(List<WatchRow> rows) onRows) async {
+    final rows = [
+      for (final a in watchAddons(enabledOnly: true))
+        for (final c in a.manifest.catalogs)
+          if (c.searchable) WatchRow(addonId: a.id, addonName: a.manifest.name, catalog: c, loading: true),
+    ];
+    onRows(List.of(rows));
+    // Results for the same words stay a while, so going back is instant.
+    await _fill(rows, (r) => AddonClient.catalogPath(r.catalog.type, r.catalog.id, search: words), onRows, fresh: const Duration(minutes: 30));
+  }
+
+  Future<void> _fill(List<WatchRow> rows, String Function(WatchRow) path, void Function(List<WatchRow>) onRows, {Duration fresh = const Duration(hours: 6)}) async {
+    void put(int i, WatchRow r) {
+      if (closed) return;
+      rows[i] = r;
+      onRows(List.of(rows));
+    }
+
+    await Future.wait([
+      for (final (i, r) in rows.indexed)
+        watchFetch(r.addonId, path(r), parseMetas, fresh: fresh, onFresh: (v) => put(i, rows[i]._with(items: v))).then(
+          (v) => put(i, rows[i]._with(items: v ?? const [])),
+          onError: (Object e) => put(i, rows[i]._with(items: const [], problem: e is AddonFailure ? e.message : null)),
+        ),
+    ]);
+  }
+
+  /// The details of one title. Every addon that has them is asked at once. For
+  /// [preferFor], the earliest in the person's order wins once every addon
+  /// above it has failed, so Vesper Catalog's richer details lead; after that
+  /// the first good answer wins. [onFresh] hears a newer copy from the winner.
+  Future<Meta?> loadMeta(String type, String id, {void Function(Meta meta)? onFresh, Duration preferFor = const Duration(milliseconds: 1500)}) async {
+    final askers = [
+      for (final a in watchAddons(enabledOnly: true))
+        if (a.manifest.serves('meta', type, id)) a.id,
+    ];
+    if (askers.isEmpty) return null;
+    final won = Completer<Meta?>();
+    final answers = List<Meta?>.filled(askers.length, null);
+    final done = List<bool>.filled(askers.length, false);
+    var late = false;
+    int? winner;
+    void settle() {
+      if (won.isCompleted) return;
+      for (var i = 0; i < askers.length; i++) {
+        if (!done[i] && !late) return;
+        if (answers[i] case final m?) {
+          winner = askers[i];
+          won.complete(m);
+          return;
+        }
+      }
+      if (!done.contains(false)) won.complete(null);
+    }
+
+    final wait = Timer(preferFor, () {
+      late = true;
+      settle();
+    });
+    for (final (i, a) in askers.indexed) {
+      unawaited(
+        watchFetch(a, AddonClient.metaPath(type, id), parseMeta, onFresh: (m) {
+          if (winner == a) onFresh?.call(m);
+        }).then((m) => answers[i] = m, onError: (Object _) => null).whenComplete(() {
+          done[i] = true;
+          settle();
+        }),
+      );
+    }
+    final m = await won.future;
+    wait.cancel();
+    return m;
+  }
+}

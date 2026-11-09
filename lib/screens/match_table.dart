@@ -1,0 +1,198 @@
+import 'package:flutter/material.dart';
+
+import '../core/brain/league_table.dart';
+import '../core/data/table_data.dart';
+import '../ui/art.dart';
+import '../ui/look.dart';
+import '../ui/tv.dart' show Press0;
+import 'match_sections.dart';
+
+const _win = Color(0xFF1F9D55);
+const _draw = Color(0xFF6E6E73);
+const _loss = Color(0xFFD93A3A);
+
+// Narrower than this, the table drops its form and next game.
+const _roomForForm = 700.0;
+
+// Wider than this, the table does not grow, so a team's line stays easy to follow.
+const _widest = 980.0;
+
+/// The competition's whole table, as a football site lays it out: rank and a
+/// bar in the color of the place it leads to, played, won, drawn, lost, goals,
+/// difference, points, the last five results and the next opponent. Until it
+/// comes, or when ESPN has none, [fallback] shows instead.
+class LeagueTablePart extends StatefulWidget {
+  const LeagueTablePart({super.key, required this.league, required this.teams, required this.fallback, this.onTeam});
+  final String league;
+
+  /// The names of this game's teams, marked in the table.
+  final Set<String> teams;
+  final Widget fallback;
+  final ValueChanged<String>? onTeam;
+  @override
+  State<LeagueTablePart> createState() => _LeagueTablePartState();
+}
+
+class _LeagueTablePartState extends State<LeagueTablePart> {
+  // The table kept from last time comes first, then the fresh one.
+  late Stream<List<TableGroup>?> _table = leagueTable(widget.league, context.storeOnce.supportDir);
+
+  @override
+  void didUpdateWidget(LeagueTablePart old) {
+    super.didUpdateWidget(old);
+    if (old.league != widget.league) _table = leagueTable(widget.league, context.storeOnce.supportDir);
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<TableGroup>?>(
+    stream: _table,
+    builder: (_, got) {
+      final groups = got.data;
+      if (groups == null || groups.isEmpty) return widget.fallback;
+      return LayoutBuilder(
+        builder: (_, box) {
+          final wide = box.maxWidth >= _roomForForm;
+          // Kept to a width the eye can follow along a line, from team to form.
+          return Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _widest),
+              child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, g) in groups.indexed) ...[
+                if (i > 0) const SizedBox(height: 18),
+                if (g.title.isNotEmpty && groups.length > 1) partHeading(g.title),
+                Group0(
+                  children: [
+                    _head(wide),
+                    for (final l in g.lines) _line(l, wide),
+                  ],
+                ),
+                if (g.zones.isNotEmpty) _zones(g.zones),
+              ],
+            ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+
+  static Color? _color(String? hex) {
+    final h = hex?.replaceFirst('#', '');
+    if (h == null || h.length != 6) return null;
+    final v = int.tryParse(h, radix: 16);
+    return v == null ? null : Color(0xFF000000 | v);
+  }
+
+  Widget _num(String v, TextStyle style, {double width = 34}) => SizedBox(width: width, child: Text(v, textAlign: TextAlign.center, style: style));
+
+  Widget _cells({required Widget rank, required Widget team, required List<String> values, required Widget form, required Widget next, required TextStyle style, required bool wide}) => Row(
+    children: [
+      SizedBox(width: 34, child: rank),
+      Expanded(child: team),
+      _num(values[0], style),
+      _num(values[1], style),
+      _num(values[2], style),
+      _num(values[3], style),
+      _num(values[4], style, width: 62),
+      _num(values[5], style, width: 44),
+      _num(values[6], style.copyWith(fontWeight: FontWeight.w700), width: 44),
+      if (wide) ...[const SizedBox(width: 14), SizedBox(width: 146, child: form), SizedBox(width: 60, child: Center(child: next))],
+    ],
+  );
+
+  Widget _head(bool wide) {
+    final style = ts(13, w: FontWeight.w600, c: Ink0.faint);
+    // The same edge as the lines' color bar, so the columns line up.
+    return Container(
+      decoration: const BoxDecoration(border: Border(left: BorderSide(color: Colors.transparent, width: 3))),
+      child: partRow(
+      _cells(
+        rank: Text('#', style: style),
+        team: const SizedBox.shrink(),
+        values: const ['P', 'W', 'D', 'L', '+/-', 'GD', 'PTS'],
+        form: Text('Form', style: style),
+        next: Text('Next', style: style),
+        style: style,
+        wide: wide,
+        ),
+      ),
+    );
+  }
+
+  Widget _result(String r) => Container(
+    width: 24,
+    height: 24,
+    margin: const EdgeInsets.only(right: 5),
+    alignment: Alignment.center,
+    decoration: ShapeDecoration(color: r == 'W' ? _win : (r == 'L' ? _loss : _draw), shape: squircle(6)),
+    child: Text(r, style: ts(12, w: FontWeight.w700, c: Colors.white)),
+  );
+
+  Widget _line(TableLine l, bool wide) {
+    final mine = widget.teams.contains(l.team);
+    final style = ts(14.5, w: mine ? FontWeight.w600 : FontWeight.w400, c: mine ? Ink0.text : Ink0.dim);
+    final bar = _color(l.zone);
+    final row = Container(
+      decoration: BoxDecoration(
+        color: mine ? Ink0.raised : null,
+        border: Border(left: BorderSide(color: bar ?? Colors.transparent, width: 3)),
+      ),
+      child: partRow(
+        _cells(
+          rank: Text('${l.rank}', style: style.copyWith(fontWeight: FontWeight.w600)),
+          // Only the crest and name open the team's game, not the whole line.
+          team: Align(alignment: Alignment.centerLeft, child: _teamKey(l, style)),
+          values: ['${l.played}', '${l.won}', '${l.drawn}', '${l.lost}', '${l.goalsFor}-${l.goalsAgainst}', l.difference > 0 ? '+${l.difference}' : '${l.difference}', '${l.points}'],
+          // Newest on the right, with room kept on the left for teams with fewer games.
+          form: Row(mainAxisAlignment: MainAxisAlignment.end, children: [for (final r in l.form) if (r.isNotEmpty) _result(r)]),
+          next: l.next == null ? const SizedBox.shrink() : Tooltip(message: l.next!, child: TeamCrest(l.nextLogo, l.next!, size: 24)),
+          style: style,
+          wide: wide,
+        ),
+      ),
+    );
+    return row;
+  }
+
+  Widget _teamKey(TableLine l, TextStyle style) {
+    final words = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TeamCrest(l.logo, l.team, size: 24),
+        const SizedBox(width: 10),
+        Flexible(child: Text(l.team, maxLines: 1, overflow: TextOverflow.ellipsis, style: style.copyWith(color: Ink0.text))),
+      ],
+    );
+    final open = widget.onTeam;
+    if (open == null) return words;
+    // On a TV the crest and name take focus, and OK opens the team's game.
+    return Press0(
+      onTap: () => open(l.team),
+      radius: 8,
+      child: MouseRegion(cursor: SystemMouseCursors.click, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => open(l.team), child: words)),
+    );
+  }
+
+  Widget _zones(List<({String color, String label})> zones) => Padding(
+    padding: const EdgeInsets.fromLTRB(6, 10, 6, 0),
+    child: Wrap(
+      spacing: 18,
+      runSpacing: 6,
+      children: [
+        for (final z in zones)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 10, height: 10, decoration: BoxDecoration(color: _color(z.color) ?? Ink0.faint, borderRadius: BorderRadius.circular(3))),
+              const SizedBox(width: 6),
+              Text(z.label, style: ts(12.5, c: Ink0.dim)),
+            ],
+          ),
+      ],
+    ),
+  );
+}

@@ -1,0 +1,368 @@
+import '../sources/normalize.dart';
+
+class Team {
+  Team(this.league, this.name, this.abbr, this.nick, this.aliases);
+  final String league;
+  final String name;
+  final String abbr;
+  final String nick;
+  final List<String> aliases;
+  String get key => '$league:$abbr';
+}
+
+// One team per line: full name | abbreviations | two-word nickname or blank | extra names.
+const _data = {
+  'NBA': '''
+Atlanta Hawks|ATL
+Boston Celtics|BOS
+Brooklyn Nets|BKN
+Charlotte Hornets|CHA
+Chicago Bulls|CHI
+Cleveland Cavaliers|CLE||cavs
+Dallas Mavericks|DAL||mavs
+Denver Nuggets|DEN
+Detroit Pistons|DET
+Golden State Warriors|GS GSW||dubs,golden st
+Houston Rockets|HOU
+Indiana Pacers|IND
+LA Clippers|LAC||clips,los angeles clippers
+Los Angeles Lakers|LAL||la lakers
+Memphis Grizzlies|MEM||grizz
+Miami Heat|MIA
+Milwaukee Bucks|MIL
+Minnesota Timberwolves|MIN||wolves,twolves
+New Orleans Pelicans|NO NOP||pels
+New York Knicks|NY NYK
+Oklahoma City Thunder|OKC
+Orlando Magic|ORL
+Philadelphia 76ers|PHI||sixers
+Phoenix Suns|PHX
+Portland Trail Blazers|POR|Trail Blazers|blazers
+Sacramento Kings|SAC
+San Antonio Spurs|SA SAS
+Toronto Raptors|TOR
+Utah Jazz|UTA UTAH
+Washington Wizards|WAS WSH||wiz
+''',
+  'NFL': '''
+Arizona Cardinals|ARI
+Atlanta Falcons|ATL
+Baltimore Ravens|BAL
+Buffalo Bills|BUF
+Carolina Panthers|CAR
+Chicago Bears|CHI
+Cincinnati Bengals|CIN
+Cleveland Browns|CLE
+Dallas Cowboys|DAL
+Denver Broncos|DEN
+Detroit Lions|DET
+Green Bay Packers|GB
+Houston Texans|HOU
+Indianapolis Colts|IND
+Jacksonville Jaguars|JAX||jags
+Kansas City Chiefs|KC
+Las Vegas Raiders|LV
+Los Angeles Chargers|LAC
+Los Angeles Rams|LAR
+Miami Dolphins|MIA
+Minnesota Vikings|MIN
+New England Patriots|NE||pats
+New Orleans Saints|NO
+New York Giants|NYG
+New York Jets|NYJ
+Philadelphia Eagles|PHI
+Pittsburgh Steelers|PIT
+San Francisco 49ers|SF||niners
+Seattle Seahawks|SEA
+Tampa Bay Buccaneers|TB||bucs
+Tennessee Titans|TEN
+Washington Commanders|WSH
+''',
+  'MLB': '''
+Arizona Diamondbacks|ARI||dbacks
+Athletics|ATH OAK
+Atlanta Braves|ATL
+Baltimore Orioles|BAL
+Boston Red Sox|BOS|Red Sox
+Chicago Cubs|CHC
+Chicago White Sox|CHW CWS|White Sox
+Cincinnati Reds|CIN
+Cleveland Guardians|CLE
+Colorado Rockies|COL
+Detroit Tigers|DET
+Houston Astros|HOU
+Kansas City Royals|KC
+Los Angeles Angels|LAA
+Los Angeles Dodgers|LAD
+Miami Marlins|MIA
+Milwaukee Brewers|MIL
+Minnesota Twins|MIN
+New York Mets|NYM
+New York Yankees|NYY||yanks
+Philadelphia Phillies|PHI
+Pittsburgh Pirates|PIT
+San Diego Padres|SD
+San Francisco Giants|SF
+Seattle Mariners|SEA
+St. Louis Cardinals|STL
+Tampa Bay Rays|TB
+Texas Rangers|TEX
+Toronto Blue Jays|TOR|Blue Jays
+Washington Nationals|WSH||nats
+''',
+  'NHL': '''
+Anaheim Ducks|ANA
+Boston Bruins|BOS
+Buffalo Sabres|BUF
+Calgary Flames|CGY
+Carolina Hurricanes|CAR||canes
+Chicago Blackhawks|CHI
+Colorado Avalanche|COL||avs
+Columbus Blue Jackets|CBJ|Blue Jackets
+Dallas Stars|DAL
+Detroit Red Wings|DET|Red Wings
+Edmonton Oilers|EDM
+Florida Panthers|FLA
+Los Angeles Kings|LA LAK
+Minnesota Wild|MIN
+Montreal Canadiens|MTL||habs
+Nashville Predators|NSH||preds
+New Jersey Devils|NJ NJD
+New York Islanders|NYI||isles
+New York Rangers|NYR
+Ottawa Senators|OTT||sens
+Philadelphia Flyers|PHI
+Pittsburgh Penguins|PIT||pens
+San Jose Sharks|SJ SJS
+Seattle Kraken|SEA
+St. Louis Blues|STL
+Tampa Bay Lightning|TB TBL||bolts
+Toronto Maple Leafs|TOR|Maple Leafs|leafs
+Utah Mammoth|UTA
+Vancouver Canucks|VAN
+Vegas Golden Knights|VGK|Golden Knights
+Washington Capitals|WSH||caps
+Winnipeg Jets|WPG
+''',
+};
+
+/// One competition in the public score feed. [path] is its address there.
+class League {
+  const League(this.path, this.name, this.sport);
+  final String path;
+  final String name;
+  final String sport;
+}
+
+/// Sports in the order the Sports page lists them. Basketball leads, with the
+/// NBA (the owner's call, 2026-11-06).
+const sports = ['Basketball', 'Football', 'Baseball', 'Hockey', 'Soccer', 'Tennis', 'Golf', 'Racing', 'Fighting', 'Rugby', 'Cricket', 'Volleyball', 'Lacrosse', 'Aussie rules', 'Field hockey'];
+
+/// The big leagues, biggest first. Every list of games on the Sports page and
+/// Home puts these first, in this order, and keeps each league's games in time
+/// order; any other league follows (the owner's call, 2026-11-06).
+const majorLeagues = ['NBA', 'NFL', 'MLB', 'NHL', 'NCAAF', 'NCAAM', 'World Cup', 'Champions League', 'Premier League', 'UFC', 'Formula 1', 'La Liga', 'MLS', 'WNBA', 'Bundesliga', 'Serie A', 'Ligue 1', 'NASCAR Cup', 'PGA Tour', 'ATP', 'WTA'];
+
+/// Where [league] stands among the big leagues: its place in [majorLeagues],
+/// or after all of them.
+int leagueRank(String? league) {
+  final i = majorLeagues.indexOf(league ?? '');
+  return i < 0 ? majorLeagues.length : i;
+}
+
+/// [games] with the big leagues' first, biggest first, each keeping the order
+/// it came in.
+List<T> bigLeaguesFirst<T>(List<T> games, String? Function(T) league) {
+  final at = {for (final (i, g) in games.indexed) g: i};
+  return List.of(games)..sort((a, b) => switch (leagueRank(league(a)).compareTo(leagueRank(league(b)))) { 0 => at[a]!.compareTo(at[b]!), final c => c });
+}
+
+/// Sports the score feed has no schedule for. The guide and channel names still find them.
+const unscheduledSports = ['Boxing', 'Darts', 'Snooker', 'Cycling', 'Motorcycling', 'Wrestling', 'Athletics', 'Swimming', 'Skiing', 'Horse racing'];
+
+// Where a league's mark comes from: its country's flag, or for a competition
+// across countries its own logo. Both are on the score feed's image host,
+// which SECURITY.md already lists for team logos and flags.
+const _leagueFlags = {
+  'Premier League': 'eng',
+  'Championship': 'eng',
+  'FA Cup': 'eng',
+  'Carabao Cup': 'eng',
+  'La Liga': 'esp',
+  'Copa del Rey': 'esp',
+  'Bundesliga': 'ger',
+  'Serie A': 'ita',
+  'Ligue 1': 'fra',
+  'MLS': 'usa',
+  'NWSL': 'usa',
+  'Liga MX': 'mex',
+  'Eredivisie': 'ned',
+  'Primeira Liga': 'por',
+  'Scottish Premiership': 'sco',
+  'Super Lig': 'tur',
+  'Saudi Pro League': 'ksa',
+  'Argentine Primera': 'arg',
+  'Brasileirao': 'bra',
+};
+const _leagueLogos = {'Champions League': 2, 'Europa League': 2310, 'Conference League': 20296};
+
+// Shorter names for the row of leagues, so more of them fit across.
+const _leagueShort = {
+  'Champions League': 'Champions',
+  'Europa League': 'Europa',
+  'Conference League': 'Conference',
+  'Premier League': 'Premier',
+  'Saudi Pro League': 'Saudi',
+  'Argentine Primera': 'Primera',
+  'Scottish Premiership': 'Scotland',
+  'Primeira Liga': 'Primeira',
+  'Carabao Cup': 'Carabao',
+};
+
+/// A league's name as the row of leagues shows it: Champions for Champions
+/// League. Titles on the page keep the full name.
+String leagueShort(String league) => _leagueShort[league] ?? league;
+
+/// The picture shown beside a league's name, or null for one with none.
+String? leagueMark(String league) {
+  final logo = _leagueLogos[league];
+  if (logo != null) return 'https://a.espncdn.com/i/leaguelogos/soccer/500/$logo.png';
+  final flag = _leagueFlags[league];
+  return flag == null ? null : 'https://a.espncdn.com/i/teamlogos/countries/500/$flag.png';
+}
+
+const leagueList = [
+  League('football/nfl', 'NFL', 'Football'),
+  League('football/college-football', 'NCAAF', 'Football'),
+  League('football/ufl', 'UFL', 'Football'),
+  League('football/cfl', 'CFL', 'Football'),
+  League('basketball/nba', 'NBA', 'Basketball'),
+  League('basketball/mens-college-basketball', 'NCAAM', 'Basketball'),
+  League('basketball/wnba', 'WNBA', 'Basketball'),
+  League('basketball/womens-college-basketball', 'NCAAW', 'Basketball'),
+  League('basketball/nba-development', 'G League', 'Basketball'),
+  League('basketball/fiba', 'FIBA', 'Basketball'),
+  League('baseball/mlb', 'MLB', 'Baseball'),
+  League('baseball/college-baseball', 'College Baseball', 'Baseball'),
+  League('baseball/world-baseball-classic', 'World Baseball Classic', 'Baseball'),
+  League('hockey/nhl', 'NHL', 'Hockey'),
+  League('hockey/mens-college-hockey', 'NCAA Hockey', 'Hockey'),
+  League('hockey/womens-college-hockey', 'NCAA Women\'s Hockey', 'Hockey'),
+  // The big competitions first, then the other top leagues, then cups and the rest.
+  League('soccer/fifa.world', 'World Cup', 'Soccer'),
+  League('soccer/uefa.champions', 'Champions League', 'Soccer'),
+  League('soccer/eng.1', 'Premier League', 'Soccer'),
+  League('soccer/esp.1', 'La Liga', 'Soccer'),
+  League('soccer/ger.1', 'Bundesliga', 'Soccer'),
+  League('soccer/ita.1', 'Serie A', 'Soccer'),
+  League('soccer/fra.1', 'Ligue 1', 'Soccer'),
+  League('soccer/usa.1', 'MLS', 'Soccer'),
+  League('soccer/uefa.europa', 'Europa League', 'Soccer'),
+  League('soccer/mex.1', 'Liga MX', 'Soccer'),
+  League('soccer/uefa.europa.conf', 'Conference League', 'Soccer'),
+  League('soccer/conmebol.libertadores', 'Libertadores', 'Soccer'),
+  League('soccer/eng.fa', 'FA Cup', 'Soccer'),
+  League('soccer/esp.copa_del_rey', 'Copa del Rey', 'Soccer'),
+  League('soccer/eng.league_cup', 'Carabao Cup', 'Soccer'),
+  League('soccer/eng.2', 'Championship', 'Soccer'),
+  League('soccer/usa.nwsl', 'NWSL', 'Soccer'),
+  League('soccer/ned.1', 'Eredivisie', 'Soccer'),
+  League('soccer/por.1', 'Primeira Liga', 'Soccer'),
+  League('soccer/sco.1', 'Scottish Premiership', 'Soccer'),
+  League('soccer/tur.1', 'Super Lig', 'Soccer'),
+  League('soccer/ksa.1', 'Saudi Pro League', 'Soccer'),
+  League('soccer/arg.1', 'Argentine Primera', 'Soccer'),
+  League('soccer/bra.1', 'Brasileirao', 'Soccer'),
+  League('soccer/fifa.friendly', 'Internationals', 'Soccer'),
+  League('tennis/atp', 'ATP', 'Tennis'),
+  League('tennis/wta', 'WTA', 'Tennis'),
+  League('golf/pga', 'PGA Tour', 'Golf'),
+  League('golf/lpga', 'LPGA', 'Golf'),
+  League('golf/eur', 'DP World Tour', 'Golf'),
+  League('golf/liv', 'LIV Golf', 'Golf'),
+  League('golf/champions-tour', 'PGA Tour Champions', 'Golf'),
+  League('racing/f1', 'Formula 1', 'Racing'),
+  League('racing/nascar-premier', 'NASCAR Cup', 'Racing'),
+  League('racing/irl', 'IndyCar', 'Racing'),
+  League('racing/nascar-secondary', 'NASCAR Xfinity', 'Racing'),
+  League('racing/nascar-truck', 'NASCAR Trucks', 'Racing'),
+  League('mma/ufc', 'UFC', 'Fighting'),
+  League('mma/pfl', 'PFL', 'Fighting'),
+  League('mma/bellator', 'Bellator', 'Fighting'),
+  League('rugby/289234', 'Rugby Internationals', 'Rugby'),
+  League('rugby/267979', 'Premiership Rugby', 'Rugby'),
+  League('rugby/180659', 'Six Nations', 'Rugby'),
+  League('rugby/164205', 'Rugby World Cup', 'Rugby'),
+  League('rugby-league/3', 'Rugby League', 'Rugby'),
+  League('cricket/8048', 'IPL', 'Cricket'),
+  League('volleyball/womens-college-volleyball', 'NCAA Women\'s Volleyball', 'Volleyball'),
+  League('volleyball/mens-college-volleyball', 'NCAA Men\'s Volleyball', 'Volleyball'),
+  League('lacrosse/pll', 'PLL', 'Lacrosse'),
+  League('lacrosse/nll', 'NLL', 'Lacrosse'),
+  League('australian-football/afl', 'AFL', 'Aussie rules'),
+  League('field-hockey/womens-college-field-hockey', 'NCAA Field Hockey', 'Field hockey'),
+];
+
+/// Words a person types for a sport, and that channels and listings use for it.
+/// Leagues with their own name, like UFC, are found through their league.
+const sportWords = <String, List<String>>{
+  'Tennis': ['tennis', 'atp', 'wta', 'grand slam'],
+  'Golf': ['golf', 'pga', 'lpga'],
+  'Racing': ['racing', 'motorsport', 'f1', 'formula 1', 'formula one', 'nascar', 'indycar', 'grand prix'],
+  'Fighting': ['fighting', 'fight', 'ufc', 'mma', 'bellator', 'pfl'],
+  'Rugby': ['rugby'],
+  'Cricket': ['cricket', 'ipl', 'ashes'],
+  'Volleyball': ['volleyball'],
+  'Lacrosse': ['lacrosse', 'pll', 'nll'],
+  'Aussie rules': ['afl', 'aussie rules', 'australian football'],
+  'Field hockey': ['field hockey'],
+  'Soccer': ['soccer', 'football league', 'liga'],
+  'Football': ['nfl', 'ncaaf', 'college football'],
+  'Basketball': ['basketball', 'nba', 'wnba', 'ncaam'],
+  'Baseball': ['baseball', 'mlb'],
+  'Hockey': ['hockey', 'nhl'],
+  'Boxing': ['boxing', 'fight night'],
+  'Darts': ['darts', 'pdc'],
+  'Snooker': ['snooker'],
+  'Cycling': ['cycling', 'tour de france', 'giro', 'vuelta'],
+  'Motorcycling': ['motogp', 'superbike'],
+  'Wrestling': ['wwe', 'wrestling', 'aew'],
+  'Athletics': ['athletics', 'diamond league', 'marathon'],
+  'Swimming': ['swimming'],
+  'Skiing': ['skiing', 'alpine ski', 'biathlon'],
+  'Horse racing': ['horse racing', 'racecourse', 'derby day'],
+};
+
+/// Other names for big events, as they appear on schedules.
+const eventAliases = <String, String>{
+  'french open': 'roland garros',
+  'aussie open': 'australian open',
+  'aus open': 'australian open',
+  'indian wells': 'bnp paribas open',
+  'f1': 'formula 1',
+  'formula one': 'formula 1',
+};
+
+List<Team> _build() {
+  final out = <Team>[];
+  _data.forEach((league, block) {
+    for (final line in block.trim().split('\n')) {
+      final p = line.trim().split('|');
+      final name = p[0];
+      final abbrs = p[1].split(' ');
+      final nick = p.length > 2 && p[2].isNotEmpty ? p[2] : name.split(' ').last;
+      final city = name.substring(0, name.length - nick.length).trim();
+      out.add(Team(league, name, abbrs.first, nick, {
+        norm(name),
+        norm(nick),
+        if (city.isNotEmpty) norm(city),
+        for (final a in abbrs) a.toLowerCase(),
+        if (p.length > 3)
+          for (final a in p[3].split(',')) norm(a),
+      }.toList()));
+    }
+  });
+  return out;
+}
+
+final teams = _build();

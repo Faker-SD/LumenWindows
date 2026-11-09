@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movies & Shows mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0D0D0D;--raised:#1A1A1A;--card:#242424;--surface:#1E1E1E;--variant:#2D2D2D;
+  --text:#FFFFFF;--text2:#B3B3B3;--text3:#808080;--line:#333333;--accent:#F5F5F5;--onaccent:#111111;
+  --gold:#FFD700;--page:#141414;--chrome:#1b1b1b;--chromeText:#d8d8d8;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--page:#e9e9ea;--chrome:#ffffff;--chromeText:#222}}
+:root[data-theme="dark"]{--page:#141414;--chrome:#1b1b1b;--chromeText:#d8d8d8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--page);font-family:Inter,system-ui,sans-serif;color:var(--chromeText);padding:16px}
+.wrap{max-width:1600px;margin:0 auto}
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;margin:4px 0 14px}
+header.top h1{font-size:20px;font-weight:700}
+header.top p{font-size:14px;opacity:.75;max-width:70ch}
+nav.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+nav.tabs a{font-size:14px;font-weight:600;text-decoration:none;color:var(--chromeText);background:var(--chrome);padding:8px 14px;border-radius:999px;border:1px solid rgba(128,128,128,.25)}
+nav.tabs a.on{background:#F5F5F5;color:#111}
+.note{font-size:14px;line-height:1.55;background:var(--chrome);border-radius:12px;padding:14px 16px;margin-top:14px;max-width:110ch}
+.note b{font-weight:700}
+/* The fixed 1600x900 screen, scaled to fit */
+.stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
+.screen{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;background:var(--bg);color:var(--text);overflow:hidden}
+.view{display:none}.view.on{display:block}
+/* Art placeholders: no real posters */
+.art{position:absolute;inset:0}
+.a1{background:radial-gradient(120% 90% at 70% 30%,#3c5a7a 0,#1b2a3b 45%,#0b1118 100%)}
+.a2{background:radial-gradient(100% 80% at 60% 40%,#7a4a2c 0,#3a2014 50%,#120a06 100%)}
+.a3{background:radial-gradient(100% 90% at 40% 30%,#2f6b5a 0,#173a31 50%,#08130f 100%)}
+.a4{background:radial-gradient(110% 90% at 50% 20%,#6b2f55 0,#331529 55%,#10060c 100%)}
+.a5{background:radial-gradient(100% 90% at 50% 30%,#5b5b2a 0,#2c2c12 55%,#0d0d05 100%)}
+.a6{background:radial-gradient(100% 90% at 30% 30%,#2a3f7a 0,#141e3d 55%,#060a14 100%)}
+.a7{background:radial-gradient(100% 90% at 60% 60%,#7a2a2a 0,#3d1414 55%,#140606 100%)}
+.a8{background:radial-gradient(100% 90% at 40% 50%,#4a4a4a 0,#222 55%,#0a0a0a 100%)}
+.ridge{position:absolute;left:-5%;right:-5%;bottom:0;height:55%;background:linear-gradient(170deg,transparent 40%,rgba(0,0,0,.55) 41%);}
+.sun{position:absolute;width:26%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,220,170,.55),rgba(255,220,170,0) 70%);right:18%;top:12%}
+/* Top pill nav (desktop) */
+.pill{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:6px;border-radius:999px;background:rgba(20,20,20,.55);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);z-index:5}
+.pill span{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding:9px 16px;border-radius:999px;color:#ddd}
+.pill span.on{background:rgba(245,245,245,.18);color:#fff}
+.pill .av{width:34px;height:34px;padding:0;justify-content:center;border-radius:50%;background:#3b6fd1;color:#fff;font-size:14px}
+.ico{width:18px;height:18px;display:inline-block}
+.back2tv{position:absolute;left:28px;top:20px;z-index:5;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#cfcfcf;padding:9px 14px;border-radius:999px;background:rgba(20,20,20,.55);border:1px solid rgba(255,255,255,.08)}
+.brand{position:absolute;right:28px;top:24px;z-index:5;font-weight:800;letter-spacing:.18em;font-size:15px;color:#eee}
+/* Hero */
+.hero{position:absolute;left:0;right:0;top:0;height:510px}
+.hero .bd{position:absolute;right:0;top:0;width:100%;height:100%}
+.hero .fadeL{position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0%,rgba(13,13,13,.86) 22%,rgba(13,13,13,.5) 42%,rgba(13,13,13,.12) 62%,rgba(13,13,13,0) 80%)}
+.hero .fadeB{position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,13,13,.35) 0%,rgba(13,13,13,0) 18%,rgba(13,13,13,0) 60%,var(--bg) 100%)}
+.htext{position:absolute;left:64px;bottom:96px;width:44%}
+.logo{font-size:64px;font-weight:800;letter-spacing:-.02em;line-height:1;text-transform:uppercase}
+.logo small{display:block;font-size:20px;letter-spacing:.4em;font-weight:600;margin-top:8px;color:#ddd}
+.meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:15px;color:var(--text2);margin-top:18px}
+.meta .imdb{color:var(--gold);font-weight:700}
+.badge{border:1px solid #666;border-radius:6px;padding:2px 7px;font-size:13px;color:#ddd}
+.desc{font-size:16px;line-height:1.55;color:#cfcfcf;margin-top:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.btns{display:flex;gap:12px;margin-top:22px;align-items:center}
+.play{display:flex;align-items:center;gap:10px;background:#fff;color:#111;font-weight:700;font-size:16px;padding:14px 30px;border-radius:999px}
+.round{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center}
+.ghost{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.12);color:#fff;font-weight:600;font-size:16px;padding:14px 24px;border-radius:999px}
+.dots{position:absolute;right:64px;bottom:44px;display:flex;gap:6px}
+.dots i{width:12px;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}.dots i.on{width:32px;background:#fff}
+/* Rows */
+.rows{position:absolute;left:0;right:0;top:470px;padding-left:64px}
+.rowh{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:700;margin:0 0 12px}
+.rowh .see{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:14px;color:#ccc}
+.strip{display:flex;gap:12px;margin-bottom:26px}
+.cw{position:relative;width:300px;height:169px;border-radius:12px;overflow:hidden;flex:none}
+.cw .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(13,13,13,.95))}
+.cw .t{position:absolute;left:14px;bottom:18px;right:14px}
+.cw .t b{display:block;font-size:12px;color:#ccc;font-weight:600;letter-spacing:.04em}
+.cw .t span{display:block;font-size:16px;font-weight:700;margin-top:3px}
+.cw .bar{position:absolute;left:12px;right:12px;bottom:8px;height:3px;border-radius:2px;background:rgba(0,0,0,.4)}
+.cw .bar i{display:block;height:100%;border-radius:2px;background:#fff}
+.cw .left{position:absolute;right:10px;top:10px;font-size:12px;font-weight:600;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px}
+.poster{position:relative;width:176px;height:264px;border-radius:12px;overflow:hidden;flex:none}
+.poster .pt{position:absolute;left:12px;right:12px;bottom:14px;font-weight:800;font-size:18px;line-height:1.1;text-transform:uppercase;letter-spacing:.02em;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.poster.hover{transform:scale(1.045);outline:2px solid #fff;outline-offset:0;z-index:3}
+.pop{position:absolute;width:420px;border-radius:16px;background:#1c1c1c;border:1px solid rgba(255,255,255,.08);overflow:hidden;z-index:6;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.pop .pa{position:relative;height:236px}
+.pop .pa .logo{position:absolute;left:18px;bottom:16px;font-size:30px}
+.pop .pb{padding:14px 18px 18px}
+.pop .pb .meta{margin-top:0;font-size:14px}
+.pop .pb .desc{font-size:14px;margin-top:10px}
+.pop .pb .btns{margin-top:14px}
+.pop .pb .play{padding:10px 20px;font-size:14px}
+.pop .pb .round{width:40px;height:40px}
+/* Title page */
+.tp .bd{position:absolute;inset:0}
+.tp .fadeL{position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0%,rgba(13,13,13,.95) 14%,rgba(13,13,13,.8) 28%,rgba(13,13,13,.5) 44%,rgba(13,13,13,.18) 62%,rgba(13,13,13,0) 78%)}
+.tp .fadeB{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,var(--bg) 70%)}
+.tp .htext{top:110px;bottom:auto;width:52%}
+.season{display:flex;gap:10px;margin:0 0 16px}
+.season span{font-size:15px;font-weight:600;padding:9px 18px;border-radius:20px;background:var(--card);color:var(--text2)}
+.season span.on{background:#fff;color:#111}
+.ep{width:360px;flex:none}
+.ep .pic{position:relative;height:202px;border-radius:12px;overflow:hidden}
+.ep .pic .code{position:absolute;left:10px;top:10px;font-size:11px;font-weight:700;letter-spacing:.08em;background:rgba(0,0,0,.45);padding:4px 8px;border-radius:6px}
+.ep .pic .bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.2)}.ep .pic .bar i{display:block;height:100%;background:#fff}
+.ep h4{font-size:16px;font-weight:700;margin-top:10px}
+.ep p{font-size:13.5px;line-height:1.5;color:var(--text2);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ep .em{font-size:12.5px;color:var(--text3);margin-top:6px}
+.backbtn{position:absolute;left:28px;top:24px;width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:5}
+/* Streams page */
+.sp .bd{position:absolute;inset:0;opacity:.5}
+.sp .fade{position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0%,rgba(13,13,13,.7) 30%,rgba(13,13,13,.45) 50%,rgba(13,13,13,.75) 75%,var(--bg) 100%)}
+.sp .left{position:absolute;left:80px;top:0;bottom:0;width:520px;display:flex;flex-direction:column;justify-content:center}
+.sp .panel{position:absolute;right:56px;top:56px;bottom:56px;width:880px;border-radius:24px;background:rgba(28,28,30,.72);backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,.07);padding:24px}
+.resume{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);font-size:14px;font-weight:600;padding:8px 14px;border-radius:20px;margin-bottom:16px}
+.chips{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.chips span{font-size:14px;font-weight:600;padding:8px 16px;border-radius:18px;background:rgba(255,255,255,.08);color:#ccc}
+.chips span.on{background:#fff;color:#111}
+.chips span.load{background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.16),rgba(255,255,255,.06));color:#999}
+.grp{font-size:13px;font-weight:700;color:var(--text3);letter-spacing:.04em;margin:6px 0 8px}
+.srow{display:flex;gap:16px;align-items:center;border-radius:12px;background:rgba(255,255,255,.05);padding:14px 16px;margin-bottom:8px}
+.srow.on{outline:2px solid #fff;background:rgba(255,255,255,.1)}
+.srow .q{width:74px;flex:none;font-weight:800;font-size:15px;line-height:1.2}
+.srow .q small{display:block;font-size:11px;color:var(--text2);font-weight:600;margin-top:2px}
+.srow .d{flex:1;min-width:0}
+.srow .d b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .d span{display:block;font-size:12.5px;color:var(--text2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;gap:6px;margin-top:7px}
+.tags i{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:#0A0C0C;color:#ddd;border:1px solid #2a2a2a}
+.tags i.fast{background:#13321f;border-color:#1e5a34;color:#9be3b4}
+.srow .src{font-size:12px;color:var(--text3);text-align:right;width:110px;flex:none}
+/* Player */
+.pl .bd{position:absolute;inset:0}
+.pl .top{position:absolute;left:0;right:0;top:0;height:170px;background:linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,0))}
+.pl .bot{position:absolute;left:0;right:0;bottom:0;height:260px;background:linear-gradient(0deg,rgba(0,0,0,.85),rgba(0,0,0,0))}
+.pl .ttl{position:absolute;left:56px;top:40px}
+.pl .ttl h2{font-size:26px;font-weight:700}
+.pl .ttl p{font-size:15px;color:#e6e6e6;margin-top:6px}
+.pl .ttl small{display:block;font-size:13px;color:rgba(255,255,255,.65);margin-top:6px}
+.pl .clock{position:absolute;right:56px;top:40px;text-align:right;font-size:15px;font-weight:600}
+.pl .clock small{display:block;font-size:12px;color:rgba(255,255,255,.65);font-weight:500;margin-top:3px}
+.pl .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:96px;align-items:center}
+.pl .mid .big{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center}
+.seek{position:absolute;left:56px;right:56px;bottom:112px}
+.seek .track{height:8px;border-radius:4px;background:rgba(255,255,255,.3);position:relative}
+.seek .buf{position:absolute;left:0;top:0;bottom:0;width:58%;border-radius:4px;background:rgba(255,255,255,.4)}
+.seek .done{position:absolute;left:0;top:0;bottom:0;width:41%;border-radius:4px;background:#fff}
+.seek .tick{position:absolute;top:0;bottom:0;width:2px;background:#000}
+.seek .chap{font-size:13px;color:rgba(255,255,255,.75);margin-bottom:10px}
+.seek .time{position:absolute;right:0;top:-26px;font-size:15px;font-weight:600}
+.keys{position:absolute;left:56px;right:56px;bottom:40px;display:flex;align-items:center;gap:12px}
+.keys .k{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08)}
+.keys .k.on{background:#fff}
+.keys .sp{flex:1}
+.vol{width:150px;height:4px;border-radius:2px;background:rgba(255,255,255,.3);position:relative}.vol i{position:absolute;left:0;top:0;bottom:0;width:70%;background:#fff;border-radius:2px}
+.next{position:absolute;right:56px;bottom:180px;width:430px;border-radius:16px;background:rgba(25,25,25,.9);border:1px solid rgba(255,255,255,.16);padding:12px;display:flex;gap:12px;align-items:center}
+.next .th{position:relative;width:124px;height:70px;border-radius:10px;overflow:hidden;flex:none}
+.next .tx{flex:1;min-width:0}
+.next .tx small{display:block;font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.06em}
+.next .tx b{display:block;font-size:15px;margin-top:3px}
+.next .tx span{display:block;font-size:12.5px;color:var(--text2);margin-top:3px}
+.next .go{background:#fff;color:#111;font-weight:700;font-size:13px;padding:9px 16px;border-radius:999px}
+.skip{position:absolute;left:56px;bottom:180px;display:flex;align-items:center;gap:10px;background:rgba(20,20,20,.88);padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;overflow:hidden}
+.skip::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:62%;background:#fff}
+/* TV */
+.rail{position:absolute;left:0;top:0;bottom:0;width:96px;display:flex;flex-direction:column;align-items:center;padding-top:40px;gap:14px;z-index:5;background:linear-gradient(90deg,rgba(13,13,13,.9),rgba(13,13,13,0))}
+.rail .r{width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center}.rail .ico{width:22px;height:22px}
+.rail .r.on{background:#303030;transform:scale(1.1)}
+.rail .r.cur svg{stroke:#fff}
+.tvrows{position:absolute;left:0;right:0;bottom:0;height:52%;padding-left:120px}
+.tvrows .poster{width:150px;height:225px}
+.tvrows .poster.focus{outline:3px solid #fff}
+.tvhero .htext{left:120px;bottom:auto;top:110px;width:42%}
+svg{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Movies & Shows, first look</h1>
+    <p>A mockup to react to, not the finished design. The pictures are placeholders and the titles are made up. The layout and player follow Nuvio closely, drawn fresh for Vesper.</p>
+  </header>
+  <nav class="tabs">
+    <a href="#home" data-v="home">Home</a>
+    <a href="#title-page" data-v="title-page">Show page</a>
+    <a href="#streams" data-v="streams">Pick a stream</a>
+    <a href="#player" data-v="player">Player</a>
+    <a href="#tv" data-v="tv">TV home</a>
+  </nav>
+
+  <div class="stage" id="stage"><div class="screen" id="screen">
+
+  <!-- HOME -->
+  <section class="view" id="v-home">
+    <div class="hero">
+      <div class="bd art a1"><div class="sun"></div><div class="ridge"></div></div>
+      <div class="fadeL"></div><div class="fadeB"></div>
+      <div class="htext">
+        <div class="logo">Northbound<small>A limited series</small></div>
+        <div class="meta"><span>Series · Drama</span><span>·</span><span>2026</span><span>·</span><span class="badge">TV-MA</span><span class="imdb">IMDb 8.4</span><span>EN</span></div>
+        <p class="desc">Two brothers drive a failing freight line across the far north through one long winter, and the road keeps more secrets than either of them does.</p>
+        <div class="btns">
+          <div class="play"><svg class="ico" viewBox="0 0 24 24" fill="#111"><path d="M7 4l13 8-13 8z"/></svg>Resume S1E3</div>
+          <div class="ghost"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>More info</div>
+          <div class="round"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></div>
+        </div>
+      </div>
+      <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="back2tv"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>Live TV</div>
+    <div class="pill">
+      <span class="on"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</span>
+      <span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</span>
+      <span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Library</span>
+      <span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</span>
+      <span class="av">B</span>
+    </div>
+    <div class="brand">VESPER</div>
+    <div class="rows">
+      <div class="rowh">Continue watching</div>
+      <div class="strip">
+        <div class="cw"><div class="art a1"></div><div class="shade"></div><div class="left">38m left</div><div class="t"><b>S1 · E3</b><span>Northbound</span></div><div class="bar"><i style="width:42%"></i></div></div>
+        <div class="cw"><div class="art a2"></div><div class="shade"></div><div class="left">1h 12m left</div><div class="t"><b>MOVIE</b><span>The Glass Orchard</span></div><div class="bar"><i style="width:18%"></i></div></div>
+        <div class="cw"><div class="art a3"></div><div class="shade"></div><div class="left">New episode</div><div class="t"><b>S2 · E7</b><span>Low Tide</span></div><div class="bar"><i style="width:0"></i></div></div>
+        <div class="cw"><div class="art a4"></div><div class="shade"></div><div class="left">12m left</div><div class="t"><b>S4 · E1</b><span>Saint Verona</span></div><div class="bar"><i style="width:86%"></i></div></div>
+        <div class="cw"><div class="art a6"></div><div class="shade"></div><div class="left">54m left</div><div class="t"><b>MOVIE</b><span>Quiet Hours</span></div><div class="bar"><i style="width:30%"></i></div></div>
+      </div>
+      <div class="rowh">Popular movies <span class="see">›</span></div>
+      <div class="strip">
+        <div class="poster"><div class="art a2"></div><div class="pt">The Glass Orchard</div></div>
+        <div class="poster"><div class="art a5"></div><div class="pt">Ember Line</div></div>
+        <div class="poster"><div class="art a7"></div><div class="pt">Red Meridian</div></div>
+        <div class="poster"><div class="art a3"></div><div class="pt">Low Tide</div></div>
+        <div class="poster"><div class="art a6"></div><div class="pt">Quiet Hours</div></div>
+        <div class="poster hover"><div class="art a8"></div><div class="pt">Paper Saints</div></div>
+        <div class="poster"><div class="art a4"></div><div class="pt">Velvet Static</div></div>
+        <div class="poster"><div class="art a1"></div><div class="pt">Northbound</div></div>
+      </div>
+    </div>
+    <div class="pop" style="left:1006px;top:318px">
+      <div class="pa"><div class="art a8"><div class="sun" style="right:30%"></div><div class="ridge"></div></div><div class="logo">Paper Saints</div></div>
+      <div class="pb">
+        <div class="meta"><span>Movie</span><span>·</span><span>2025</span><span>·</span><span class="imdb">IMDb 7.6</span></div>
+        <div class="meta" style="margin-top:6px"><span>Comedy</span><span>·</span><span>Crime</span></div>
+        <p class="desc">A choir of retired forgers is asked to make one last copy, of a painting that was never finished.</p>
+        <div class="btns"><div class="play">View details</div><div class="round"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg></div><div class="round"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TITLE PAGE -->
+  <section class="view tp" id="v-title-page">
+    <div class="bd art a1"><div class="sun"></div><div class="ridge"></div></div>
+    <div class="fadeL"></div><div class="fadeB"></div>
+    <div class="backbtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></div>
+    <div class="htext">
+      <div class="logo" style="font-size:78px">Northbound<small>A limited series</small></div>
+      <div class="meta"><b style="color:#fff">2026</b><b style="color:#fff">2 seasons</b><span class="badge">TV-MA</span><span class="imdb">IMDb 8.4</span></div>
+      <div class="meta" style="margin-top:8px"><span>Drama</span><span>·</span><span>Thriller</span><span>·</span><span>Creator: Ilse Marrow</span></div>
+      <p class="desc" style="-webkit-line-clamp:4">Two brothers drive a failing freight line across the far north through one long winter, and the road keeps more secrets than either of them does. When a cargo goes missing, the company sends someone to find out why.</p>
+      <div class="btns">
+        <div class="play" style="padding:16px 40px"><svg class="ico" viewBox="0 0 24 24" fill="#111"><path d="M7 4l13 8-13 8z"/></svg>Resume S1E3 · 38m left</div>
+        <div class="round"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg></div>
+        <div class="round"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg></div>
+        <div class="round"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 4h12v16l-6-4-6 4z"/></svg></div>
+        <div class="round"><svg class="ico" viewBox="0 0 24 24" fill="#fff"><path d="M9 7l8 5-8 5z"/></svg></div>
+      </div>
+    </div>
+    <div style="position:absolute;left:64px;right:0;top:560px">
+      <div class="season"><span class="on">Season 1</span><span>Season 2</span><span>Specials</span></div>
+      <div class="strip">
+        <div class="ep"><div class="pic"><div class="art a6"></div><span class="code">EPISODE 1</span><div class="bar"><i style="width:100%"></i></div></div><h4>The Long Haul</h4><p>The brothers take the last contract nobody else will drive.</p><div class="em">52m · IMDb 8.1 · Mar 3</div></div>
+        <div class="ep"><div class="pic"><div class="art a3"></div><span class="code">EPISODE 2</span><div class="bar"><i style="width:100%"></i></div></div><h4>White Miles</h4><p>A storm closes the pass and a stranger asks for a ride.</p><div class="em">49m · IMDb 8.3 · Mar 10</div></div>
+        <div class="ep"><div class="pic"><div class="art a1"></div><span class="code">EPISODE 3</span><div class="bar"><i style="width:42%"></i></div></div><h4>Cargo</h4><p>The manifest does not match what is in the trailer.</p><div class="em">55m · IMDb 8.6 · Mar 17</div></div>
+        <div class="ep"><div class="pic"><div class="art a8"></div><span class="code">EPISODE 4</span></div><h4>Weigh Station</h4><p>An inspector who knows too much keeps them waiting.</p><div class="em">51m · IMDb 8.4 · Mar 24</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STREAMS -->
+  <section class="view sp" id="v-streams">
+    <div class="bd art a1"><div class="sun"></div><div class="ridge"></div></div>
+    <div class="fade"></div>
+    <div class="backbtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></div>
+    <div class="left">
+      <div class="logo" style="font-size:56px">Northbound</div>
+      <div style="font-size:20px;font-weight:700;margin-top:18px">S1 · E3 · Cargo</div>
+      <div style="font-size:15px;color:#bbb;margin-top:6px">55 min</div>
+    </div>
+    <div class="panel">
+      <div class="resume"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.3M4 4v5h5"/></svg>Resume from 23:10</div>
+      <div class="chips"><span>Refresh</span><span class="on">All</span><span>Duck Streams</span><span>Torrentio</span><span class="load">Comet</span><span>OpenSubtitles</span></div>
+      <div class="grp">DUCK STREAMS · AIOSTREAMS</div>
+      <div class="srow on"><div class="q">4K<small>HDR10</small></div><div class="d"><b>Northbound.S01E03.2160p.WEB-DL.DDP5.1.HDR</b><span>TorBox · ready to play</span><div class="tags"><i class="fast">Instant</i><i>14.2 GB</i><i>English</i><i>DD+ 5.1</i></div></div><div class="src">Played last time</div></div>
+      <div class="srow"><div class="q">1080p<small>WEB</small></div><div class="d"><b>Northbound.S01E03.1080p.WEB.h264</b><span>TorBox · ready to play</span><div class="tags"><i class="fast">Instant</i><i>3.1 GB</i><i>English</i></div></div><div class="src"></div></div>
+      <div class="srow"><div class="q">1080p<small>BluRay</small></div><div class="d"><b>Northbound.S01E03.1080p.BluRay.x265.10bit</b><span>Real-Debrid · ready to play</span><div class="tags"><i class="fast">Instant</i><i>2.4 GB</i><i>Multi audio</i></div></div><div class="src"></div></div>
+      <div class="grp" style="margin-top:14px">TORRENTIO</div>
+      <div class="srow"><div class="q">720p<small>WEB</small></div><div class="d"><b>Northbound S01E03 720p WEB x264</b><span>Needs a debrid service to play</span><div class="tags"><i>1.1 GB</i></div></div><div class="src"></div></div>
+    </div>
+  </section>
+
+  <!-- PLAYER -->
+  <section class="view pl" id="v-player">
+    <div class="bd art a1"><div class="sun"></div><div class="ridge"></div></div>
+    <div class="top"></div><div class="bot"></div>
+    <div class="ttl"><h2>Northbound</h2><p>S1 · E3 · Cargo</p><small>4K HDR10 · TorBox</small></div>
+    <div class="clock">11:42 PM<small>Ends at 12:14 AM</small></div>
+    <div class="mid">
+      <div class="k"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.3M4 4v5h5"/><text x="9" y="15" font-size="6" fill="#fff" stroke="none">10</text></svg></div>
+      <div class="big"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></div>
+      <div class="k"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M20 12a8 8 0 1 1-3-6.3M20 4v5h-5"/><text x="8.5" y="15" font-size="6" fill="#fff" stroke="none">10</text></svg></div>
+    </div>
+    <div class="skip"><svg class="ico" viewBox="0 0 24 24" fill="#fff"><path d="M5 5l9 7-9 7zM16 5h3v14h-3z"/></svg>Skip intro</div>
+    <div class="next"><div class="th"><div class="art a8"></div></div><div class="tx"><small>UP NEXT</small><b>S1 · E4 · Weigh Station</b><span>Same source, starts in 10s</span></div><div class="go">Play</div></div>
+    <div class="seek"><div class="chap">Chapter 4 · The manifest</div><div class="time">23:10 / 55:02</div><div class="track"><div class="buf"></div><div class="done"></div><div class="tick" style="left:22%"></div><div class="tick" style="left:61%"></div></div></div>
+    <div class="keys">
+      <div class="k on"><svg class="ico" viewBox="0 0 24 24" fill="#111"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></div>
+      <div class="k"><svg class="ico" viewBox="0 0 24 24" fill="#fff"><path d="M5 5l9 7-9 7zM16 5h3v14h-3z"/></svg></div>
+      <div class="k"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h4M13 12h4M7 15h8"/></svg></div>
+      <div class="k"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6"/></svg></div>
+      <div class="k"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+      <div class="k"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="1.5" fill="#fff"/><circle cx="15" cy="12" r="1.5" fill="#fff"/><circle cx="7" cy="17" r="1.5" fill="#fff"/></svg></div>
+      <div class="k"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg></div>
+      <div class="sp"></div>
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 10v4h4l5 4V6L8 10z"/></svg>
+      <div class="vol"><i></i></div>
+      <div class="k"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></div>
+    </div>
+  </section>
+
+  <!-- TV -->
+  <section class="view tvhero" id="v-tv">
+    <div class="hero" style="height:100%">
+      <div class="bd art a2" style="left:auto;width:78%"><div class="sun"></div><div class="ridge"></div></div>
+      <div class="fadeL"></div><div class="fadeB" style="background:linear-gradient(180deg,rgba(13,13,13,0) 40%,var(--bg) 62%)"></div>
+    </div>
+    <div class="rail">
+      <div class="r cur" style="background:#F5F5F5"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></div>
+      <div class="r"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
+      <div class="r"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><path d="M6 4h12v16l-6-4-6 4z"/></svg></div>
+      <div class="r"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg></div>
+      <div class="r"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div>
+    </div>
+    <div class="htext">
+      <div class="logo">The Glass Orchard</div>
+      <div class="meta"><span>Movie · Drama</span><span>·</span><span>2h 4m</span><span>·</span><span>2025</span><span class="imdb">IMDb 7.9</span></div>
+      <div class="meta" style="margin-top:8px"><span class="badge">PG-13 · Released</span><span>EN</span></div>
+      <p class="desc" style="-webkit-line-clamp:4">The last family on a fruit farm under a glass dome has one season to prove the trees can live outside it.</p>
+    </div>
+    <div class="tvrows">
+      <div class="rowh" style="font-size:18px">Popular movies</div>
+      <div class="strip">
+        <div class="poster focus"><div class="art a2"></div><div class="pt">The Glass Orchard</div></div>
+        <div class="poster"><div class="art a5"></div><div class="pt">Ember Line</div></div>
+        <div class="poster"><div class="art a7"></div><div class="pt">Red Meridian</div></div>
+        <div class="poster"><div class="art a3"></div><div class="pt">Low Tide</div></div>
+        <div class="poster"><div class="art a6"></div><div class="pt">Quiet Hours</div></div>
+        <div class="poster"><div class="art a8"></div><div class="pt">Paper Saints</div></div>
+        <div class="poster"><div class="art a4"></div><div class="pt">Velvet Static</div></div>
+        <div class="poster"><div class="art a1"></div><div class="pt">Northbound</div></div>
+        <div class="poster"><div class="art a2"></div><div class="pt">Halfway House</div></div>
+      </div>
+      <div class="rowh" style="font-size:18px">Popular shows</div>
+    </div>
+  </section>
+
+  </div></div>
+
+  <div class="note" id="note"></div>
+</div>
+<script>
+const notes={
+ 'home':'<b>Home.</b> Opening Movies & Shows fades Vesper\'s usual look away and brings this one in. The menu floats at the top: Home, Search, Library, Settings and your profile. <b>Live TV</b> at the top left goes back to the rest of Vesper. The banner shows one title from your lists, and the rows come from your addons. Hovering a poster for a moment opens a card with more about it.',
+ 'title-page':'<b>Show page.</b> The big picture fills the page. Play reads "Resume S1E3" when you have started, then come shuffle, watched, library and trailer. Seasons sit above a sideways row of episodes, and each episode shows how far you got. <b>Better than Nuvio:</b> the best stream starts looking while this page opens, so Play starts almost at once.',
+ 'streams':'<b>Pick a stream.</b> Every addon answers at the same time, and each one fills in as soon as it replies. Chips at the top filter by addon, and one still loading shimmers. <b>Instant</b> means your debrid service already has it. <b>Better than Nuvio:</b> the stream you used last time sits at the top. Streams that need a torrent engine are marked and moved to the bottom.',
+ 'player':'<b>Player.</b> Title at the top left, clock and end time at the top right, the timeline with chapter marks, and round buttons for play, next, subtitles, audio, chapters, sources and episodes. Skip intro appears at the bottom left and Up next at the bottom right. <b>Better than Nuvio:</b> the next episode\'s stream is found before the current one ends, so it starts with no wait.',
+ 'tv':'<b>TV home.</b> The same world for a remote. A slim rail on the left holds Home, Search, Library, Live TV and Settings. The banner follows whichever poster you are on, and the rows sit at the bottom. The focused poster gets a white ring.'
+};
+const views=Object.keys(notes);
+function show(v){if(!views.includes(v))v='home';
+ document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+ document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+ document.getElementById('note').innerHTML=notes[v];}
+function fit(){const st=document.getElementById('stage');document.getElementById('screen').style.transform='scale('+(st.clientWidth/1600)+')';}
+window.addEventListener('resize',fit);window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+fit();show(location.hash.slice(1));
+</script>
+</body>
+</html>
