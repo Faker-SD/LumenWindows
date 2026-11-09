@@ -99,6 +99,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
 
   // Subtitles are added once the stream has a length, once per stream.
   bool _subsAdded = false;
+  DateTime? _playingSince;
 
   // A source that fails, or shows nothing for 20 seconds, gives way to the next.
   final _tried = <String>{};
@@ -140,6 +141,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
       if (mounted && widget.engine.player.state.position == Duration.zero) _onFailed(force: true);
     });
     _subsAdded = false;
+    _playingSince = null;
     _skipped.clear();
     _parts = const [];
     _s.keepLastLink(_video?.id ?? widget.item.id, _stream);
@@ -185,7 +187,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
     // Moving, so not paused, whatever the player said.
     if (_showPause) setState(() => _showPause = false);
     final dur = widget.engine.player.state.duration;
-    if (dur > Duration.zero && !_subsAdded) {
+    if (pos > Duration.zero) _playingSince ??= DateTime.now(); // Subtitles wait 6 s, not to slow the start.
+    if (dur > Duration.zero && !_subsAdded && DateTime.now().difference(_playingSince ?? DateTime.now()).inSeconds >= 6) {
       _subsAdded = true;
       unawaited(_addSubtitles());
     }
