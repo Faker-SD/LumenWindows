@@ -139,11 +139,11 @@ class _PlayOverlayState extends State<PlayOverlay> {
   void _started() {
     _tried.add(_stream.url);
     _startWait?.cancel();
-    // A source still not moving after 8 s (20 before; the owner saw 15 s
+    // A source still not moving after 5 s (20 before; the owner saw 15 s
     // starts, 2026-11-09) gives way to the next ready one.
     _firstPos = null;
     _began = false;
-    _startWait = Timer(const Duration(seconds: 8), () => mounted && !_began ? _onFailed(force: true) : null);
+    _startWait = Timer(const Duration(seconds: 5), () => mounted && !_began ? _onFailed(force: true) : null);
     _subsAdded = false;
     _playingSince = null;
     _skipped.clear();
