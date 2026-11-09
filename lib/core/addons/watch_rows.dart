@@ -8,7 +8,7 @@ import 'stremio.dart';
 
 /// One row of Movies & Shows: a catalog from one addon.
 class WatchRow {
-  const WatchRow({required this.addonId, required this.addonName, required this.catalog, this.items = const [], this.problem, this.loading = false});
+  const WatchRow({required this.addonId, required this.addonName, required this.catalog, this.items = const [], this.problem, this.loading = false, this.rename});
   final int addonId;
   final String addonName;
   final AddonCatalog catalog;
@@ -18,8 +18,14 @@ class WatchRow {
   final String? problem;
   final bool loading;
 
+  /// The owner's own name for the row, from Customize on Home.
+  final String? rename;
+
+  /// The row's title: the owner's name for it, else its own, such as "Popular movies".
+  String get title => rename ?? ownTitle;
+
   /// The row's own title, such as "Popular movies".
-  String get title {
+  String get ownTitle {
     final kind = switch (catalog.type) {
       'movie' => 'movies',
       'series' => 'series',
@@ -43,7 +49,7 @@ class WatchRow {
   };
 
   WatchRow _with({List<MetaPreview>? items, String? problem, bool loading = false}) =>
-      WatchRow(addonId: addonId, addonName: addonName, catalog: catalog, items: items ?? this.items, problem: problem, loading: loading);
+      WatchRow(addonId: addonId, addonName: addonName, catalog: catalog, items: items ?? this.items, problem: problem, loading: loading, rename: rename);
 
   /// Names this row among all of a profile's rows, for its saved place.
   String get key => '$addonId ${catalog.type} ${catalog.id}';
@@ -53,6 +59,11 @@ class WatchRow {
 
 /// The profile's own order of Home rows and the ones it hid, by [WatchRow.key].
 const watchRowsPref = 'watch.rows';
+
+/// The owner's names for rows, by [WatchRow.key], and whether Continue
+/// watching shows on Home: both from Customize on Home.
+const watchRowNamesPref = 'watch.row_names';
+const watchContinuePref = 'watch.continue';
 
 /// One Home row as Settings lists it, before anything is fetched.
 typedef HomeRowChoice = ({String key, String title, String addon, bool hidden});
@@ -69,13 +80,33 @@ extension WatchRows on Store {
 
   void _keep(List<String> order, Set<String> hidden) => setWatchPref(watchRowsPref, jsonEncode({'order': order, 'hidden': [...hidden]}));
 
+  Map<String, String> get _names {
+    try {
+      final j = jsonDecode(watchPref(watchRowNamesPref) ?? '{}');
+      return j is Map ? {for (final e in j.entries) '${e.key}': '${e.value}'} : const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Names row [key] [name]; an empty name gives it back its own.
+  void setHomeRowName(String key, String name) {
+    final all = Map.of(_names)..remove(key);
+    if (name.trim().isNotEmpty) all[key] = name.trim();
+    setWatchPref(watchRowNamesPref, jsonEncode(all));
+  }
+
+  bool get continueShown => watchPref(watchContinuePref) != '0';
+  set continueShown(bool v) => setWatchPref(watchContinuePref, v ? '1' : '0');
+
   /// Every row Home could show, in the profile's order: rows it placed come
   /// first as placed, newer ones follow in addon order. Hidden ones included.
   List<WatchRow> _allRows() {
+    final names = _names;
     final rows = [
       for (final a in watchAddons(enabledOnly: true))
         for (final c in a.manifest.catalogs)
-          if (!c.needsExtra) WatchRow(addonId: a.id, addonName: a.manifest.name, catalog: c, loading: true),
+          if (!c.needsExtra) WatchRow(addonId: a.id, addonName: a.manifest.name, catalog: c, loading: true, rename: names['${a.id} ${c.type} ${c.id}']),
     ];
     final order = _plan.order;
     int place(int i) => switch (order.indexOf(rows[i].key)) { -1 => order.length + i, final at => at };

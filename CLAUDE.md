@@ -25,6 +25,7 @@ Vesper is a very fast, local-first IPTV player for your own account, aiming to b
 11. The brain shows why it chose a channel and how sure it is. It never opens a guessed channel full screen without the user pressing Watch. A game page may preview its best feed muted by itself, which the owner chose.
 12. The owner tests on their own desktop. No simulated clicks, keys or clipboard changes, and no closing or restarting Vesper, unless the owner asks or it is truly needed.
 13. A failed test blocks a commit. Read the output; don't chain a commit after a test run. Never push `main` or `preview/launch-prep` without the owner's OK.
+14. The player stays as it is (owner, 2026-11-07, after matches played without freezes again). `lib/core/engine.dart` and how it opens, buffers, checks for stalls and reconnects do not change unless the owner asks for that change by name. Other work never touches it along the way.
 
 ## Stack (locked)
 

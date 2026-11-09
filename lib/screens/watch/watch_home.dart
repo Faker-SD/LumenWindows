@@ -16,6 +16,7 @@ import '../../core/data/watch_look_data.dart';
 import '../../ui/watch_look.dart';
 import '../../core/addons/watch_filter.dart';
 import 'watch_continue.dart';
+import 'watch_customize.dart';
 import 'watch_filters.dart';
 import 'watch_grid.dart';
 import 'watch_hero.dart';
@@ -256,11 +257,31 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     ];
     final lead = shown.where((r) => r.items.isNotEmpty).firstOrNull;
     // Posters open their hover cards over this, and a TV's banner plays its preview.
-    return WatchHoverHost(key: _hover, onOpen: _open, child: isTv ? _tv(shown, lead) : _pc(shown, lead));
+    final page = WatchHoverHost(key: _hover, onOpen: _open, child: isTv ? _tv(shown, lead) : _pc(shown, lead));
+    if (isTv) return page;
+    // Customize, at the top right as on our Movies Home, opens beside the page.
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Listener(behavior: HitTestBehavior.translucent, onPointerDown: _custom ? (_) => setState(() => _custom = false) : null, child: page),
+        ),
+        if (!_custom) Positioned(top: W0.top + 8, right: 28, child: Tag('Customize', icon: Icons.tune_rounded, onTap: () => setState(() => _custom = true))),
+        if (_custom)
+          Positioned(
+            top: W0.top,
+            right: 0,
+            bottom: 0,
+            width: 480,
+            child: WatchCustomizePanel(onClose: () => setState(() => _custom = false), onChanged: () => unawaited(context.storeOnce.loadHomeRows(_got))),
+          ),
+      ],
+    );
   }
 
+  bool _custom = false;
+
   List<Widget> _rowViews(List<WatchRow> shown, WatchRow? lead, double side) => [
-    if (context.store.continueWatching() case final started when started.isNotEmpty)
+    if (context.store.continueWatching() case final started when started.isNotEmpty && context.store.continueShown)
       Padding(
         padding: EdgeInsets.only(bottom: isTv ? 18 : 26),
         child: WatchContinueRow(key: const ValueKey('watch continue'), items: started, side: side, firstNode: isTv ? _firstCard : null, onFocusItem: isTv ? _focused : null),
