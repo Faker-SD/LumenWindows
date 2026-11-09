@@ -1,0 +1,601 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../core/data/our_addons.dart';
+import '../core/data/addon_watch.dart';
+import '../core/data/play_extras_data.dart';
+import '../core/data/player_prefs.dart' show subtitleLanguagePref;
+import '../core/data/title_more_data.dart';
+import '../core/engine.dart';
+import '../core/sources/skip_segments.dart';
+import '../core/sources/stremio.dart';
+import '../core/sources/tmdb_more.dart';
+import '../core/store.dart';
+import '../ui/art.dart';
+import '../ui/look.dart';
+import 'addon_player_sheets.dart' show addonSubtitleTitles, languageName;
+import 'addon_streams_board.dart';
+
+/// Over Vesper's own player while a film or episode from the addons plays.
+/// It never takes the pointer from the player except on its own keys:
+/// - Sources: the other streams for what is playing, to switch to.
+/// - Episodes (series): the season beside the picture.
+/// - Skip Intro, Recap or Credits while those play (IntroDB, AniSkip).
+/// - The next episode's card near the end, with a countdown; and after a few
+///   in a row with no press, Are you still watching.
+/// - For a film, More like this near its end.
+/// - The title's details while paused.
+/// - Subtitles from the addons, added to the player's own subtitle list.
+class PlayOverlay extends StatefulWidget {
+  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow});
+
+  /// Opens Sources or Episodes from outside, such as the player's own keys;
+  /// 'next' plays the next episode.
+  final ValueNotifier<String?>? panel;
+
+  /// Its own Sources and Episodes keys at the top, when the player has none.
+  final bool pills;
+
+  /// The stream or episode changed, for the player's title line.
+  final void Function(AddonStream stream, AddonVideo? video)? onNow;
+  final Engine engine;
+  final Store store;
+  final AddonItem item;
+  final String kind;
+  final AddonStream stream;
+  final AddonVideo? video;
+  final String Function(AddonVideo v) titleOf;
+
+  /// A More like this title was pressed: the player closes and it opens.
+  final void Function(TmdbTitle t)? onTmdb;
+  @override
+  State<PlayOverlay> createState() => _PlayOverlayState();
+}
+
+class _PlayOverlayState extends State<PlayOverlay> {
+  late AddonVideo? _video = widget.video;
+  late AddonStream _stream = widget.stream;
+  StreamSubscription<Duration>? _pos;
+  StreamSubscription<bool>? _playing;
+
+  // What the bottom right shows: next episode, More like this.
+  bool _near = false;
+  bool _dismissed = false;
+  int _left = 10;
+  Timer? _tick;
+  List<TmdbTitle> _more = const [];
+
+  // Panels and keys.
+  late final ValueNotifier<String?> _panelN = widget.panel ?? ValueNotifier<String?>(null);
+  String? get _panel => _panelN.value;
+  set _panel(String? v) => _panelN.value = v;
+
+  void _panelChanged() {
+    if (!mounted) return;
+    if (_panelN.value == 'next') {
+      _panelN.value = null;
+      final n = _next;
+      if (n != null) unawaited(_playEpisode(n));
+      return;
+    }
+    setState(() {});
+  }
+  bool _awake = true;
+  Timer? _sleep;
+  String? _note;
+
+  // Skipping.
+  List<SkipPart> _parts = const [];
+  SkipPart? _in;
+  final _skipped = <SkipPart>{};
+
+  // Paused, and episodes played in a row with no press.
+  bool _paused = false;
+  Timer? _pauseWait;
+  bool _showPause = false;
+  int _inRow = 0;
+  bool _ask = false;
+
+  // Subtitles are added once the stream has a length, once per stream.
+  bool _subsAdded = false;
+
+  // A source that fails, or shows nothing for 20 seconds, gives way to the next.
+  final _tried = <String>{};
+  Timer? _startWait;
+
+  Store get _s => widget.store;
+  bool get _series => _video != null;
+  String get _type => kindOf(widget.item.type) == widget.item.type ? widget.item.type : widget.kind;
+
+  AddonVideo? get _next {
+    final v = _video;
+    if (v == null) return null;
+    final all = widget.item.videos;
+    final i = all.indexWhere((x) => x.id == v.id);
+    return i >= 0 && i + 1 < all.length ? all[i + 1] : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _panelN.addListener(_panelChanged);
+    _pos = widget.engine.player.stream.position.listen(_moved);
+    _playing = widget.engine.player.stream.playing.listen(_playChanged);
+    widget.engine.failed.addListener(_onFailed);
+    _started();
+    _poke();
+    if (!_series && _s.filmRecommendations) {
+      unawaited(_s.titleExtras(widget.item.id, series: false).then((x) {
+        if (mounted) setState(() => _more = (x.extras?.similar ?? const <TmdbTitle>[]).take(4).toList());
+      }));
+    }
+  }
+
+  // A new film or episode began: its skip times, and its subtitles to add.
+  void _started() {
+    _tried.add(_stream.url);
+    _startWait?.cancel();
+    _startWait = Timer(const Duration(seconds: 20), () {
+      if (mounted && widget.engine.player.state.position == Duration.zero) _onFailed(force: true);
+    });
+    _subsAdded = false;
+    _skipped.clear();
+    _parts = const [];
+    _s.keepLastLink(_video?.id ?? widget.item.id, _stream);
+    unawaited(_s.skipParts(widget.item.id, season: _video?.season, episode: _video?.episode).then((p) {
+      if (mounted) setState(() => _parts = p);
+    }));
+  }
+
+  Future<void> _onFailed({bool force = false}) async {
+    if (!mounted || (!force && !widget.engine.failed.value)) return;
+    _startWait?.cancel();
+    final st = await _s.nextStream(_type, _video?.id ?? widget.item.id, _tried);
+    if (!mounted || st == null) return;
+    _say('That source did not play. Trying the next one.');
+    _switchTo(st);
+  }
+
+  Future<void> _addSubtitles() async {
+    final mpv = widget.engine.player.mpv;
+    if (mpv == null) return;
+    final pref = _s.pref(subtitleLanguagePref);
+    final langs = {if (pref != null && pref != 'auto') ...{pref, threeLetter(pref)}, 'en', 'eng'};
+    final subs = [..._stream.subtitles, ...await _s.addonSubtitlesFor(_type, _video?.id ?? widget.item.id, langs, stream: _stream)];
+    final per = <String, int>{};
+    for (final (n, x) in subs.indexed) {
+      try {
+        final file = await localSubtitle(x.url, n); // Fetched here: the player never waits on the network.
+        // Named by language and number, with where it came from, not the file's long name.
+        final lang = languageName(x.lang);
+        final i = per[lang] = (per[lang] ?? 0) + 1;
+        final from = x.label.length <= 24 && !x.label.contains('|') ? x.label : '';
+        final name = '$lang $i${from.isEmpty ? '' : ' · $from'}';
+        if (file == null || !mounted) continue;
+        addonSubtitleTitles.add(name);
+        await mpv.command(['sub-add', file, 'auto', name, x.lang]);
+      } on Object {
+        // One bad file does not stop the rest.
+      }
+    }
+  }
+
+  void _moved(Duration pos) {
+    // Moving, so not paused, whatever the player said.
+    if (_showPause) setState(() => _showPause = false);
+    final dur = widget.engine.player.state.duration;
+    if (dur > Duration.zero && !_subsAdded) {
+      _subsAdded = true;
+      unawaited(_addSubtitles());
+    }
+    final at = pos.inMilliseconds / 1000;
+    // Skip keys while inside a part; skipped by themselves when set to.
+    final inside = _parts.where((p) => at >= p.start && at < p.end - 1).firstOrNull;
+    if (inside != _in) setState(() => _in = inside);
+    if (inside != null && _s.autoSkips(inside.kind) && _skipped.add(inside)) _skip(inside);
+    if (dur.inSeconds < 300) return;
+    final left = dur - pos;
+    final credits = _parts.where((p) => p.kind == 'credits').firstOrNull;
+    final near = _s.nextWhen == 'percent' ? pos.inMilliseconds / dur.inMilliseconds >= _s.nextPercent / 100 : left.inSeconds <= _s.nextSeconds;
+    final nearEnd = near || (credits != null && at >= credits.start);
+    final offer = _series ? _next != null : _more.isNotEmpty;
+    if (nearEnd && offer && !_near && !_dismissed) {
+      setState(() {
+        _near = true;
+        _left = 10;
+      });
+      _tick?.cancel();
+      if (_series && _s.autoNextEpisode) {
+        _tick = Timer.periodic(const Duration(seconds: 1), (t) {
+          if (!mounted) return t.cancel();
+          if (_left <= 1) {
+            t.cancel();
+            final n = _next;
+            if (n != null) unawaited(_playEpisode(n, byItself: true));
+          } else {
+            setState(() => _left--);
+          }
+        });
+      }
+    } else if (!nearEnd && _near) {
+      _tick?.cancel();
+      setState(() => _near = false);
+    }
+  }
+
+  void _playChanged(bool on) {
+    _paused = !on;
+    _pauseWait?.cancel();
+    if (on) {
+      if (_showPause) setState(() => _showPause = false);
+    } else if (_s.pauseDetails) {
+      _pauseWait = Timer(const Duration(seconds: 5), () async {
+        // Only when mpv itself is paused: the player can think so while it plays.
+        final p = await widget.engine.player.mpv?.getProperty('pause');
+        if (mounted && _paused && p != 'no') setState(() => _showPause = true);
+      });
+    }
+  }
+
+  void _skip(SkipPart p) {
+    _skipped.add(p);
+    unawaited(widget.engine.player.seek(Duration(milliseconds: (p.end * 1000).round())));
+    setState(() => _in = null);
+  }
+
+  // The keys show while the pointer moves, and hide a few seconds after.
+  void _poke() {
+    _inRow = 0;
+    _sleep?.cancel();
+    if (!_awake) setState(() => _awake = true);
+    _sleep = Timer(const Duration(seconds: 4), () {
+      if (mounted && _panel == null) setState(() => _awake = false);
+    });
+  }
+
+  void _say(String? t) {
+    setState(() => _note = t);
+    if (t != null) {
+      Timer(const Duration(seconds: 4), () {
+        if (mounted && _note == t) setState(() => _note = null);
+      });
+    }
+  }
+
+  Future<void> _playEpisode(AddonVideo v, {bool byItself = false}) async {
+    _tick?.cancel();
+    // Several in a row with no press: ask before going on.
+    if (byItself) {
+      _inRow++;
+      final most = _s.stillWatchingAfter;
+      if (most > 0 && _inRow >= most) {
+        if (widget.engine.player.state.playing) unawaited(widget.engine.player.playOrPause());
+        setState(() {
+          _near = false;
+          _ask = true;
+        });
+        return;
+      }
+    }
+    setState(() {
+      _near = false;
+      _panel = null;
+      _note = 'Finding S${v.season} E${v.episode}';
+    });
+    final st = _s.lastLink(v.id) ?? await _s.findAndPick(_type, v.id, binge: _stream.binge, addon: _stream.addon);
+    if (!mounted) return;
+    if (st == null) return _say('No stream found for S${v.season} E${v.episode}.');
+    final now = Playable(st.url, false, widget.titleOf(v));
+    unawaited(widget.engine.play(now, from: _s.addonResumeAt(widget.item.id, v.id)));
+    _s.followAddonPlay(widget.engine, now, widget.item, widget.kind, v);
+    setState(() {
+      _video = v;
+      _stream = st;
+      _dismissed = false;
+      _note = null;
+    });
+    widget.onNow?.call(st, v);
+    _started();
+  }
+
+  // Another stream of what is playing, from where it is.
+  void _switchTo(AddonStream st) {
+    final at = widget.engine.player.state.position;
+    final v = _video;
+    final now = Playable(st.url, false, v == null ? widget.item.name : widget.titleOf(v));
+    unawaited(widget.engine.play(now, from: at));
+    // Should the new source open at its start, it is taken to the same place once its length is known.
+    if (at > const Duration(seconds: 10)) {
+      StreamSubscription<Duration>? once;
+      once = widget.engine.player.stream.duration.listen((d) {
+        if (d <= Duration.zero) return;
+        unawaited(once?.cancel());
+        if (widget.engine.current == now && widget.engine.player.state.position < at - const Duration(seconds: 5)) unawaited(widget.engine.player.seek(at));
+      });
+      Timer(const Duration(seconds: 30), () => unawaited(once?.cancel()));
+    }
+    _s.followAddonPlay(widget.engine, now, widget.item, widget.kind, v);
+    setState(() {
+      _stream = st;
+      _panel = null;
+    });
+    widget.onNow?.call(st, v);
+    _started();
+  }
+
+  @override
+  void dispose() {
+    _panelN.removeListener(_panelChanged);
+    _pos?.cancel();
+    _playing?.cancel();
+    widget.engine.failed.removeListener(_onFailed);
+    _startWait?.cancel();
+    _tick?.cancel();
+    _sleep?.cancel();
+    _pauseWait?.cancel();
+    super.dispose();
+  }
+
+  Widget _pill(String label, IconData icon, VoidCallback onTap, {bool light = false}) => Material(
+    color: light ? Colors.white : Colors.black.withValues(alpha: 0.6),
+    borderRadius: BorderRadius.circular(22),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(22),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, color: light ? Colors.black : Colors.white, size: 20), const SizedBox(width: 8), Text(label, style: ts(15, w: FontWeight.w600, c: light ? Colors.black : Colors.white))]),
+      ),
+    ),
+  );
+
+  Widget _side(String title, Widget body) => Positioned(
+    top: 0,
+    bottom: 0,
+    right: 0,
+    width: 440,
+    child: Material(
+      color: Ink0.solid.withValues(alpha: 0.95),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 8, 8),
+            child: Row(children: [Expanded(child: Text(title, style: ts(22, w: FontWeight.w700))), IconButton(onPressed: () => setState(() => _panel = null), icon: const Icon(Icons.close_rounded), tooltip: 'Close')]),
+          ),
+          Expanded(child: body),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.item;
+    final v = _video;
+    final next = _next;
+    return Stack(
+      children: [
+        // Watches the pointer without taking it from the player.
+        Positioned.fill(child: Listener(behavior: HitTestBehavior.translucent, onPointerHover: (_) => _poke(), onPointerMove: (_) => _poke(), onPointerDown: (_) => _poke(), child: const SizedBox.expand())),
+        if (_showPause && _panel == null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xE6000000), Color(0x66000000), Color(0x00000000)], stops: [0, 0.45, 0.8])),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(60, 0, 0, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: 620,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('You are watching', style: ts(16, c: Ink0.dim)),
+                          const SizedBox(height: 8),
+                          SizedBox(height: 100, width: 380, child: m.logo == null ? Align(alignment: Alignment.bottomLeft, child: Text(m.name, style: ts(40, w: FontWeight.w800))) : Art(m.logo, cache: 800, fit: BoxFit.contain, fallback: Text(m.name, style: ts(40, w: FontWeight.w800)))),
+                          if (v != null) ...[const SizedBox(height: 12), Text('S${v.season} E${v.episode}${v.title.isEmpty ? '' : '  ·  ${v.title}'}', style: ts(20, w: FontWeight.w700))],
+                          const SizedBox(height: 12),
+                          Text(v != null && v.overview.isNotEmpty ? v.overview : m.description, maxLines: 6, overflow: TextOverflow.ellipsis, style: ts(17).copyWith(height: 1.45)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (widget.pills && (_awake || _panel != null))
+          Positioned(
+            top: 22,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _pill('Sources', Icons.dns_rounded, () => setState(() => _panel = _panel == 'sources' ? null : 'sources')),
+                  if (v != null && m.videos.length > 1) ...[const SizedBox(width: 10), _pill('Episodes  ·  S${v.season} E${v.episode}', Icons.video_library_rounded, () => setState(() => _panel = _panel == 'episodes' ? null : 'episodes'))],
+                ],
+              ),
+            ),
+          ),
+        if (_note != null) Positioned(top: 80, left: 0, right: 0, child: Center(child: _pill(_note!, Icons.hourglass_top_rounded, () => setState(() => _note = null)))),
+        if (_in != null && !_near) Positioned(right: 40, bottom: 140, child: _pill(skipNames[_in!.kind] ?? 'Skip', Icons.skip_next_rounded, () => _skip(_in!), light: true)),
+        if (_near && _panel == null && v != null && next != null) Positioned(right: 32, bottom: 130, width: 380, child: _nextCard(next)),
+        if (_near && _panel == null && v == null && _more.isNotEmpty) Positioned(right: 32, bottom: 130, width: 520, child: _moreCard()),
+        if (_ask) Positioned.fill(child: _stillWatching(next)),
+        // A press beside Sources or Episodes closes them.
+        if (_panel == 'sources' || (_panel == 'episodes' && v != null)) Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => setState(() => _panel = null))),
+        if (_panel == 'episodes' && v != null) _side(v.season == 0 ? 'Specials' : 'Season ${v.season}', _episodeList(v)),
+        if (_panel == 'sources')
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: 0,
+            width: 640,
+            child: PlayerSources(item: m, type: _type, id: v?.id ?? m.id, subtitle: v == null ? '' : 'S${v.season} E${v.episode}', now: _stream, onPick: _switchTo, onClose: () => setState(() => _panel = null)),
+          ),
+      ],
+    );
+  }
+
+  Widget _nextCard(AddonVideo next) => Material(
+    color: Ink0.solid,
+    elevation: 12,
+    borderRadius: BorderRadius.circular(16),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AspectRatio(aspectRatio: 16 / 9, child: Art(next.thumbnail ?? widget.item.background, cache: 640, fallback: TitleArt('E${next.episode}', icon: Icons.tv_rounded))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_s.autoNextEpisode ? 'Next episode in $_left' : 'Next episode', style: ts(13.5, c: Ink0.dim)),
+              Text('S${next.season} E${next.episode}${next.title.isEmpty ? '' : '  ·  ${next.title}'}', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(16.5, w: FontWeight.w700)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
+                      onPressed: () => _playEpisode(next),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('Play now'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  TextButton(
+                    onPressed: () {
+                      _tick?.cancel();
+                      setState(() {
+                        _near = false;
+                        _dismissed = true;
+                      });
+                    },
+                    child: const Text('Cancel'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _moreCard() => Material(
+    color: Ink0.solid,
+    elevation: 12,
+    borderRadius: BorderRadius.circular(16),
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [Expanded(child: Text('More Like This', style: ts(17, w: FontWeight.w700))), IconButton(
+              onPressed: () => setState(() {
+                _near = false;
+                _dismissed = true;
+              }),
+              icon: const Icon(Icons.close_rounded),
+              tooltip: 'Close',
+            )]),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final t in _more)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: InkWell(
+                      onTap: () => widget.onTmdb?.call(t),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AspectRatio(aspectRatio: 2 / 3, child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Art(t.poster, cache: 300, fallback: TitleArt(t.name)))),
+                          const SizedBox(height: 4),
+                          Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, w: FontWeight.w600)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _stillWatching(AddonVideo? next) => ColoredBox(
+    color: Colors.black87,
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Are you still watching?', style: ts(34, w: FontWeight.w800)),
+          const SizedBox(height: 10),
+          Text(widget.item.name, style: ts(17, c: Ink0.dim)),
+          const SizedBox(height: 24),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _pill('Keep watching', Icons.play_arrow_rounded, () {
+                setState(() {
+                  _ask = false;
+                  _inRow = 0;
+                });
+                if (next != null) unawaited(_playEpisode(next));
+              }, light: true),
+              const SizedBox(width: 12),
+              _pill('Stop', Icons.stop_rounded, () => Navigator.of(context).maybePop()),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _episodeList(AddonVideo now) {
+    final season = widget.item.videos.where((x) => x.season == now.season).toList();
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
+      itemCount: season.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (_, i) {
+        final v = season[i];
+        final on = v.id == now.id;
+        return Card0(
+          pad: const EdgeInsets.all(8),
+          color: on ? Ink0.raised : Ink0.panel,
+          onTap: on ? null : () => _playEpisode(v),
+          child: Row(
+            children: [
+              SizedBox(width: 128, height: 72, child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Art(v.thumbnail ?? widget.item.background, cache: 300, fallback: TitleArt('E${v.episode}', icon: Icons.tv_rounded)))),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${v.episode}. ${v.title.isEmpty ? 'Episode ${v.episode}' : v.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(14.5, w: FontWeight.w600)),
+                    if (on) Text('Playing', style: ts(12.5, c: context.accent)),
+                    if (!on && _s.addonSeen(v.id)) Text('Watched', style: ts(12.5, c: Ink0.faint)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

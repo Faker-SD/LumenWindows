@@ -184,6 +184,17 @@ String? trackFor(Iterable<(String, String?)> tracks, ContentLanguage? wanted) {
 
 /// How video is decoded. Safe mode copies frames through memory, which is
 /// slower but steers clear of most driver trouble.
+/// The subtitle background as our movies player's Style sheet offers it.
+enum SubtitleBack {
+  outline('Outline'),
+  shaded('Shaded box'),
+  solid('Solid box');
+
+  const SubtitleBack(this.label);
+  final String label;
+  static SubtitleBack named(String? n) => values.where((d) => d.name == n).firstOrNull ?? outline;
+}
+
 enum DecodeMode {
   auto('Auto', null),
   safe('Safe mode', 'auto-copy'),

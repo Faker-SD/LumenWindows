@@ -13,7 +13,9 @@ import 'watch_play_args.dart';
 import 'watch_download_keys.dart' show watchDownloadsPath;
 import 'watch_download_show.dart';
 import 'watch_downloads.dart';
+import 'watch_our_player.dart';
 import 'watch_player.dart';
+import 'watch_player_deck.dart' show EngineDeck;
 import 'watch_search.dart';
 import 'watch_shell.dart';
 import 'watch_streams_page.dart';
@@ -106,6 +108,8 @@ final watchPlayRoute = GoRoute(
   path: '/watch/play',
   pageBuilder: (_, s) => NoTransitionPage<void>(
     key: s.pageKey,
-    child: WatchPlayer(args: s.extra! as WatchPlayArgs),
+    // Our movies player (watch_our_player.dart). Movies & Shows' own is kept
+    // for its tests, which hand it a stand-in playback in place of libmpv.
+    child: identical(makeWatchDeck, EngineDeck.new) ? WatchOurPlayer(args: s.extra! as WatchPlayArgs) : WatchPlayer(args: s.extra! as WatchPlayArgs),
   ),
 );

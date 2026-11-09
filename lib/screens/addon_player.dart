@@ -1,0 +1,470 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:media_kit/media_kit.dart' show AudioTrack, Tracks;
+import 'package:window_manager/window_manager.dart';
+
+import '../core/data/player_prefs.dart';
+import '../core/engine.dart';
+import '../core/knobs.dart' show playerOnTop;
+import '../core/sources/stremio.dart';
+import '../core/sources/tmdb_more.dart';
+import '../core/store.dart';
+import '../ui/look.dart';
+import 'addon_play_overlay.dart';
+import 'addon_player_sheets.dart';
+import 'player_panels.dart' show applySavedTracks, subtitleLook, trackKey;
+
+/// The player's gold, where Nuvio uses blue.
+const gold = Color(0xFFD4A84A);
+
+const _fits = {'Fit': BoxFit.contain, 'Fill': BoxFit.cover, 'Stretch': BoxFit.fill};
+const _speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+
+/// The player for the addons' films and series, laid out as in Nuvio: the
+/// picture, at the top right the small window, full screen and close keys,
+/// at the foot the title and stream, the progress bar, and the keys for
+/// play, picture size, speed, subtitles, audio, sources and details, with the
+/// volume and the time on the right. Episodes, skipping and the next episode
+/// come from [PlayOverlay], drawn over it.
+class AddonPlayerScreen extends StatefulWidget {
+  const AddonPlayerScreen({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.now, required this.titleOf, this.video, this.onTmdb});
+  final Engine engine;
+  final Store store;
+  final AddonItem item;
+  final String kind;
+  final AddonStream stream;
+  final Playable now;
+  final AddonVideo? video;
+  final String Function(AddonVideo v) titleOf;
+  final void Function(TmdbTitle t)? onTmdb;
+  @override
+  State<AddonPlayerScreen> createState() => _AddonPlayerScreenState();
+}
+
+class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
+  Engine get _e => widget.engine;
+  late AddonStream _stream = widget.stream;
+  late AddonVideo? _video = widget.video;
+  final _panel = ValueNotifier<String?>(null);
+  final _subs = <StreamSubscription<Object?>>[];
+  final _focus = FocusNode();
+
+  bool _shown = true;
+  Timer? _hide;
+  String? _sheet;
+  String _fit = 'Fit';
+  double _speed = 1;
+  bool _full = false;
+  bool _wasFull = false;
+  bool _tracksSet = false;
+  Duration? _dragTo;
+  double _subDelay = 0;
+
+  // mpv is told to play as the stream opens, before media_kit hears of it,
+  // so its playing flag can stay false: mpv's own pause is asked instead.
+  bool _playing = true;
+  Timer? _ask;
+
+  // Until the first picture, the title's backdrop shows, as in Nuvio.
+  bool _begun = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // As the live player does: the pages under it wait, so nothing there holds up the picture.
+    playerOnTop = true;
+    _subs.add(_e.player.stream.tracks.listen(_tracks));
+    _subs.add(_e.player.stream.playing.listen((on) {
+      if (mounted) setState(() => _playing = on);
+    }));
+    _subs.add(_e.player.stream.position.listen((p) {
+      if (p > Duration.zero && !_begun && mounted) setState(() => _begun = true);
+    }));
+    _ask = Timer.periodic(const Duration(seconds: 1), (_) => _readPause());
+    _panel.addListener(_redraw);
+    // The position redraws only the foot (see build), not the picture and all over it.
+    for (final st in [_e.player.stream.duration, _e.player.stream.buffering, _e.player.stream.volume]) {
+      _subs.add(st.listen((_) {
+        if (mounted) setState(() {});
+      }));
+    }
+    _e.failed.addListener(_redraw);
+    _e.status.addListener(_redraw);
+    _wake();
+    unawaited(windowManager.isFullScreen().then((v) {
+      _wasFull = v;
+      if (mounted) setState(() => _full = v);
+    }));
+  }
+
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
+  void _tracks(Tracks t) {
+    if (_tracksSet) return;
+    // Remembered per title, as a channel's are, else the preferred languages.
+    _tracksSet = applySavedTracks(widget.store, _e, 'addon:${widget.item.id}', t);
+  }
+
+  // The controls show on any move and hide three seconds after, while playing.
+  void _wake() {
+    _hide?.cancel();
+    if (!_shown) setState(() => _shown = true);
+    _hide = Timer(const Duration(seconds: 3), () {
+      if (mounted && _playing && _sheet == null && _panel.value == null && _dragTo == null) setState(() => _shown = false);
+    });
+  }
+
+  // Play or pause, told to mpv straight, as media_kit may think it paused.
+  Future<void> _toggle() async {
+    final n = _e.player.mpv;
+    final to = !_playing;
+    setState(() => _playing = to);
+    _wake();
+    if (n == null) return _e.player.playOrPause();
+    try {
+      await n.setProperty('pause', to ? 'no' : 'yes');
+    } on Object {
+      await _e.player.playOrPause();
+    }
+  }
+
+  Future<void> _readPause() async {
+    final n = _e.player.mpv;
+    if (n == null) return;
+    try {
+      final on = await n.getProperty('pause') != 'yes';
+      if (mounted && on != _playing) setState(() => _playing = on);
+    } on Object {
+      // Closing: nothing to ask.
+    }
+  }
+
+  Future<void> _setDelay(double v) async {
+    setState(() => _subDelay = v);
+    try {
+      await _e.player.mpv?.setProperty('sub-delay', '$v');
+    } on Object {
+      // A player without mpv keeps its timing.
+    }
+  }
+
+  Future<void> _toggleFull() async {
+    final to = !_full;
+    await windowManager.setFullScreen(to);
+    if (mounted) setState(() => _full = to);
+  }
+
+  void _close() => Navigator.of(context).maybePop();
+
+  void _seekBy(int s) {
+    final p = _e.player.state.position + Duration(seconds: s);
+    final d = _e.player.state.duration;
+    unawaited(_e.player.seek(p < Duration.zero ? Duration.zero : (d > Duration.zero && p > d ? d : p)));
+    _wake();
+  }
+
+  void _volumeBy(double v) {
+    unawaited(_e.player.setVolume((_e.player.state.volume + v).clamp(0, 100).toDouble()));
+    _wake();
+  }
+
+  Future<void> _setSpeed(double v) async {
+    setState(() {
+      _speed = v;
+      _sheet = null;
+    });
+    try {
+      await _e.player.mpv?.setProperty('speed', '$v');
+    } on Object {
+      // A player without mpv keeps normal speed.
+    }
+  }
+
+  KeyEventResult _key(FocusNode _, KeyEvent k) {
+    if (k is! KeyDownEvent && k is! KeyRepeatEvent) return KeyEventResult.ignored;
+    final key = k.logicalKey;
+    if (key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.keyK) {
+      unawaited(_toggle());
+    } else if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.keyJ) {
+      _seekBy(-10);
+    } else if (key == LogicalKeyboardKey.arrowRight || key == LogicalKeyboardKey.keyL) {
+      _seekBy(10);
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      _volumeBy(5);
+    } else if (key == LogicalKeyboardKey.arrowDown) {
+      _volumeBy(-5);
+    } else if (key == LogicalKeyboardKey.keyM) {
+      unawaited(_e.player.setVolume(_e.player.state.volume > 0 ? 0 : 100));
+    } else if (key == LogicalKeyboardKey.keyF) {
+      unawaited(_toggleFull());
+    } else if (key == LogicalKeyboardKey.escape) {
+      if (_sheet != null || _panel.value != null) {
+        setState(() => _sheet = null);
+        _panel.value = null;
+      } else if (_full && !_wasFull) {
+        unawaited(_toggleFull());
+      } else {
+        _close();
+      }
+    } else {
+      return KeyEventResult.ignored;
+    }
+    _wake();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  void dispose() {
+    playerOnTop = false;
+    Future.microtask(widget.store.caughtUp);
+    _hide?.cancel();
+    _ask?.cancel();
+    for (final s in _subs) {
+      unawaited(s.cancel());
+    }
+    _e.failed.removeListener(_redraw);
+    _e.status.removeListener(_redraw);
+    _panel.removeListener(_redraw);
+    _focus.dispose();
+    _panel.dispose();
+    if (widget.store.keepVolume) widget.store.setPref(volumePref, '${_e.player.state.volume}');
+    if (_full && !_wasFull) unawaited(windowManager.setFullScreen(false));
+    unawaited(_e.dispose());
+    super.dispose();
+  }
+
+  static String _clock(Duration d) {
+    final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
+  }
+
+  Widget _btn(IconData icon, String tip, VoidCallback onTap, {bool on = false}) => Tooltip(
+    message: tip,
+    child: IconButton(onPressed: onTap, icon: Icon(icon, color: on ? gold : Colors.white, size: 26)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final st = _e.player.state;
+    final v = _video;
+    final title = v == null ? widget.item.name : '${widget.item.name}  ·  S${v.season} E${v.episode}${v.title.isEmpty ? '' : '  ${v.title}'}';
+    final line = _stream.name.split('\n').where((x) => x.trim().isNotEmpty).join('  ');
+    final loading = st.buffering || _e.status.value == 'Opening';
+    // Sources and Episodes take the right side; the controls step back for them.
+    final side = _panel.value == 'sources' || _panel.value == 'episodes';
+    return Focus(
+      focusNode: _focus,
+      autofocus: true,
+      onKeyEvent: _key,
+      child: MouseRegion(
+        cursor: _shown ? SystemMouseCursors.basic : SystemMouseCursors.none,
+        onHover: (_) => _wake(),
+        child: Material(
+          color: Colors.black,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              GestureDetector(
+                onTap: () => unawaited(_toggle()),
+                onDoubleTap: _toggleFull,
+                child: _e.player.view(key: ValueKey(_fit), fit: _fits[_fit]!, subtitles: subtitleLook(widget.store)),
+              ),
+              if (!_begun && !_e.failed.value) LoadingBackdrop(item: widget.item, label: v == null ? 'Buffering…' : 'Buffering S${v.season} E${v.episode}…'),
+              if (_begun && _playing && loading && !_e.failed.value) const Center(child: SizedBox(width: 56, height: 56, child: CircularProgressIndicator(color: gold, strokeWidth: 3))),
+              if (_e.failed.value)
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('This stream did not play.', style: ts(22, w: FontWeight.w700)),
+                      const SizedBox(height: 14),
+                      FilledButton(style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: Colors.black), onPressed: () => _panel.value = 'sources', child: const Text('Try another source')),
+                    ],
+                  ),
+                ),
+              // Episodes, Sources, skipping, the next episode and the rest.
+              PlayOverlay(
+                engine: _e,
+                store: widget.store,
+                item: widget.item,
+                kind: widget.kind,
+                stream: widget.stream,
+                video: widget.video,
+                titleOf: widget.titleOf,
+                onTmdb: widget.onTmdb,
+                panel: _panel,
+                pills: false,
+                onNow: (s, v) => setState(() {
+                  _stream = s;
+                  _video = v;
+                  _tracksSet = false;
+                }),
+              ),
+              IgnorePointer(
+                ignoring: !_shown || side,
+                child: AnimatedOpacity(
+                  opacity: _shown && !side ? 1 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const Positioned(left: 0, right: 0, top: 0, height: 140, child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xAA000000), Color(0x00000000)]))))),
+                      const Positioned(left: 0, right: 0, bottom: 0, height: 260, child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xDD000000), Color(0x00000000)]))))),
+                      // Back closes the film; only live TV goes on in the small window.
+                      // Clear of the side menu's edge, so the pointer is not over the menu when the page comes back.
+                      Positioned(top: 34, left: 110, child: _btn(Icons.arrow_back_rounded, 'Back', _close)),
+                      Positioned(
+                        top: 18,
+                        right: 18,
+                        child: Row(
+                          children: [
+                            _btn(_full ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, _full ? 'Leave full screen' : 'Full screen', _toggleFull),
+                            _btn(Icons.close_rounded, 'Close', _close),
+                          ],
+                        ),
+                      ),
+                      if (_begun || _e.failed.value)
+                        Positioned(
+                          left: 26,
+                          right: 26,
+                          bottom: 18,
+                          child: StreamBuilder<Duration>(
+                            stream: _e.player.stream.position,
+                            builder: (_, _) => _foot(title, line, _dragTo ?? _e.player.state.position, _e.player.state.duration),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_sheet != null) _sheetView(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _foot(String title, String line, Duration pos, Duration dur) {
+    final st = _e.player.state;
+    final series = _video != null && widget.item.videos.length > 1;
+    final total = dur.inMilliseconds <= 0 ? 1.0 : dur.inMilliseconds.toDouble();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(26, w: FontWeight.w700)),
+        if (line.isNotEmpty) Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, c: Ink0.dim)),
+        const SizedBox(height: 10),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 5,
+            activeTrackColor: gold,
+            inactiveTrackColor: Colors.white24,
+            thumbColor: gold,
+            overlayShape: SliderComponentShape.noOverlay,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+          ),
+          child: Slider(
+            value: pos.inMilliseconds.clamp(0, total).toDouble(),
+            max: total,
+            onChangeStart: (x) => setState(() => _dragTo = Duration(milliseconds: x.round())),
+            onChanged: (x) => setState(() => _dragTo = Duration(milliseconds: x.round())),
+            onChangeEnd: (x) {
+              unawaited(_e.player.seek(Duration(milliseconds: x.round())));
+              setState(() => _dragTo = null);
+              _wake();
+            },
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Material(
+              color: gold,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _toggle,
+                child: SizedBox(width: 52, height: 52, child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.black, size: 32)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            _btn(Icons.replay_10_rounded, 'Back 10 seconds', () => _seekBy(-10)),
+            _btn(Icons.forward_10_rounded, 'Ahead 10 seconds', () => _seekBy(10)),
+            _btn(Icons.aspect_ratio_rounded, 'Picture size', () => setState(() => _sheet = 'fit'), on: _fit != 'Fit'),
+            _btn(Icons.speed_rounded, 'Speed', () => setState(() => _sheet = 'speed'), on: _speed != 1),
+            _btn(Icons.closed_caption_rounded, 'Subtitles', () => setState(() => _sheet = 'subs')),
+            _btn(Icons.graphic_eq_rounded, 'Audio', () => setState(() => _sheet = 'audio')),
+            _btn(Icons.cloud_outlined, 'Sources', () => _panel.value = 'sources'),
+            if (series) ...[
+              _btn(Icons.video_library_rounded, 'Episodes', () => _panel.value = 'episodes'),
+              _btn(Icons.skip_next_rounded, 'Next episode', () => _panel.value = 'next'),
+            ],
+            _btn(Icons.info_outline_rounded, 'Details', () => setState(() => _sheet = 'info')),
+            const Spacer(),
+            _btn(st.volume <= 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Sound', () => _e.player.setVolume(st.volume > 0 ? 0 : 100)),
+            SizedBox(
+              width: 160,
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(trackHeight: 4, overlayShape: SliderComponentShape.noOverlay, thumbColor: Colors.white, activeTrackColor: gold, inactiveTrackColor: Colors.white24),
+                child: Slider(value: st.volume.clamp(0, 100).toDouble(), max: 100, onChanged: (x) => _e.player.setVolume(x)),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Text('${_clock(pos)} / ${_clock(dur)}', style: ts(16, w: FontWeight.w600)),
+          ],
+        ),
+      ],
+    );
+  }
+
+  void _shut() => setState(() => _sheet = null);
+
+  Widget _sheetView() {
+    final t = _e.player.state.tracks;
+    final now = _e.player.state.track;
+    if (_sheet == 'subs') {
+      return SubtitleSheet(engine: _e, store: widget.store, itemId: widget.item.id, delay: _subDelay, onDelay: _setDelay, onSynced: (v) => setState(() => _subDelay = v), onClose: _shut);
+    }
+    return switch (_sheet) {
+      'fit' => PlayerListSheet(title: 'Picture Size', onClose: _shut, rows: [
+          for (final f in _fits.keys)
+            SheetRow(f, on: _fit == f, onTap: () => setState(() {
+                  _fit = f;
+                  _sheet = null;
+                })),
+        ]),
+      'speed' => PlayerListSheet(title: 'Playback Speed', onClose: _shut, rows: [for (final x in _speeds) SheetRow(x == 1 ? 'Normal' : '${x}x', on: _speed == x, onTap: () => _setSpeed(x))]),
+      'audio' => PlayerListSheet(title: 'Audio Tracks', onClose: _shut, rows: [
+          for (final AudioTrack x in t.audio.where((x) => x.id != 'no' && x.id != 'auto'))
+            SheetRow(x.title ?? languageName(x.language), note: languageName(x.language), on: now.audio.id == x.id, onTap: () {
+              _e.player.setAudioTrack(x);
+              widget.store.setPref('audio.addon:${widget.item.id}', trackKey(x.id, x.title, x.language));
+              _shut();
+            }),
+        ]),
+      _ => PlayerListSheet(
+          title: 'Details',
+          onClose: _shut,
+          rows: const [],
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_stream.name.isEmpty ? _stream.addon : _stream.name.replaceAll('\n', '  '), style: ts(17, w: FontWeight.w700, c: gold)),
+              const SizedBox(height: 8),
+              Text(_stream.title, style: ts(15, c: Ink0.dim).copyWith(height: 1.45)),
+              const SizedBox(height: 12),
+              Text('From ${_stream.addon}', style: ts(14, c: Ink0.faint)),
+            ],
+          ),
+        ),
+    };
+  }
+}
