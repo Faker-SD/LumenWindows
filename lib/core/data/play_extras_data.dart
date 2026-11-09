@@ -192,6 +192,16 @@ extension PlayExtras on Store {
     return (left.where((f) => _cached.hasMatch('${f.stream.name} ${f.stream.title}')).firstOrNull ?? left.firstOrNull)?.stream;
   }
 
+  /// [got], already found elsewhere (Movies & Shows' stream page), as [id]'s
+  /// streams, so the Sources list shows them at once without asking again.
+  void seedStreams(String type, String id, List<FoundStream> got) {
+    if (got.isEmpty) return;
+    _asks['$type|$id'] = _Ask()
+      ..got = got
+      ..finished = true
+      ..firstAt = DateTime.now();
+  }
+
   /// Asks the addons for [id]'s streams now, for Play to find them ready.
   void streamsAhead(String type, String id) {
     if (streamPick == 'manual' || useExternalPlayer) return;

@@ -198,11 +198,13 @@ extension AddonData on Store {
     }
   }
 
-  /// The turned-on addons' web links, in order, for our movies player's
-  /// Sources list. Vesper Catalog is left out: it serves no streams.
-  Future<List<String>> addonLinks() async => [
-    for (final r in sql('SELECT id FROM addon WHERE enabled = 1 ORDER BY pos, id'))
-      if (await _linkOf(r['id'] as int) case final b? when b != vesperCatalogLink) b,
+  /// The turned-on addons' web links, in order, each with its kept manifest,
+  /// for our movies player's Sources list and subtitles: nothing is asked of
+  /// the network, and a link read already this run costs nothing. Vesper
+  /// Catalog is left out: it serves no streams.
+  Future<List<(String, Object?)>> addonLinks() async => [
+    for (final r in sql('SELECT id, manifest FROM addon WHERE enabled = 1 ORDER BY pos, id'))
+      if (await _linkOf(r['id'] as int) case final b? when b != vesperCatalogLink) (b, _decode(r['manifest'] as String)),
   ];
 
   // Addon [id]'s link. The keystore answers one read at a time, each opening

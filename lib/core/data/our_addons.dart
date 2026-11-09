@@ -67,7 +67,7 @@ extension OurAddons on Store {
   // the player asks there rather than keeping a list of its own.
   Future<List<String>?> _tryBases() async {
     try {
-      return await addonLinks();
+      return [for (final (b, _) in await addonLinks()) b];
     } on Object {
       return null;
     }
@@ -95,16 +95,25 @@ extension OurAddons on Store {
   /// answer is left out until next time, and the log says which by name.
   Future<List<Addon>> addons() {
     if (_addons != null) return Future.value(_addons);
+    // Movies & Shows keeps each addon's manifest, so none is asked for again;
+    // one it could not read is asked of the addon itself.
     return _reading ??= () async {
-      final bases = await _bases();
-      bases.forEach(_hide);
-      final found = await Future.wait([
-        for (final b in bases)
-          StremioClient(b).manifest().then<Addon?>((m) => Addon(b, m)).catchError((Object e) {
-            vlog.info('addons', 'An addon did not answer: $e');
-            return null;
-          }),
-      ]);
+      final found = <Addon?>[];
+      try {
+        for (final (b, j) in await addonLinks()) {
+          _hide(b);
+          found.add(
+            j is Map
+                ? Addon(b, AddonManifest.read(j))
+                : await StremioClient(b).manifest().then<Addon?>((m) => Addon(b, m)).catchError((Object e) {
+                    vlog.info('addons', 'An addon did not answer: $e');
+                    return null;
+                  }),
+          );
+        }
+      } on Object catch (e) {
+        vlog.info('addons', 'The addons could not be read: $e');
+      }
       _reading = null;
       return _addons = [for (final a in found) ?a];
     }();

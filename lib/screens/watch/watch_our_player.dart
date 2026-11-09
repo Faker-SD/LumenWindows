@@ -8,6 +8,8 @@ import '../../core/data/addon_watch.dart';
 import '../../core/data/player_prefs.dart';
 import '../../core/data/watch_progress_data.dart';
 import '../../core/engine.dart';
+import '../../core/data/our_addons.dart' show OurAddons;
+import '../../core/data/play_extras_data.dart';
 import '../../core/sources/stremio.dart';
 import '../../core/store.dart';
 import '../../ui/look.dart' show Ctx;
@@ -71,6 +73,15 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     unawaited(popOut.close());
     _now = Playable(_stream0.url, false, _video0 == null ? _item0.name : _titleOf(_video0));
     _e.prefs = _s.playerPrefs;
+    // The buffer size from Settings, as Movies & Shows' own player sets it.
+    _e.setBuffer(BufferSize.named(_s.pref('player.buffer')));
+    // The streams Movies & Shows found are the Sources list at once, and the
+    // addons' kept manifests are read again, in case one was added.
+    _s.forgetAddons();
+    _s.seedStreams(_item0.type, _video0?.id ?? _item0.id, [
+      for (final x in widget.args.streams)
+        if (x.url != null && !x.needsTorrent && !x.junk) (stream: _stream(x), addon: x.addonName),
+    ]);
     if (_s.keepVolume) unawaited(_e.player.setVolume(double.tryParse(_s.pref(volumePref) ?? '') ?? 100));
     unawaited(_e.play(_now, from: widget.args.from ?? _s.addonResumeAt(_item0.id, _video0?.id)));
     _s.followAddonPlay(_e, _now, _item0, _item0.type, _video0);
