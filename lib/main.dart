@@ -70,11 +70,11 @@ Future<void> main(List<String> args) async {
   // A Samsung TV plays through its own player, with no mpv to load.
   if (!isTizen && !background) MediaKit.ensureInitialized();
   if (hasWindow && !background) await windowManager.ensureInitialized();
-  if (isTv) {
-    PaintingBinding.instance.imageCache
-      ..maximumSizeBytes = budget.imageCacheMb * 1048576
-      ..maximumSize = budget.imageCount;
-  }
+  // A PC keeps far more pictures than Flutter's 100 MB, so posters are still
+  // there coming back from a title (the owner's report, 2026-11-09).
+  PaintingBinding.instance.imageCache
+    ..maximumSizeBytes = budget.imageCacheMb * 1048576
+    ..maximumSize = budget.imageCount;
   final support = await getApplicationSupportDirectory();
   // Android has no Documents to write to, so recordings stay in the app's own storage.
   final saves = hasWindow ? await getApplicationDocumentsDirectory() : (await getExternalStorageDirectory() ?? support);
