@@ -100,6 +100,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
   // Subtitles are added once the stream has a length, once per stream.
   bool _subsAdded = false;
   DateTime? _playingSince;
+  Duration? _firstPos;
+  bool _began = false;
 
   // A source that fails, or shows nothing for 20 seconds, gives way to the next.
   final _tried = <String>{};
@@ -137,9 +139,11 @@ class _PlayOverlayState extends State<PlayOverlay> {
   void _started() {
     _tried.add(_stream.url);
     _startWait?.cancel();
-    _startWait = Timer(const Duration(seconds: 20), () {
-      if (mounted && widget.engine.player.state.position == Duration.zero) _onFailed(force: true);
-    });
+    // A source still not moving after 8 s (20 before; the owner saw 15 s
+    // starts, 2026-11-09) gives way to the next ready one.
+    _firstPos = null;
+    _began = false;
+    _startWait = Timer(const Duration(seconds: 8), () => mounted && !_began ? _onFailed(force: true) : null);
     _subsAdded = false;
     _playingSince = null;
     _skipped.clear();
@@ -184,6 +188,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
   }
 
   void _moved(Duration pos) {
+    _firstPos ??= pos;
+    if ((pos - _firstPos!).abs() > const Duration(milliseconds: 500)) _began = true;
     // Moving, so not paused, whatever the player said.
     if (_showPause) setState(() => _showPause = false);
     final dur = widget.engine.player.state.duration;
