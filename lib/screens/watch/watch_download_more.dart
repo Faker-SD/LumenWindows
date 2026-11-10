@@ -25,6 +25,7 @@ class DownloadMoreEpisodes extends StatefulWidget {
 
 class _DownloadMoreEpisodesState extends State<DownloadMoreEpisodes> {
   late final Future<Meta?> _meta = context.storeOnce.loadMeta(widget.type, widget.id);
+  late int _season = widget.season;
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
@@ -38,15 +39,22 @@ class _DownloadMoreEpisodesState extends State<DownloadMoreEpisodes> {
         );
       }
       final out = outVideos(m.videos, DateTime.now().toUtc());
-      final eps = [for (final v in m.videos) if (v.season == widget.season && v.episode != null && out.contains(v.id)) v]..sort((a, b) => a.episode!.compareTo(b.episode!));
+      // Every season out so far, specials last, to pick from.
+      final seasons = {for (final v in m.videos) if (v.season != null && out.contains(v.id)) v.season!}.toList()..sort((a, b) => a == 0 ? 1 : (b == 0 ? -1 : a.compareTo(b)));
+      final season = seasons.contains(_season) ? _season : (seasons.firstOrNull ?? _season);
+      final eps = [for (final v in m.videos) if (v.season == season && v.episode != null && out.contains(v.id)) v]..sort((a, b) => a.episode!.compareTo(b.episode!));
       final s = context.store;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (seasons.length > 1) ...[
+            Wrap(spacing: 10, runSpacing: 10, children: [for (final n in seasons) WPill(seasonName(n), on: n == season, onTap: () => setState(() => _season = n))]),
+            const SizedBox(height: 16),
+          ],
           Row(
             children: [
-              Expanded(child: Text('${seasonName(widget.season)} · ${eps.length} episodes', style: wt(18, w: FontWeight.w700))),
-              WPill('Download all', icon: Icons.download_rounded, onTap: () => downloadEpisodes(context, m, [for (final v in eps) if (s.downloadOf(m.type, m.id, v.id) == null) v], what: '${m.name} ${seasonName(widget.season).toLowerCase()}')),
+              Expanded(child: Text('${seasonName(season)} · ${eps.length} episodes', style: wt(18, w: FontWeight.w700))),
+              WPill('Download all', icon: Icons.download_rounded, onTap: () => downloadEpisodes(context, m, [for (final v in eps) if (s.downloadOf(m.type, m.id, v.id) == null) v], what: '${m.name} ${seasonName(season).toLowerCase()}')),
             ],
           ),
           const SizedBox(height: 10),

@@ -111,7 +111,10 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     // Movies & Shows' Continue watching keeps its own place too, every ten
     // seconds, with the title's full details so its card has its picture.
     _place = _e.player.stream.position.listen(_keep);
-    _subs0; // Movies & Shows' subtitles start asking the addons now.
+    // Movies & Shows' subtitles start asking the addons now, knowing the
+    // episode from the start, so Download keeps an episode as one, not as a
+    // film (seen 2026-11-10).
+    _subs0.video = _video0;
     unawaited(_s.loadMeta(widget.args.meta.type, widget.args.meta.id).then((m) {
       if (m == null || !mounted) return;
       _full = m;

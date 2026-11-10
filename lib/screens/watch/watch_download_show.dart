@@ -92,7 +92,7 @@ class _WatchDownloadShowState extends State<WatchDownloadShow> {
           children: [
             for (final n in seasons) WPill(seasonName(n), on: n == season, onTap: () => setState(() => _season = n)),
             if (_picked == null) ...[
-              WPill('Episodes', icon: Icons.video_library_outlined, on: _more, onTap: () => setState(() => _more = !_more)),
+              WPill(_more ? 'Downloaded' : 'Download more episodes', icon: _more ? Icons.download_done_rounded : Icons.download_rounded, on: !_more, onTap: () => setState(() => _more = !_more)),
               WPill('Select', icon: Icons.check_circle_outline_rounded, onTap: () => setState(() => _picked = {})),
               WPill('Open its page', icon: Icons.open_in_new_rounded, onTap: () => context.push('/watch/title/${Uri.encodeComponent(first.type)}/${Uri.encodeComponent(first.id)}')),
               WPill('Delete all', icon: Icons.delete_outline_rounded, onTap: () => askRemoveDownload(context, eps, what: 'all of ${first.name}')),
