@@ -355,7 +355,7 @@ class _WatchTitleState extends State<WatchTitle> {
                       onTap: () => context.push(watchPickPath(m.type, m.id, videoId: next.videoId)),
                     ),
                   ...watchTitleKeys(context, m, season: _season, watched: watched),
-                  if (trailer != null && highlightsPlayHere) WRound(Icons.smart_display_outlined, tip: 'Trailer', size: watchKeySize, onTap: () => watchOpenLink(trailerLink(trailer))),
+                  if (trailer != null && highlightsPlayHere) WRound(Icons.smart_display_outlined, tip: 'Trailer', size: watchKeySize, onTap: () => watchPlayTrailer(context, trailer)),
                 ],
               ),
             ),

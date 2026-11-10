@@ -62,13 +62,17 @@ class OurSubs extends ChangeNotifier {
   }
 
   /// The languages and their subtitles, for the player's Subtitles sheet.
-  Widget picker() => ListenableBuilder(
+  /// [onOff]: Off also closes the sheet (the owner's ask, 2026-11-09).
+  Widget picker({VoidCallback? onOff}) => ListenableBuilder(
     listenable: this,
     builder: (_, _) {
       final t = _t;
       if (t == null) return const SizedBox.shrink();
       final langs = _s.subLangs;
-      return SubtitlePicker(tracks: _deck.subtitles, current: _deck.subtitleId, groups: t.groups, loading: !t.addonDone, wanted: t.wanted, onPick: t.pickSubtitle, onAddon: t.pickAddon, order: langs.order, hidden: langs.hidden);
+      return SubtitlePicker(tracks: _deck.subtitles, current: _deck.subtitleId, groups: t.groups, loading: !t.addonDone, wanted: t.wanted, onPick: (id) {
+          t.pickSubtitle(id);
+          if (id == null) onOff?.call();
+        }, onAddon: t.pickAddon, order: langs.order, hidden: langs.hidden);
     },
   );
 

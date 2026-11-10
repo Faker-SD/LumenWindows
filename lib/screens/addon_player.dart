@@ -460,7 +460,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     final t = _e.player.state.tracks;
     final now = _e.player.state.track;
     if (_sheet == 'subs') {
-      return SubtitleSheet(engine: _e, store: widget.store, itemId: widget.item.id, delay: _subDelay, onDelay: _setDelay, onSynced: (v) => setState(() => _subDelay = v), onClose: _shut, picker: widget.subs?.picker());
+      return SubtitleSheet(engine: _e, store: widget.store, itemId: widget.item.id, delay: _subDelay, onDelay: _setDelay, onSynced: (v) => setState(() => _subDelay = v), onClose: _shut, picker: widget.subs?.picker(onOff: _shut));
     }
     return switch (_sheet) {
       'fit' => PlayerListSheet(title: 'Picture Size', onClose: _shut, rows: [

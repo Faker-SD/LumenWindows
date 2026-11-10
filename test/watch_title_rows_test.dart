@@ -13,7 +13,7 @@ import 'package:vesper/core/addons/stremio.dart';
 import 'package:vesper/core/addons/vesper_catalog_meta.dart';
 import 'package:vesper/core/data/addon_data.dart';
 import 'package:vesper/core/store.dart';
-import 'package:vesper/screens/highlights.dart' show openInBrowser;
+import 'package:vesper/screens/highlights.dart' show openInBrowser, playYouTubeHere;
 import 'package:vesper/screens/watch/watch_routes.dart';
 import 'package:vesper/screens/watch/watch_title_more.dart';
 import 'package:vesper/ui/look.dart';
@@ -162,6 +162,9 @@ void main() {
     final opened = <String>[];
     watchOpenLink = (url) async => opened.add(url);
     addTearDown(() => watchOpenLink = openInBrowser);
+    // Trailers play inside Vesper; the test sees which one was asked for.
+    watchPlayTrailer = (_, id) async => opened.add(trailerLink(id));
+    addTearDown(() => watchPlayTrailer = playYouTubeHere);
     await boot(t, '/watch/title/movie/tt9000041');
     await t.scrollUntilVisible(find.text('Final Look'), 200, scrollable: _down);
     await t.pump();

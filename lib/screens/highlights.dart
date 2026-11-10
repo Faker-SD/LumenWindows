@@ -116,7 +116,7 @@ class _HighlightsCardState extends State<HighlightsCard> {
   Widget build(BuildContext context) {
     final id = _playing;
     if (id != null) {
-      return _InlinePlayer(id, key: ValueKey(id), onClose: () => setState(() => _playing = null));
+      return YouTubeInline(id, key: ValueKey(id), onClose: () => setState(() => _playing = null));
     }
     final (left, right) = sidesInOrder(g);
     // Off Windows the card is only a note, so a remote does not stop on it.
@@ -212,17 +212,30 @@ Future<String> _pageFolder() async {
   return dir.path;
 }
 
+/// Plays YouTube video [id] in a window over the page, in YouTube's own player
+/// as the highlights do: Movies & Shows' trailers (the owner, 2026-11-09).
+Future<void> playYouTubeHere(BuildContext context, String id) => showDialog<void>(
+  context: context,
+  barrierColor: Colors.black87,
+  builder: (d) => Center(
+    child: FractionallySizedBox(
+      widthFactor: 0.8,
+      child: AspectRatio(aspectRatio: 16 / 9, child: YouTubeInline(id, onClose: () => Navigator.of(d).pop())),
+    ),
+  ),
+);
+
 /// One video in the highlights card itself, at the preview's size, with
 /// YouTube's own player. Close goes back to the card.
-class _InlinePlayer extends StatefulWidget {
-  const _InlinePlayer(this.id, {super.key, required this.onClose});
+class YouTubeInline extends StatefulWidget {
+  const YouTubeInline(this.id, {super.key, required this.onClose});
   final String id;
   final VoidCallback onClose;
   @override
-  State<_InlinePlayer> createState() => _InlinePlayerState();
+  State<YouTubeInline> createState() => YouTubeInlineState();
 }
 
-class _InlinePlayerState extends State<_InlinePlayer> {
+class YouTubeInlineState extends State<YouTubeInline> {
   // Only ever made on Windows: the card plays nothing anywhere else.
   final _web = WebviewController();
   bool _ready = false;
@@ -310,7 +323,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                GlassKey(Icons.close_rounded, size: 32, tip: 'Close highlights', onTap: widget.onClose),
+                GlassKey(Icons.close_rounded, size: 32, tip: 'Close', onTap: widget.onClose),
                 const SizedBox(width: 8),
                 GlassKey(Icons.open_in_new_rounded, size: 32, tip: 'Open in browser', onTap: () => openInBrowser(_watch)),
               ],

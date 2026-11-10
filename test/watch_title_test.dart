@@ -15,7 +15,7 @@ import 'package:vesper/core/downloads/downloader.dart';
 import 'package:vesper/core/sources/failure.dart';
 import 'package:vesper/core/store.dart';
 import 'package:vesper/main.dart';
-import 'package:vesper/screens/highlights.dart' show openInBrowser;
+import 'package:vesper/screens/highlights.dart' show openInBrowser, playYouTubeHere;
 import 'package:vesper/screens/watch/watch_routes.dart';
 import 'package:vesper/screens/watch/watch_title_more.dart';
 import 'package:vesper/ui/art.dart' show Strip0;
@@ -139,6 +139,9 @@ void main() {
     final opened = <String>[];
     watchOpenLink = (url) async => opened.add(url);
     addTearDown(() => watchOpenLink = openInBrowser);
+    // Trailers play inside Vesper; the test sees which one was asked for.
+    watchPlayTrailer = (_, id) async => opened.add(trailerLink(id));
+    addTearDown(() => watchPlayTrailer = playYouTubeHere);
     await boot(t, at: _rich);
     expect(find.text('2026'), findsOneWidget);
     expect(find.text('1h 33m'), findsOneWidget);
