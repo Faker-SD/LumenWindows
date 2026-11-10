@@ -12,7 +12,9 @@ import 'package:vesper/core/addons/streams.dart';
 import 'package:vesper/core/addons/watch_rows.dart';
 import 'package:vesper/core/data/addon_data.dart';
 import 'package:vesper/core/store.dart';
+import 'package:vesper/screens/watch/watch_customize.dart';
 import 'package:vesper/screens/watch/watch_routes.dart';
+import 'package:vesper/screens/watch/watch_soon.dart';
 import 'package:vesper/ui/look.dart';
 import 'package:vesper/ui/tv.dart';
 
@@ -48,45 +50,58 @@ void main() {
     t.view.physicalSize = const Size(1600, 1400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(StoreScope(store: store, child: MaterialApp.router(theme: buildTheme(accentFrom(null)), routerConfig: router, builder: tv ? (_, c) => TvFrame(navigator: root, child: c!) : null)));
+    await t.pumpWidget(
+      StoreScope(
+        store: store,
+        child: MaterialApp.router(
+          theme: buildTheme(accentFrom(null)),
+          routerConfig: router,
+          builder: tv ? (_, c) => TvFrame(navigator: root, child: c!) : null,
+        ),
+      ),
+    );
     await t.pump(const Duration(milliseconds: 400));
   }
 
   List<String> order() => [for (final c in store.homeRowChoices()) c.title];
 
-  testWidgets('Look lists every Home row, to hide, show again and drag into order', (t) async {
+  testWidgets('Look sends Home rows to Customize on Home, beside the page', (t) async {
     await boot(t);
-    expect(find.text('Home rows'), findsOneWidget);
-    expect(order(), ['Popular movies', 'Popular series']);
-    final shows = find.byKey(const ValueKey('switch Show Popular series from Test Meta'));
-    await t.ensureVisible(shows);
-    await t.tap(shows);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(store.homeRowChoices().last.hidden, isTrue);
-    await t.tap(find.text('Show hidden rows'));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(store.homeRowChoices().every((c) => !c.hidden), isTrue);
-    expect(find.text('Show hidden rows'), findsNothing);
-
-    final handle = find.byKey(ValueKey('drag ${store.homeRowChoices().last.key}'));
-    final g = await t.startGesture(t.getCenter(handle));
+    final key = find.text('Customize on Home');
+    await t.ensureVisible(key);
     await t.pump(const Duration(milliseconds: 100));
-    for (var i = 0; i < 10; i++) {
-      await g.moveBy(const Offset(0, -12));
-      await t.pump(const Duration(milliseconds: 30));
-    }
-    await g.up();
+    await t.tap(key);
     for (var i = 0; i < 6; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    expect(order(), ['Popular series', 'Popular movies']);
-    expect(store.watchPref(watchRowsPref), isNotNull);
+    expect(find.byType(WatchCustomizePanel), findsOneWidget);
+  });
+
+  testWidgets('Look hides films not out yet, and picks where the banner comes from', (t) async {
+    await boot(t);
+    final soon = find.byKey(const ValueKey('switch Hide films not out yet'));
+    await t.ensureVisible(soon);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(soon);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(store.hideSoon, isTrue);
+    await t.ensureVisible(find.text('First row on Home'));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.text('First row on Home'));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    await t.tap(find.text('All rows, mixed').last);
+    await t.pump(const Duration(milliseconds: 400));
+    expect(store.heroFrom, '*');
   });
 
   testWidgets('on TV rows move with the up and down keys', (t) async {
     await boot(t, tv: true);
     final down = find.bySemanticsLabel('Move Popular movies down');
-    await t.scrollUntilVisible(down, 200, scrollable: find.ancestor(of: find.text('Accent'), matching: find.byType(Scrollable)).first);
+    // The list's own Scrollable, held, since Accent leaves the list as it scrolls.
+    final list = find.ancestor(of: find.text('Accent'), matching: find.byType(Scrollable)).first.evaluate().first;
+    await t.scrollUntilVisible(down, 200, scrollable: find.byElementPredicate((e) => e == list));
     await t.ensureVisible(down);
     await t.pump(const Duration(milliseconds: 100));
     await t.tap(down);
@@ -96,8 +111,12 @@ void main() {
 
   testWidgets('Playback offers the autoplay choices in plain words', (t) async {
     await boot(t);
-    await t.tap(find.text('Playing'));
+    await t.tap(find.text('Media'));
     await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Playback'));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     expect(StreamPrefs.read(store.watchPref).skipCam, isTrue, reason: 'on by default');
     await t.tap(find.text('1080p'));
     await t.tap(find.text('Spanish'));
@@ -105,13 +124,23 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     // Leaving out copies is with the other filters, on Sources (2026-11-10).
     await t.tap(find.text('Sources'));
-    await t.pump(const Duration(milliseconds: 300));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    await t.ensureVisible(find.byKey(const ValueKey('switch Skip CAM and screener copies')));
+    await t.pump(const Duration(milliseconds: 100));
     await t.tap(find.byKey(const ValueKey('switch Skip CAM and screener copies')));
     await t.pump(const Duration(milliseconds: 300));
     final p = StreamPrefs.read(store.watchPref);
     expect([p.maxQuality, p.language, p.skipCam, p.smaller], [1080, 'Spanish', false, true]);
-    await t.tap(find.text('Playing'));
-    await t.pump(const Duration(milliseconds: 300));
+    await t.ensureVisible(find.text('Playback'));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.text('Playback'));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    await t.ensureVisible(find.text('Any'));
+    await t.pump(const Duration(milliseconds: 100));
     await t.tap(find.text('Any'));
     await t.pump(const Duration(milliseconds: 300));
     expect(StreamPrefs.read(store.watchPref).language, isNull);

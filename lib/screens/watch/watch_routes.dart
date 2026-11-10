@@ -28,7 +28,7 @@ final watchRoutes = ShellRoute(
   routes: [
     GoRoute(
       path: '/watch',
-      pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchHome())),
+      pageBuilder: (_, s) => shellPage(s, _PerProfile(child: WatchHome(customize: s.uri.queryParameters['customize'] == '1'))),
     ),
     GoRoute(
       path: '/watch/search',

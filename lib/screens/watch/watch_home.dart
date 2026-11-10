@@ -25,6 +25,7 @@ import 'watch_home_rows.dart';
 import 'watch_hover.dart';
 import 'watch_hover_card.dart';
 import 'watch_preview.dart';
+import 'watch_soon.dart';
 
 // The TV rail already sits on the left, so the page needs less margin there.
 const _tvSide = 24.0;
@@ -42,7 +43,11 @@ class _Pages {
 
 /// Movies & Shows: Home. A banner, then a row for every addon catalog.
 class WatchHome extends StatefulWidget {
-  const WatchHome({super.key});
+  const WatchHome({super.key, this.customize = false});
+
+  /// Opens with Customize already open beside the page, as Settings' Home
+  /// rows key asks.
+  final bool customize;
   @override
   State<WatchHome> createState() => _WatchHomeState();
 }
@@ -192,12 +197,17 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
 
   List<MetaPreview> _items(WatchRow r) {
     final more = _pages[r.key]?.items;
-    if (more == null || more.isEmpty) return r.items;
+    if (more == null || more.isEmpty) return withoutSoon(context.storeOnce, r.items, _soonFound);
     final seen = <String>{};
-    return [
+    return withoutSoon(context.storeOnce, [
       for (final m in [...r.items, ...more])
         if (seen.add(m.id)) m,
-    ];
+    ], _soonFound);
+  }
+
+  // A film found to be not out yet leaves the rows it was in.
+  void _soonFound() {
+    if (mounted) setState(() {});
   }
 
   VoidCallback? _moreFor(WatchRow r) {
@@ -254,11 +264,13 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     }
     final shown = [
       for (final r in rows)
-        if (r.loading || r.problem != null || r.items.isNotEmpty) r,
+        if (r.loading || r.problem != null || _items(r).isNotEmpty) r,
     ];
-    final lead = shown.where((r) => r.items.isNotEmpty).firstOrNull;
+    final lead = shown.where((r) => _items(r).isNotEmpty).firstOrNull;
+    // Look, Banner from: the first row, one the person chose, or all of them.
+    final hero = heroItems(context.store.heroFrom, shown, _items);
     // Posters open their hover cards over this, and a TV's banner plays its preview.
-    final page = WatchHoverHost(key: _hover, onOpen: _open, child: isTv ? _tv(shown, lead) : _pc(shown, lead));
+    final page = WatchHoverHost(key: _hover, onOpen: _open, child: isTv ? _tv(shown, lead, hero) : _pc(shown, lead, hero));
     if (isTv) return page;
     // Customize, at the top right as on our Movies Home, opens beside the page.
     return Stack(
@@ -266,7 +278,12 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
         Positioned.fill(
           child: Listener(behavior: HitTestBehavior.translucent, onPointerDown: _custom ? (_) => setState(() => _custom = false) : null, child: page),
         ),
-        if (!_custom) Positioned(top: W0.top + 8, right: 28, child: Tag('Customize', icon: Icons.tune_rounded, onTap: () => setState(() => _custom = true))),
+        if (!_custom)
+          Positioned(
+            top: W0.top + 8,
+            right: 28,
+            child: Tag('Customize', icon: Icons.tune_rounded, onTap: () => setState(() => _custom = true)),
+          ),
         if (_custom)
           Positioned(
             top: W0.top,
@@ -279,7 +296,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     );
   }
 
-  bool _custom = false;
+  late bool _custom = widget.customize;
 
   List<Widget> _rowViews(List<WatchRow> shown, WatchRow? lead, double side) => [
     if (context.store.continueWatching() case final started when started.isNotEmpty && context.store.continueShown)
@@ -333,7 +350,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     );
   }
 
-  Widget _pc(List<WatchRow> shown, WatchRow? lead) {
+  Widget _pc(List<WatchRow> shown, WatchRow? lead, List<MetaPreview> hero) {
     final w = MediaQuery.sizeOf(context).width;
     final side = W0.side(context);
     final heroH = (w * 0.56).clamp(460.0, 640.0);
@@ -342,10 +359,10 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
       padding: const EdgeInsets.only(bottom: 48),
       children: [
         _overTop(
-          banner != WBanner.off && lead != null
+          banner != WBanner.off && hero.isNotEmpty
               ? KeyedSubtree(
                   key: const ValueKey('watch hero'),
-                  child: PcHero(items: lead.items.take(banner == WBanner.still ? 1 : 8).toList(), height: heroH, side: side, onOpen: _open),
+                  child: PcHero(items: hero.take(banner == WBanner.still ? 1 : 8).toList(), height: heroH, side: side, onOpen: _open),
                 )
               // Rows still on their way keep the banner's room, so nothing jumps.
               : SizedBox(height: banner != WBanner.off && shown.any((r) => r.loading) ? heroH : (plan.shown ? W0.top + _menusRoom : W0.top)),
@@ -356,10 +373,10 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     );
   }
 
-  Widget _tv(List<WatchRow> shown, WatchRow? lead) {
+  Widget _tv(List<WatchRow> shown, WatchRow? lead, List<MetaPreview> hero) {
     // Changes follows the poster in focus, Still keeps the first title, Off has none.
     final mode = wlook(context).banner;
-    final banner = mode == WBanner.off ? null : (mode == WBanner.still ? lead?.items.firstOrNull : _banner ?? lead?.items.firstOrNull);
+    final banner = mode == WBanner.off ? null : (mode == WBanner.still ? hero.firstOrNull : _banner ?? hero.firstOrNull);
     return Focus(
       focusNode: _area,
       child: LayoutBuilder(

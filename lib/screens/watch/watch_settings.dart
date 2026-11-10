@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/addons/streams.dart';
 import '../../core/addons/watch_rows.dart';
 import '../../core/data/addon_data.dart';
+import '../../core/data/stream_badges.dart';
 import '../../core/addons/stream_trim.dart';
 import '../../core/data/subtitle_langs_data.dart' show subMostPref;
 import '../../core/data/watch_look_data.dart';
@@ -15,6 +17,7 @@ import 'watch_addons.dart';
 import 'watch_ratings.dart' show MdbListKeyRow;
 import 'watch_sub_langs.dart' show arrangeSubLangs;
 import 'watch_download_play.dart' show openFolder, pickFolder;
+import 'watch_soon.dart';
 
 part 'watch_settings_downloads.dart';
 part 'watch_settings_play.dart';
@@ -30,7 +33,7 @@ const watchAutoplayChoices = {'first': 'First addon in my list', 'best': 'Best r
 const watchClickPref = 'watch.click';
 const watchClickChoices = {'page': 'Open its page', 'play': 'Play it'};
 
-enum WatchSettingsTab { look, addons, playback, sources, downloads }
+enum WatchSettingsTab { look, addons, media, downloads }
 
 /// Movies & Shows' own settings: how it looks, its addons, and playback.
 /// Everything here belongs to the open profile.
@@ -44,19 +47,21 @@ class WatchSettings extends StatefulWidget {
 class _WatchSettingsState extends State<WatchSettings> {
   late var _tab = widget.tab;
 
-  static const _names = {WatchSettingsTab.look: 'Look', WatchSettingsTab.addons: 'Addons', WatchSettingsTab.playback: 'Playing', WatchSettingsTab.sources: 'Sources', WatchSettingsTab.downloads: 'Downloads'};
+  static const _names = {WatchSettingsTab.look: 'Look', WatchSettingsTab.addons: 'Addons', WatchSettingsTab.media: 'Media', WatchSettingsTab.downloads: 'Downloads'};
 
   @override
   Widget build(BuildContext context) {
     final top = isTv ? tvSafe.top + 8 : W0.top;
     final side = W0.side(context);
     final narrow = MediaQuery.sizeOf(context).width < 900;
-    final nav = [for (final t in WatchSettingsTab.values) if (!isTv || t != WatchSettingsTab.downloads) _NavKey(_names[t]!, on: t == _tab, onTap: () => setState(() => _tab = t))];
+    final nav = [
+      for (final t in WatchSettingsTab.values)
+        if (!isTv || t != WatchSettingsTab.downloads) _NavKey(_names[t]!, on: t == _tab, onTap: () => setState(() => _tab = t)),
+    ];
     final body = switch (_tab) {
       WatchSettingsTab.look => const _Look(),
       WatchSettingsTab.addons => const WatchAddons(inset: EdgeInsets.fromLTRB(0, 0, 0, 48)),
-      WatchSettingsTab.playback => const _Playing(),
-      WatchSettingsTab.sources => const _Sources(),
+      WatchSettingsTab.media => const _Media(),
       WatchSettingsTab.downloads => const _Downloads(),
     };
     if (narrow) {
@@ -125,7 +130,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 10),
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-    decoration: BoxDecoration(color: W0.raised, borderRadius: BorderRadius.circular(14)),
+    decoration: BoxDecoration(color: context.dependOnInheritedWidgetOfExactType<_Inner>() == null ? W0.raised : W0.card, borderRadius: BorderRadius.circular(14)),
     child: Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -144,6 +149,13 @@ class _Row extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Rows inside Media's open parts, a shade lighter than the part around them.
+class _Inner extends InheritedWidget {
+  const _Inner({required super.child});
+  @override
+  bool updateShouldNotify(_Inner old) => false;
 }
 
 /// A row of small choices, the picked one white.
@@ -266,6 +278,7 @@ class _Look extends StatelessWidget {
           onPick: (v) => set(l.copyWith(banner: v)),
         ),
       ),
+      const _BannerFrom(),
       _Row(
         'Poster size',
         child: _Choices<WPosterSize>(
@@ -299,7 +312,21 @@ class _Look extends StatelessWidget {
           onPick: (v) => set(l.copyWith(corners: v)),
         ),
       ),
-      const _HomeRows(),
+      _Row(
+        'Hide films not out yet',
+        about: 'Films whose poster says Coming soon or Coming to cinemas leave Home',
+        child: _Switch(label: 'Hide films not out yet', on: s.hideSoon, onChanged: (v) => s.setWatchPref(watchHideSoonPref, v ? '1' : '0')),
+      ),
+      const _Badges(),
+      // A PC arranges rows on Home itself, beside the page, to see them change.
+      if (isTv)
+        const _HomeRows()
+      else
+        _Row(
+          'Home rows',
+          about: 'Show, hide, rename and order them on Home, and watch it change as you go',
+          child: WPill('Customize on Home', icon: Icons.tune_rounded, onTap: () => context.go('/watch?customize=1')),
+        ),
     ];
     final list = ListView(padding: const EdgeInsets.only(bottom: 48), children: rows);
     if (MediaQuery.sizeOf(context).width < 1280) return list;
@@ -416,6 +443,172 @@ class _Preview extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text('Every change shows here and on every Movies & Shows page right away.', style: wt(13, c: W0.text3)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Look, Banner from: the first row on Home, every row in turn, or one row.
+class _BannerFrom extends StatelessWidget {
+  const _BannerFrom();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    if (s.watchLook.banner == WBanner.off) return const SizedBox.shrink();
+    final rows = [
+      for (final r in s.homeRowChoices())
+        if (!r.hidden) r,
+    ];
+    final names = {'': 'First row on Home', '*': 'All rows, mixed', for (final r in rows) r.key: '${r.title} · ${r.addon}'};
+    final now = names.containsKey(s.heroFrom) ? s.heroFrom : '';
+    return _Row(
+      'Banner from',
+      about: 'Which catalog the big title at the top of Home comes from',
+      child: PopupMenuButton<String>(
+        tooltip: 'Banner from',
+        color: W0.card,
+        initialValue: now,
+        onSelected: (v) => s.setWatchPref(watchHeroPref, v),
+        itemBuilder: (_) => [
+          for (final e in names.entries)
+            PopupMenuItem(
+              value: e.key,
+              child: Text(
+                e.value,
+                style: wt(14, w: e.key == now ? FontWeight.w700 : FontWeight.w500, c: e.key == now ? W0.text : W0.text2),
+              ),
+            ),
+        ],
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 340),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(color: W0.variant, borderRadius: BorderRadius.circular(999)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  names[now]!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: wt(13, w: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.expand_more_rounded, size: 18, color: W0.text2),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Look, Badges: the tags on each source in the player's Sources (4K, HDR,
+/// Atmos, the size), and the person's own rules as JSON, first.
+class _Badges extends StatefulWidget {
+  const _Badges();
+  @override
+  State<_Badges> createState() => _BadgesState();
+}
+
+class _BadgesState extends State<_Badges> {
+  final _from = TextEditingController();
+  String? _note;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _from.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final s = context.storeOnce;
+    if (_from.text.trim().isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      final n = await s.loadBadges(_from.text);
+      _from.clear();
+      _note = '$n badge${n == 1 ? '' : 's'} read.';
+    } on Object catch (e) {
+      _note = e is FormatException ? e.message : 'That did not read as badges.';
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    final own = s.badgeJson.isNotEmpty;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+      decoration: BoxDecoration(color: W0.raised, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Badges on sources', style: wt(15, w: FontWeight.w600)),
+                    const SizedBox(height: 3),
+                    Text('4K, HDR, Vision, Atmos, 5.1 and the size, on each source in Sources', style: wt(12.5, c: W0.text3)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              _Switch(label: 'Badges on sources', on: s.badgesOn, onChanged: (v) => setState(() => s.badgesOn = v)),
+            ],
+          ),
+          if (s.badgesOn) ...[
+            const SizedBox(height: 14),
+            Text(own ? 'Your own badges are in use, before Vesper\'s.' : 'Your own badges: a JSON file\'s path, a web address to one, or the JSON itself.', style: wt(13, c: W0.text2)),
+            const SizedBox(height: 4),
+            Text('[{"pattern": "remux", "label": "REMUX", "color": "#D4A84A"}]   ·   {"builtIn": false, "badges": [...]} uses only yours', style: wt(12, c: W0.text3)),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _from,
+                    style: wt(14),
+                    maxLines: 1,
+                    onSubmitted: (_) => _load(),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: true,
+                      fillColor: W0.variant,
+                      hintText: r'C:\Users\you\badges.json, https://… or [ … ]',
+                      hintStyle: wt(13.5, c: W0.text3),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                WPill(_busy ? 'Reading' : 'Load', icon: Icons.download_rounded, onTap: _busy ? null : _load),
+                if (own) ...[
+                  const SizedBox(width: 8),
+                  WPill(
+                    'Remove mine',
+                    onTap: () => setState(() {
+                      s.clearBadges();
+                      _note = 'Back to Vesper\'s badges.';
+                    }),
+                  ),
+                ],
+              ],
+            ),
+            if (_note != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_note!, style: wt(13, c: W0.text2)),
+              ),
+          ],
         ],
       ),
     );

@@ -3,9 +3,8 @@ part of 'watch_settings.dart';
 // Movies & Shows settings: Playback, and the Home rows it arranges. Split from
 // watch_settings.dart.
 
-// Movies & Shows settings, in three tabs (the owner's ask, 2026-11-10, to
-// find things more easily): Playing, Sources, and Subtitles & ratings, each
-// in short sections.
+// Movies & Shows settings, Media (the owner's ask, 2026-11-10): Playback and
+// Sources, each opening in place, in short sections.
 
 class _Section extends StatelessWidget {
   const _Section(this.text, {this.first = false});
@@ -14,7 +13,10 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(0, first ? 4 : 30, 0, 8),
-    child: Text(text.toUpperCase(), style: wt(13, w: FontWeight.w800, c: W0.text3).copyWith(letterSpacing: 1.2)),
+    child: Text(
+      text.toUpperCase(),
+      style: wt(13, w: FontWeight.w800, c: W0.text3).copyWith(letterSpacing: 1.2),
+    ),
   );
 }
 
@@ -29,116 +31,195 @@ Widget _page(String title, String about, List<Widget> rows) => ListView(
   ],
 );
 
-class _Playing extends StatelessWidget {
-  const _Playing();
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store;
-    final auto = watchAutoplayChoices.containsKey(s.watchPref(watchAutoplayPref)) ? s.watchPref(watchAutoplayPref)! : 'first';
-    final p = StreamPrefs.read(s.watchPref);
-    return _page('Playing', 'What happens when you press Play, and what is kept.', [
-        _Section('Starting', first: true),
-        _Row(
-          'Autoplay',
-          about: 'What Play does: start the best ready stream, or let you pick',
-          child: _Choices<String>(items: watchAutoplayChoices, value: auto, onPick: (v) => s.setWatchPref(watchAutoplayPref, v)),
-        ),
-        _Row(
-          'Clicking a film',
-          about: 'Open its page, or play it straight away the way Autoplay says',
-          child: _Choices<String>(items: watchClickChoices, value: s.watchPref(watchClickPref) == 'play' ? 'play' : 'page', onPick: (v) => s.setWatchPref(watchClickPref, v)),
-        ),
-        _Section('Picking a stream'),
-        _Row(
-          'Best quality up to',
-          about: 'Autoplay never picks sharper than this',
-          child: _Choices<int>(items: const {2160: '4K', 1080: '1080p', 720: '720p'}, value: p.maxQuality, onPick: (v) => s.setWatchPref(StreamPrefs.maxKey, '$v')),
-        ),
-        _Row(
-          'Prefer audio language',
-          about: 'Read from what each stream says about itself',
-          child: _Choices<String>(items: {'': 'Any', for (final n in watchLanguages.keys) n: n}, value: p.language ?? '', onPick: (v) => s.setWatchPref(StreamPrefs.languageKey, v)),
-        ),
-        _Row(
-          'Prefer smaller files',
-          about: 'Of the same quality, the smaller file first. Starts sooner on a slow connection',
-          child: _Switch(label: 'Prefer smaller files', on: p.smaller, onChanged: (v) => s.setWatchPref(StreamPrefs.smallerKey, v ? '1' : '0')),
-        ),
-        _Section('Continue watching'),
-        _Row(
-          'Continue watching after',
-          about: 'How far into a film or episode it goes on Continue watching',
-          child: _Choices<int>(items: watchKeepFromChoices, value: int.tryParse(s.watchPref(watchKeepFromPref) ?? '') ?? watchKeepFrom.inSeconds, onPick: (v) => s.setWatchPref(watchKeepFromPref, '$v')),
-        ),
-    ]);
-  }
+// Playback, inside Media: what Play does, how a stream is picked, and what
+// Continue watching keeps.
+List<Widget> _playingRows(BuildContext context) {
+  final s = context.store;
+  final auto = watchAutoplayChoices.containsKey(s.watchPref(watchAutoplayPref)) ? s.watchPref(watchAutoplayPref)! : 'first';
+  final p = StreamPrefs.read(s.watchPref);
+  return [
+    _Section('Starting', first: true),
+    _Row(
+      'Autoplay',
+      about: 'What Play does: start the best ready stream, or let you pick',
+      child: _Choices<String>(items: watchAutoplayChoices, value: auto, onPick: (v) => s.setWatchPref(watchAutoplayPref, v)),
+    ),
+    _Row(
+      'Clicking a film',
+      about: 'Open its page, or play it straight away the way Autoplay says',
+      child: _Choices<String>(items: watchClickChoices, value: s.watchPref(watchClickPref) == 'play' ? 'play' : 'page', onPick: (v) => s.setWatchPref(watchClickPref, v)),
+    ),
+    _Section('Picking a stream'),
+    _Row(
+      'Best quality up to',
+      about: 'Autoplay never picks sharper than this',
+      child: _Choices<int>(items: const {2160: '4K', 1080: '1080p', 720: '720p'}, value: p.maxQuality, onPick: (v) => s.setWatchPref(StreamPrefs.maxKey, '$v')),
+    ),
+    _Row(
+      'Prefer audio language',
+      about: 'Read from what each stream says about itself',
+      child: _Choices<String>(items: {'': 'Any', for (final n in watchLanguages.keys) n: n}, value: p.language ?? '', onPick: (v) => s.setWatchPref(StreamPrefs.languageKey, v)),
+    ),
+    _Row(
+      'Prefer smaller files',
+      about: 'Of the same quality, the smaller file first. Starts sooner on a slow connection',
+      child: _Switch(label: 'Prefer smaller files', on: p.smaller, onChanged: (v) => s.setWatchPref(StreamPrefs.smallerKey, v ? '1' : '0')),
+    ),
+    _Section('Continue watching'),
+    _Row(
+      'Continue watching after',
+      about: 'How far into a film or episode it goes on Continue watching',
+      child: _Choices<int>(items: watchKeepFromChoices, value: int.tryParse(s.watchPref(watchKeepFromPref) ?? '') ?? watchKeepFrom.inSeconds, onPick: (v) => s.setWatchPref(watchKeepFromPref, '$v')),
+    ),
+  ];
 }
 
-class _Sources extends StatelessWidget {
-  const _Sources();
+// Sources, inside Media: Vesper's own filters for every addon, then subtitles
+// and ratings. To change an addon itself, Configure in Addons.
+List<Widget> _sourcesRows(BuildContext context) {
+  final s = context.store;
+  final p = StreamPrefs.read(s.watchPref);
+  final t = StreamTrim.read(s.watchPref);
+  return [
+    _Section('How many', first: true),
+    _Row(
+      'Most of each quality, per addon',
+      about: 'Say 3 keeps three 4K, three 1080p and three 720p from each addon',
+      child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: t.perQuality, onPick: (v) => s.setWatchPref(StreamTrim.perKey, '$v')),
+    ),
+    _Section('Size'),
+    _Row(
+      'Smallest file',
+      about: 'Leaves out files under this size',
+      child: _Choices<double>(items: {0: 'No limit', 0.5: '0.5 GB', 1: '1 GB', 2: '2 GB'}, value: t.minGb, onPick: (v) => s.setWatchPref(StreamTrim.minKey, '$v')),
+    ),
+    _Row(
+      'Biggest file',
+      about: 'Leaves out files over this size',
+      child: _Choices<double>(items: {0: 'No limit', 5: '5 GB', 10: '10 GB', 20: '20 GB', 40: '40 GB'}, value: t.maxGb, onPick: (v) => s.setWatchPref(StreamTrim.maxKey, '$v')),
+    ),
+    _Section('Leave out'),
+    _Row(
+      'Skip CAM and screener copies',
+      about: 'Copies filmed in a cinema, or sent out early to reviewers',
+      child: _Switch(label: 'Skip CAM and screener copies', on: p.skipCam, onChanged: (v) => s.setWatchPref(StreamPrefs.camKey, v ? '1' : '0')),
+    ),
+    _Row(
+      'Only ready streams',
+      about: 'Cached on your debrid service, or direct links: no waiting for a download first',
+      child: _Switch(label: 'Only ready streams', on: t.cachedOnly, onChanged: (v) => s.setWatchPref(StreamTrim.cachedKey, v ? '1' : '0')),
+    ),
+    _Row(
+      'Leave out HEVC (x265)',
+      about: 'For screens or computers that stutter on it',
+      child: _Switch(label: 'Leave out HEVC', on: t.noHevc, onChanged: (v) => s.setWatchPref(StreamTrim.hevcKey, v ? '1' : '0')),
+    ),
+    _Row(
+      'Leave out Dolby Vision',
+      about: 'Its colors look wrong on screens without it',
+      child: _Switch(label: 'Leave out Dolby Vision', on: t.noDv, onChanged: (v) => s.setWatchPref(StreamTrim.dvKey, v ? '1' : '0')),
+    ),
+    _Section('Subtitles'),
+    _Row(
+      'Subtitle languages',
+      about: 'Which languages Subtitles lists, and which come first',
+      child: FilledButton.tonal(onPressed: () => arrangeSubLangs(context, s), child: const Text('Arrange')),
+    ),
+    _Row(
+      'Most subtitles of each language',
+      about: 'Say 3 lists three Spanish, three English and so on, when the addons send many',
+      child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: int.tryParse(s.watchPref(subMostPref) ?? '') ?? 0, onPick: (v) => s.setWatchPref(subMostPref, '$v')),
+    ),
+    _Section('Ratings'),
+    _Row('Ratings from more sites', about: 'IMDb, TMDB, Rotten Tomatoes, Metacritic, Letterboxd and Trakt on each title. Needs a free key from mdblist.com', child: const MdbListKeyRow()),
+  ];
+}
+
+/// Media: Playback and Sources, two keys that open in place, as Nuvio's
+/// settings do (the owner's ask, 2026-11-10).
+class _Media extends StatefulWidget {
+  const _Media();
   @override
-  Widget build(BuildContext context) {
-    final s = context.store;
-    final p = StreamPrefs.read(s.watchPref);
-    final t = StreamTrim.read(s.watchPref);
-    return _page('Sources', "Vesper's own filters for every addon, then subtitles and ratings. To change an addon itself, use Configure in Addons.", [
-        _Section('How many', first: true),
-        _Row(
-          'Most of each quality, per addon',
-          about: 'Say 3 keeps three 4K, three 1080p and three 720p from each addon',
-          child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: t.perQuality, onPick: (v) => s.setWatchPref(StreamTrim.perKey, '$v')),
+  State<_Media> createState() => _MediaState();
+}
+
+class _MediaState extends State<_Media> {
+  String? _open;
+
+  Widget _key(String id, IconData icon, String title, String about) {
+    final on = _open == id;
+    return WFocus(
+      key: ValueKey('media $id'),
+      onTap: () => setState(() => _open = on ? null : id),
+      radius: 14,
+      builder: (_, lit) => AnimatedContainer(
+        duration: motion(context, W0.focus),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: BoxDecoration(color: lit ? W0.hover : Colors.transparent, borderRadius: BorderRadius.circular(14)),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: W0.variant, borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: W0.accent, size: 22),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: wt(16, w: FontWeight.w600)),
+                  const SizedBox(height: 3),
+                  Text(about, style: wt(13, c: W0.text3)),
+                ],
+              ),
+            ),
+            AnimatedRotation(
+              turns: on ? 0.5 : 0,
+              duration: motion(context, W0.focus),
+              child: const Icon(Icons.expand_more_rounded, color: W0.text3),
+            ),
+          ],
         ),
-        _Section('Size'),
-        _Row(
-          'Smallest file',
-          about: 'Leaves out files under this size',
-          child: _Choices<double>(items: {0: 'No limit', 0.5: '0.5 GB', 1: '1 GB', 2: '2 GB'}, value: t.minGb, onPick: (v) => s.setWatchPref(StreamTrim.minKey, '$v')),
-        ),
-        _Row(
-          'Biggest file',
-          about: 'Leaves out files over this size',
-          child: _Choices<double>(items: {0: 'No limit', 5: '5 GB', 10: '10 GB', 20: '20 GB', 40: '40 GB'}, value: t.maxGb, onPick: (v) => s.setWatchPref(StreamTrim.maxKey, '$v')),
-        ),
-        _Section('Leave out'),
-        _Row(
-          'Skip CAM and screener copies',
-          about: 'Copies filmed in a cinema, or sent out early to reviewers',
-          child: _Switch(label: 'Skip CAM and screener copies', on: p.skipCam, onChanged: (v) => s.setWatchPref(StreamPrefs.camKey, v ? '1' : '0')),
-        ),
-        _Row(
-          'Only ready streams',
-          about: 'Cached on your debrid service, or direct links: no waiting for a download first',
-          child: _Switch(label: 'Only ready streams', on: t.cachedOnly, onChanged: (v) => s.setWatchPref(StreamTrim.cachedKey, v ? '1' : '0')),
-        ),
-        _Row(
-          'Leave out HEVC (x265)',
-          about: 'For screens or computers that stutter on it',
-          child: _Switch(label: 'Leave out HEVC', on: t.noHevc, onChanged: (v) => s.setWatchPref(StreamTrim.hevcKey, v ? '1' : '0')),
-        ),
-        _Row(
-          'Leave out Dolby Vision',
-          about: 'Its colors look wrong on screens without it',
-          child: _Switch(label: 'Leave out Dolby Vision', on: t.noDv, onChanged: (v) => s.setWatchPref(StreamTrim.dvKey, v ? '1' : '0')),
-        ),
-        _Section('Subtitles'),
-        _Row(
-          'Subtitle languages',
-          about: 'Which languages Subtitles lists, and which come first',
-          child: FilledButton.tonal(onPressed: () => arrangeSubLangs(context, s), child: const Text('Arrange')),
-        ),
-        _Row(
-          'Most subtitles of each language',
-          about: 'Say 3 lists three Spanish, three English and so on, when the addons send many',
-          child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: int.tryParse(s.watchPref(subMostPref) ?? '') ?? 0, onPick: (v) => s.setWatchPref(subMostPref, '$v')),
-        ),
-        _Section('Ratings'),
-        _Row(
-          'Ratings from more sites',
-          about: 'IMDb, TMDB, Rotten Tomatoes, Metacritic, Letterboxd and Trakt on each title. Needs a free key from mdblist.com',
-          child: const MdbListKeyRow(),
-        ),
-    ]);
+      ),
+    );
   }
+
+  Widget _part(String id, IconData icon, String title, String about, List<Widget> Function(BuildContext) rows) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _key(id, icon, title, about),
+      AnimatedSize(
+        duration: motion(context, const Duration(milliseconds: 220)),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: _open == id
+            ? _Inner(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows(context)),
+                ),
+              )
+            : const SizedBox(width: double.infinity),
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => _page('Media', 'What Play does, and which sources, subtitles and ratings you see.', [
+    Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(color: W0.raised, borderRadius: BorderRadius.circular(18)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _part('playback', Icons.play_arrow_rounded, 'Playback', 'Autoplay, picking a stream, and Continue watching', _playingRows),
+          _part('sources', Icons.tune_rounded, 'Sources', 'Filters for every addon, subtitles and ratings', _sourcesRows),
+        ],
+      ),
+    ),
+  ]);
 }
 
 /// Home rows: every row the addons give, in order, each shown or hidden.
@@ -204,10 +285,7 @@ class _HomeRows extends StatelessWidget {
         children: [
           Text('Home rows', style: wt(15, w: FontWeight.w600)),
           const SizedBox(height: 3),
-          Text(
-            isTv ? 'Move rows with the arrows, and switch off the ones you never watch' : 'Drag rows into the order you like, and switch off the ones you never watch',
-            style: wt(12.5, c: W0.text3),
-          ),
+          Text(isTv ? 'Move rows with the arrows, and switch off the ones you never watch' : 'Drag rows into the order you like, and switch off the ones you never watch', style: wt(12.5, c: W0.text3)),
           const SizedBox(height: 12),
           ReorderableListView(
             shrinkWrap: true,
