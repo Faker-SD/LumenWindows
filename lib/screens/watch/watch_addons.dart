@@ -10,6 +10,7 @@ import '../../ui/net_image.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
 import '../highlights.dart' show highlightsPlayHere, openInBrowser;
+import 'watch_addon_web.dart' show configureInVesper;
 import '../source_page.dart' show askFirst;
 
 /// Opens an addon's own settings page. Tests hand in their own.
@@ -133,6 +134,34 @@ class _WatchAddonsState extends State<WatchAddons> {
     } catch (_) {
       // The browser is the person's own, and Vesper has nothing to add if it does not open.
     }
+  }
+
+  // The addon's own page in a window inside Vesper; what it saves updates it.
+  Future<void> _configureHere(WatchAddon a) async {
+    final s = context.storeOnce;
+    final c = await s.addonClient(a.id);
+    if (!mounted) return;
+    if (c == null) return setState(() => _notes[a.id] = (text: const AddonFailure(AddonProblem.notAddon).message, bad: true));
+    final link = await configureInVesper(context, c.configureUrl, name: a.manifest.name);
+    if (link == null || !mounted) return;
+    setState(() => _checking.add(a.id));
+    String note;
+    var bad = false;
+    try {
+      await s.replaceAddonLink(a.id, link);
+      note = 'Saved: ${a.manifest.name} uses its new settings.';
+    } on AddonFailure catch (e) {
+      note = e.message;
+      bad = true;
+    } catch (_) {
+      note = 'The new settings could not be read. Try again, or Configure in browser.';
+      bad = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      _checking.remove(a.id);
+      _notes[a.id] = (text: note, bad: bad);
+    });
   }
 
   Future<void> _remove(WatchAddon a) async {
@@ -279,7 +308,9 @@ class _WatchAddonsState extends State<WatchAddons> {
         _key(a, 'down', Icons.arrow_downward_rounded, 'Move down', i == n - 1 ? null : () => _move(a, i + 1, 'down')),
         _key(a, 'refresh', checking ? Icons.hourglass_top_rounded : Icons.refresh_rounded, 'Refresh', () => _check(a)),
         // Settings open in the browser, which only the PC has.
-        if (m.configurable && highlightsPlayHere) _key(a, 'configure', Icons.tune_rounded, 'Configure', () => _configure(a)),
+        // Two ways, the owner's ask (2026-11-10): inside Vesper, or in the browser as before.
+        if (m.configurable && highlightsPlayHere) _key(a, 'configure', Icons.tune_rounded, 'Configure in Vesper', () => _configureHere(a)),
+        if (m.configurable && highlightsPlayHere) _key(a, 'configure-web', Icons.open_in_browser_rounded, 'Configure in browser', () => _configure(a)),
         _key(a, 'remove', Icons.delete_outline_rounded, 'Remove', () => _remove(a)),
       ],
     );

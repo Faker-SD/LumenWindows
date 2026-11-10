@@ -47,10 +47,11 @@ AddonItem _item(WatchPlayArgs a, [Meta? full]) => AddonItem(
   id: a.meta.id,
   type: a.meta.type,
   name: a.meta.name,
-  poster: a.meta.poster,
-  background: a.meta.background,
-  logo: a.meta.logo,
-  description: a.meta.description ?? '',
+  poster: full?.poster ?? a.meta.poster,
+  background: full?.background ?? a.meta.background,
+  logo: full?.logo ?? a.meta.logo,
+  // The full details, for the pause screen: a catalog's own often lack them.
+  description: full?.description ?? a.meta.description ?? '',
   year: a.meta.releaseInfo,
   rating: a.meta.imdbRating,
   genres: a.meta.genres,
@@ -127,7 +128,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     unawaited(_s.loadMeta(widget.args.meta.type, widget.args.meta.id).then((m) {
       if (m == null || !mounted) return;
       _full = m;
-      if (m.videos.isNotEmpty) setState(() => _item0 = _item(widget.args, m));
+      setState(() => _item0 = _item(widget.args, m));
     }, onError: (Object _) => null));
     _opened.start();
   }

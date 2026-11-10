@@ -220,8 +220,8 @@ void main() {
 
   testWidgets('configure opens the addon settings page and never shows the link', (t) async {
     await boot(t, addons: [_metaLink, _otherLink]);
-    expect(find.byTooltip('Configure'), findsOneWidget, reason: 'only the addon that has settings');
-    await t.tap(find.byTooltip('Configure'));
+    expect(find.byTooltip('Configure in browser'), findsOneWidget, reason: 'only the addon that has settings');
+    await t.tap(find.byTooltip('Configure in browser'));
     await settle(t);
     expect(opened, ['https://a.example.test/$_key/configure']);
     noKeyShown();

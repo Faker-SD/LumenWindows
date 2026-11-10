@@ -10,6 +10,7 @@ class _Playback extends StatelessWidget {
     final s = context.store;
     final auto = watchAutoplayChoices.containsKey(s.watchPref(watchAutoplayPref)) ? s.watchPref(watchAutoplayPref)! : 'first';
     final p = StreamPrefs.read(s.watchPref);
+    final t = StreamTrim.read(s.watchPref);
     return ListView(
       padding: const EdgeInsets.only(bottom: 48),
       children: [
@@ -54,6 +55,38 @@ class _Playback extends StatelessWidget {
           'Prefer smaller files',
           about: 'Of the same quality, the smaller file first. Starts sooner on a slow connection',
           child: _Switch(label: 'Prefer smaller files', on: p.smaller, onChanged: (v) => s.setWatchPref(StreamPrefs.smallerKey, v ? '1' : '0')),
+        ),
+        // Vesper's own filters, the same for every addon (stream_trim.dart).
+        Padding(padding: const EdgeInsets.fromLTRB(0, 28, 0, 6), child: Text('Stream filters, for every addon', style: wt(18, w: FontWeight.w700))),
+        _Row(
+          'Most of each quality, per addon',
+          about: 'Say 3 keeps three 4K, three 1080p and three 720p from each addon',
+          child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: t.perQuality, onPick: (v) => s.setWatchPref(StreamTrim.perKey, '$v')),
+        ),
+        _Row(
+          'Smallest file',
+          about: 'Leaves out files under this size',
+          child: _Choices<double>(items: {0: 'No limit', 0.5: '0.5 GB', 1: '1 GB', 2: '2 GB'}, value: t.minGb, onPick: (v) => s.setWatchPref(StreamTrim.minKey, '$v')),
+        ),
+        _Row(
+          'Biggest file',
+          about: 'Leaves out files over this size',
+          child: _Choices<double>(items: {0: 'No limit', 5: '5 GB', 10: '10 GB', 20: '20 GB', 40: '40 GB'}, value: t.maxGb, onPick: (v) => s.setWatchPref(StreamTrim.maxKey, '$v')),
+        ),
+        _Row(
+          'Only ready streams',
+          about: 'Cached on your debrid service, or direct links: no waiting for a download first',
+          child: _Switch(label: 'Only ready streams', on: t.cachedOnly, onChanged: (v) => s.setWatchPref(StreamTrim.cachedKey, v ? '1' : '0')),
+        ),
+        _Row(
+          'Leave out HEVC (x265)',
+          about: 'For screens or computers that stutter on it',
+          child: _Switch(label: 'Leave out HEVC', on: t.noHevc, onChanged: (v) => s.setWatchPref(StreamTrim.hevcKey, v ? '1' : '0')),
+        ),
+        _Row(
+          'Leave out Dolby Vision',
+          about: 'Its colors look wrong on screens without it',
+          child: _Switch(label: 'Leave out Dolby Vision', on: t.noDv, onChanged: (v) => s.setWatchPref(StreamTrim.dvKey, v ? '1' : '0')),
         ),
       ],
     );

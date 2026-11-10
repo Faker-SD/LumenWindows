@@ -77,3 +77,12 @@ On a PC, posters and other pictures are kept in the data folder under
 SHA-1 of its address, never the address itself, since an address can carry an
 addon's key. Nothing leaves the device for this; files unused for 30 days go,
 and the folder is kept under 400 MB.
+
+## An addon's Configure page inside Vesper (2026-11-10)
+
+On Windows, Configure in Vesper opens the addon's own settings page in a web
+view over the app. The page is the addon's, loaded from the addon's own
+address. Vesper adds one script that only listens for the install link the
+page hands out (a stremio:// link, a manifest link clicked or copied) and
+then saves that link in the keystore, as Add does. Nothing else from the page
+is read or kept. Configure in browser stays for anyone who prefers it.
