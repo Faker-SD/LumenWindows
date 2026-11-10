@@ -13,6 +13,7 @@ import '../../ui/net_image.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
 import 'watch_clip_window.dart' show watchPlayClip;
+import 'watch_download_progress.dart' show DownloadProgress;
 import 'watch_release.dart';
 import 'watch_episodes.dart';
 import 'watch_go.dart';
@@ -359,6 +360,8 @@ class _WatchTitleState extends State<WatchTitle> {
                 ],
               ),
             ),
+            // How a film's download is going, under its keys (the owner, 2026-11-10).
+            if (m.type == 'movie') SizedBox(width: 420, child: DownloadProgress(type: m.type, id: m.id, videoId: m.id)),
           ],
         ),
       ),

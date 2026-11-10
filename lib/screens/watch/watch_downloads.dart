@@ -348,7 +348,11 @@ class _ShowCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
+          // A right click deletes the whole show, or opens its page (the owner, 2026-11-10).
+          Builder(
+            builder: (at) => GestureDetector(
+            onSecondaryTap: () => downloadMenu(at, eps),
+            child: Semantics(
             label: d.name,
             button: true,
             excludeSemantics: true,
@@ -374,6 +378,8 @@ class _ShowCard extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+          ),
             ),
           ),
           const SizedBox(height: 8),

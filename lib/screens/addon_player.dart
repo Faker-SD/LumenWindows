@@ -50,7 +50,7 @@ class AddonPlayerScreen extends StatefulWidget {
   final Future<AddonStream?> Function(AddonVideo v, AddonStream now)? findNext;
 
   /// Movies & Shows: Download, picture-in-picture, and the cast while paused.
-  final VoidCallback? onDownload;
+  final String Function()? onDownload;
   final VoidCallback? onPopOut;
   /// True once the pop-out took the engine, so leaving does not stop it.
   final bool Function()? keepEngine;
@@ -249,6 +249,8 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     _focus.dispose();
     _panel.dispose();
     _parts.dispose();
+    _toastEnd?.cancel();
+    _thumbs0?.dispose();
     // Kept once the page is gone: a pref tells every screen, which must not
     // happen while the tree is closing (it froze the app, 2026-11-09).
     if (widget.store.keepVolume) {
@@ -370,6 +372,22 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                 ),
               ),
               if (_sheet != null) _sheetView(),
+              if (_toast case final t?)
+                Positioned(
+                  top: 26,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Material(
+                      color: const Color(0xEE1F2025),
+                      shape: const StadiumBorder(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.download_done_rounded, color: gold, size: 20), const SizedBox(width: 10), Text(t, style: ts(15, w: FontWeight.w600))]),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -391,7 +409,11 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
         // The part playing now on the left, the time on the right, as Nuvio.
         PartLine(parts: _parts, pos: pos, time: '${_clock(pos)} / ${_clock(dur)}'),
         const SizedBox(height: 4),
-        Stack(
+        ScrubHover(
+          thumbs: _thumbs,
+          total: total,
+          clock: _clock,
+          child: Stack(
           alignment: Alignment.center,
           children: [
             SliderTheme(
@@ -418,6 +440,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
             Positioned.fill(child: PartMarks(parts: _parts, total: total)),
           ],
         ),
+        ),
         const SizedBox(height: 6),
         Row(
           children: [
@@ -433,24 +456,33 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
             const SizedBox(width: 12),
             // The owner's order (2026-11-09): skips, then Next and Episodes, then
             // subtitles, audio and sources; size, speed and details under More.
+            // The owner's order (2026-11-10): play, previous, next, then
+            // subtitles, audio, episodes and sources; the rest under More.
             if (series) ...[
               _btn(Icons.skip_previous_rounded, 'Previous episode', () => _panel.value = 'prev'),
               _btn(Icons.skip_next_rounded, 'Next episode', () => _panel.value = 'next'),
-              _btn(Icons.filter_none_rounded, 'Episodes', () => _panel.value = 'episodes'),
             ],
-            if (widget.onDownload case final down?) _btn(Icons.download_rounded, 'Download', down),
             _btn(Icons.closed_caption_rounded, 'Subtitles', () => setState(() => _sheet = 'subs')),
             _btn(Icons.graphic_eq_rounded, 'Audio', () => setState(() => _sheet = 'audio')),
+            if (series) _btn(Icons.filter_none_rounded, 'Episodes', () => _panel.value = 'episodes'),
             _btn(Icons.cloud_outlined, 'Sources', () => _panel.value = 'sources'),
             PopupMenuButton<String>(
               tooltip: 'More',
               color: const Color(0xFF1F2025),
               position: PopupMenuPosition.over,
-              offset: const Offset(0, -150),
+              offset: const Offset(0, -200),
               icon: Icon(Icons.more_horiz_rounded, color: _fit != 'Fit' || _speed != 1 ? gold : Colors.white, size: 26),
-              onSelected: (k) => setState(() => _sheet = k),
+              onSelected: (k) {
+                if (k == 'download') return _say(widget.onDownload!());
+                setState(() => _sheet = k);
+              },
               itemBuilder: (_) => [
-                for (final (k, icon, name, on) in [('fit', Icons.aspect_ratio_rounded, 'Picture size', _fit != 'Fit'), ('speed', Icons.speed_rounded, 'Speed', _speed != 1), ('info', Icons.info_outline_rounded, 'Details', false)])
+                for (final (k, icon, name, on) in [
+                  if (widget.onDownload != null) ('download', Icons.download_rounded, 'Download', false),
+                  ('fit', Icons.aspect_ratio_rounded, 'Picture size', _fit != 'Fit'),
+                  ('speed', Icons.speed_rounded, 'Speed', _speed != 1),
+                  ('info', Icons.info_outline_rounded, 'Details', false),
+                ])
                   PopupMenuItem(
                     value: k,
                     child: Row(children: [Icon(icon, size: 20, color: on ? gold : Colors.white), const SizedBox(width: 12), Text(name, style: ts(15, w: FontWeight.w600))]),
@@ -477,7 +509,31 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
 
   void _shut() => setState(() => _sheet = null);
 
+  // A word at the top for a few seconds, such as where a download goes.
+  String? _toast;
+  Timer? _toastEnd;
+  void _say(String text) {
+    _toastEnd?.cancel();
+    setState(() => _toast = text);
+    _toastEnd = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _toast = null);
+    });
+  }
+
   final _parts = ValueNotifier<List<SkipPart>>(const []);
+
+  // Pictures over the bar while it hovers: a film's own stream, a second
+  // quiet player. Remade when the source or episode changes.
+  ScrubThumbs? _thumbs0;
+  ScrubThumbs? get _thumbs {
+    final url = _stream.url;
+    if (url.isEmpty || url.startsWith('file:') || !url.startsWith('http')) return null;
+    if (_thumbs0?.url != url) {
+      _thumbs0?.dispose();
+      _thumbs0 = ScrubThumbs(url);
+    }
+    return _thumbs0;
+  }
 
   Widget _sheetView() {
     final t = _e.player.state.tracks;

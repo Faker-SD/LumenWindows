@@ -138,8 +138,8 @@ class _GameScreenState extends State<GameScreen> {
   // What plays in the page: the feed the user pressed Preview on, or the best
   // feed by itself, two seconds after the page opens.
   Feed? _shown(Store s, Row0 g, List<Feed> feeds) {
-    if (feeds.isEmpty) return null;
-    final id = _previewing ?? (_settled && !_stopped && s.previewsGame(g, feeds.first, nowS()) ? feeds.first.id : null);
+    if (feeds.isEmpty && _found.isEmpty) return null;
+    final id = _previewing ?? (feeds.isNotEmpty && _settled && !_stopped && s.previewsGame(g, feeds.first, nowS()) ? feeds.first.id : null);
     return [...feeds, ..._found].where((f) => f.id == id).firstOrNull;
   }
 
@@ -310,7 +310,9 @@ class _GameScreenState extends State<GameScreen> {
     final centre = TvStart(child: MatchCentre(g, key: ValueKey(widget.id), hide: hide, hideOthers: s.hideScores));
     final feeds = g['state'] == 'post' ? const <Feed>[] : _load(s, g);
     // While the first search runs, the page keeps the place its feeds will take.
-    final shelf = feeds.isNotEmpty || (g['state'] != 'post' && _feeds == null);
+    // With no feed found, the place stays for a channel the search below
+    // previews (the owner's ask, 2026-11-10).
+    final shelf = g['state'] != 'post';
     final shown = _released ? null : _shown(s, g, feeds);
     final board = GameBoard(g, hide: hide, onReveal: () => setState(() => _reveal = true));
     return LayoutBuilder(

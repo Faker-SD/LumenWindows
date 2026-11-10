@@ -14,6 +14,7 @@ import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
 import '../channel_dialogs.dart' show tellUndo;
 import 'watch_download_play.dart' show isDownloadStream;
+import 'watch_download_progress.dart' show tellTopRight;
 import 'watch_episodes.dart' show seasonName;
 
 // Where a download starts: a stream's right-click menu, the title page's key,
@@ -37,16 +38,11 @@ void startDownload(BuildContext context, MetaPreview m, {MetaVideo? v, WatchStre
   _tell(context, 'Downloading ${_what(m, v)}.');
 }
 
+// At the top right, and gone by itself, on any page (the owner's ask, 2026-11-10).
 void _tell(BuildContext context, String text) {
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-    SnackBar(
-      content: Text(text, style: ts(14.5)),
-      backgroundColor: Ink0.raised,
-      behavior: SnackBarBehavior.floating,
-      width: 460,
-      action: SnackBarAction(label: 'Downloads', onPressed: () => GoRouter.maybeOf(context)?.push(watchDownloadsPath)),
-    ),
-  );
+  final where = context.mounted ? Downloader.of(context.storeOnce).root : null;
+  final router = GoRouter.maybeOf(context);
+  tellTopRight(context, text.startsWith('Downloading') && where != null ? '$text  ·  Saving to $where' : text, onOpen: () => router?.push(watchDownloadsPath));
 }
 
 /// The episodes of [m] that are out, in order, optionally one season's and

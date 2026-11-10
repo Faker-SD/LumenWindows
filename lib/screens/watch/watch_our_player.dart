@@ -24,7 +24,10 @@ import 'package:go_router/go_router.dart';
 import '../../core/data/cast_data.dart';
 import '../popout.dart' show popOut;
 import 'watch_cast.dart' show PauseCastRow;
-import 'watch_download_keys.dart' show startDownload;
+import '../../core/data/profile_data.dart';
+import '../../core/data/watch_download_data.dart';
+import '../../core/downloads/downloader.dart';
+import '../../core/sources/failure.dart' show downloadNotReady;
 import 'watch_our_popout.dart';
 import 'watch_our_subs.dart';
 import 'watch_play_args.dart';
@@ -214,13 +217,23 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     pauseExtra: _cast,
   );
 
-  // Download: this film, or the episode playing, from the stream playing.
-  void _download() {
+  // Download: this film, or the episode playing, from the stream playing. The
+  // player shows what it says at the top, with the folder it goes to.
+  String _download() {
     final m = _full ?? widget.args.meta;
     final v = _subs0.video;
     final full = _full;
-    final mv = v == null || full == null ? null : full.videos.where((x) => x.id == v.id).firstOrNull;
-    startDownload(context, m, v: mv ?? (v == null ? null : MetaVideo(id: v.id, title: v.title, season: v.season, episode: v.episode)), stream: _subs0.playing);
+    final mv = v == null ? null : (full?.videos.where((x) => x.id == v.id).firstOrNull ?? MetaVideo(id: v.id, title: v.title, season: v.season, episode: v.episode));
+    final what = mv == null ? m.name : '${m.name} S${mv.season} E${mv.episode}';
+    final stream = _subs0.playing;
+    if (_s.kidsMode) return "Kids profiles don't download.";
+    if (stream != null && !canDownload(stream)) return downloadNotReady;
+    final d = newDownload(m, v: mv, stream: stream);
+    if (_s.downloadOf(d.type, d.id, d.videoId) case final had? when had.state != DownloadState.failed) {
+      return had.done ? '$what is already downloaded.' : '$what is already on its way.';
+    }
+    final dl = Downloader.of(_s)..add(d, stream: stream);
+    return 'Downloading $what  ·  Saving to ${dl.root}';
   }
 
   // The cast while paused, as Movies & Shows' own player shows it.

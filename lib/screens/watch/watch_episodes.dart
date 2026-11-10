@@ -9,6 +9,7 @@ import '../../ui/look.dart';
 import '../../ui/net_image.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
+import 'watch_download_progress.dart' show DownloadProgress;
 import 'watch_streams_ahead.dart';
 
 /// A season's name on its tab.
@@ -463,6 +464,7 @@ class _EpisodeCardState extends State<_EpisodeCard> {
                 style: wt(12.5, c: widget.coming ? W0.rating : W0.text3, w: widget.coming ? FontWeight.w600 : FontWeight.w400),
               ),
             ],
+            DownloadProgress(type: 'series', videoId: v.id),
           ],
         ),
       ),
