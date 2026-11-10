@@ -108,7 +108,7 @@ class PlayerListSheet extends StatelessWidget {
     child: Align(
       alignment: Alignment.bottomLeft,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(52, 40, 52, 110),
+        padding: const EdgeInsets.fromLTRB(52, 40, 52, 230),
         child: GestureDetector(
           onTap: () {},
           child: SizedBox(

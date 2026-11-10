@@ -32,7 +32,7 @@ const _speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 /// volume and the time on the right. Episodes, skipping and the next episode
 /// come from [PlayOverlay], drawn over it.
 class AddonPlayerScreen extends StatefulWidget {
-  const AddonPlayerScreen({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.now, required this.titleOf, this.video, this.onTmdb, this.subs, this.findNext, this.onDownload, this.onPopOut, this.pauseExtra, this.keepEngine});
+  const AddonPlayerScreen({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.now, required this.titleOf, this.video, this.onTmdb, this.subs, this.findNext, this.onDownload, this.onPopOut, this.pauseExtra, this.keepEngine, this.pauseSide});
   final Engine engine;
   final Store store;
   final AddonItem item;
@@ -55,6 +55,7 @@ class AddonPlayerScreen extends StatefulWidget {
   /// True once the pop-out took the engine, so leaving does not stop it.
   final bool Function()? keepEngine;
   final Widget Function(AddonVideo? v)? pauseExtra;
+  final Widget Function(AddonVideo? v)? pauseSide;
   @override
   State<AddonPlayerScreen> createState() => _AddonPlayerScreenState();
 }
@@ -328,6 +329,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                 findNext: widget.findNext,
                 partsOut: _parts,
                 pauseExtra: widget.pauseExtra,
+                pauseSide: widget.pauseSide,
                 onNow: (s, v) => setState(() {
                   widget.subs?.now(s, v);
                   _stream = s;

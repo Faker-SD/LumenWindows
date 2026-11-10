@@ -28,7 +28,7 @@ import 'addon_streams_board.dart';
 /// - The title's details while paused.
 /// - Subtitles from the addons, added to the player's own subtitle list.
 class PlayOverlay extends StatefulWidget {
-  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow, this.addonSubs = true, this.findNext, this.partsOut, this.pauseExtra});
+  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow, this.addonSubs = true, this.findNext, this.partsOut, this.pauseExtra, this.pauseSide});
 
   /// Opens Sources or Episodes from outside, such as the player's own keys;
   /// 'next' plays the next episode.
@@ -46,6 +46,8 @@ class PlayOverlay extends StatefulWidget {
   final ValueNotifier<List<SkipPart>>? partsOut;
   /// More under the details while paused: the cast, from Movies & Shows.
   final Widget Function(AddonVideo? v)? pauseExtra;
+  /// The cast down the left the moment it pauses, before the details come.
+  final Widget Function(AddonVideo? v)? pauseSide;
   final Engine engine;
   final Store store;
   final AddonItem item;
@@ -262,6 +264,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
   }
 
   void _playChanged(bool on) {
+    if (_paused != !on && widget.pauseSide != null) setState(() {});
     _paused = !on;
     _pauseWait?.cancel();
     if (on) {
@@ -451,6 +454,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
               ),
             ),
           ),
+        if (widget.pauseSide case final side? when _paused && !_showPause && _panel == null && _began) Positioned(left: 48, top: 130, bottom: 200, width: 320, child: IgnorePointer(child: side(v))),
         if (widget.pills && (_awake || _panel != null))
           Positioned(
             top: 22,

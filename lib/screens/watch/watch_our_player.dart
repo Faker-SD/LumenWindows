@@ -23,6 +23,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/data/cast_data.dart';
 import '../popout.dart' show popOut;
+import '../../ui/net_image.dart';
+import '../../ui/watch_look.dart' show wt;
 import 'watch_cast.dart' show PauseCastRow;
 import '../../core/data/profile_data.dart';
 import '../../core/data/watch_download_data.dart';
@@ -215,6 +217,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     onPopOut: _popOut,
     keepEngine: () => _handed,
     pauseExtra: _cast,
+    pauseSide: _castSide,
   );
 
   // Download: this film, or the episode playing, from the stream playing. The
@@ -244,6 +247,48 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     return FutureBuilder(
       future: _casts[id] ??= _s.watchCast(film: film, videoId: id),
       builder: (_, got) => SizedBox(width: 620, child: PauseCastRow(people: got.data ?? const [], film: film)),
+    );
+  }
+
+  // The cast down the left the moment it pauses, as Movies & Shows' own player.
+  Widget _castSide(AddonVideo? v) {
+    final film = _item0.type == 'movie';
+    final id = v?.id ?? widget.args.videoId;
+    return FutureBuilder(
+      future: _casts[id] ??= _s.watchCast(film: film, videoId: id),
+      builder: (_, got) {
+        final people = got.data ?? const <CastMember>[];
+        if (people.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(film ? 'In this film' : 'In this episode', style: wt(15, w: FontWeight.w700)),
+            const SizedBox(height: 10),
+            for (final c in people.take(8))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: SizedBox(width: 40, height: 54, child: c.photo == null ? const ColoredBox(color: Color(0xFF2A2A2E)) : NetImage(c.photo!, fit: BoxFit.cover, failed: const ColoredBox(color: Color(0xFF2A2A2E)))),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: wt(14.5, w: FontWeight.w700)),
+                          if (c.character case final ch?) Text(ch, maxLines: 1, overflow: TextOverflow.ellipsis, style: wt(12.5, c: const Color(0xFFB0B0B8))),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 
