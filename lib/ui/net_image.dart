@@ -47,6 +47,9 @@ String? artUrl(String? raw, {DateTime? now}) {
 // no login, and nothing but the picture comes back.
 final _plain = <String>{};
 
+// Sites already named in the log as failing, this run.
+final _hostsTold = <String>{};
+
 String _over(String url) => _plain.contains(url) && url.startsWith('https://') ? 'http://${url.substring(8)}' : url;
 
 // One set of connections for every picture, a few at a time to each site.
@@ -59,9 +62,16 @@ HttpClient get _http {
   final o = HttpOverrides.current;
   if (_client == null || !identical(o, _clientFor)) {
     _clientFor = o;
+    // Some picture sites behind Cloudflare turn away Dart's own name, so
+    // posters from those addons never came (the owner's report, 2026-11-10).
     _client = HttpClient()
       ..maxConnectionsPerHost = 6
       ..connectionTimeout = const Duration(seconds: 10);
+    try {
+      _client!.userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Vesper';
+    } on Object {
+      // A test's stand-in client has no name to set.
+    }
   }
   return _client!;
 }
@@ -248,6 +258,10 @@ class _NetImageState extends State<NetImage> {
     // not a picture has nothing to give, so only a failed connection is tried again.
     final gone = error is NetworkImageLoadException || error is _NotAPicture;
     artFailed(widget.url, gone: gone);
+    // Once a run for each site: which one, and what it said, never the address,
+    // which can carry an addon's key.
+    final host = Uri.tryParse(widget.url)?.host ?? '?';
+    if (_hostsTold.add(host)) vlog.info('image', 'A picture from $host did not load (${error is NetworkImageLoadException ? 'it answered ${error.statusCode}' : error.runtimeType})');
     if (error is _NotAPicture && !_told) {
       _told = true;
       vlog.info('image', error.svg ? 'A logo is an SVG drawing, which Vesper cannot show' : 'A logo address gave back something that is not a picture');

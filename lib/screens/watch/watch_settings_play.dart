@@ -130,27 +130,51 @@ List<Widget> _sourcesRows(BuildContext context) {
       about: 'Say 3 lists three Spanish, three English and so on, when the addons send many',
       child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: int.tryParse(s.watchPref(subMostPref) ?? '') ?? 0, onPick: (v) => s.setWatchPref(subMostPref, '$v')),
     ),
-    _Section('Ratings'),
-    _Row('Ratings from more sites', about: 'IMDb, TMDB, Rotten Tomatoes, Metacritic, Letterboxd and Trakt on each title. Needs a free key from mdblist.com', child: const MdbListKeyRow()),
   ];
 }
 
 /// Media: Playback and Sources, two keys that open in place, as Nuvio's
 /// settings do (the owner's ask, 2026-11-10).
-class _Media extends StatefulWidget {
+class _Media extends StatelessWidget {
   const _Media();
   @override
-  State<_Media> createState() => _MediaState();
+  Widget build(BuildContext context) => const _Folds('Media', 'What Play does, and which sources and subtitles you see.', [
+    _Part('playback', Icons.play_arrow_rounded, 'Playback', 'Autoplay, picking a stream, and Continue watching', rows: _playingRows),
+    _Part('sources', Icons.tune_rounded, 'Sources', 'Filters for every addon, and subtitles', rows: _sourcesRows),
+  ]);
 }
 
-class _MediaState extends State<_Media> {
+/// One key on a page of keys: it opens its [rows] in place, or does [onTap].
+class _Part {
+  const _Part(this.id, this.icon, this.title, this.about, {this.rows, this.onTap});
+  final String id;
+  final IconData icon;
+  final String title;
+  final String about;
+  final List<Widget> Function(BuildContext)? rows;
+  final void Function(BuildContext)? onTap;
+}
+
+/// A page of keys in one card, as Nuvio's settings pages: an icon, a name and
+/// a line each. One opens at a time.
+class _Folds extends StatefulWidget {
+  const _Folds(this.title, this.about, this.parts, {this.top});
+  final String title;
+  final String about;
+  final List<_Part> parts;
+  final Widget? top;
+  @override
+  State<_Folds> createState() => _FoldsState();
+}
+
+class _FoldsState extends State<_Folds> {
   String? _open;
 
-  Widget _key(String id, IconData icon, String title, String about) {
-    final on = _open == id;
+  Widget _key(_Part p) {
+    final on = _open == p.id;
     return WFocus(
-      key: ValueKey('media $id'),
-      onTap: () => setState(() => _open = on ? null : id),
+      key: ValueKey('fold ${p.id}'),
+      onTap: () => p.rows == null ? p.onTap?.call(context) : setState(() => _open = on ? null : p.id),
       radius: 14,
       builder: (_, lit) => AnimatedContainer(
         duration: motion(context, W0.focus),
@@ -162,62 +186,61 @@ class _MediaState extends State<_Media> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(color: W0.variant, borderRadius: BorderRadius.circular(12)),
-              child: Icon(icon, color: W0.accent, size: 22),
+              child: Icon(p.icon, color: W0.accent, size: 22),
             ),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: wt(16, w: FontWeight.w600)),
+                  Text(p.title, style: wt(16, w: FontWeight.w600)),
                   const SizedBox(height: 3),
-                  Text(about, style: wt(13, c: W0.text3)),
+                  Text(p.about, style: wt(13, c: W0.text3)),
                 ],
               ),
             ),
-            AnimatedRotation(
-              turns: on ? 0.5 : 0,
-              duration: motion(context, W0.focus),
-              child: const Icon(Icons.expand_more_rounded, color: W0.text3),
-            ),
+            if (p.rows == null)
+              const Icon(Icons.chevron_right_rounded, color: W0.text3)
+            else
+              AnimatedRotation(
+                turns: on ? 0.5 : 0,
+                duration: motion(context, W0.focus),
+                child: const Icon(Icons.expand_more_rounded, color: W0.text3),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _part(String id, IconData icon, String title, String about, List<Widget> Function(BuildContext) rows) => Column(
+  Widget _part(_Part p) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _key(id, icon, title, about),
-      AnimatedSize(
-        duration: motion(context, const Duration(milliseconds: 220)),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topCenter,
-        child: _open == id
-            ? _Inner(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows(context)),
-                ),
-              )
-            : const SizedBox(width: double.infinity),
-      ),
+      _key(p),
+      if (p.rows != null)
+        AnimatedSize(
+          duration: motion(context, const Duration(milliseconds: 220)),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _open == p.id
+              ? _Inner(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: p.rows!(context)),
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
     ],
   );
 
   @override
-  Widget build(BuildContext context) => _page('Media', 'What Play does, and which sources, subtitles and ratings you see.', [
+  Widget build(BuildContext context) => _page(widget.title, widget.about, [
+    ?widget.top,
     Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(color: W0.raised, borderRadius: BorderRadius.circular(18)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _part('playback', Icons.play_arrow_rounded, 'Playback', 'Autoplay, picking a stream, and Continue watching', _playingRows),
-          _part('sources', Icons.tune_rounded, 'Sources', 'Filters for every addon, subtitles and ratings', _sourcesRows),
-        ],
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final p in widget.parts) _part(p)]),
     ),
   ]);
 }

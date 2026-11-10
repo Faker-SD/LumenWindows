@@ -20,6 +20,7 @@ class Profile {
 enum PinCheck { right, wrong, locked, unset }
 
 const _unlockS = 300;
+const rememberProfilePref = 'profiles.remember';
 const _nameLimit = 30;
 
 /// What only lasts while Vesper runs.
@@ -52,7 +53,12 @@ extension ProfileData on Store {
 
   /// The picker at launch. It appears once, and only when Vesper started with
   /// more than one profile.
-  bool get needsProfilePick => _s.gate ??= profiles().length > 1;
+  bool get needsProfilePick => _s.gate ??= profiles().length > 1 && !rememberProfile;
+
+  /// Settings, System, Remember last profile: launch straight into the
+  /// profile open last, with no picker. For the whole device.
+  bool get rememberProfile => pref(rememberProfilePref) == '1';
+  set rememberProfile(bool on) => setPref(rememberProfilePref, on ? '1' : '0');
 
   void profilePicked() {
     _s.gate = false;

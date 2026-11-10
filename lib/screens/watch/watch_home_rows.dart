@@ -227,6 +227,11 @@ Future<void> posterMenu(BuildContext at, MetaPreview m) async {
   saved ? store.removeFromLibrary(m.type, m.id) : store.saveToLibrary(m);
 }
 
+final _imdb = RegExp(r'^tt\d+$');
+
+/// Cinemeta's poster for an IMDb title, for when a list's own fails.
+String? watchSparePoster(String id) => _imdb.hasMatch(id) ? 'https://images.metahub.space/poster/medium/$id/img' : null;
+
 /// One poster that opens its title. Right-click (a TV's long press or menu
 /// key) offers Save to Library. With [named], its name and year sit under it.
 class WatchPoster extends StatelessWidget {
@@ -276,7 +281,11 @@ class WatchPoster extends StatelessWidget {
 
   Widget _art(BuildContext context) {
     final url = webArt(watchArt(m.poster));
-    final gap = WArtGap(m.name);
+    // A poster that fails, or a list that sends none, falls back to
+    // Cinemeta's poster for the same IMDb title before showing just its name.
+    final spare = watchSparePoster(m.id);
+    final name = WArtGap(m.name);
+    final gap = spare == null || spare == url ? name : NetImage(spare, failed: name, cacheWidth: (size.width * MediaQuery.devicePixelRatioOf(context)).round());
     final dpr = MediaQuery.devicePixelRatioOf(context);
     Widget out = WFocus(
       focusNode: node,
@@ -293,7 +302,7 @@ class WatchPoster extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (url == null) gap else NetImage(url, failed: gap, cacheWidth: (size.width * dpr).round(), frameBuilder: (_, child, frame, _) => frame == null ? gap : child),
+              if (url == null) gap else NetImage(url, failed: gap, cacheWidth: (size.width * dpr).round(), frameBuilder: (_, child, frame, _) => frame == null ? name : child),
               // A recent film in cinemas, or still to come, says so.
               if (m.type == 'movie') Positioned(left: 8, top: 8, right: 8, child: Align(alignment: Alignment.topLeft, child: WatchCinemaTag(m))),
             ],

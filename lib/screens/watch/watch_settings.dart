@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -5,10 +8,16 @@ import '../../core/addons/streams.dart';
 import '../../core/addons/watch_rows.dart';
 import '../../core/data/addon_data.dart';
 import '../../core/data/stream_badges.dart';
+import '../../core/data/profile_data.dart';
+import '../../core/data/title_data.dart';
+import '../../core/data/tracking_data.dart';
+import '../../core/sources/trakt.dart' show TraktCode;
+import '../../core/updates.dart';
+import '../../ui/net_image.dart' show netImageDir;
 import '../../core/addons/stream_trim.dart';
 import '../../core/data/subtitle_langs_data.dart' show subMostPref;
 import '../../core/data/watch_look_data.dart';
-import '../../core/data/watch_progress_data.dart' show watchKeepFrom, watchKeepFromChoices, watchKeepFromPref;
+import '../../core/data/watch_progress_data.dart';
 import '../../core/downloads/downloader.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';
@@ -17,9 +26,11 @@ import 'watch_addons.dart';
 import 'watch_ratings.dart' show MdbListKeyRow;
 import 'watch_sub_langs.dart' show arrangeSubLangs;
 import 'watch_download_play.dart' show openFolder, pickFolder;
+import 'watch_profiles.dart';
 import 'watch_soon.dart';
 
 part 'watch_settings_downloads.dart';
+part 'watch_settings_more.dart';
 part 'watch_settings_play.dart';
 
 /// What Play does: straight to the best ready stream (the default), the same
@@ -33,7 +44,7 @@ const watchAutoplayChoices = {'first': 'First addon in my list', 'best': 'Best r
 const watchClickPref = 'watch.click';
 const watchClickChoices = {'page': 'Open its page', 'play': 'Play it'};
 
-enum WatchSettingsTab { look, addons, media, downloads }
+enum WatchSettingsTab { you, look, addons, media, services, downloads, system }
 
 /// Movies & Shows' own settings: how it looks, its addons, and playback.
 /// Everything here belongs to the open profile.
@@ -47,7 +58,15 @@ class WatchSettings extends StatefulWidget {
 class _WatchSettingsState extends State<WatchSettings> {
   late var _tab = widget.tab;
 
-  static const _names = {WatchSettingsTab.look: 'Look', WatchSettingsTab.addons: 'Addons', WatchSettingsTab.media: 'Media', WatchSettingsTab.downloads: 'Downloads'};
+  static const _names = {
+    WatchSettingsTab.you: ('You', Icons.person_rounded),
+    WatchSettingsTab.look: ('Look', Icons.palette_rounded),
+    WatchSettingsTab.addons: ('Addons', Icons.extension_rounded),
+    WatchSettingsTab.media: ('Media', Icons.play_arrow_rounded),
+    WatchSettingsTab.services: ('Services', Icons.link_rounded),
+    WatchSettingsTab.downloads: ('Downloads', Icons.download_rounded),
+    WatchSettingsTab.system: ('System', Icons.settings_rounded),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -56,12 +75,15 @@ class _WatchSettingsState extends State<WatchSettings> {
     final narrow = MediaQuery.sizeOf(context).width < 900;
     final nav = [
       for (final t in WatchSettingsTab.values)
-        if (!isTv || t != WatchSettingsTab.downloads) _NavKey(_names[t]!, on: t == _tab, onTap: () => setState(() => _tab = t)),
+        if (!isTv || t != WatchSettingsTab.downloads) _NavKey(_names[t]!.$1, icon: _names[t]!.$2, on: t == _tab, onTap: () => setState(() => _tab = t)),
     ];
     final body = switch (_tab) {
       WatchSettingsTab.look => const _Look(),
       WatchSettingsTab.addons => const WatchAddons(inset: EdgeInsets.fromLTRB(0, 0, 0, 48)),
+      WatchSettingsTab.you => const _You(),
       WatchSettingsTab.media => const _Media(),
+      WatchSettingsTab.services => const _Services(),
+      WatchSettingsTab.system => const _System(),
       WatchSettingsTab.downloads => const _Downloads(),
     };
     if (narrow) {
@@ -97,7 +119,8 @@ class _WatchSettingsState extends State<WatchSettings> {
 }
 
 class _NavKey extends StatelessWidget {
-  const _NavKey(this.label, {required this.on, required this.onTap});
+  const _NavKey(this.label, {required this.icon, required this.on, required this.onTap});
+  final IconData icon;
   final String label;
   final bool on;
   final VoidCallback onTap;
@@ -111,9 +134,19 @@ class _NavKey extends StatelessWidget {
         duration: motion(context, W0.focus),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(color: on ? W0.card : (lit ? W0.hover : Colors.transparent), borderRadius: BorderRadius.circular(12)),
-        child: Text(
-          label,
-          style: wt(15, w: FontWeight.w600, c: on ? W0.text : W0.text2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 20, color: on ? W0.accent : W0.text3),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: wt(15, w: FontWeight.w600, c: on ? W0.text : W0.text2),
+              ),
+            ),
+          ],
         ),
       ),
     ),

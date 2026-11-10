@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:vesper/core/addons/streams.dart';
 import 'package:vesper/core/addons/watch_rows.dart';
 import 'package:vesper/core/data/addon_data.dart';
+import 'package:vesper/core/data/profile_data.dart';
 import 'package:vesper/core/store.dart';
 import 'package:vesper/screens/watch/watch_customize.dart';
 import 'package:vesper/screens/watch/watch_routes.dart';
@@ -144,5 +145,33 @@ void main() {
     await t.tap(find.text('Any'));
     await t.pump(const Duration(milliseconds: 300));
     expect(StreamPrefs.read(store.watchPref).language, isNull);
+  });
+
+  testWidgets('You, Services and System, as Nuvio has them', (t) async {
+    await boot(t);
+    await t.tap(find.text('System'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byKey(const ValueKey('switch Remember last profile')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(store.rememberProfile, isTrue);
+    expect(find.text('Check for updates'), findsWidgets);
+    await t.tap(find.text('Services'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Integrations'));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Ratings from more sites'), findsOneWidget);
+    await t.tap(find.text('You'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Switch profile'));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text("Who's watching?"), findsOneWidget);
+    expect(find.text('Add profile'), findsOneWidget);
+    await t.tap(find.text('Manage Profiles'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Manage profiles'), findsOneWidget);
   });
 }

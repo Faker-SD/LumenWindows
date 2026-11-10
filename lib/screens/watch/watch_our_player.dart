@@ -27,6 +27,7 @@ import '../../ui/net_image.dart';
 import '../../ui/watch_look.dart' show wt;
 import 'watch_cast.dart' show PauseCastRow;
 import '../../core/data/profile_data.dart';
+import '../../core/data/tracking_data.dart';
 import '../../core/data/watch_download_data.dart';
 import '../../core/downloads/downloader.dart';
 import '../../core/sources/failure.dart' show downloadNotReady;
@@ -167,12 +168,22 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     _s.saveWatchProgress(meta: _full ?? a.meta, videoId: same ? a.videoId : v.id, posMs: keptAt(pos, len), lenMs: len.inMilliseconds, pick: same ? StreamPick.of(a.stream) : null, label: same ? a.label : 'S${v.season} E${v.episode}');
   }
 
+  // Services, Tracking: where it stopped goes to Trakt, which marks it
+  // watched past 80% and keeps the place otherwise. Nothing when not linked.
+  void _trakt() {
+    final (pos, len) = _last ?? (Duration.zero, Duration.zero);
+    if (len <= Duration.zero || pos <= Duration.zero) return;
+    final v = _subs0.video;
+    _s.traktScrobble('stop', (_full ?? widget.args.meta).id, pos.inMilliseconds * 100 / len.inMilliseconds, season: v?.season, episode: v?.episode);
+  }
+
   @override
   void dispose() {
     // After the page is gone, so nothing tells the screens while they close;
     // then Home is told, so Continue watching shows the place at once.
     Future.microtask(() {
       _save();
+      _trakt();
       _s.changed();
     });
     unawaited(_place?.cancel());
