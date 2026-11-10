@@ -30,6 +30,8 @@ import '../../core/data/profile_data.dart';
 import '../../core/data/watch_download_data.dart';
 import '../../core/downloads/downloader.dart';
 import '../../core/sources/failure.dart' show downloadNotReady;
+import 'watch_download_keys.dart' show watchDownloadsPath;
+import 'watch_download_progress.dart' show tellTopRight;
 import 'watch_our_popout.dart';
 import 'watch_our_subs.dart';
 import 'watch_play_args.dart';
@@ -225,7 +227,20 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
 
   // Download: this film, or the episode playing, from the stream playing. The
   // player shows what it says at the top, with the folder it goes to.
-  String _download() {
+  String _download() => _tellDownload(_downloadNow());
+
+  // At the top right, as anywhere else in Vesper; a click leaves the player for Downloads.
+  String _tellDownload(String text) {
+    final nav = Navigator.of(context);
+    final router = GoRouter.of(context);
+    tellTopRight(context, text, onOpen: () {
+      nav.maybePop();
+      router.push(watchDownloadsPath);
+    });
+    return '';
+  }
+
+  String _downloadNow() {
     final m = _full ?? widget.args.meta;
     final v = _subs0.video;
     final full = _full;

@@ -9,6 +9,7 @@ import '../../ui/net_image.dart';
 import '../../ui/watch_look.dart';
 import 'watch_download_keys.dart';
 import 'watch_download_progress.dart';
+import 'watch_downloads.dart' show downloadMenu;
 import 'watch_episodes.dart' show seasonName;
 
 /// Episodes, on a downloaded show's page: every episode of the season out so
@@ -101,7 +102,8 @@ class _Row extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 24),
             child: kept
-                ? const Tooltip(message: 'On this PC', child: Icon(Icons.download_done_rounded, color: W0.accent, size: 26))
+                // A click on a kept one: Play, its folder or Delete (the owner, 2026-11-10).
+                ? Builder(builder: (at) => WRound(Icons.download_done_rounded, tip: 'On this PC', size: 44, onTap: () => downloadMenu(at, [d])))
                 : going
                 ? const Icon(Icons.downloading_rounded, color: W0.text2, size: 26)
                 : WRound(Icons.download_rounded, tip: 'Download', size: 44, onTap: () => startDownload(context, m, v: v)),

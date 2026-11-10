@@ -475,7 +475,11 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
               offset: const Offset(0, -200),
               icon: Icon(Icons.more_horiz_rounded, color: _fit != 'Fit' || _speed != 1 ? gold : Colors.white, size: 26),
               onSelected: (k) {
-                if (k == 'download') return _say(widget.onDownload!());
+                if (k == 'download') {
+                  final said = widget.onDownload!();
+                  if (said.isNotEmpty) _say(said);
+                  return;
+                }
                 setState(() => _sheet = k);
               },
               itemBuilder: (_) => [
