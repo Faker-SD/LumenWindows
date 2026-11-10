@@ -468,6 +468,17 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
             _btn(Icons.graphic_eq_rounded, 'Audio', () => setState(() => _sheet = 'audio')),
             if (series) _btn(Icons.filter_none_rounded, 'Episodes', () => _panel.value = 'episodes'),
             _btn(Icons.cloud_outlined, 'Sources', () => _panel.value = 'sources'),
+            // A film has room for them all, so no More (the owner, 2026-11-10).
+            if (!series) ...[
+              if (widget.onDownload case final down?)
+                _btn(Icons.download_rounded, 'Download', () {
+                  final said = down();
+                  if (said.isNotEmpty) _say(said);
+                }),
+              _btn(Icons.aspect_ratio_rounded, 'Picture size', () => setState(() => _sheet = 'fit')),
+              _btn(Icons.speed_rounded, 'Speed', () => setState(() => _sheet = 'speed')),
+              _btn(Icons.info_outline_rounded, 'Details', () => setState(() => _sheet = 'info')),
+            ] else
             PopupMenuButton<String>(
               tooltip: 'More',
               color: const Color(0xFF1F2025),

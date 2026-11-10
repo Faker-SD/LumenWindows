@@ -56,6 +56,11 @@ class _Playback extends StatelessWidget {
           about: 'Of the same quality, the smaller file first. Starts sooner on a slow connection',
           child: _Switch(label: 'Prefer smaller files', on: p.smaller, onChanged: (v) => s.setWatchPref(StreamPrefs.smallerKey, v ? '1' : '0')),
         ),
+        _Row(
+          'Ratings from more sites',
+          about: 'IMDb, TMDB, Rotten Tomatoes, Metacritic, Letterboxd and Trakt on each title. Needs a free key from mdblist.com',
+          child: const MdbListKeyRow(),
+        ),
         // Vesper's own filters, the same for every addon (stream_trim.dart).
         Padding(padding: const EdgeInsets.fromLTRB(0, 28, 0, 6), child: Text('Stream filters, for every addon', style: wt(18, w: FontWeight.w700))),
         _Row(

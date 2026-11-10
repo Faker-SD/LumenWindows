@@ -86,3 +86,10 @@ address. Vesper adds one script that only listens for the install link the
 page hands out (a stremio:// link, a manifest link clicked or copied) and
 then saves that link in the keystore, as Add does. Nothing else from the page
 is read or kept. Configure in browser stays for anyone who prefers it.
+
+## Ratings through MDBList (2026-11-10)
+
+With an MDBList key saved in Movies & Shows' Playback settings, a title's page
+asks api.mdblist.com for that title's ratings, sending its IMDb id and the
+key. The key lives in the keystore only; the ratings are kept a week in
+ratings.json in the data folder. Without a key nothing is asked.

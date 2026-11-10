@@ -14,6 +14,7 @@ import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
 import 'watch_clip_window.dart' show watchPlayClip;
 import 'watch_download_progress.dart' show DownloadProgress;
+import 'watch_ratings.dart' show WatchRatings;
 import 'watch_release.dart';
 import 'watch_episodes.dart';
 import 'watch_go.dart';
@@ -304,6 +305,7 @@ class _WatchTitleState extends State<WatchTitle> {
           children: [
             _Name(m, sizes: z, width: textW),
             if (facts.isNotEmpty) ...[SizedBox(height: z.gap(20)), _Line(facts, size: z.meta, weight: FontWeight.w700)],
+            WatchRatings(id: m.id.split(':').first, show: m.type != 'movie', size: z.meta * 0.92),
             WatchReleaseNote(m, size: z.kinds, top: z.gap(12)),
             if (kinds.isNotEmpty) ...[
               SizedBox(height: z.gap(10)),
