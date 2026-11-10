@@ -29,7 +29,7 @@ const watchAutoplayChoices = {'first': 'First addon in my list', 'best': 'Best r
 const watchClickPref = 'watch.click';
 const watchClickChoices = {'page': 'Open its page', 'play': 'Play it'};
 
-enum WatchSettingsTab { look, addons, playback, downloads }
+enum WatchSettingsTab { look, playback, sources, subtitles, addons, downloads }
 
 /// Movies & Shows' own settings: how it looks, its addons, and playback.
 /// Everything here belongs to the open profile.
@@ -43,7 +43,7 @@ class WatchSettings extends StatefulWidget {
 class _WatchSettingsState extends State<WatchSettings> {
   late var _tab = widget.tab;
 
-  static const _names = {WatchSettingsTab.look: 'Look', WatchSettingsTab.addons: 'Addons', WatchSettingsTab.playback: 'Playback', WatchSettingsTab.downloads: 'Downloads'};
+  static const _names = {WatchSettingsTab.playback: 'Playing', WatchSettingsTab.sources: 'Sources', WatchSettingsTab.subtitles: 'Subtitles & ratings', WatchSettingsTab.addons: 'Addons', WatchSettingsTab.look: 'Look', WatchSettingsTab.downloads: 'Downloads'};
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +54,9 @@ class _WatchSettingsState extends State<WatchSettings> {
     final body = switch (_tab) {
       WatchSettingsTab.look => const _Look(),
       WatchSettingsTab.addons => const WatchAddons(inset: EdgeInsets.fromLTRB(0, 0, 0, 48)),
-      WatchSettingsTab.playback => const _Playback(),
+      WatchSettingsTab.playback => const _Playing(),
+      WatchSettingsTab.sources => const _Sources(),
+      WatchSettingsTab.subtitles => const _SubsRatings(),
       WatchSettingsTab.downloads => const _Downloads(),
     };
     if (narrow) {

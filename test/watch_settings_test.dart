@@ -96,16 +96,22 @@ void main() {
 
   testWidgets('Playback offers the autoplay choices in plain words', (t) async {
     await boot(t);
-    await t.tap(find.text('Playback'));
+    await t.tap(find.text('Playing'));
     await t.pump(const Duration(milliseconds: 300));
     expect(StreamPrefs.read(store.watchPref).skipCam, isTrue, reason: 'on by default');
     await t.tap(find.text('1080p'));
     await t.tap(find.text('Spanish'));
-    await t.tap(find.byKey(const ValueKey('switch Skip CAM and screener copies')));
     await t.tap(find.byKey(const ValueKey('switch Prefer smaller files')));
+    await t.pump(const Duration(milliseconds: 300));
+    // Leaving out copies is with the other filters, on Sources (2026-11-10).
+    await t.tap(find.text('Sources'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byKey(const ValueKey('switch Skip CAM and screener copies')));
     await t.pump(const Duration(milliseconds: 300));
     final p = StreamPrefs.read(store.watchPref);
     expect([p.maxQuality, p.language, p.skipCam, p.smaller], [1080, 'Spanish', false, true]);
+    await t.tap(find.text('Playing'));
+    await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.text('Any'));
     await t.pump(const Duration(milliseconds: 300));
     expect(StreamPrefs.read(store.watchPref).language, isNull);

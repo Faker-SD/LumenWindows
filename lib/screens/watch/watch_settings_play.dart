@@ -3,19 +3,41 @@ part of 'watch_settings.dart';
 // Movies & Shows settings: Playback, and the Home rows it arranges. Split from
 // watch_settings.dart.
 
-class _Playback extends StatelessWidget {
-  const _Playback();
+// Movies & Shows settings, in three tabs (the owner's ask, 2026-11-10, to
+// find things more easily): Playing, Sources, and Subtitles & ratings, each
+// in short sections.
+
+class _Section extends StatelessWidget {
+  const _Section(this.text, {this.first = false});
+  final String text;
+  final bool first;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(0, first ? 4 : 30, 0, 8),
+    child: Text(text.toUpperCase(), style: wt(13, w: FontWeight.w800, c: W0.text3).copyWith(letterSpacing: 1.2)),
+  );
+}
+
+Widget _page(String title, String about, List<Widget> rows) => ListView(
+  padding: const EdgeInsets.only(bottom: 48),
+  children: [
+    Text(title, style: wt(28, w: FontWeight.w800, spacing: -0.6)),
+    const SizedBox(height: 6),
+    Text(about, style: wt(14.5, c: W0.text2)),
+    const SizedBox(height: 18),
+    ...rows,
+  ],
+);
+
+class _Playing extends StatelessWidget {
+  const _Playing();
   @override
   Widget build(BuildContext context) {
     final s = context.store;
     final auto = watchAutoplayChoices.containsKey(s.watchPref(watchAutoplayPref)) ? s.watchPref(watchAutoplayPref)! : 'first';
     final p = StreamPrefs.read(s.watchPref);
-    final t = StreamTrim.read(s.watchPref);
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 48),
-      children: [
-        Text('Playback', style: wt(28, w: FontWeight.w800, spacing: -0.6)),
-        const SizedBox(height: 18),
+    return _page('Playing', 'What happens when you press Play, and what is kept.', [
+        _Section('Starting', first: true),
         _Row(
           'Autoplay',
           about: 'What Play does: start the best ready stream, or let you pick',
@@ -26,16 +48,7 @@ class _Playback extends StatelessWidget {
           about: 'Open its page, or play it straight away the way Autoplay says',
           child: _Choices<String>(items: watchClickChoices, value: s.watchPref(watchClickPref) == 'play' ? 'play' : 'page', onPick: (v) => s.setWatchPref(watchClickPref, v)),
         ),
-        _Row(
-          'Subtitle languages',
-          about: 'Which languages Subtitles lists, and which come first',
-          child: FilledButton.tonal(onPressed: () => arrangeSubLangs(context, s), child: const Text('Arrange')),
-        ),
-        _Row(
-          'Continue watching after',
-          about: 'How far into a film or episode it goes on Continue watching',
-          child: _Choices<int>(items: watchKeepFromChoices, value: int.tryParse(s.watchPref(watchKeepFromPref) ?? '') ?? watchKeepFrom.inSeconds, onPick: (v) => s.setWatchPref(watchKeepFromPref, '$v')),
-        ),
+        _Section('Picking a stream'),
         _Row(
           'Best quality up to',
           about: 'Autoplay never picks sharper than this',
@@ -47,27 +60,40 @@ class _Playback extends StatelessWidget {
           child: _Choices<String>(items: {'': 'Any', for (final n in watchLanguages.keys) n: n}, value: p.language ?? '', onPick: (v) => s.setWatchPref(StreamPrefs.languageKey, v)),
         ),
         _Row(
-          'Skip CAM and screener copies',
-          about: 'Copies filmed in a cinema, or sent out early to reviewers',
-          child: _Switch(label: 'Skip CAM and screener copies', on: p.skipCam, onChanged: (v) => s.setWatchPref(StreamPrefs.camKey, v ? '1' : '0')),
-        ),
-        _Row(
           'Prefer smaller files',
           about: 'Of the same quality, the smaller file first. Starts sooner on a slow connection',
           child: _Switch(label: 'Prefer smaller files', on: p.smaller, onChanged: (v) => s.setWatchPref(StreamPrefs.smallerKey, v ? '1' : '0')),
         ),
+        _Section('Continue watching'),
         _Row(
-          'Ratings from more sites',
-          about: 'IMDb, TMDB, Rotten Tomatoes, Metacritic, Letterboxd and Trakt on each title. Needs a free key from mdblist.com',
-          child: const MdbListKeyRow(),
+          'Continue watching after',
+          about: 'How far into a film or episode it goes on Continue watching',
+          child: _Choices<int>(items: watchKeepFromChoices, value: int.tryParse(s.watchPref(watchKeepFromPref) ?? '') ?? watchKeepFrom.inSeconds, onPick: (v) => s.setWatchPref(watchKeepFromPref, '$v')),
         ),
-        // Vesper's own filters, the same for every addon (stream_trim.dart).
-        Padding(padding: const EdgeInsets.fromLTRB(0, 28, 0, 6), child: Text('Stream filters, for every addon', style: wt(18, w: FontWeight.w700))),
+    ]);
+  }
+}
+
+class _Sources extends StatelessWidget {
+  const _Sources();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    final p = StreamPrefs.read(s.watchPref);
+    final t = StreamTrim.read(s.watchPref);
+    return _page('Sources', "Vesper's own filters, the same for every addon. To change an addon itself, use Configure in Addons.", [
+        _Section('How many', first: true),
         _Row(
           'Most of each quality, per addon',
           about: 'Say 3 keeps three 4K, three 1080p and three 720p from each addon',
           child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: t.perQuality, onPick: (v) => s.setWatchPref(StreamTrim.perKey, '$v')),
         ),
+        _Row(
+          'Most of each language, per addon',
+          about: 'Say 3 keeps three in each language from each addon, when one language fills the list',
+          child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: t.perLanguage, onPick: (v) => s.setWatchPref(StreamTrim.langKey, '$v')),
+        ),
+        _Section('Size'),
         _Row(
           'Smallest file',
           about: 'Leaves out files under this size',
@@ -77,6 +103,12 @@ class _Playback extends StatelessWidget {
           'Biggest file',
           about: 'Leaves out files over this size',
           child: _Choices<double>(items: {0: 'No limit', 5: '5 GB', 10: '10 GB', 20: '20 GB', 40: '40 GB'}, value: t.maxGb, onPick: (v) => s.setWatchPref(StreamTrim.maxKey, '$v')),
+        ),
+        _Section('Leave out'),
+        _Row(
+          'Skip CAM and screener copies',
+          about: 'Copies filmed in a cinema, or sent out early to reviewers',
+          child: _Switch(label: 'Skip CAM and screener copies', on: p.skipCam, onChanged: (v) => s.setWatchPref(StreamPrefs.camKey, v ? '1' : '0')),
         ),
         _Row(
           'Only ready streams',
@@ -93,8 +125,29 @@ class _Playback extends StatelessWidget {
           about: 'Its colors look wrong on screens without it',
           child: _Switch(label: 'Leave out Dolby Vision', on: t.noDv, onChanged: (v) => s.setWatchPref(StreamTrim.dvKey, v ? '1' : '0')),
         ),
-      ],
-    );
+    ]);
+  }
+}
+
+class _SubsRatings extends StatelessWidget {
+  const _SubsRatings();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    return _page('Subtitles & ratings', 'Which subtitles the player lists, and the ratings on each title.', [
+        _Section('Subtitles', first: true),
+        _Row(
+          'Subtitle languages',
+          about: 'Which languages Subtitles lists, and which come first',
+          child: FilledButton.tonal(onPressed: () => arrangeSubLangs(context, s), child: const Text('Arrange')),
+        ),
+        _Section('Ratings'),
+        _Row(
+          'Ratings from more sites',
+          about: 'IMDb, TMDB, Rotten Tomatoes, Metacritic, Letterboxd and Trakt on each title. Needs a free key from mdblist.com',
+          child: const MdbListKeyRow(),
+        ),
+    ]);
   }
 }
 

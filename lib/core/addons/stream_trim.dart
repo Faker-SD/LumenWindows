@@ -7,10 +7,13 @@ import 'watch_streams.dart' show StreamGroup;
 // changed. Off by default.
 
 class StreamTrim {
-  const StreamTrim({this.perQuality = 0, this.minGb = 0, this.maxGb = 0, this.cachedOnly = false, this.noHevc = false, this.noDv = false});
+  const StreamTrim({this.perQuality = 0, this.perLanguage = 0, this.minGb = 0, this.maxGb = 0, this.cachedOnly = false, this.noHevc = false, this.noDv = false});
 
   /// Most streams of each quality from one addon (4K, 1080p, 720p, the rest); 0 keeps all.
   final int perQuality;
+
+  /// Most streams in each language from one addon; 0 keeps all.
+  final int perLanguage;
 
   /// Smallest and biggest file in GB; 0 is no limit.
   final double minGb;
@@ -24,6 +27,7 @@ class StreamTrim {
   final bool noDv;
 
   static const perKey = 'watch.trim.per';
+  static const langKey = 'watch.trim.lang';
   static const minKey = 'watch.trim.min';
   static const maxKey = 'watch.trim.max';
   static const cachedKey = 'watch.trim.cached';
@@ -32,6 +36,7 @@ class StreamTrim {
 
   factory StreamTrim.read(String? Function(String name) pref) => StreamTrim(
     perQuality: int.tryParse(pref(perKey) ?? '') ?? 0,
+    perLanguage: int.tryParse(pref(langKey) ?? '') ?? 0,
     minGb: double.tryParse(pref(minKey) ?? '') ?? 0,
     maxGb: double.tryParse(pref(maxKey) ?? '') ?? 0,
     cachedOnly: pref(cachedKey) == '1',
@@ -39,7 +44,7 @@ class StreamTrim {
     noDv: pref(dvKey) == '1',
   );
 
-  bool get off => perQuality == 0 && minGb == 0 && maxGb == 0 && !cachedOnly && !noHevc && !noDv;
+  bool get off => perQuality == 0 && perLanguage == 0 && minGb == 0 && maxGb == 0 && !cachedOnly && !noHevc && !noDv;
 
   static final _hevc = RegExp(r'\b(hevc|x265|h\.?265)\b', caseSensitive: false);
   static final _dv = RegExp(r'\b(dv|dovi)\b|dolby ?vision', caseSensitive: false);
@@ -61,10 +66,15 @@ class StreamTrim {
   List<WatchStream> cut(List<WatchStream> streams) {
     if (off) return streams;
     final count = <int, int>{};
-    return [
-      for (final s in streams)
-        if (_keeps(s) && (perQuality == 0 || (count[_bucket(s)] = (count[_bucket(s)] ?? 0) + 1) <= perQuality)) s,
-    ];
+    final langs = <String, int>{};
+    bool roomQ(WatchStream s) => perQuality == 0 || (count[_bucket(s)] = (count[_bucket(s)] ?? 0) + 1) <= perQuality;
+    // A stream that names no language counts as one more of "none".
+    bool roomL(WatchStream s) {
+      if (perLanguage == 0) return true;
+      final l = s.languages.isEmpty ? '' : s.languages.first;
+      return (langs[l] = (langs[l] ?? 0) + 1) <= perLanguage;
+    }
+    return [for (final s in streams) if (_keeps(s) && roomQ(s) && roomL(s)) s];
   }
 
   List<StreamGroup> cutGroups(List<StreamGroup> groups) => off

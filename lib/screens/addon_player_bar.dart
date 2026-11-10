@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 
-import '../core/playback.dart';
 import '../core/sources/skip_segments.dart' show SkipPart;
 import '../ui/look.dart';
 
@@ -61,42 +62,60 @@ class PartMarks extends StatelessWidget {
 }
 
 /// Little pictures of where a press on the bar would go, from a second,
-/// silent player on the same stream, paused and moved as the mouse moves
-/// (the owner's ask, 2026-11-10). Opened on the first hover only.
+/// silent player on the same stream, moved as the mouse moves (the owner's
+/// ask, 2026-11-10): small, keyframes only, hardware decoding, and one move at
+/// a time, the latest wins, so it follows the mouse almost like a video.
 class ScrubThumbs {
   ScrubThumbs(this.url);
   final String url;
-  Playback? _p;
-  Timer? _wait;
+  Player? _p;
+  VideoController? _c;
   bool _ready = false;
+  bool _moving = false;
+  Duration? _next;
   final shown = ValueNotifier<bool>(false);
 
   Future<void> _open(Duration at) async {
-    final p = _p = Playback(muted: true, tile: true, forwardBytes: 8 * 1048576);
-    final mpv = p.mpv;
-    await mpv?.setProperty('aid', 'no');
-    await mpv?.setProperty('sid', 'no');
-    await mpv?.setProperty('hr-seek', 'no');
-    await p.open(url, start: at);
-    await mpv?.setProperty('pause', 'yes');
+    final p = _p = Player(configuration: const PlayerConfiguration(muted: true, bufferSize: 4 * 1048576, title: 'Vesper bar'));
+    _c = VideoController(p, configuration: const VideoControllerConfiguration(width: 320, height: 180, hwdec: 'auto-safe'));
+    final mpv = p.platform as NativePlayer?;
+    for (final (k, v) in [('aid', 'no'), ('sid', 'no'), ('hr-seek', 'no'), ('vd-lavc-skiploopfilter', 'all'), ('vd-lavc-fast', 'yes'), ('demuxer-readahead-secs', '1'), ('cache-secs', '2')]) {
+      await mpv?.setProperty(k, v);
+    }
+    await p.open(Media(url, start: at), play: false);
     _ready = true;
+    shown.value = true;
   }
 
-  /// Moves the picture to [at], a moment after the mouse rests.
+  /// Moves the picture to [at]; a move asked while one is on its way waits,
+  /// and only the newest is made.
   void aim(Duration at) {
-    _wait?.cancel();
-    _wait = Timer(const Duration(milliseconds: 120), () async {
-      if (_p == null) return unawaited(_open(at).then((_) => shown.value = true, onError: (Object _) {}));
-      if (!_ready) return;
-      await _p!.seek(at);
-      shown.value = true;
-    });
+    if (_p == null) {
+      unawaited(_open(at).catchError((Object _) {}));
+      return;
+    }
+    if (!_ready) return;
+    _next = at;
+    if (!_moving) unawaited(_move());
   }
 
-  Widget view() => _p?.view(fit: BoxFit.cover) ?? const SizedBox.shrink();
+  Future<void> _move() async {
+    _moving = true;
+    while (_next != null) {
+      final to = _next!;
+      _next = null;
+      try {
+        await _p!.seek(to);
+      } catch (_) {
+        break;
+      }
+    }
+    _moving = false;
+  }
+
+  Widget view() => _c == null ? const SizedBox.shrink() : Video(controller: _c!, controls: NoVideoControls, fit: BoxFit.cover, fill: Colors.black);
 
   void dispose() {
-    _wait?.cancel();
     shown.dispose();
     unawaited(_p?.dispose());
   }

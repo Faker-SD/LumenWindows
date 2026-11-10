@@ -174,6 +174,19 @@ class _PlayOverlayState extends State<PlayOverlay> {
     }));
   }
 
+  // A Dolby Vision copy with no ordinary picture underneath (profile 5, often
+  // iTunes 4K) shows pink and green here: mpv names its color matrix
+  // "dolbyvision". Such a copy gives way to the next source by itself
+  // (seen 2026-11-10); its name rarely says so, so the filter misses it.
+  Future<void> _checkColors() async {
+    final m = await widget.engine.player.mpv?.getProperty('video-params/colormatrix');
+    if (!mounted || m == null || !m.toLowerCase().contains('dolbyvision')) return;
+    _say('This copy is Dolby Vision only, which shows wrong colors here. Trying another source.');
+    _began = false;
+    _picked = false;
+    await _onFailed(force: true);
+  }
+
   Future<void> _onFailed({bool force = false}) async {
     if (!mounted || (!force && !widget.engine.failed.value)) return;
     _startWait?.cancel();
@@ -219,6 +232,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
     _firstPos ??= pos;
     if (!_began && (pos - _firstPos!).abs() > const Duration(milliseconds: 500)) {
       _began = true;
+      unawaited(_checkColors());
       _autoTries = 0;
       _picked = false;
     }

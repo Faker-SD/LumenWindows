@@ -77,7 +77,7 @@ void main() {
     await t.tap(find.text('Large'));
     await t.pump(const Duration(milliseconds: 300));
     expect(store.watchLook.posters, WPosterSize.large);
-    await t.tap(find.text('Playback'));
+    await t.tap(find.text('Playing'));
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.text('Best ready stream'));
     await t.pump(const Duration(milliseconds: 300));
