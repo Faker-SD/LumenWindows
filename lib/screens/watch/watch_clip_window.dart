@@ -11,6 +11,9 @@ import 'watch_preview.dart';
 /// The title's picture shows until the clip starts, and again after it.
 Future<void> watchPlayClip(BuildContext context, MetaPreview m) async {
   final was = watchPreviews.sound;
+  // The page's own preview of this title is let go first: the window's clip
+  // is the same title, and would otherwise share its turn and stop with it.
+  watchPreviews.release();
   watchPreviews.setSound(true);
   await showDialog<void>(
     context: context,
@@ -28,7 +31,7 @@ Future<void> watchPlayClip(BuildContext context, MetaPreview m) async {
                 fit: StackFit.expand,
                 children: [
                   if (m.background ?? m.poster case final art?) NetImage(art, fit: BoxFit.cover, failed: const SizedBox.expand()),
-                  WatchPreviewClip(m, after: Duration.zero),
+                  WatchPreviewClip(m, after: const Duration(milliseconds: 400)),
                   Positioned(
                     right: 12,
                     top: 12,

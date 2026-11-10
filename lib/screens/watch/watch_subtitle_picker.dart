@@ -331,7 +331,9 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
       ],
       if (l.addon.isNotEmpty || w.loading) head('From addons', first: l.own.isEmpty),
       if (l.addon.isEmpty && w.loading) note('Looking for subtitles'),
-      for (final s in l.addon) choice(s.key, s.label ?? s.addonName, addonUnder(s, match: l.matches.contains(s.key)), () => w.onAddon(s)),
+      // Short names, Spanish 1, Spanish 2, with only what tells them apart below
+      // (the owner's ask, 2026-11-10).
+      for (final (i, s) in l.addon.indexed) choice(s.key, l.name == unknownLanguage ? 'Subtitle ${i + 1}' : '${l.name} ${i + 1}', addonUnder(s, match: l.matches.contains(s.key)), () => w.onAddon(s)),
       if (l.count == 0 && !w.loading) note(l.name == unknownLanguage ? 'No subtitles were found' : 'No subtitles in ${l.name} were found'),
     ];
   }
@@ -353,9 +355,22 @@ String? ownUnder(WTrack t, String language) {
 
 /// An addon subtitle's second line: the addon, and whether it was made for this file.
 String? addonUnder(AddonSubtitle s, {required bool match}) {
-  final parts = [if (s.label != null) s.addonName, if (match) 'matches this file'];
+  final label = s.label ?? '';
+  // Where it came from: the site after the last •, else the addon.
+  final cut = label.lastIndexOf('•');
+  final from = cut < 0 ? s.addonName : label.substring(cut + 1).trim();
+  final site = _sites[from.toLowerCase()] ?? from;
+  final tags = {for (final m in _tagWords.allMatches(label)) _tagNames[m.group(0)!.toUpperCase()] ?? m.group(0)!};
+  final parts = [if (match) 'Matches your file', ...tags, if (site.isNotEmpty) site];
   return parts.isEmpty ? null : parts.join(' · ');
 }
+
+const _sites = {'opensubtitles-v3': 'OpenSubtitles', 'opensubtitles': 'OpenSubtitles', 'subdl': 'SubDL', 'subsource': 'SubSource', 'the subtitle database': 'Subtitle Database'};
+final _tagWords = RegExp(r'\b(2160p|1080p|720p|480p|AMZN|NF|CR|DSNP|HMAX|ATVP|WEB-?DL|WEBRip|Blu-?ray|BDRip|HDTV|CAMRIP|Forced|Forzado|SDH)\b', caseSensitive: false);
+const _tagNames = {
+  'AMZN': 'Amazon', 'NF': 'Netflix', 'CR': 'Crunchyroll', 'DSNP': 'Disney+', 'HMAX': 'Max', 'ATVP': 'Apple TV+', 'WEB-DL': 'WEB', 'WEBDL': 'WEB', 'WEBRIP': 'WEB',
+  'BLURAY': 'Blu-ray', 'BLU-RAY': 'Blu-ray', 'BDRIP': 'Blu-ray', 'CAMRIP': 'Cam', 'FORCED': 'Forced', 'FORZADO': 'Forced', 'SDH': 'SDH',
+};
 
 /// One pressable line, lit while hovered or focused and filled while on.
 class _Line extends StatelessWidget {

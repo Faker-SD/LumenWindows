@@ -28,7 +28,7 @@ import 'addon_streams_board.dart';
 /// - The title's details while paused.
 /// - Subtitles from the addons, added to the player's own subtitle list.
 class PlayOverlay extends StatefulWidget {
-  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow, this.addonSubs = true, this.findNext});
+  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow, this.addonSubs = true, this.findNext, this.partsOut, this.pauseExtra});
 
   /// Opens Sources or Episodes from outside, such as the player's own keys;
   /// 'next' plays the next episode.
@@ -42,6 +42,10 @@ class PlayOverlay extends StatefulWidget {
   final bool addonSubs; // False when Movies & Shows' subtitles are in use.
   /// Movies & Shows finds an episode's stream itself: the same source as now, else its best.
   final Future<AddonStream?> Function(AddonVideo v, AddonStream now)? findNext;
+  /// Hears the intro, recap and credits times, for the player's bar.
+  final ValueNotifier<List<SkipPart>>? partsOut;
+  /// More under the details while paused: the cast, from Movies & Shows.
+  final Widget Function(AddonVideo? v)? pauseExtra;
   final Engine engine;
   final Store store;
   final AddonItem item;
@@ -76,9 +80,9 @@ class _PlayOverlayState extends State<PlayOverlay> {
 
   void _panelChanged() {
     if (!mounted) return;
-    if (_panelN.value == 'next') {
+    if (_panelN.value == 'next' || _panelN.value == 'prev') {
+      final n = _panelN.value == 'next' ? _next : _prev;
       _panelN.value = null;
-      final n = _next;
       if (n != null) unawaited(_playEpisode(n));
       return;
     }
@@ -122,6 +126,12 @@ class _PlayOverlayState extends State<PlayOverlay> {
     return i >= 0 && i + 1 < all.length ? all[i + 1] : null;
   }
 
+  AddonVideo? get _prev {
+    final v = _video;
+    final i = v == null ? -1 : widget.item.videos.indexWhere((x) => x.id == v.id);
+    return i > 0 ? widget.item.videos[i - 1] : null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -152,9 +162,11 @@ class _PlayOverlayState extends State<PlayOverlay> {
     _playingSince = null;
     _skipped.clear();
     _parts = const [];
+    widget.partsOut?.value = const [];
     _s.keepLastLink(_video?.id ?? widget.item.id, _stream);
     unawaited(_s.skipParts(widget.item.id, season: _video?.season, episode: _video?.episode).then((p) {
       if (mounted) setState(() => _parts = p);
+      widget.partsOut?.value = p;
     }));
   }
 
@@ -430,6 +442,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
                           if (v != null) ...[const SizedBox(height: 12), Text('S${v.season} E${v.episode}${v.title.isEmpty ? '' : '  ·  ${v.title}'}', style: ts(20, w: FontWeight.w700))],
                           const SizedBox(height: 12),
                           Text(v != null && v.overview.isNotEmpty ? v.overview : m.description, maxLines: 6, overflow: TextOverflow.ellipsis, style: ts(17).copyWith(height: 1.45)),
+                          if (widget.pauseExtra case final extra?) ...[const SizedBox(height: 28), extra(v)],
                         ],
                       ),
                     ),

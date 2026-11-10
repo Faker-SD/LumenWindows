@@ -42,8 +42,12 @@ class OurSubs extends ChangeNotifier {
   String videoId = '';
   AddonVideo? video;
 
+  /// The stream playing now, for Download.
+  WatchStream? playing;
+
   void _open(WatchStream ws, String videoId) {
     this.videoId = videoId;
+    playing = ws;
     _t?.dispose();
     _t = WatchTracks(_s, _deck, type: meta.type, videoId: videoId, showId: meta.id)..addListener(notifyListeners);
     _t!.open(ws);

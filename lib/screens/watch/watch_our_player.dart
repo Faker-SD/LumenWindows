@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/addons/streams.dart';
 import '../../core/addons/watch_streams.dart' show WatchStreams;
-import '../../core/addons/stremio.dart' show Meta, MetaPreview, MetaVideo;
+import '../../core/addons/stremio.dart' show CastMember, Meta, MetaVideo;
 import '../../core/addons/watch_rows.dart' show WatchRows;
 import '../../core/log.dart';
 import '../../core/addons/watch_next.dart' show keptAt;
@@ -19,7 +19,13 @@ import '../../core/sources/stremio.dart';
 import '../../core/store.dart';
 import '../../ui/look.dart' show Ctx;
 import '../addon_player.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/data/cast_data.dart';
 import '../popout.dart' show popOut;
+import 'watch_cast.dart' show PauseCastRow;
+import 'watch_download_keys.dart' show startDownload;
+import 'watch_our_popout.dart';
 import 'watch_our_subs.dart';
 import 'watch_play_args.dart';
 
@@ -112,7 +118,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
   // The last place heard, since the engine may be closed before this page goes.
   (Duration, Duration)? _last;
 
-  MetaPreview? _full;
+  Meta? _full;
   final _opened = Stopwatch();
 
   void _keep(Duration pos) {
@@ -198,5 +204,48 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
 
   // The player itself closes the engine when it goes.
   @override
-  Widget build(BuildContext context) => AddonPlayerScreen(engine: _e, store: _s, item: _item0, kind: _item0.type, stream: _stream0, now: _now, video: _video0, titleOf: _titleOf, subs: _subs0, findNext: _findNext);
+  Widget build(BuildContext context) => AddonPlayerScreen(engine: _e, store: _s, item: _item0, kind: _item0.type, stream: _stream0, now: _now, video: _video0,
+    titleOf: _titleOf,
+    subs: _subs0,
+    findNext: _findNext,
+    onDownload: _download,
+    onPopOut: _popOut,
+    keepEngine: () => _handed,
+    pauseExtra: _cast,
+  );
+
+  // Download: this film, or the episode playing, from the stream playing.
+  void _download() {
+    final m = _full ?? widget.args.meta;
+    final v = _subs0.video;
+    final full = _full;
+    final mv = v == null || full == null ? null : full.videos.where((x) => x.id == v.id).firstOrNull;
+    startDownload(context, m, v: mv ?? (v == null ? null : MetaVideo(id: v.id, title: v.title, season: v.season, episode: v.episode)), stream: _subs0.playing);
+  }
+
+  // The cast while paused, as Movies & Shows' own player shows it.
+  final _casts = <String, Future<List<CastMember>>>{};
+  Widget _cast(AddonVideo? v) {
+    final film = _item0.type == 'movie';
+    final id = v?.id ?? widget.args.videoId;
+    return FutureBuilder(
+      future: _casts[id] ??= _s.watchCast(film: film, videoId: id),
+      builder: (_, got) => SizedBox(width: 620, child: PauseCastRow(people: got.data ?? const [], film: film)),
+    );
+  }
+
+  // Picture in picture: the same engine moves to the pop-out over Vesper.
+  bool _handed = false;
+  void _popOut() {
+    final a = widget.args;
+    final v = _subs0.video;
+    final ws = _subs0.playing ?? a.stream;
+    final args = WatchPlayArgs(meta: _full ?? a.meta, videoId: v?.id ?? a.videoId, stream: ws, label: v == null ? a.label : 'S${v.season} E${v.episode}', episodeTitle: v?.title ?? a.episodeTitle, streams: a.streams);
+    _handed = true;
+    _save();
+    popOut.host(OurPopOut(_e, GoRouter.of(context), args, [args.meta.name, ?args.label].join(' · '), onPlace: (pos, len) {
+      _s.saveWatchProgress(meta: args.meta, videoId: args.videoId, posMs: keptAt(pos, len), lenMs: len.inMilliseconds, pick: StreamPick.of(ws), label: args.label);
+    }));
+    Navigator.of(context).maybePop();
+  }
 }

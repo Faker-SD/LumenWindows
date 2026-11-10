@@ -688,8 +688,9 @@ void main() {
     expect(find.text('In the video'), findsNothing, reason: 'the stream has no English of its own');
     expect(pick('3'), findsNothing);
     expect(y(pick('addon:2:en-2')), lessThan(y(pick('addon:2:en-1'))), reason: 'the closest to the release first');
-    expect(find.descendant(of: pick('addon:2:en-2'), matching: find.text('Test Subs · matches this file')), findsOneWidget);
-    expect(find.descendant(of: pick('addon:2:en-1'), matching: find.text('Test Subs')), findsOneWidget);
+    expect(find.descendant(of: pick('addon:2:en-2'), matching: find.text('Matches your file · 1080p · Test Subs')), findsOneWidget);
+    expect(find.descendant(of: pick('addon:2:en-2'), matching: find.text('English 1')), findsOneWidget, reason: 'short names, numbered');
+    expect(find.descendant(of: pick('addon:2:en-1'), matching: find.text('720p · HDTV · Test Subs')), findsOneWidget);
 
     await t.tap(lang('French'));
     await _settle(t);
@@ -699,7 +700,7 @@ void main() {
 
     await t.tap(lang('English'));
     await _settle(t);
-    await t.tap(find.text('Northbound.S01E01.1080p.WEB.FLUX'));
+    await t.tap(pick('addon:2:en-2'));
     await _settle(t);
     expect(d.added.single, ('addon:2:en-2', 'https://dl.example.test/en-2', 'eng'));
     expect(store.watchPref(showSubtitlesPref('tt9100001')), 'eng');
