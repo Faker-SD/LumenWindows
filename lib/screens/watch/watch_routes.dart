@@ -13,6 +13,7 @@ import 'watch_play_args.dart';
 import 'watch_download_keys.dart' show watchDownloadsPath;
 import 'watch_download_show.dart';
 import 'watch_downloads.dart';
+import 'watch_download_film.dart';
 import 'watch_our_player.dart';
 import 'watch_player.dart';
 import 'watch_player_deck.dart' show EngineDeck;
@@ -40,6 +41,10 @@ final watchRoutes = ShellRoute(
     GoRoute(
       path: watchDownloadsPath,
       pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchDownloads())),
+    ),
+    GoRoute(
+      path: '$watchDownloadFilmPath/:id',
+      pageBuilder: (_, s) => shellPage(s, _PerProfile(child: WatchDownloadFilm(id: s.pathParameters['id']!))),
     ),
     GoRoute(
       path: '$watchDownloadShowPath/:id',

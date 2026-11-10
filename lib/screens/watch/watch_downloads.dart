@@ -10,6 +10,7 @@ import '../../ui/look.dart';
 import '../../ui/net_image.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
+import 'watch_download_film.dart' show watchDownloadFilmPath;
 import 'watch_download_play.dart';
 import 'watch_hero.dart' show watchArt, titleLogo;
 import 'watch_home_rows.dart' show watchPosterSize;
@@ -418,7 +419,8 @@ class _FilmPoster extends StatelessWidget {
                 button: true,
                 excludeSemantics: true,
                 child: WFocus(
-                  onTap: picked == null ? () => playDownload(context, d) : onPick,
+                  // Its own page, as a show's: Play, its page, its folder, Delete (owner, 2026-11-10).
+                  onTap: picked == null ? () => context.push('$watchDownloadFilmPath/${Uri.encodeComponent(d.id)}') : onPick,
                   radius: wlook(context).posterRadius,
                   grow: 1.045,
                   builder: (_, _) => ClipRRect(
