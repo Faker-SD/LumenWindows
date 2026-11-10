@@ -407,18 +407,32 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
               ),
             ),
             const SizedBox(width: 12),
+            // The owner's order (2026-11-09): skips, then Next and Episodes, then
+            // subtitles, audio and sources; size, speed and details under More.
             _btn(Icons.replay_10_rounded, 'Back 10 seconds', () => _seekBy(-10)),
             _btn(Icons.forward_10_rounded, 'Ahead 10 seconds', () => _seekBy(10)),
-            _btn(Icons.aspect_ratio_rounded, 'Picture size', () => setState(() => _sheet = 'fit'), on: _fit != 'Fit'),
-            _btn(Icons.speed_rounded, 'Speed', () => setState(() => _sheet = 'speed'), on: _speed != 1),
+            if (series) ...[
+              _btn(Icons.skip_next_rounded, 'Next episode', () => _panel.value = 'next'),
+              _btn(Icons.video_library_rounded, 'Episodes', () => _panel.value = 'episodes'),
+            ],
             _btn(Icons.closed_caption_rounded, 'Subtitles', () => setState(() => _sheet = 'subs')),
             _btn(Icons.graphic_eq_rounded, 'Audio', () => setState(() => _sheet = 'audio')),
             _btn(Icons.cloud_outlined, 'Sources', () => _panel.value = 'sources'),
-            if (series) ...[
-              _btn(Icons.video_library_rounded, 'Episodes', () => _panel.value = 'episodes'),
-              _btn(Icons.skip_next_rounded, 'Next episode', () => _panel.value = 'next'),
-            ],
-            _btn(Icons.info_outline_rounded, 'Details', () => setState(() => _sheet = 'info')),
+            PopupMenuButton<String>(
+              tooltip: 'More',
+              color: const Color(0xFF1F2025),
+              position: PopupMenuPosition.over,
+              offset: const Offset(0, -150),
+              icon: Icon(Icons.more_horiz_rounded, color: _fit != 'Fit' || _speed != 1 ? gold : Colors.white, size: 26),
+              onSelected: (k) => setState(() => _sheet = k),
+              itemBuilder: (_) => [
+                for (final (k, icon, name, on) in [('fit', Icons.aspect_ratio_rounded, 'Picture size', _fit != 'Fit'), ('speed', Icons.speed_rounded, 'Speed', _speed != 1), ('info', Icons.info_outline_rounded, 'Details', false)])
+                  PopupMenuItem(
+                    value: k,
+                    child: Row(children: [Icon(icon, size: 20, color: on ? gold : Colors.white), const SizedBox(width: 12), Text(name, style: ts(15, w: FontWeight.w600))]),
+                  ),
+              ],
+            ),
             const Spacer(),
             _btn(st.volume <= 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Sound', () => _e.player.setVolume(st.volume > 0 ? 0 : 100)),
             SizedBox(
