@@ -32,7 +32,7 @@ const _speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 /// volume and the time on the right. Episodes, skipping and the next episode
 /// come from [PlayOverlay], drawn over it.
 class AddonPlayerScreen extends StatefulWidget {
-  const AddonPlayerScreen({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.now, required this.titleOf, this.video, this.onTmdb, this.subs, this.findNext, this.onDownload, this.onPopOut, this.pauseExtra, this.keepEngine, this.pauseSide});
+  const AddonPlayerScreen({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.now, required this.titleOf, this.video, this.onTmdb, this.subs, this.findNext, this.onDownload, this.onPopOut, this.pauseExtra, this.keepEngine, this.pauseSide, this.nextByAddon = false});
   final Engine engine;
   final Store store;
   final AddonItem item;
@@ -56,6 +56,7 @@ class AddonPlayerScreen extends StatefulWidget {
   final bool Function()? keepEngine;
   final Widget Function(AddonVideo? v)? pauseExtra;
   final Widget Function(AddonVideo? v)? pauseSide;
+  final bool nextByAddon;
   @override
   State<AddonPlayerScreen> createState() => _AddonPlayerScreenState();
 }
@@ -330,6 +331,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                 partsOut: _parts,
                 pauseExtra: widget.pauseExtra,
                 pauseSide: widget.pauseSide,
+                nextByAddon: widget.nextByAddon,
                 onNow: (s, v) => setState(() {
                   widget.subs?.now(s, v);
                   _stream = s;
@@ -470,13 +472,13 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
             _btn(Icons.cloud_outlined, 'Sources', () => _panel.value = 'sources'),
             // A film has room for them all, so no More (the owner, 2026-11-10).
             if (!series) ...[
+              _btn(Icons.aspect_ratio_rounded, 'Picture size', () => setState(() => _sheet = 'fit')),
+              _btn(Icons.speed_rounded, 'Speed', () => setState(() => _sheet = 'speed')),
               if (widget.onDownload case final down?)
                 _btn(Icons.download_rounded, 'Download', () {
                   final said = down();
                   if (said.isNotEmpty) _say(said);
                 }),
-              _btn(Icons.aspect_ratio_rounded, 'Picture size', () => setState(() => _sheet = 'fit')),
-              _btn(Icons.speed_rounded, 'Speed', () => setState(() => _sheet = 'speed')),
               _btn(Icons.info_outline_rounded, 'Details', () => setState(() => _sheet = 'info')),
             ] else
             PopupMenuButton<String>(

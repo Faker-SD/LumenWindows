@@ -28,7 +28,7 @@ import 'addon_streams_board.dart';
 /// - The title's details while paused.
 /// - Subtitles from the addons, added to the player's own subtitle list.
 class PlayOverlay extends StatefulWidget {
-  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow, this.addonSubs = true, this.findNext, this.partsOut, this.pauseExtra, this.pauseSide});
+  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow, this.addonSubs = true, this.findNext, this.partsOut, this.pauseExtra, this.pauseSide, this.nextByAddon = false});
 
   /// Opens Sources or Episodes from outside, such as the player's own keys;
   /// 'next' plays the next episode.
@@ -48,6 +48,8 @@ class PlayOverlay extends StatefulWidget {
   final Widget Function(AddonVideo? v)? pauseExtra;
   /// The cast down the left the moment it pauses, before the details come.
   final Widget Function(AddonVideo? v)? pauseSide;
+  /// A failed source gives way to the next addon's first stream, in list order.
+  final bool nextByAddon;
   final Engine engine;
   final Store store;
   final AddonItem item;
@@ -175,7 +177,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
   Future<void> _onFailed({bool force = false}) async {
     if (!mounted || (!force && !widget.engine.failed.value)) return;
     _startWait?.cancel();
-    final st = _picked || _autoTries >= 2 ? null : await _s.nextStream(_type, _video?.id ?? widget.item.id, _tried);
+    final st = _picked || _autoTries >= 2 ? null : await _s.nextStream(_type, _video?.id ?? widget.item.id, _tried, byAddon: widget.nextByAddon);
     if (!mounted) return;
     if (st == null) {
       _say('That source did not play. Pick another one.');

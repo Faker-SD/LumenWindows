@@ -119,6 +119,12 @@ Future<void> main(List<String> args) async {
   if (hasWindow && !isTv && !background) {
     Timer(const Duration(seconds: 2), () async {
       try {
+        // Once: Autoplay set to the best stream becomes the first addon's, the
+        // owner's choice (2026-11-10). Changing it back afterwards sticks.
+        if (store.watchPref('watch.autoplay') == 'best' && store.watchPref('watch.autoplay.first_once') == null) {
+          store.setWatchPref('watch.autoplay', 'first');
+          store.setWatchPref('watch.autoplay.first_once', '1');
+        }
         await store.watchCatalogKey();
         await store.warmAddonLinks();
         await store.loadHomeRows((_) {});

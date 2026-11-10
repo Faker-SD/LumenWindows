@@ -289,7 +289,6 @@ class _WatchTitleState extends State<WatchTitle> {
       if (seasons.isNotEmpty && realSeasons > 0) _Fact(realSeasons == 1 ? '1 Season' : '$realSeasons Seasons', strong: true),
       if (runtime != null) _Fact(runtime, strong: true),
       if (m.certification != null) _Fact(m.certification!, boxed: true),
-      if (m.imdbRating != null) _Fact('IMDb ${m.imdbRating}', color: W0.rating),
     ];
     final maker = m.director.isEmpty ? null : '${m.type == 'movie' ? 'Director' : 'Creator'}: ${m.director.take(2).join(', ')}';
     final kinds = [if (m.genres.isNotEmpty) m.genres.take(4).join(' • '), ?maker];
@@ -305,7 +304,8 @@ class _WatchTitleState extends State<WatchTitle> {
           children: [
             _Name(m, sizes: z, width: textW),
             if (facts.isNotEmpty) ...[SizedBox(height: z.gap(20)), _Line(facts, size: z.meta, weight: FontWeight.w700)],
-            WatchRatings(id: m.id.split(':').first, show: m.type != 'movie', size: z.meta * 0.92),
+            // All ratings on their own line; IMDb's alone when MDBList has none (owner, 2026-11-10).
+            WatchRatings(id: m.id.split(':').first, show: m.type != 'movie', size: z.meta * 0.92, imdb: m.imdbRating),
             WatchReleaseNote(m, size: z.kinds, top: z.gap(12)),
             if (kinds.isNotEmpty) ...[
               SizedBox(height: z.gap(10)),
@@ -414,10 +414,9 @@ class _Name extends StatelessWidget {
 }
 
 class _Fact {
-  const _Fact(this.text, {this.strong = false, this.color, this.boxed = false});
+  const _Fact(this.text, {this.strong = false, this.boxed = false});
   final String text;
   final bool strong;
-  final Color? color;
 
   /// An age rating, in a thin box.
   final bool boxed;
@@ -443,7 +442,7 @@ class _Line extends StatelessWidget {
         else
           Text(
             f.text,
-            style: wt(size, w: weight ?? (f.strong || f.color != null ? FontWeight.w700 : FontWeight.w400), c: f.color ?? (f.strong ? W0.text : W0.text2)),
+            style: wt(size, w: weight ?? (f.strong ? FontWeight.w700 : FontWeight.w400), c: f.strong ? W0.text : W0.text2),
           ),
       ],
     ],

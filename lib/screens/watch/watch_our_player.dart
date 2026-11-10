@@ -244,6 +244,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     keepEngine: () => _handed,
     pauseExtra: _cast,
     pauseSide: _castSide,
+    nextByAddon: watchAutoplay(_s) == 'first',
   );
 
   // Download: this film, or the episode playing, from the stream playing. The

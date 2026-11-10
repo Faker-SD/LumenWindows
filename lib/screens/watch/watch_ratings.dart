@@ -25,7 +25,9 @@ const _colors = {
 const _short = {'imdb': 'IMDb', 'tmdb': 'TMDB', 'tomatoes': 'RT', 'popcorn': 'Audience', 'metacritic': 'Meta', 'letterboxd': 'Letterboxd', 'trakt': 'Trakt', 'mal': 'MAL'};
 
 class WatchRatings extends StatefulWidget {
-  const WatchRatings({super.key, required this.id, required this.show, required this.size});
+  const WatchRatings({super.key, required this.id, required this.show, required this.size, this.imdb});
+  /// The addon's own IMDb rating, shown alone while MDBList has none.
+  final String? imdb;
   final String id;
   final bool show;
   final double size;
@@ -59,8 +61,9 @@ class _WatchRatingsState extends State<WatchRatings> {
   Widget build(BuildContext context) => FutureBuilder<List<Rating>>(
     future: _got,
     builder: (_, snap) {
-      final got = snap.data ?? const <Rating>[];
-      if (got.isEmpty) return const SizedBox.shrink();
+      var got = snap.data ?? const <Rating>[];
+      if (got.isEmpty && widget.imdb != null && snap.connectionState == ConnectionState.done) got = [(source: 'imdb', value: double.tryParse(widget.imdb!), score: null)];
+      if (got.isEmpty || got.first.value == null && got.first.score == null) return const SizedBox.shrink();
       return Padding(padding: const EdgeInsets.only(top: 12), child: Wrap(spacing: 16, runSpacing: 8, children: [for (final r in got) _one(r)]));
     },
   );

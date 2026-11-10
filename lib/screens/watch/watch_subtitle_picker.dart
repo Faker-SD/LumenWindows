@@ -119,6 +119,14 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
   // Null until a language is picked, so the start follows addons as they answer.
   String? _picked;
   String? _land;
+  // The one just pressed, ticked until the player says what is on.
+  String? _tapped;
+
+  @override
+  void didUpdateWidget(SubtitlePicker old) {
+    super.didUpdateWidget(old);
+    if (widget.current != old.current) _tapped = null;
+  }
   final _find = TextEditingController();
   final _offNode = FocusNode(debugLabel: 'subtitles off');
   // One node for each row, kept while the panel is open, so a row that is
@@ -300,13 +308,17 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
       ];
     }
     Widget choice(String key, String label, String? under, VoidCallback tap) {
-      final on = w.current == key;
+      // The tick moves at once, while an addon's file still comes (owner, 2026-11-10).
+      final on = (_tapped ?? w.current) == key;
       return _Line(
         key: ValueKey('subtitle pick $key'),
         on: on,
         focusNode: _node('pick $key'),
         start: _land == 'pick $key',
-        onTap: tap,
+        onTap: () {
+          setState(() => _tapped = key);
+          tap();
+        },
         child: Row(
           children: [
             Expanded(
