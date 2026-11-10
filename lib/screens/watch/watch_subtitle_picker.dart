@@ -43,13 +43,15 @@ String trackLanguage(WTrack t) {
 /// the rest A to Z, and tracks that say no language last.
 List<SubtitleLanguage> subtitleLanguages(List<WTrack> tracks, List<SubtitleGroup> groups, {ContentLanguage? wanted, String? current}) {
   final by = <String, SubtitleLanguage>{};
-  SubtitleLanguage at(String name) => by.putIfAbsent(name, () => SubtitleLanguage(name, yours: name == wanted?.name));
+  SubtitleLanguage at(String raw) {
+    final name = _sameAs[raw.toUpperCase()] ?? raw;
+    return by.putIfAbsent(name, () => SubtitleLanguage(name, yours: name == wanted?.name));
+  }
+
   if (wanted != null) at(wanted.name);
-  String? on;
   for (final t in tracks) {
     final name = trackLanguage(t);
     at(name).own.add(t);
-    if (t.id == current) on = name;
   }
   final other = languageName('und');
   for (final g in groups) {
@@ -57,11 +59,26 @@ List<SubtitleLanguage> subtitleLanguages(List<WTrack> tracks, List<SubtitleGroup
     at(name)
       ..addon.addAll(g.subtitles)
       ..matches.addAll(g.matches);
-    if (g.subtitles.any((s) => s.key == current)) on = name;
   }
-  int rank(SubtitleLanguage l) => l.yours ? 0 : (l.name == on ? 1 : (l.name == unknownLanguage ? 3 : 2));
+  // English, then Spanish and Latin American Spanish, then the rest by name
+  // (the owner's order, 2026-11-09).
+  int rank(SubtitleLanguage l) => switch (l.name) {
+    'English' => 0,
+    'Spanish' => 1,
+    _latin => 2,
+    _ when l.name == unknownLanguage => 4,
+    _ => 3,
+  };
   return by.values.toList()..sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : a.name.compareTo(b.name));
 }
+
+const _latin = 'Spanish (Latin America)';
+
+// Addons' own names for a language, read as one.
+const _sameAs = {
+  'LAT': _latin, 'SPANISH (LA)': _latin, 'SPANISH (LATIN AMERICA)': _latin, 'SPL': _latin, 'ES-419': _latin, 'ES-MX': _latin, 'LATINO': _latin,
+  'BRE': 'Portuguese (Brazil)', 'POB': 'Portuguese (Brazil)', 'PT-BR': 'Portuguese (Brazil)', 'RUS': 'Russian', 'SPA': 'Spanish', 'ENG': 'English',
+};
 
 /// The language the panel opens on: the one of the subtitle on, else the
 /// person's own while it has some or the addons may still bring some, else the

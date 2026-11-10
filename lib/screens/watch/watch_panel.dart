@@ -100,11 +100,22 @@ class _WatchPanelState extends State<WatchPanel> with SingleTickerProviderStateM
             DragToMoveArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 22, 12, 26),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 52, height: 44, child: Center(child: WatchAppIcon(size: 40))),
-                    if (v > 0) _words('Movies & Shows', words, wt(16, w: FontWeight.w700, spacing: -0.2)),
-                  ],
+                // A click on the name goes back to Vesper, as Back to Vesper does (2026-11-09).
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.onLeave,
+                    child: Tooltip(
+                      message: 'Back to Vesper',
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 52, height: 44, child: Center(child: WatchAppIcon(size: 40))),
+                          if (v > 0) _words('Movies & Shows', words, wt(16, w: FontWeight.w700, spacing: -0.2)),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

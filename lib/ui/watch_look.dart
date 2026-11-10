@@ -102,8 +102,8 @@ class _WFocusState extends State<WFocus> {
         onPointerMove: (e) {
           if (_down && (e.position - _from).distance > mouseDragSlop) setState(() => _down = false);
         },
-        onPointerUp: (_) => setState(() => _down = false),
-        onPointerCancel: (_) => setState(() => _down = false),
+        onPointerUp: (_) => mounted ? setState(() => _down = false) : null,
+        onPointerCancel: (_) => mounted ? setState(() => _down = false) : null,
         child: GestureDetector(
           onTap: widget.onTap,
           child: AnimatedScale(
