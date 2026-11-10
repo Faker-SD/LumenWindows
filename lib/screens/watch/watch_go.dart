@@ -31,7 +31,8 @@ import 'watch_settings.dart' show watchAutoplayPref, watchClickPref;
 String watchAutoplay(Store s) => switch (s.watchPref(watchAutoplayPref)) {
   'off' => 'off',
   'last' => 'last',
-  _ => 'best',
+  'best' => 'best',
+  _ => 'first',
 };
 
 /// After the first stream that could play arrives, how long the others get to
@@ -60,6 +61,17 @@ void watchPlay(BuildContext context, String type, String id, {String? videoId}) 
   final kept = context.storeOnce.keptDownload(type, id, videoId ?? id);
   if (kept != null && playDownload(context, kept)) return;
   unawaited(context.push(watchPlayPath(context.storeOnce, type, id, videoId: videoId)));
+}
+
+/// The person's own order (the owner's call, 2026-11-10): the first stream of
+/// the first addon in their list that has one. An addon above still answering
+/// is waited for, so a faster one lower down never jumps the line.
+WatchStream? firstAddonStream(List<StreamGroup> groups) {
+  for (final g in groups) {
+    if (g.loading) return null;
+    if (g.streams.where((s) => s.playable).firstOrNull case final s?) return s;
+  }
+  return null;
 }
 
 /// Opens a poster: a film plays at once when Clicking a film says so,
@@ -126,12 +138,14 @@ class _WatchGoPageState extends State<WatchGoPage> {
     try {
       await _s.loadStreams(widget.type, _video, (groups) {
         if (_gone) return;
+        _groups = groups;
         _ranked = rankStreams(prefs: _prefs, [
           for (final g in groups)
             for (final s in g.streams)
               if (s.playable) s,
         ]);
-        if (_choice() != null) _grace ??= Timer(goGrace, _go);
+        // By addon order there is nothing better to wait for once it is known.
+        if (_choice() != null) watchAutoplay(_s) == 'first' ? _go() : _grace ??= Timer(goGrace, _go);
       });
     } catch (_) {}
     // Every addon has answered, or given up.
@@ -139,11 +153,15 @@ class _WatchGoPageState extends State<WatchGoPage> {
   }
 
   WatchStream? _choice() {
-    if (watchAutoplay(_s) == 'last') {
+    final mode = watchAutoplay(_s);
+    if (mode == 'last') {
       if (_pick?.find(_ranked) case final s?) return s;
     }
+    if (mode == 'first') return firstAddonStream(_groups);
     return bestStream(_ranked, prefs: _prefs);
   }
+
+  List<StreamGroup> _groups = const [];
 
   // How long finding the stream took, in the log, to tell a slow addon from a slow start.
   final _took = Stopwatch();

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/addons/streams.dart';
-import '../../core/addons/watch_streams.dart' show WatchStreams;
+import '../../core/addons/watch_streams.dart' show StreamGroup, WatchStreams;
 import '../../core/addons/stremio.dart' show CastMember, Meta, MetaVideo;
 import '../../core/addons/watch_rows.dart' show WatchRows;
 import '../../core/log.dart';
@@ -32,6 +32,7 @@ import '../../core/downloads/downloader.dart';
 import '../../core/sources/failure.dart' show downloadNotReady;
 import 'watch_download_keys.dart' show watchDownloadsPath;
 import 'watch_download_progress.dart' show tellTopRight;
+import 'watch_go.dart' show firstAddonStream, watchAutoplay;
 import 'watch_our_popout.dart';
 import 'watch_our_subs.dart';
 import 'watch_play_args.dart';
@@ -103,10 +104,16 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     // The streams Movies & Shows found are the Sources list at once, and the
     // addons' kept manifests are read again, in case one was added.
     _s.forgetAddons();
-    _s.seedStreams(_item0.type, _video0?.id ?? _item0.id, [
-      for (final x in widget.args.streams)
-        if (x.url != null && !x.needsTorrent && !x.junk) (stream: _stream(x), addon: x.addonName),
-    ]);
+    _seed(widget.args.streams);
+    // The addons that had not answered yet when it began are heard too, so
+    // Sources has a tab for every addon (the owner, 2026-11-10). Answers on
+    // their way are joined, not asked again.
+    unawaited(_s.loadStreams(_item0.type, widget.args.videoId, (groups) {
+      if (!mounted) return;
+      final all = [for (final g in groups) ...g.streams];
+      _seed(all);
+      _subs0.streams = all;
+    }));
     if (_s.keepVolume) unawaited(_e.player.setVolume(double.tryParse(_s.pref(volumePref) ?? '') ?? 100));
     unawaited(_e.play(_now, from: widget.args.from ?? _s.addonResumeAt(_item0.id, _video0?.id)));
     _s.followAddonPlay(_e, _now, _item0, _item0.type, _video0);
@@ -187,21 +194,29 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     var ranked = <WatchStream>[];
     final done = Completer<WatchStream?>();
     Timer? grace;
-    WatchStream? choice() => pick?.find(ranked) ?? bestStream(ranked, prefs: prefs) ?? ranked.firstOrNull;
-    void decide() {
+    var groups0 = <StreamGroup>[];
+    final first = watchAutoplay(_s) == 'first';
+    WatchStream? choice() => pick?.find(ranked) ?? (first ? firstAddonStream(groups0) : bestStream(ranked, prefs: prefs) ?? ranked.firstOrNull);
+    // Waits while the choice is not yet known (an addon above still answering),
+    // unless every addon has answered: then the best of what came.
+    void decide({bool end = false}) {
+      final c = choice();
+      if (c == null && !end) return;
       grace?.cancel();
-      if (!done.isCompleted) done.complete(choice());
+      if (!done.isCompleted) done.complete(c ?? bestStream(ranked, prefs: prefs) ?? ranked.firstOrNull);
     }
 
     unawaited(_s.loadStreams(_item0.type, v.id, (groups) {
+      groups0 = groups;
       ranked = rankStreams(prefs: prefs, [
         for (final g in groups)
           for (final w in g.streams)
             if (w.playable) w,
       ]);
-      if (pick?.find(ranked) != null) return decide();
+      if (pick?.find(ranked) != null || (first && firstAddonStream(groups) != null)) return decide();
       if (ranked.isNotEmpty) grace ??= Timer(const Duration(milliseconds: 700), decide);
-    }).then((_) => decide(), onError: (Object _) => decide()));
+    }).then((_) => decide(end: true), onError: (Object _) => decide(end: true)));
+    // An addon above still answering, with no same source, is waited for to the end.
     final ws = await done.future.timeout(const Duration(seconds: 20), onTimeout: () => null);
     if (ws == null || !mounted) return null;
     _subs0.streams = ranked;
@@ -211,6 +226,11 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     ]);
     return _stream(ws);
   }
+
+  void _seed(List<WatchStream> all) => _s.seedStreams(_item0.type, _video0?.id ?? _item0.id, [
+    for (final x in all)
+      if (x.url != null && !x.needsTorrent && !x.junk) (stream: _stream(x), addon: x.addonName),
+  ]);
 
   // The player itself closes the engine when it goes.
   @override
@@ -231,12 +251,10 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
 
   // At the top right, as anywhere else in Vesper; a click leaves the player for Downloads.
   String _tellDownload(String text) {
-    final nav = Navigator.of(context);
     final router = GoRouter.of(context);
-    tellTopRight(context, text, onOpen: () {
-      nav.maybePop();
-      router.push(watchDownloadsPath);
-    });
+    // Straight to Downloads: go, not a pop and a push, which landed on the
+    // title's page (seen 2026-11-10).
+    tellTopRight(context, text, onOpen: () => router.go(watchDownloadsPath));
     return '';
   }
 

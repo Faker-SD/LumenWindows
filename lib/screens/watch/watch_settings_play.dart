@@ -8,7 +8,7 @@ class _Playback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store;
-    final auto = watchAutoplayChoices.containsKey(s.watchPref(watchAutoplayPref)) ? s.watchPref(watchAutoplayPref)! : 'best';
+    final auto = watchAutoplayChoices.containsKey(s.watchPref(watchAutoplayPref)) ? s.watchPref(watchAutoplayPref)! : 'first';
     final p = StreamPrefs.read(s.watchPref);
     return ListView(
       padding: const EdgeInsets.only(bottom: 48),
