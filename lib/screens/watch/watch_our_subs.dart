@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/addons/streams.dart';
 import '../../core/addons/stremio.dart' show MetaPreview;
+import '../../core/data/subtitle_langs_data.dart';
 import '../../core/engine.dart';
 import '../../core/sources/stremio.dart' show AddonStream, AddonVideo;
 import '../../core/store.dart';
@@ -60,7 +61,8 @@ class OurSubs extends ChangeNotifier {
     builder: (_, _) {
       final t = _t;
       if (t == null) return const SizedBox.shrink();
-      return SubtitlePicker(tracks: _deck.subtitles, current: _deck.subtitleId, groups: t.groups, loading: !t.addonDone, wanted: t.wanted, onPick: t.pickSubtitle, onAddon: t.pickAddon);
+      final langs = _s.subLangs;
+      return SubtitlePicker(tracks: _deck.subtitles, current: _deck.subtitleId, groups: t.groups, loading: !t.addonDone, wanted: t.wanted, onPick: t.pickSubtitle, onAddon: t.pickAddon, order: langs.order, hidden: langs.hidden);
     },
   );
 

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/addons/watch_subtitles.dart';
 import '../../core/data/player_prefs.dart' show ContentLanguage;
+import '../../core/data/subtitle_langs_data.dart' show defaultSubOrder;
 import '../../core/device.dart';
 import '../../core/sources/normalize.dart' show hasWords;
 import '../../ui/look.dart';
@@ -41,7 +42,7 @@ String trackLanguage(WTrack t) {
 
 /// The languages to list: [wanted] first, then the one [current] is in, then
 /// the rest A to Z, and tracks that say no language last.
-List<SubtitleLanguage> subtitleLanguages(List<WTrack> tracks, List<SubtitleGroup> groups, {ContentLanguage? wanted, String? current}) {
+List<SubtitleLanguage> subtitleLanguages(List<WTrack> tracks, List<SubtitleGroup> groups, {ContentLanguage? wanted, String? current, List<String> order = defaultSubOrder, Set<String> hidden = const {}}) {
   final by = <String, SubtitleLanguage>{};
   SubtitleLanguage at(String raw) {
     final name = _sameAs[raw.toUpperCase()] ?? raw;
@@ -60,19 +61,21 @@ List<SubtitleLanguage> subtitleLanguages(List<WTrack> tracks, List<SubtitleGroup
       ..addon.addAll(g.subtitles)
       ..matches.addAll(g.matches);
   }
-  // English, then Spanish and Latin American Spanish, then the rest by name
-  // (the owner's order, 2026-11-09).
-  int rank(SubtitleLanguage l) => switch (l.name) {
-    'English' => 0,
-    'Spanish' => 1,
-    _latin => 2,
-    _ when l.name == unknownLanguage => 4,
-    _ => 3,
-  };
+  // The person's order from Movies & Shows' settings (English, then Spanish and
+  // Latin American Spanish unless set), then the rest by name; the ones they
+  // hid are left out, unless a subtitle of it is on.
+  int rank(SubtitleLanguage l) {
+    final i = order.indexOf(l.name);
+    return i >= 0 ? i : (l.name == unknownLanguage ? 100000 : 50000);
+  }
+
+  bool on(SubtitleLanguage l) => l.own.any((t) => t.id == current) || l.addon.any((s) => s.key == current);
+  by.removeWhere((name, l) => hidden.contains(name) && !on(l));
   return by.values.toList()..sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : a.name.compareTo(b.name));
 }
 
 const _latin = 'Spanish (Latin America)';
+
 
 // Addons' own names for a language, read as one.
 const _sameAs = {
@@ -98,7 +101,9 @@ const findLanguageAbove = 6;
 
 /// The languages on the left and the chosen one's choices on the right.
 class SubtitlePicker extends StatefulWidget {
-  const SubtitlePicker({super.key, required this.tracks, required this.current, required this.groups, required this.loading, required this.onPick, required this.onAddon, this.wanted});
+  const SubtitlePicker({super.key, required this.tracks, required this.current, required this.groups, required this.loading, required this.onPick, required this.onAddon, this.wanted, this.order = defaultSubOrder, this.hidden = const {}});
+  final List<String> order;
+  final Set<String> hidden;
   final List<WTrack> tracks;
   final String? current;
   final List<SubtitleGroup> groups;
@@ -169,7 +174,7 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
   @override
   Widget build(BuildContext context) {
     final w = widget;
-    final all = subtitleLanguages(w.tracks, w.groups, wanted: w.wanted, current: w.current);
+    final all = subtitleLanguages(w.tracks, w.groups, wanted: w.wanted, current: w.current, order: w.order, hidden: w.hidden);
     final words = _find.text.trim();
     final shown = words.isEmpty ? all : [for (final l in all) if (hasWords(words, [l.name])) l];
     final chosen = all.where((l) => l.name == _picked).firstOrNull ?? startLanguage(all, current: w.current, loading: w.loading);
