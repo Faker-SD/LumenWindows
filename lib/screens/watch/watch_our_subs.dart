@@ -77,7 +77,7 @@ class OurSubs extends ChangeNotifier {
           // Closed first, so a slow track change never keeps the sheet up.
           if (id == null) onOff?.call();
           t.pickSubtitle(id);
-        }, onAddon: t.pickAddon, order: langs.order, hidden: langs.hidden);
+        }, onAddon: t.pickAddon, order: langs.order, hidden: langs.hidden, most: _s.subMost);
     },
   );
 

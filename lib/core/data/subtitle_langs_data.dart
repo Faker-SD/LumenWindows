@@ -9,6 +9,9 @@ import 'player_prefs.dart' show contentLanguages;
 
 const subLangsPref = 'watch.sub_langs';
 
+/// Most addon subtitles listed per language; 0 lists all (the owner, 2026-11-10).
+const subMostPref = 'watch.sub_most';
+
 /// English, then Spanish and Latin American Spanish, until the person sets an order.
 const defaultSubOrder = ['English', 'Spanish', 'Spanish (Latin America)'];
 
@@ -27,6 +30,8 @@ class SubLangs {
 }
 
 extension SubLangsData on Store {
+  int get subMost => int.tryParse(watchPref(subMostPref) ?? '') ?? 0;
+
   SubLangs get subLangs {
     try {
       final j = jsonDecode(watchPref(subLangsPref) ?? '');

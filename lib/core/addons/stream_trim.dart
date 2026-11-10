@@ -36,7 +36,8 @@ class StreamTrim {
 
   factory StreamTrim.read(String? Function(String name) pref) => StreamTrim(
     perQuality: int.tryParse(pref(perKey) ?? '') ?? 0,
-    perLanguage: int.tryParse(pref(langKey) ?? '') ?? 0,
+    // Per language was meant for subtitles (owner, 2026-11-10): see subMostPref.
+    perLanguage: 0,
     minGb: double.tryParse(pref(minKey) ?? '') ?? 0,
     maxGb: double.tryParse(pref(maxKey) ?? '') ?? 0,
     cachedOnly: pref(cachedKey) == '1',

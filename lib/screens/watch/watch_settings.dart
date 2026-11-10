@@ -4,6 +4,7 @@ import '../../core/addons/streams.dart';
 import '../../core/addons/watch_rows.dart';
 import '../../core/data/addon_data.dart';
 import '../../core/addons/stream_trim.dart';
+import '../../core/data/subtitle_langs_data.dart' show subMostPref;
 import '../../core/data/watch_look_data.dart';
 import '../../core/data/watch_progress_data.dart' show watchKeepFrom, watchKeepFromChoices, watchKeepFromPref;
 import '../../core/downloads/downloader.dart';
@@ -29,7 +30,7 @@ const watchAutoplayChoices = {'first': 'First addon in my list', 'best': 'Best r
 const watchClickPref = 'watch.click';
 const watchClickChoices = {'page': 'Open its page', 'play': 'Play it'};
 
-enum WatchSettingsTab { look, playback, sources, subtitles, addons, downloads }
+enum WatchSettingsTab { look, addons, playback, sources, downloads }
 
 /// Movies & Shows' own settings: how it looks, its addons, and playback.
 /// Everything here belongs to the open profile.
@@ -43,7 +44,7 @@ class WatchSettings extends StatefulWidget {
 class _WatchSettingsState extends State<WatchSettings> {
   late var _tab = widget.tab;
 
-  static const _names = {WatchSettingsTab.playback: 'Playing', WatchSettingsTab.sources: 'Sources', WatchSettingsTab.subtitles: 'Subtitles & ratings', WatchSettingsTab.addons: 'Addons', WatchSettingsTab.look: 'Look', WatchSettingsTab.downloads: 'Downloads'};
+  static const _names = {WatchSettingsTab.look: 'Look', WatchSettingsTab.addons: 'Addons', WatchSettingsTab.playback: 'Playing', WatchSettingsTab.sources: 'Sources', WatchSettingsTab.downloads: 'Downloads'};
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +57,6 @@ class _WatchSettingsState extends State<WatchSettings> {
       WatchSettingsTab.addons => const WatchAddons(inset: EdgeInsets.fromLTRB(0, 0, 0, 48)),
       WatchSettingsTab.playback => const _Playing(),
       WatchSettingsTab.sources => const _Sources(),
-      WatchSettingsTab.subtitles => const _SubsRatings(),
       WatchSettingsTab.downloads => const _Downloads(),
     };
     if (narrow) {

@@ -81,17 +81,12 @@ class _Sources extends StatelessWidget {
     final s = context.store;
     final p = StreamPrefs.read(s.watchPref);
     final t = StreamTrim.read(s.watchPref);
-    return _page('Sources', "Vesper's own filters, the same for every addon. To change an addon itself, use Configure in Addons.", [
+    return _page('Sources', "Vesper's own filters for every addon, then subtitles and ratings. To change an addon itself, use Configure in Addons.", [
         _Section('How many', first: true),
         _Row(
           'Most of each quality, per addon',
           about: 'Say 3 keeps three 4K, three 1080p and three 720p from each addon',
           child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: t.perQuality, onPick: (v) => s.setWatchPref(StreamTrim.perKey, '$v')),
-        ),
-        _Row(
-          'Most of each language, per addon',
-          about: 'Say 3 keeps three in each language from each addon, when one language fills the list',
-          child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: t.perLanguage, onPick: (v) => s.setWatchPref(StreamTrim.langKey, '$v')),
         ),
         _Section('Size'),
         _Row(
@@ -125,21 +120,16 @@ class _Sources extends StatelessWidget {
           about: 'Its colors look wrong on screens without it',
           child: _Switch(label: 'Leave out Dolby Vision', on: t.noDv, onChanged: (v) => s.setWatchPref(StreamTrim.dvKey, v ? '1' : '0')),
         ),
-    ]);
-  }
-}
-
-class _SubsRatings extends StatelessWidget {
-  const _SubsRatings();
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store;
-    return _page('Subtitles & ratings', 'Which subtitles the player lists, and the ratings on each title.', [
-        _Section('Subtitles', first: true),
+        _Section('Subtitles'),
         _Row(
           'Subtitle languages',
           about: 'Which languages Subtitles lists, and which come first',
           child: FilledButton.tonal(onPressed: () => arrangeSubLangs(context, s), child: const Text('Arrange')),
+        ),
+        _Row(
+          'Most subtitles of each language',
+          about: 'Say 3 lists three Spanish, three English and so on, when the addons send many',
+          child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: int.tryParse(s.watchPref(subMostPref) ?? '') ?? 0, onPick: (v) => s.setWatchPref(subMostPref, '$v')),
         ),
         _Section('Ratings'),
         _Row(

@@ -101,8 +101,10 @@ const findLanguageAbove = 6;
 
 /// The languages on the left and the chosen one's choices on the right.
 class SubtitlePicker extends StatefulWidget {
-  const SubtitlePicker({super.key, required this.tracks, required this.current, required this.groups, required this.loading, required this.onPick, required this.onAddon, this.wanted, this.order = defaultSubOrder, this.hidden = const {}});
+  const SubtitlePicker({super.key, required this.tracks, required this.current, required this.groups, required this.loading, required this.onPick, required this.onAddon, this.wanted, this.order = defaultSubOrder, this.hidden = const {}, this.most = 0});
   final List<String> order;
+  /// Most addon subtitles shown per language; 0 shows all.
+  final int most;
   final Set<String> hidden;
   final List<WTrack> tracks;
   final String? current;
@@ -345,7 +347,7 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
       if (l.addon.isEmpty && w.loading) note('Looking for subtitles'),
       // Short names, Spanish 1, Spanish 2, with only what tells them apart below
       // (the owner's ask, 2026-11-10).
-      for (final (i, s) in l.addon.indexed) choice(s.key, l.name == unknownLanguage ? 'Subtitle ${i + 1}' : '${l.name} ${i + 1}', addonUnder(s, match: l.matches.contains(s.key)), () => w.onAddon(s)),
+      for (final (i, s) in (w.most > 0 ? l.addon.take(w.most) : l.addon).indexed) choice(s.key, l.name == unknownLanguage ? 'Subtitle ${i + 1}' : '${l.name} ${i + 1}', addonUnder(s, match: l.matches.contains(s.key)), () => w.onAddon(s)),
       if (l.count == 0 && !w.loading) note(l.name == unknownLanguage ? 'No subtitles were found' : 'No subtitles in ${l.name} were found'),
     ];
   }
