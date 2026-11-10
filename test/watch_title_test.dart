@@ -15,7 +15,7 @@ import 'package:vesper/core/downloads/downloader.dart';
 import 'package:vesper/core/sources/failure.dart';
 import 'package:vesper/core/store.dart';
 import 'package:vesper/main.dart';
-import 'package:vesper/screens/highlights.dart' show openInBrowser, playYouTubeHere;
+import 'package:vesper/screens/highlights.dart' show openInBrowser;
 import 'package:vesper/screens/watch/watch_routes.dart';
 import 'package:vesper/screens/watch/watch_title_more.dart';
 import 'package:vesper/ui/art.dart' show Strip0;
@@ -124,7 +124,7 @@ void main() {
     expect(find.text('2025'), findsWidgets);
     expect(find.text('2h 4m'), findsWidgets);
     expect(find.text('Season 1'), findsNothing, reason: 'a film has no seasons');
-    expect(find.byTooltip('Trailer'), findsNothing, reason: 'this film has no trailer');
+    expect(find.byTooltip('Trailer'), findsOneWidget, reason: 'Trailer plays a piece of the film itself, so every film has one (owner, 2026-11-10)');
     expect(find.text('Trailers'), findsNothing);
     expect(find.text('Cast'), findsNothing, reason: 'this film names no cast');
     expect(find.text('Streams arrive in the next update'), findsNothing, reason: 'the phase 1 note is gone');
@@ -139,9 +139,6 @@ void main() {
     final opened = <String>[];
     watchOpenLink = (url) async => opened.add(url);
     addTearDown(() => watchOpenLink = openInBrowser);
-    // Trailers play inside Vesper; the test sees which one was asked for.
-    watchPlayTrailer = (_, id) async => opened.add(trailerLink(id));
-    addTearDown(() => watchPlayTrailer = playYouTubeHere);
     await boot(t, at: _rich);
     expect(find.text('2026'), findsOneWidget);
     expect(find.text('1h 33m'), findsOneWidget);

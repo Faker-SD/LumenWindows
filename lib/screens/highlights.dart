@@ -212,19 +212,6 @@ Future<String> _pageFolder() async {
   return dir.path;
 }
 
-/// Plays YouTube video [id] in a window over the page, in YouTube's own player
-/// as the highlights do: Movies & Shows' trailers (the owner, 2026-11-09).
-Future<void> playYouTubeHere(BuildContext context, String id) => showDialog<void>(
-  context: context,
-  barrierColor: Colors.black87,
-  builder: (d) => Center(
-    child: FractionallySizedBox(
-      widthFactor: 0.8,
-      child: AspectRatio(aspectRatio: 16 / 9, child: YouTubeInline(id, onClose: () => Navigator.of(d).pop())),
-    ),
-  ),
-);
-
 /// One video in the highlights card itself, at the preview's size, with
 /// YouTube's own player. Close goes back to the card.
 class YouTubeInline extends StatefulWidget {

@@ -12,7 +12,7 @@ import '../../ui/look.dart';
 import '../../ui/net_image.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
-import '../highlights.dart' show highlightsPlayHere;
+import 'watch_clip_window.dart' show watchPlayClip;
 import 'watch_release.dart';
 import 'watch_episodes.dart';
 import 'watch_go.dart';
@@ -291,7 +291,6 @@ class _WatchTitleState extends State<WatchTitle> {
     ];
     final maker = m.director.isEmpty ? null : '${m.type == 'movie' ? 'Director' : 'Creator'}: ${m.director.take(2).join(', ')}';
     final kinds = [if (m.genres.isNotEmpty) m.genres.take(4).join(' • '), ?maker];
-    final trailer = m.trailers.firstOrNull;
     final store = context.store;
     final watched = store.watchedVideos(m.type, m.id);
     final next = nextToWatch(m, store.watchProgress(m.type, m.id), watched: watched);
@@ -355,7 +354,8 @@ class _WatchTitleState extends State<WatchTitle> {
                       onTap: () => context.push(watchPickPath(m.type, m.id, videoId: next.videoId)),
                     ),
                   ...watchTitleKeys(context, m, season: _season, watched: watched),
-                  if (trailer != null && highlightsPlayHere) WRound(Icons.smart_display_outlined, tip: 'Trailer', size: watchKeySize, onTap: () => watchPlayTrailer(context, trailer)),
+                  // A piece of the film itself, with sound, as the hover card plays (the owner, 2026-11-10).
+                  if (!isTv) WRound(Icons.smart_display_outlined, tip: 'Trailer', size: watchKeySize, onTap: () => watchPlayClip(context, m)),
                 ],
               ),
             ),

@@ -70,8 +70,9 @@ class OurSubs extends ChangeNotifier {
       if (t == null) return const SizedBox.shrink();
       final langs = _s.subLangs;
       return SubtitlePicker(tracks: _deck.subtitles, current: _deck.subtitleId, groups: t.groups, loading: !t.addonDone, wanted: t.wanted, onPick: (id) {
-          t.pickSubtitle(id);
+          // Closed first, so a slow track change never keeps the sheet up.
           if (id == null) onOff?.call();
+          t.pickSubtitle(id);
         }, onAddon: t.pickAddon, order: langs.order, hidden: langs.hidden);
     },
   );

@@ -9,7 +9,7 @@ import '../../ui/look.dart';
 import '../../ui/net_image.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
-import '../highlights.dart' show highlightsPlayHere, openInBrowser, playYouTubeHere;
+import '../highlights.dart' show highlightsPlayHere, openInBrowser;
 import 'watch_episodes.dart';
 
 export 'watch_title_keys.dart';
@@ -18,9 +18,6 @@ export 'watch_title_keys.dart';
 Future<void> Function(String url) watchOpenLink = openInBrowser;
 
 /// Where a trailer plays: YouTube's own page, in the browser.
-/// Plays a trailer inside Vesper, in YouTube's own player (the owner, 2026-11-09);
-/// tests swap it to see what was asked.
-Future<void> Function(BuildContext context, String ytId) watchPlayTrailer = playYouTubeHere;
 
 String trailerLink(String ytId) => Uri.https('www.youtube.com', '/watch', {'v': ytId}).toString();
 
@@ -382,7 +379,7 @@ class _TrailerCardState extends State<_TrailerCard> {
       width: _trailerW,
       child: WFocus(
         focusNode: _node,
-        onTap: () => watchPlayTrailer(context, widget.t.ytId),
+        onTap: () => watchOpenLink(trailerLink(widget.t.ytId)),
         ring: false,
         grow: 1.02,
         builder: (_, lit) => Column(
