@@ -28,7 +28,7 @@ import 'addon_streams_board.dart';
 /// - The title's details while paused.
 /// - Subtitles from the addons, added to the player's own subtitle list.
 class PlayOverlay extends StatefulWidget {
-  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow, this.addonSubs = true});
+  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow, this.addonSubs = true, this.findNext});
 
   /// Opens Sources or Episodes from outside, such as the player's own keys;
   /// 'next' plays the next episode.
@@ -40,6 +40,8 @@ class PlayOverlay extends StatefulWidget {
   /// The stream or episode changed, for the player's title line.
   final void Function(AddonStream stream, AddonVideo? video)? onNow;
   final bool addonSubs; // False when Movies & Shows' subtitles are in use.
+  /// Movies & Shows finds an episode's stream itself: the same source as now, else its best.
+  final Future<AddonStream?> Function(AddonVideo v, AddonStream now)? findNext;
   final Engine engine;
   final Store store;
   final AddonItem item;
@@ -308,7 +310,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
       _panel = null;
       _note = 'Finding S${v.season} E${v.episode}';
     });
-    final st = _s.lastLink(v.id) ?? await _s.findAndPick(_type, v.id, binge: _stream.binge, addon: _stream.addon);
+    final find = widget.findNext;
+    final st = find != null ? await find(v, _stream) : _s.lastLink(v.id) ?? await _s.findAndPick(_type, v.id, binge: _stream.binge, addon: _stream.addon);
     if (!mounted) return;
     if (st == null) return _say('No stream found for S${v.season} E${v.episode}.');
     final now = Playable(st.url, false, widget.titleOf(v));
@@ -603,7 +606,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
         final on = v.id == now.id;
         return Card0(
           pad: const EdgeInsets.all(8),
-          color: on ? Ink0.raised : Ink0.panel,
+          // The one playing is all gold (the owner's ask, 2026-11-09).
+          color: on ? const Color(0xFFD4AF37) : Ink0.panel,
           onTap: on ? null : () => _playEpisode(v),
           child: Row(
             children: [
@@ -613,8 +617,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${v.episode}. ${v.title.isEmpty ? 'Episode ${v.episode}' : v.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(14.5, w: FontWeight.w600)),
-                    if (on) Text('Playing', style: ts(12.5, c: context.accent)),
+                    Text('${v.episode}. ${v.title.isEmpty ? 'Episode ${v.episode}' : v.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(14.5, w: FontWeight.w600, c: on ? Colors.black : Ink0.text)),
+                    if (on) Text('Playing', style: ts(12.5, w: FontWeight.w700, c: Colors.black87)),
                     if (!on && _s.addonSeen(v.id)) Text('Watched', style: ts(12.5, c: Ink0.faint)),
                   ],
                 ),

@@ -24,7 +24,13 @@ class OurSubs extends ChangeNotifier {
   final Store _s;
   final EngineDeck _deck;
   final MetaPreview meta;
-  final List<WatchStream> _streams;
+  List<WatchStream> _streams;
+
+  /// The stream of Movies & Shows behind [url], when it is one of theirs.
+  WatchStream? streamOf(String url) => _streams.where((w) => w.url == url).firstOrNull;
+
+  /// The next episode's streams, so its subtitles match its file.
+  set streams(List<WatchStream> all) => _streams = all;
   WatchTracks? _t;
 
   void _moved() {

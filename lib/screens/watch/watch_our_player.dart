@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/addons/streams.dart';
+import '../../core/addons/watch_streams.dart' show WatchStreams;
 import '../../core/addons/stremio.dart' show Meta, MetaPreview, MetaVideo;
 import '../../core/addons/watch_rows.dart' show WatchRows;
 import '../../core/log.dart';
 import '../../core/addons/watch_next.dart' show keptAt;
+import '../../core/data/addon_data.dart' show AddonData;
 import '../../core/data/addon_watch.dart';
 import '../../core/data/player_prefs.dart';
 import '../../core/data/watch_progress_data.dart';
@@ -158,7 +160,43 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     super.dispose();
   }
 
+  // Next or a picked episode: the same source as the one playing (addon,
+  // release group, binge group), else the best ready one, the owner's rule
+  // (2026-11-09). Decided once that source answers, or 0.7 s after the first
+  // playable stream, or when every addon has answered.
+  Future<AddonStream?> _findNext(AddonVideo v, AddonStream now) async {
+    final was = _subs0.streamOf(now.url);
+    final pick = was == null ? null : StreamPick.of(was);
+    final prefs = StreamPrefs.read(_s.watchPref);
+    var ranked = <WatchStream>[];
+    final done = Completer<WatchStream?>();
+    Timer? grace;
+    WatchStream? choice() => pick?.find(ranked) ?? bestStream(ranked, prefs: prefs) ?? ranked.firstOrNull;
+    void decide() {
+      grace?.cancel();
+      if (!done.isCompleted) done.complete(choice());
+    }
+
+    unawaited(_s.loadStreams(_item0.type, v.id, (groups) {
+      ranked = rankStreams(prefs: prefs, [
+        for (final g in groups)
+          for (final w in g.streams)
+            if (w.playable) w,
+      ]);
+      if (pick?.find(ranked) != null) return decide();
+      if (ranked.isNotEmpty) grace ??= Timer(const Duration(milliseconds: 700), decide);
+    }).then((_) => decide(), onError: (Object _) => decide()));
+    final ws = await done.future.timeout(const Duration(seconds: 20), onTimeout: () => null);
+    if (ws == null || !mounted) return null;
+    _subs0.streams = ranked;
+    _s.seedStreams(_item0.type, v.id, [
+      for (final x in ranked)
+        if (x.url != null && !x.needsTorrent && !x.junk) (stream: _stream(x), addon: x.addonName),
+    ]);
+    return _stream(ws);
+  }
+
   // The player itself closes the engine when it goes.
   @override
-  Widget build(BuildContext context) => AddonPlayerScreen(engine: _e, store: _s, item: _item0, kind: _item0.type, stream: _stream0, now: _now, video: _video0, titleOf: _titleOf, subs: _subs0);
+  Widget build(BuildContext context) => AddonPlayerScreen(engine: _e, store: _s, item: _item0, kind: _item0.type, stream: _stream0, now: _now, video: _video0, titleOf: _titleOf, subs: _subs0, findNext: _findNext);
 }
