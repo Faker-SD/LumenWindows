@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../core/addons/watch_collections.dart';
 import '../../core/addons/watch_rows.dart';
 import '../../ui/look.dart';
 import '../../ui/watch_look.dart';
@@ -176,6 +177,44 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                                 _done();
                               },
                             ),
+                            // Collections come next, in their own order.
+                            ...() {
+                              final cols = s.watchCollections;
+                              void put(List<WatchCollection> list) {
+                                s.setWatchCollections(list);
+                                _done();
+                              }
+
+                              return [
+                                if (cols.isNotEmpty) watchArrangeSection('Collections'),
+                                for (final (i, c) in cols.indexed)
+                                  watchArrangeCard(
+                                    key: ValueKey('collection ${c.id}'),
+                                    lead: const Padding(
+                                      padding: EdgeInsets.all(6),
+                                      child: Icon(Icons.view_carousel_rounded, size: 20, color: W0.text2),
+                                    ),
+                                    title: c.title,
+                                    note: '${c.folders.length} folders',
+                                    on: !c.hidden,
+                                    onChanged: (v) => put([for (final x in cols) x.id == c.id ? x.copyWith(hidden: !v) : x]),
+                                    more: PopupMenuButton<int>(
+                                      tooltip: 'Move ${c.title}',
+                                      color: W0.card,
+                                      icon: const Icon(Icons.more_horiz_rounded, size: 20, color: W0.text3),
+                                      onSelected: (by) {
+                                        final list = [...cols];
+                                        list.insert((i + by).clamp(0, list.length - 1), list.removeAt(i));
+                                        put(list);
+                                      },
+                                      itemBuilder: (_) => [
+                                        if (i > 0) PopupMenuItem(value: -1, child: Text('Move up', style: wt(14))),
+                                        if (i < cols.length - 1) PopupMenuItem(value: 1, child: Text('Move down', style: wt(14))),
+                                      ],
+                                    ),
+                                  ),
+                              ];
+                            }(),
                             watchArrangeSection(
                               'Lists · ${all.length - hidden.length} on Home',
                               end: hidden.isEmpty

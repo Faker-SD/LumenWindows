@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/addons/addon_client.dart';
 import '../../core/addons/stremio.dart';
 import '../../core/addons/watch_preview.dart' show previewTvAfter;
+import '../../core/addons/watch_collections.dart';
 import '../../core/addons/watch_rows.dart';
 import '../../core/data/addon_data.dart';
 import '../../core/data/watch_progress_data.dart';
@@ -16,6 +17,7 @@ import '../../core/data/watch_look_data.dart';
 import '../../ui/watch_look.dart';
 import '../../core/addons/watch_filter.dart';
 import 'watch_go.dart' show watchOpenTitle;
+import 'watch_collections_view.dart';
 import 'watch_continue.dart';
 import 'watch_customize.dart';
 import 'watch_filters.dart';
@@ -304,6 +306,13 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
         padding: EdgeInsets.only(bottom: isTv ? 18 : 26),
         child: WatchContinueRow(key: const ValueKey('watch continue'), items: started, side: side, firstNode: isTv ? _firstCard : null, onFocusItem: isTv ? _focused : null),
       ),
+    // Collections: rows of big cards, each a folder of titles (2026-11-10).
+    for (final c in context.store.watchCollections)
+      if (!c.hidden && c.folders.any((f) => context.storeOnce.folderSources(f).isNotEmpty))
+        Padding(
+          padding: EdgeInsets.only(bottom: isTv ? 18 : 26),
+          child: WatchCollectionRow(key: ValueKey('watch collection ${c.id}'), collection: c, side: side),
+        ),
     for (final (i, r) in shown.indexed)
       Padding(
         padding: EdgeInsets.only(bottom: isTv ? 18 : 26),
