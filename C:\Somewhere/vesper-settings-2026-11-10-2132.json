@@ -1,0 +1,10 @@
+{
+  "app": "vesper",
+  "version": 1,
+  "kind": "settings",
+  "exported_at": "2026-11-11T05:32:45.526295Z",
+  "prefs": {
+    "accent": "Green",
+    "keys.map": "{}"
+  }
+}

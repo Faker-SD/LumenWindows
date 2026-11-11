@@ -13,6 +13,7 @@ import 'data/player_prefs.dart';
 import 'device.dart';
 import 'knobs.dart';
 import 'log.dart';
+import 'net/live_proxy.dart' show liveProxyAddress;
 import 'playback.dart';
 import 'sources/failure.dart';
 import 'store.dart';
@@ -125,6 +126,7 @@ class Engine {
   bool _gone = false;
   bool _wholeMaster = false;
   String? _probeInfo;
+  String _proxyNow = '';
   int _cushion = liveCushionS;
   int _waits = 0;
   DateTime? _waitFrom;
@@ -270,6 +272,18 @@ class Engine {
     _moved = DateTime.now();
     _frame = '';
     _framed = DateTime.now();
+    // Live TV through a VPN's proxy, when it is on; the bridge sends this
+    // computer's own addresses, the clip relay's, straight through.
+    final proxy = liveProxyAddress == null ? '' : 'http://${liveProxyAddress!}';
+    if (proxy != _proxyNow) {
+      _proxyNow = proxy;
+      try {
+        await _native?.setProperty('http-proxy', proxy);
+      } on Object {
+        vlog.info('proxy', 'The player has no http-proxy setting');
+      }
+      if (gen != _gen || _gone) return;
+    }
     await player.open(url, start: from);
   }
 

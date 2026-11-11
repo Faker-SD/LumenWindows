@@ -7,6 +7,7 @@ import '../db.dart';
 import '../sources/portal_client.dart';
 import '../sources/tuner_client.dart';
 import '../sources/failure.dart';
+import '../net/live_proxy.dart' show markLiveHost;
 import '../store.dart';
 import 'settings_data.dart';
 
@@ -81,6 +82,7 @@ SourceCheck _judgeGuide(List<int> head) {
 
 /// Reads only the start, which is enough to tell a guide from an error page.
 Future<SourceCheck> checkGuide(String target, {http.Client? client}) async {
+  markLiveHost(target);
   if (!target.startsWith('http')) {
     try {
       final f = File(target);

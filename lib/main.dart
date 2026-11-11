@@ -13,6 +13,7 @@ import 'core/background_recording.dart';
 import 'core/clip_relay.dart';
 import 'core/data/capture_data.dart';
 import 'core/data/key_data.dart';
+import 'core/data/live_proxy_data.dart';
 import 'core/data/look_data.dart';
 import 'core/data/profile_data.dart';
 import 'core/data/update_safety_data.dart';
@@ -92,6 +93,10 @@ Future<void> main(List<String> args) async {
   }
   await finishReset(support.path, home);
   final store = Store(p.join(support.path, 'vesper.db'), support.path, home);
+  // Live TV through a VPN's proxy, when it is switched on (Settings, VPN for Live TV),
+  // recordings made in the background included. The keystore can be slow on
+  // Windows, so the window does not wait for it.
+  background ? await store.applyLiveProxy() : unawaited(store.applyLiveProxy());
   // No runApp, so no frame is ever drawn and the window is never shown.
   if (background) return recordInBackground(store);
   _firstPath = store.startPath();

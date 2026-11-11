@@ -15,6 +15,7 @@ import 'data/title_data.dart' show TitleData;
 import 'brain/scoreboard.dart';
 import 'brain/teams.dart';
 import 'data/alert_data.dart';
+import 'data/live_proxy_data.dart';
 import 'data/backup_data.dart';
 import 'data/guide_data.dart' show GuideData, rebuildGuideOffsets;
 import 'data/look_data.dart';
@@ -175,6 +176,7 @@ class Store extends ChangeNotifier {
     // The import may have moved which guide ids a source's guide time covers.
     syncGuideShift();
     _hideSourcesFromLog();
+    refreshLiveHosts();
     await markForYou();
     vlog.info('import', lastError == null ? 'Finished' : 'Failed: $lastError');
     return lastError;
@@ -187,6 +189,7 @@ class Store extends ChangeNotifier {
       db.execute('INSERT OR IGNORE INTO source_guide (source_id, url) VALUES (?, ?)', [id, g]);
     }
     _hideSourcesFromLog();
+    refreshLiveHosts();
     return id;
   }
 
