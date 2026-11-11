@@ -187,7 +187,7 @@ function mkWho() {
 
 async function marketPage() {
   const tabs = [['streams', 'Streams'], ['catalogues', 'Catalogues'], ['plugins', 'Plugins'], ['collections', 'Collections'], ['badges', 'Badges']];
-  const body = mkTab === 'plugins' ? mkPlugins() : mkTab === 'collections' ? mkCollections() : mkTab === 'badges' ? await mkBadges() : await mkAddons((await mkLoad())[mkTab]);
+  const body = mkTab === 'plugins' ? mkPlugins() : mkTab === 'collections' ? await mkCollections() : mkTab === 'badges' ? await mkBadges() : await mkAddons((await mkLoad())[mkTab]);
   return `<div class="mk">
     <header class="mkhero"><div><div class="eyebrow">Marketplace</div><h1>Streams, catalogues, plugins, collections, badges.</h1>
     <p class="lead">Set add-ons up on their own sites, then paste the link they give you to add them to your profiles. Collections and badges install straight from here.</p>
@@ -261,28 +261,54 @@ function mkPlugins() {
 
 const MK_TAGS = { discover: ['trending', 'popular', 'top rated'], streaming: ['streaming', 'services', 'netflix'], genres: ['genres', 'movies', 'shows'], animated: ['anime', 'family', 'crunchyroll'], critics: ['awards', 'world', 'documentary'], now: ['new', 'cinemas', 'episodes'] };
 
-function mkCollections() {
+// A shared collection's file, read once and turned into Vesper's form.
+const mkColFiles = new Map();
+function mkColFile(file) {
+  if (!mkColFiles.has(file)) {
+    mkColFiles.set(file, fetch(file, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => (j ? mkNormalize(j) : null)).catch(() => null));
+  }
+  return mkColFiles.get(file);
+}
+
+const mkAddonName = (id) => ({ [VC]: 'Vesper Catalog', 'aio-metadata': 'AIOMetadata', 'com.linvo.cinemeta': 'Cinemeta' })[id] || id;
+
+function mkColCard(c, { list, about, tags, by, home, image, install, there, p }) {
+  const folders = list.flatMap((x) => x.folders);
+  const sources = folders.reduce((n, f) => n + f.sources.length, 0);
+  const addons = [...new Set(folders.flatMap((f) => f.sources.map((x) => x.addon)))];
+  const shot = image
+    ? `<img src="${esc(image)}" alt="" loading="lazy">`
+    : `<div class="lbl">${esc(c.title)}</div><div class="tiles">${folders.slice(0, 8).map((f, i) => `<span class="${i === 0 ? 'lit' : ''}" style="${f.color ? `background:${esc(f.color)}` : `--h:${(i * 47 + c.title.length * 13) % 360}`}">${esc(f.title)}</span>`).join('')}</div>`;
+  return `<article class="mkcard"><div class="shot ${image ? 'pic' : ''}">${shot}</div>
+    <div class="body"><b>${esc(c.title)}</b>${by ? `<small class="by">by ${home ? `<a href="${esc(home)}" target="_blank" rel="noopener">${esc(by)}</a>` : esc(by)}</small>` : ''}<p>${esc(about || '')}</p>
+    <div class="tags">${(tags || []).slice(0, 4).map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+    <div class="stats"><div><b>${folders.length}</b><small>Folders</small></div><div><b>${sources}</b><small>Sources</small></div><div><b>${addons.length}</b><small>Add-on${addons.length === 1 ? '' : 's'}</small></div></div>
+    <div class="needs">Needs: ${addons.map(mkAddonName).map(esc).join(', ') || 'nothing'}</div>
+    <div class="row">${there ? `<span class="have">On ${esc(p?.name || 'profile')}</span><button class="btn ghost small" ${install}>Reset</button>` : `<span class="quiet">Ready to install</span><button class="btn small" ${install}>Install to profile</button>`}</div></div></article>`;
+}
+
+async function mkCollections() {
   const p = profile();
   const mine = new Set(collectionsOf(p).map((c) => c.id));
   const q = mkFind.trim().toLowerCase();
-  const list = MARKET_COLLECTIONS.filter((c) => !q || `${c.title} ${c.about} ${(MK_TAGS[c.id] || []).join(' ')} ${c.folders.map((f) => f.title).join(' ')}`.toLowerCase().includes(q));
-  return `<section class="pane mkpane"><div class="mkh"><h2>Collections</h2><span class="pillcount">${MARKET_COLLECTIONS.length} collections</span></div>
+  const hit = (text) => !q || text.toLowerCase().includes(q);
+  const ours = MARKET_COLLECTIONS.filter((c) => hit(`${c.title} ${c.about} ${(MK_TAGS[c.id] || []).join(' ')} ${c.folders.map((f) => f.title).join(' ')}`));
+  // Shared ones: listed in marketplace.json, each file kept in site/collections/.
+  const shared = [];
+  for (const [n, e] of ((await mkLoad()).collections || []).entries()) {
+    const list = e.file ? await mkColFile(e.file) : null;
+    if (!list?.length) continue;
+    if (!hit(`${e.title} ${e.by || ''} ${e.about || ''} ${(e.tags || []).join(' ')} ${list.flatMap((c) => c.folders.map((f) => f.title)).join(' ')}`)) continue;
+    shared.push(mkColCard({ title: e.title }, { list, about: e.about, tags: e.tags, by: e.by, home: e.home, image: e.image, install: `data-mkshared="${n}"`, there: list.every((c) => mine.has(c.id)), p }));
+  }
+  return `<section class="pane mkpane"><div class="mkh"><h2>Collections</h2><span class="pillcount">${MARKET_COLLECTIONS.length + shared.length} collections</span></div>
     <div class="mkimport"><div><b>Collections from other sites</b><span>Kaptain's, The Kollection, Xperience, BingeCat and the rest share theirs as a Nuvio collections file. Bring it here, and it installs like these.</span></div>
       <input class="t" id="mkColLink" placeholder="https://…/collections.json, or paste the JSON">
       <button class="btn small" data-mkcolimport="1">Import</button>
       <label class="btn ghost small">Choose file<input type="file" id="mkColFile" accept=".json,application/json" hidden></label></div>
     <input class="t mkfind" id="mkFind" placeholder="Search collections by name, tag or folder…" value="${esc(mkFind)}">
-    <div class="mkbig">${list.map((c) => {
-      const there = mine.has(c.id);
-      const sources = c.folders.reduce((n, f) => n + f.sources.length, 0);
-      const shot = c.folders.slice(0, 8).map((f, i) => `<span class="${i === 0 ? 'lit' : ''}" style="${f.color ? `background:${esc(f.color)}` : `--h:${(i * 47 + c.title.length * 13) % 360}`}">${esc(f.title)}</span>`).join('');
-      return `<article class="mkcard"><div class="shot"><div class="lbl">${esc(c.title)}</div><div class="tiles">${shot}</div></div>
-        <div class="body"><b>${esc(c.title)}</b><p>${esc(c.about || '')}</p>
-        <div class="tags">${(MK_TAGS[c.id] || []).map((t) => `<span>${esc(t)}</span>`).join('')}</div>
-        <div class="stats"><div><b>${c.folders.length}</b><small>Folders</small></div><div><b>${sources}</b><small>Sources</small></div><div><b>1</b><small>Add-on</small></div></div>
-        <div class="needs">Needs: Vesper Catalog (built in)</div>
-        <div class="row">${there ? `<span class="have">On ${esc(p?.name || 'profile')}</span><button class="btn ghost small" data-mkcol="${esc(c.id)}">Reset</button>` : `<span class="quiet">Ready to install</span><button class="btn small" data-mkcol="${esc(c.id)}">Install to profile</button>`}</div></div></article>`;
-    }).join('') || '<p class="lead">Nothing matches that.</p>'}</div></section>`;
+    ${shared.length ? `<h3 class="mksub">Community collections</h3><div class="mkbig">${shared.join('')}</div><h3 class="mksub">Vesper's own</h3>` : ''}
+    <div class="mkbig">${ours.map((c) => mkColCard(c, { list: [c], about: c.about, tags: MK_TAGS[c.id], install: `data-mkcol="${esc(c.id)}"`, there: mine.has(c.id), p })).join('') || '<p class="lead">Nothing matches that.</p>'}</div></section>`;
 }
 
 async function mkBadges() {
@@ -454,6 +480,14 @@ document.addEventListener('click', (e) => {
     const c = clone(MARKET_COLLECTIONS.find((x) => x.id === d.mkcol));
     delete c.about;
     return mkOpenInstall(c.title, [c], c.about || '');
+  }
+  if (d.mkshared) {
+    return mkLoad().then(async (j) => {
+      const e = (j.collections || [])[Number(d.mkshared)];
+      const list = e && (await mkColFile(e.file));
+      if (!list) return toast('That collection did not load.', true);
+      return mkOpenInstall(e.title, clone(list), e.about || '');
+    });
   }
   if (d.mkcolimport) return mkImport($('#mkColLink')?.value || '');
   if (d.mkimode) {

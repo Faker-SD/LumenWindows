@@ -621,3 +621,8 @@ svg.mklogo { padding: 4px; }
 .seg button { border: 0; background: none; color: var(--text2); padding: 7px 16px; border-radius: 9px; font-weight: 600; cursor: pointer; }
 .seg button.on { background: var(--raised); color: var(--text); }
 .mkinstall .mfoot .btn { flex: 1; justify-content: center; }
+.mksub { font: 600 17px var(--serif); margin: 18px 0 10px; }
+.mkcard .shot.pic { padding: 0; }
+.mkcard .shot.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mkcard .by { color: var(--text3); font-size: 12px; margin-top: -4px; }
+.mkcard .by a { color: var(--text2); text-decoration: none; }

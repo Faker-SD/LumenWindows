@@ -153,5 +153,7 @@
         ]
       }
     ]
-  }
+  },
+  "_how_collections": "Shared collections: put the collection's file in site/collections/ (Vesper's or Nuvio's export, as it comes), then add an entry here: title, by (who made it), home (their page), about, tags, image (optional picture link) and file (collections/name.json).",
+  "collections": []
 }
