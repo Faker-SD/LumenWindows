@@ -23,6 +23,12 @@ String? watchArt(String? url, {bool wide = false}) {
   return url.replaceFirst(_tmdbSize, wide ? '/t/p/w1280/' : '/t/p/w342/');
 }
 
+final _anyTmdbSize = RegExp(r'/t/p/(original|w\d+)/');
+
+/// A wide picture for a whole screen [px] pixels across: TMDB's original past
+/// 1600, its 1280 below, and Cinemeta's large. Other links pass through.
+String? watchBigArt(String? url, double px) => webArt(url?.replaceFirst(_anyTmdbSize, px > 1600 ? '/t/p/original/' : '/t/p/w1280/').replaceFirst('metahub.space/background/medium/', 'metahub.space/background/large/'));
+
 /// [url], unless it is likely a cut-out. Addons send see-through pictures, such
 /// as artwork with no background, as PNG, and on a card those show as odd
 /// shapes with dark edges, so the card picks another picture instead.
@@ -148,11 +154,15 @@ class WatchBackdrop extends StatelessWidget {
     // Pure black or the usual near-black, from Settings, Look.
     final bg = wlook(context).background;
     final m = this.m;
-    final url = webArt(watchArt(m?.background, wide: true)) ?? webArt(m?.poster);
     final mq = MediaQuery.of(context);
+    // As many pixels as the screen has, up to 4K: TMDB's original on a big
+    // screen rather than its 1280 copy, which looked soft (the owner's report,
+    // 2026-11-10).
+    final px = mq.size.width * mq.devicePixelRatio;
+    final url = watchBigArt(m?.background, px) ?? webArt(m?.poster);
     final art = url == null
         ? const SizedBox.expand(key: ValueKey('none'))
-        : NetImage(url, key: ValueKey(url), fit: BoxFit.cover, cacheWidth: math.min(mq.size.width * mq.devicePixelRatio, 2560).round(), failed: const SizedBox.expand());
+        : NetImage(url, key: ValueKey(url), fit: BoxFit.cover, cacheWidth: math.min(px, 3840).round(), failed: const SizedBox.expand());
     return Stack(
       fit: StackFit.expand,
       children: [
