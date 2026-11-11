@@ -969,9 +969,9 @@ function accountPage() {
 
 const NAV = [
   ['Workspace', [['account', 'Vesper accounts', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c.8-4 3.6-6 7-6s6.2 2 7 6M17 11a3 3 0 1 0 0-6M19 15c1.8.6 2.8 2.4 3 5'], ['wizard', 'Setup wizard', 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1'], ['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'], ['profile', 'Profile', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6']]],
-  ['Tools', [['desk', 'Sync desk', 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'], ['keys', 'API keys', 'M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 12l9-9M17 6l3 3M14 9l2 2']]],
+  ['Tools', [['desk', 'Sync desk', 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'], ['keys', 'API keys', 'M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 12l9-9M17 6l3 3M14 9l2 2'], ['market', 'Marketplace', 'M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2']]],
 ];
-const CRUMBS = { account: 'Vesper accounts', wizard: 'Setup wizard', home: 'Home', profile: 'Profile', desk: 'Sync desk', keys: 'API keys', account: 'Account' };
+const CRUMBS = { account: 'Vesper accounts', wizard: 'Setup wizard', home: 'Home', profile: 'Profile', desk: 'Sync desk', keys: 'API keys', market: 'Marketplace', account: 'Account' };
 
 function rail() {
   const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -988,7 +988,7 @@ async function render() {
   $('#app').classList.toggle('narrow', narrowRail);
   $('#rail').innerHTML = rail();
   $('#crumb').textContent = CRUMBS[page];
-  const html = page === 'wizard' ? await wizard() : page === 'home' ? await homePage() : page === 'profile' ? await profilePage() : page === 'desk' ? deskPage() : page === 'keys' ? keysPage() : accountPage();
+  const html = page === 'wizard' ? await wizard() : page === 'home' ? await homePage() : page === 'profile' ? await profilePage() : page === 'desk' ? deskPage() : page === 'keys' ? keysPage() : page === 'market' ? await marketPage() : accountPage();
   $('#main').innerHTML = html + (ed ? await editorHtml() : '');
 }
 
