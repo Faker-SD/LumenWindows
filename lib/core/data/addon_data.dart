@@ -300,7 +300,7 @@ extension AddonData on Store {
   // When the way Vesper Catalog builds a show's page changes, the pages kept
   // the old way go once, rather than for up to six hours (2026-11-11: Friends
   // kept 23 episodes after IMDb's 24th was added).
-  static const _showPagesVersion = '2';
+  static const _showPagesVersion = '3';
   void _dropOldShowPages() {
     if (pref('cache.show_pages') == _showPagesVersion) return;
     db.execute("DELETE FROM addon_cache WHERE path LIKE 'meta/series/%'");

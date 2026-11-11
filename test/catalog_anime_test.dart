@@ -315,30 +315,39 @@ void main() {
     });
   });
 
-  test("a show whose last two-part episode TMDB counts as one gets IMDb's last episode added", () {
-    Map ep(int s, int n, String name) => {'season_number': s, 'episode_number': n, 'name': name};
+  test("a season TMDB counts fewer episodes in takes IMDb's numbers, with TMDB's pictures where they match", () {
+    Map ep(int s, int n, String name, {String? still, String? air}) => {'season_number': s, 'episode_number': n, 'name': name, 'still_path': ?still, 'air_date': ?air};
     final tmdb = [
+      // Season 1 agrees; season 2 folds a two-parter in the middle, as TMDB does.
       {
-        'episodes': [for (var n = 1; n <= 22; n++) ep(4, n, 'Episode $n'), ep(4, 23, "The One with Ross's Wedding")],
+        'episodes': [for (var n = 1; n <= 3; n++) ep(1, n, 'One $n')],
+      },
+      {
+        'episodes': [ep(2, 1, 'The Start', still: '/a.jpg'), ep(2, 2, "The One with Ross's Wedding", still: '/wed.jpg', air: '1998-05-07'), ep(2, 3, 'The End', still: '/z.jpg')],
       },
     ];
     final imdb = {
       'meta': {
         'id': _imdb,
         'videos': [
-          for (var n = 1; n <= 22; n++) {'season': 4, 'episode': n, 'name': 'Episode $n'},
-          {'season': 4, 'episode': 23, 'name': "The One with Ross's Wedding (1)"},
-          {'season': 4, 'episode': 24, 'name': "The One with Ross's Wedding (2)"},
+          for (var n = 1; n <= 3; n++) {'season': 1, 'episode': n, 'name': 'Other $n'},
+          {'season': 2, 'episode': 1, 'name': 'The Start'},
+          {'season': 2, 'episode': 2, 'name': "The One with Ross's Wedding (1)", 'released': '1998-05-07T00:00:00.000Z'},
+          {'season': 2, 'episode': 3, 'name': "The One with Ross's Wedding (2)", 'released': '1998-05-07T00:00:00.000Z'},
+          {'season': 2, 'episode': 4, 'name': 'The End'},
           {'season': 9, 'episode': 1, 'name': 'A season TMDB does not have'},
         ],
       },
     };
     final m = parseMeta({'meta': seriesMeta(_imdb, _details, tmdb, 'US', imdbOrder: imdb)})!;
-    final s4 = m.videos.where((v) => v.season == 4).toList();
-    expect(s4.length, 24);
-    expect(s4[22].title, "The One with Ross's Wedding", reason: "TMDB's own words stay");
-    expect(s4.last.title, "The One with Ross's Wedding (2)");
-    expect(s4.last.id, '$_imdb:4:24');
+    final s1 = m.videos.where((v) => v.season == 1).toList();
+    final s2 = m.videos.where((v) => v.season == 2).toList();
+    expect([for (final v in s1) v.title], ['One 1', 'One 2', 'One 3'], reason: 'a season that agrees keeps TMDB');
+    expect([for (final v in s2) v.title], ['The Start', "The One with Ross's Wedding (1)", "The One with Ross's Wedding (2)", 'The End']);
+    expect([for (final v in s2) v.id], [for (var n = 1; n <= 4; n++) '$_imdb:2:$n'], reason: "IMDb's numbers, as stream addons go by");
+    expect(s2[1].thumbnail, contains('wed.jpg'));
+    expect(s2[2].thumbnail, contains('wed.jpg'), reason: 'both halves aired the same day');
+    expect(s2[3].thumbnail, contains('z.jpg'), reason: 'matched by name after the fold');
     expect(m.videos.any((v) => v.season == 9), isFalse);
   });
 }
