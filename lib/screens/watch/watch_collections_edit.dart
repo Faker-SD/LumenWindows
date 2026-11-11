@@ -301,7 +301,7 @@ class _FolderEditor extends StatelessWidget {
         for (final c in a.manifest.catalogs.where((c) => c.id == x.catalog && c.type == x.type)) {
           return '${a.manifest.name}  ·  ${c.name}';
         }
-        return '${a.manifest.name}  ·  ${x.catalog}';
+        return '${a.manifest.name}  ·  ${x.catalog == 'vc.discover' ? 'TMDB discover' : x.catalog}';
       }
       return '${x.addon}  ·  ${x.catalog}';
     }
@@ -311,7 +311,7 @@ class _FolderEditor extends StatelessWidget {
         for (final c in a.manifest.catalogs.where((c) => c.id == x.catalog && c.type == x.type))
           for (final e in c.extra.where((e) => e.name == 'genre')) ...e.options,
     ];
-    bool here(CollectionSource x) => addons.any((a) => a.manifest.id == x.addon && a.manifest.catalogs.any((c) => c.id == x.catalog && c.type == x.type));
+    bool here(CollectionSource x) => addons.any((a) => a.manifest.id == x.addon && (x.catalog == 'vc.discover' || a.manifest.catalogs.any((c) => c.id == x.catalog && c.type == x.type)));
     void setSources(List<CollectionSource> Function(List<CollectionSource> now) fn) => update(
       (f) => f.edit({
         'sources': [for (final x in fn(f.sources)) x.toJson()],

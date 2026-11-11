@@ -15,23 +15,86 @@ const watchCollectionsPref = 'watch.collections';
 
 /// Where a folder's titles come from: one list of one addon.
 class CollectionSource {
-  const CollectionSource({required this.addon, required this.type, required this.catalog, this.genre});
+  const CollectionSource({required this.addon, required this.type, required this.catalog, this.genre, this.query});
   final String addon;
   final String type;
   final String catalog;
   final String? genre;
 
-  Map<String, Object?> toJson() => {'addon': addon, 'type': type, 'catalog': catalog, 'genre': ?genre};
+  /// For Vesper Catalog's vc.discover: TMDB's discover settings, as a query string.
+  final String? query;
+
+  Map<String, Object?> toJson() => {'addon': addon, 'type': type, 'catalog': catalog, 'genre': ?genre, 'query': ?query};
 
   /// Reads Vesper's own form, and Nuvio's (addonId, catalogId) as well.
+  /// Nuvio's own TMDB lists, and AIOMetadata's plain TMDB ones, become
+  /// Vesper Catalog's, so they work with nothing more to set up.
   static CollectionSource? fromJson(Object? j) {
     if (j is! Map) return null;
+    if (j['provider'] == 'tmdb') return _fromNuvioTmdb(j);
     final addon = j['addon'] ?? j['addonId'];
     final catalog = j['catalog'] ?? j['catalogId'];
     final type = j['type'];
     if (addon is! String || catalog is! String || type is! String) return null;
     final genre = j['genre'];
-    return CollectionSource(addon: addon, type: type, catalog: catalog, genre: genre is String && genre.isNotEmpty ? genre : null);
+    final query = j['query'];
+    final g = genre is String && genre.isNotEmpty ? genre : null;
+    if (addon == 'aio-metadata' && g == null) {
+      final plain = {'tmdb.top': 'vc.popular', 'tmdb.trending': 'vc.trending', 'tmdb.top_rated': 'vc.top'}[catalog];
+      if (plain != null) return CollectionSource(addon: _vc, type: type, catalog: plain);
+      // AIOMetadata's service lists: tmdb.discover.movie.streaming_netflix_8_0.<id>,
+      // every number but the last a TMDB watch provider.
+      final m = RegExp(r'^tmdb\.discover\.(?:movie|series)\.streaming_[a-z_]*?((?:_\d+)+)\.').firstMatch(catalog);
+      if (m != null) {
+        final ids = m[1]!.split('_').where((x) => x.isNotEmpty).toList()..removeLast();
+        if (ids.isNotEmpty) return CollectionSource(addon: _vc, type: type, catalog: 'vc.discover', query: 'with_watch_providers=${ids.join('|')}&watch_region={region}');
+      }
+    }
+    return CollectionSource(addon: addon, type: type, catalog: catalog, genre: g, query: query is String && query.isNotEmpty ? query : null);
+  }
+
+  // Nuvio's TMDB discover source: its filters, in TMDB's own names.
+  static CollectionSource? _fromNuvioTmdb(Map j) {
+    final media = '${j['mediaType'] ?? j['type'] ?? ''}'.toLowerCase();
+    final tv = media == 'tv' || media == 'series';
+    final f = j['filters'] is Map ? j['filters'] as Map : const {};
+    final names = {
+      'withGenres': 'with_genres',
+      'withoutGenres': 'without_genres',
+      'releaseDateGte': tv ? 'first_air_date.gte' : 'primary_release_date.gte',
+      'releaseDateLte': tv ? 'first_air_date.lte' : 'primary_release_date.lte',
+      'year': tv ? 'first_air_date_year' : 'primary_release_year',
+      'voteAverageGte': 'vote_average.gte',
+      'voteAverageLte': 'vote_average.lte',
+      'voteCountGte': 'vote_count.gte',
+      'withOriginalLanguage': 'with_original_language',
+      'withOriginCountry': 'with_origin_country',
+      'withKeywords': 'with_keywords',
+      'withoutKeywords': 'without_keywords',
+      'withCompanies': 'with_companies',
+      'withoutCompanies': 'without_companies',
+      'withNetworks': 'with_networks',
+      'withWatchProviders': 'with_watch_providers',
+      'withRuntimeGte': 'with_runtime.gte',
+      'withRuntimeLte': 'with_runtime.lte',
+    };
+    final q = <String, String>{};
+    for (final e in names.entries) {
+      final v = f[e.key];
+      if (v != null && '$v'.isNotEmpty) q[e.value] = '$v';
+    }
+    if (q.containsKey('with_watch_providers')) q['watch_region'] = '{region}';
+    var sort = j['sortBy'];
+    if (sort is String && sort.isNotEmpty) {
+      if (tv) sort = sort.replaceAll('primary_release_date', 'first_air_date');
+      q['sort_by'] = sort;
+    }
+    return CollectionSource(
+      addon: _vc,
+      type: tv ? 'series' : 'movie',
+      catalog: 'vc.discover',
+      query: Uri(queryParameters: q).query,
+    );
   }
 }
 
@@ -109,8 +172,8 @@ class CollectionFolder {
       color: s('color', ['backgroundColor', 'tileColor']),
       cover: s('cover', ['coverImageUrl', 'coverImage', 'image', 'imageUrl']),
       logo: s('logo', ['titleLogoUrl', 'logoUrl', 'titleLogo']),
-      background: s('background', ['backgroundImageUrl', 'backgroundUrl', 'backdrop']),
-      gif: s('gif', ['focusGifUrl', 'gifUrl', 'focusGif']),
+      background: s('background', ['backgroundImageUrl', 'backgroundUrl', 'backdrop', 'heroBackdropUrl']),
+      gif: j['focusGifEnabled'] == false ? null : s('gif', ['focusGifUrl', 'gifUrl', 'focusGif']),
       emoji: s('emoji', ['coverEmoji']),
       hideName: j['hideName'] == true || j['hideTitle'] == true,
       art: FolderArt.values.where((x) => x.name == j['art']).firstOrNull ?? FolderArt.backdrop,
@@ -145,15 +208,13 @@ class WatchCollection {
       id: j['id'] as String,
       title: j['title'] is String ? j['title'] as String : '',
       hidden: j['hidden'] == true,
-      backdrop: j['backdrop'] is String && (j['backdrop'] as String).isNotEmpty ? j['backdrop'] as String : null,
+      backdrop: [j['backdrop'], j['backdropImageUrl']].whereType<String>().where((x) => x.isNotEmpty).firstOrNull,
       folders: [for (final x in (j['folders'] is List ? j['folders'] as List : const [])) ?CollectionFolder.fromJson(x)],
     );
   }
 }
 
 // ── The ones a profile starts with, from Vesper Catalog ────────────────
-
-const _vc = 'vesper.catalog';
 
 CollectionSource _m(String catalog, {String? genre}) => CollectionSource(addon: _vc, type: 'movie', catalog: catalog, genre: genre);
 CollectionSource _s(String catalog, {String? genre}) => CollectionSource(addon: _vc, type: 'series', catalog: catalog, genre: genre);
@@ -215,6 +276,8 @@ final defaultCollections = <WatchCollection>[
   ),
 ];
 
+const _vc = 'vesper.catalog';
+
 /// The list of collections in saved or pasted JSON: a bare list, Vesper's
 /// {"list": [...]}, Nuvio's {"collections": [...]}, or one collection alone.
 List<Object?>? watchCollectionList(Object? j) => switch (j) {
@@ -255,9 +318,13 @@ extension WatchCollections on Store {
     return [
       for (final s in f.sources)
         for (final a in addons.where((a) => a.manifest.id == s.addon).take(1))
-          // Nuvio's "all" is every type the list comes in.
-          for (final c in a.manifest.catalogs.where((c) => (c.type == s.type || s.type == 'all') && c.id == s.catalog).take(s.type == 'all' ? 9 : 1))
-            WatchGridSource(addonId: a.id, type: c.type, catalog: s.catalog, genre: s.genre, paged: c.extra.any((e) => e.name == 'skip')),
+          // A TMDB discover list needs no listing in a manifest saved before it existed.
+          if (s.catalog == 'vc.discover' && s.addon == _vc)
+            WatchGridSource(addonId: a.id, type: s.type, catalog: s.catalog, query: s.query)
+          else
+            // Nuvio's "all" is every type the list comes in.
+            for (final c in a.manifest.catalogs.where((c) => (c.type == s.type || s.type == 'all') && c.id == s.catalog).take(s.type == 'all' ? 9 : 1))
+              WatchGridSource(addonId: a.id, type: c.type, catalog: s.catalog, genre: s.genre, paged: c.extra.any((e) => e.name == 'skip')),
     ];
   }
 }

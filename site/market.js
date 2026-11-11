@@ -347,6 +347,38 @@ let mkInstall = null; // { title, about, list, mode, profile }
 
 // Collections in Vesper's form from Vesper's own JSON or Nuvio's export:
 // a list, {list}, {collections}, or a single collection.
+// One source in Vesper's form, as the app reads it (watch_collections.dart):
+// Nuvio's own TMDB lists and AIOMetadata's plain TMDB lists become Vesper
+// Catalog's, so they need nothing more set up.
+function mkSource(x) {
+  if (!x || typeof x !== 'object') return null;
+  const vc = (type, catalog, query) => ({ addon: VC, type, catalog, ...(query ? { query } : {}) });
+  if (x.provider === 'tmdb') {
+    const media = String(x.mediaType || x.type || '').toLowerCase();
+    const tv = media === 'tv' || media === 'series';
+    const f = x.filters || {};
+    const names = { withGenres: 'with_genres', withoutGenres: 'without_genres', releaseDateGte: tv ? 'first_air_date.gte' : 'primary_release_date.gte', releaseDateLte: tv ? 'first_air_date.lte' : 'primary_release_date.lte', year: tv ? 'first_air_date_year' : 'primary_release_year', voteAverageGte: 'vote_average.gte', voteAverageLte: 'vote_average.lte', voteCountGte: 'vote_count.gte', withOriginalLanguage: 'with_original_language', withOriginCountry: 'with_origin_country', withKeywords: 'with_keywords', withoutKeywords: 'without_keywords', withCompanies: 'with_companies', withoutCompanies: 'without_companies', withNetworks: 'with_networks', withWatchProviders: 'with_watch_providers', withRuntimeGte: 'with_runtime.gte', withRuntimeLte: 'with_runtime.lte' };
+    const q = new URLSearchParams();
+    for (const [k, n] of Object.entries(names)) if (f[k] != null && `${f[k]}` !== '') q.set(n, `${f[k]}`);
+    if (q.has('with_watch_providers')) q.set('watch_region', '{region}');
+    if (x.sortBy) q.set('sort_by', tv ? x.sortBy.replace('primary_release_date', 'first_air_date') : x.sortBy);
+    return vc(tv ? 'series' : 'movie', 'vc.discover', q.toString().replace(/%7B/g, '{').replace(/%7D/g, '}').replace(/%7C/g, '|'));
+  }
+  const addon = x.addon || x.addonId;
+  const catalog = x.catalog || x.catalogId;
+  const genre = x.genre || null;
+  if (addon === 'aio-metadata' && !genre && typeof catalog === 'string') {
+    const plain = { 'tmdb.top': 'vc.popular', 'tmdb.trending': 'vc.trending', 'tmdb.top_rated': 'vc.top' }[catalog];
+    if (plain) return vc(x.type, plain);
+    const m = /^tmdb\.discover\.(?:movie|series)\.streaming_[a-z_]*?((?:_\d+)+)\./.exec(catalog);
+    if (m) {
+      const ids = m[1].split('_').filter(Boolean).slice(0, -1);
+      if (ids.length) return vc(x.type, 'vc.discover', `with_watch_providers=${ids.join('|')}&watch_region={region}`);
+    }
+  }
+  return { addon, type: x.type, catalog, ...(genre ? { genre } : {}), ...(x.query ? { query: x.query } : {}) };
+}
+
 function mkNormalize(j) {
   const raw = Array.isArray(j) ? j : Array.isArray(j?.list) ? j.list : Array.isArray(j?.collections) ? j.collections : Array.isArray(j?.folders) ? [j] : null;
   if (!raw) return [];
@@ -355,7 +387,7 @@ function mkNormalize(j) {
     id: c.id,
     title: str(c, 'title', 'name') || 'Collection',
     ...(c.hidden ? { hidden: true } : {}),
-    ...(str(c, 'backdrop', 'backdropUrl', 'backgroundImageUrl') ? { backdrop: str(c, 'backdrop', 'backdropUrl', 'backgroundImageUrl') } : {}),
+    ...(str(c, 'backdrop', 'backdropImageUrl', 'backdropUrl', 'backgroundImageUrl') ? { backdrop: str(c, 'backdrop', 'backdropImageUrl', 'backdropUrl', 'backgroundImageUrl') } : {}),
     folders: (Array.isArray(c.folders) ? c.folders : []).filter((f) => f && typeof f.id === 'string').map((f) => {
       const shape = (str(f, 'shape', 'tileShape') || '').toLowerCase();
       const out = { id: f.id, title: str(f, 'title', 'name') || '', shape: /poster|portrait|tall/.test(shape) ? 'poster' : shape === 'square' ? 'square' : 'landscape', art: f.art === 'posters' ? 'posters' : 'backdrop' };
@@ -364,7 +396,9 @@ function mkNormalize(j) {
         if (v) out[k] = v;
       }
       if (f.hideName || f.hideTitle) out.hideName = true;
-      out.sources = (Array.isArray(f.sources) ? f.sources : []).map((x) => ({ addon: x?.addon || x?.addonId, type: x?.type, catalog: x?.catalog || x?.catalogId, ...(x?.genre ? { genre: x.genre } : {}) })).filter((x) => typeof x.addon === 'string' && typeof x.catalog === 'string' && typeof x.type === 'string');
+      if (f.focusGifEnabled === false) delete out.gif;
+      if (!out.background && str(f, 'heroBackdropUrl')) out.background = str(f, 'heroBackdropUrl');
+      out.sources = (Array.isArray(f.sources) ? f.sources : []).map(mkSource).filter((x) => x && typeof x.addon === 'string' && typeof x.catalog === 'string' && typeof x.type === 'string');
       return out;
     }),
   }));

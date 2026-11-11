@@ -66,7 +66,7 @@ const _notEnglish = 'fr|es|ko|ja|hi|it|de|zh|cn|pt|da|sv|no|fi|nl|pl|tr|th|ta|te
 
 /// One list Vesper Catalog offers. [params] may hold `{region}`.
 class CatalogList {
-  const CatalogList(this.id, this.type, this.name, this.path, {this.params = const {}, this.genres = true, this.search = false, this.rated = false});
+  const CatalogList(this.id, this.type, this.name, this.path, {this.params = const {}, this.genres = true, this.search = false, this.rated = false, this.query = false});
   final String id;
   final String type;
   final String name;
@@ -79,6 +79,10 @@ class CatalogList {
 
   /// A genre-narrowed copy sorts by score, as the list does.
   final bool rated;
+
+  /// It takes TMDB's own discover settings, `q`, and is nothing without them:
+  /// collections made in Nuvio ask TMDB this way (decades, genres by language).
+  final bool query;
 
   String get media => type == 'movie' ? 'movie' : 'tv';
 
@@ -99,6 +103,24 @@ class CatalogList {
     }
     return (path, {...params, 'page': '$page'});
   }
+}
+
+/// TMDB discover settings from a collection's query string, only the plain
+/// ones TMDB reads (a key of letters, dots and underscores; a value of
+/// letters, digits and , | . - :), with `{region}` filled in.
+Map<String, String> discoverQuery(String q, String region) {
+  final Map<String, String> got;
+  try {
+    got = Uri.splitQueryString(q);
+  } on FormatException {
+    return const {};
+  }
+  final key = RegExp(r'^[a-z_.]{3,40}$');
+  final value = RegExp(r'^[\w.,|:{}-]{1,200}$');
+  return {
+    for (final e in got.entries)
+      if (key.hasMatch(e.key) && value.hasMatch(e.value) && e.key != 'page' && e.key != 'api_key') e.key: e.value.replaceAll('{region}', region),
+  };
 }
 
 Map<String, String> _discover(Map<String, String> more) => {'sort_by': 'popularity.desc', 'include_adult': 'false', ...more};
@@ -128,6 +150,8 @@ final catalogLists = <CatalogList>[
   CatalogList('vc.family', 'series', 'Family series', '/discover/tv', params: _discover({'with_genres': '10751'})),
   CatalogList('vc.acclaimed', 'movie', 'Critically acclaimed movies', '/discover/movie', params: _discover({'sort_by': 'vote_average.desc', 'vote_count.gte': '1000'})),
   CatalogList('vc.acclaimed', 'series', 'Critically acclaimed series', '/discover/tv', params: _discover({'sort_by': 'vote_average.desc', 'vote_count.gte': '1000'})),
+  CatalogList('vc.discover', 'movie', 'TMDB discover, movies', '/discover/movie', params: _discover({}), genres: false, query: true),
+  CatalogList('vc.discover', 'series', 'TMDB discover, series', '/discover/tv', params: _discover({}), genres: false, query: true),
   CatalogList('vc.world', 'movie', 'International movies', '/discover/movie', params: _discover({'with_original_language': _notEnglish})),
 ];
 
@@ -200,7 +224,12 @@ void _keepFew<T>(Map<String, T> m, int most) {
   }
 }
 
-List<Map> _results(Object? j) => j is Map && j['results'] is List ? [for (final r in j['results'] as List) if (r is Map && r['id'] is int) r] : const [];
+List<Map> _results(Object? j) => j is Map && j['results'] is List
+    ? [
+        for (final r in j['results'] as List)
+          if (r is Map && r['id'] is int) r,
+      ]
+    : const [];
 
 /// Vesper Catalog: answers the Stremio addon paths from TMDB on this device,
 /// so the cache, rows, ordering and Settings treat it like any addon. Every
@@ -273,13 +302,18 @@ class VesperCatalogClient extends AddonClient {
   // TMDB's genres for [media], by id. Asked once a run.
   Future<Map<int, String>> _genres(String media, {required bool soon}) {
     return _genreNames.putIfAbsent(media, () {
-      final f = _get('/genre/$media/list', const {}, soon: soon).then((j) => {
-        for (final g in j is Map && j['genres'] is List ? j['genres'] as List : const [])
-          if (g is Map && g['id'] is int && g['name'] is String) g['id'] as int: g['name'] as String,
-      });
-      f.then((_) {}, onError: (Object _) {
-        _genreNames.remove(media);
-      });
+      final f = _get('/genre/$media/list', const {}, soon: soon).then(
+        (j) => {
+          for (final g in j is Map && j['genres'] is List ? j['genres'] as List : const [])
+            if (g is Map && g['id'] is int && g['name'] is String) g['id'] as int: g['name'] as String,
+        },
+      );
+      f.then(
+        (_) {},
+        onError: (Object _) {
+          _genreNames.remove(media);
+        },
+      );
       return f;
     });
   }
@@ -299,7 +333,8 @@ class VesperCatalogClient extends AddonClient {
       'idPrefixes': ['tt'],
       'resources': ['catalog', 'meta'],
       'catalogs': [
-        for (final l in catalogLists)
+        // A discover list is only for collections, never a row of its own.
+        for (final l in catalogLists.where((l) => !l.query))
           {
             'type': l.type,
             'id': l.id,
@@ -331,11 +366,17 @@ class VesperCatalogClient extends AddonClient {
     final genres = _genres(list.media, soon: soon).then((g) => g, onError: (Object _) => const <int, String>{});
     final List<Map> found;
     if (words.isNotEmpty) {
-      found = [for (final r in await _search(words, page)) if (r['media_type'] == list.media) r];
+      found = [
+        for (final r in await _search(words, page))
+          if (r['media_type'] == list.media) r,
+      ];
     } else {
       // The filter menus may ask for several genres, or several services, at
       // once, joined by `|`, any of which may match.
-      final picked = [for (final n in (extra['genre'] ?? '').split('|')) if (n.isNotEmpty) n];
+      final picked = [
+        for (final n in (extra['genre'] ?? '').split('|'))
+          if (n.isNotEmpty) n,
+      ];
       final anime = picked.length == 1 && picked.single == catalogAnime;
       var ids = <int>[];
       if (anime) {
@@ -347,7 +388,7 @@ class VesperCatalogClient extends AddonClient {
       }
       final providers = {for (final s in (extra['service'] ?? '').split('|')) ?_provider(s)}.toList();
       final (path, params) = list.request(region, page, genres: ids, anime: anime, providers: providers);
-      found = _results(await _get(path, params, soon: soon));
+      found = _results(await _get(path, list.query ? {...params, ...discoverQuery(extra['q'] ?? '', region)} : params, soon: soon));
     }
     final ids = await _imdbIds(list.media, [for (final r in found) r['id'] as int], soon: soon);
     final names = await genres;
@@ -366,9 +407,12 @@ class VesperCatalogClient extends AddonClient {
     if (kept != null && DateTime.now().difference(kept.$1) < _searchFresh) return kept.$2;
     final f = _get('/search/multi', {'query': words, 'include_adult': 'false', 'page': '$page'}, soon: true).then(_results);
     _searches[key] = (DateTime.now(), f);
-    f.then((_) {}, onError: (Object _) {
-      _searches.remove(key);
-    });
+    f.then(
+      (_) {},
+      onError: (Object _) {
+        _searches.remove(key);
+      },
+    );
     _keepFew(_searches, 40);
     return f;
   }
@@ -442,7 +486,9 @@ class VesperCatalogClient extends AddonClient {
     }
     for (var i = 0; i < missing.length; i += _seasonsPerCall) {
       final group = missing.sublist(i, (i + _seasonsPerCall).clamp(0, missing.length));
-      final reply = _get('/tv/$show', {'append_to_response': [for (final n in group) 'season/$n'].join(',')}, soon: true);
+      final reply = _get('/tv/$show', {
+        'append_to_response': [for (final n in group) 'season/$n'].join(','),
+      }, soon: true);
       for (final n in group) {
         asking[n] = _keepSeason(
           show,
@@ -460,9 +506,12 @@ class VesperCatalogClient extends AddonClient {
   Future<Map> _keepSeason(int show, int number, Future<Map> f) {
     final key = '$show:$number';
     _seasons[key] = (DateTime.now(), f);
-    f.then((_) {}, onError: (Object _) {
-      _seasons.remove(key);
-    });
+    f.then(
+      (_) {},
+      onError: (Object _) {
+        _seasons.remove(key);
+      },
+    );
     _keepFew(_seasons, 300);
     return f;
   }
