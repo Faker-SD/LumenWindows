@@ -234,6 +234,8 @@ let profTab = 'addons';
 let setTab = 'look';
 let wide = false;
 let narrowRail = localStorage.getItem('vesper.setup.rail') === 'narrow';
+let light = localStorage.getItem('vesper.setup.theme') === 'light';
+document.documentElement.classList.toggle('light', light);
 let pickingPicture = false;
 const desk = { from: null, to: new Set(), what: new Set(['addons', 'settings']), mode: 'merge', preview: null };
 
@@ -688,7 +690,7 @@ function keysPage() {
 }
 
 function accountPage() {
-  return `<div class="eyebrow">Account</div><h1>Your Vesper account.</h1>
+  return `<div class="eyebrow">Vesper accounts</div><h1>The account you manage.</h1><p class="lead">Sign in once. This page keeps you signed in, so your profiles are here on any device where you sign in.</p>
     <section class="pane" style="max-width:640px;min-height:0"><div class="kv2"><span>Status</span><b style="color:var(--gold)">Signed in</b></div>
     <div class="kv2"><span>Email</span><b>${esc(session.email)}</b></div><div class="kv2"><span>Profiles</span><b>${Object.keys(data.profiles || {}).length}</b></div>
     <button class="btn wide" data-act="signout">Sign out</button></section>`;
@@ -697,18 +699,19 @@ function accountPage() {
 // ── The frame ──────────────────────────────────────────────────────
 
 const NAV = [
-  ['Workspace', [['wizard', 'Setup wizard', 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1'], ['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'], ['profile', 'Profile', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6']]],
+  ['Workspace', [['account', 'Vesper accounts', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c.8-4 3.6-6 7-6s6.2 2 7 6M17 11a3 3 0 1 0 0-6M19 15c1.8.6 2.8 2.4 3 5'], ['wizard', 'Setup wizard', 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1'], ['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'], ['profile', 'Profile', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6']]],
   ['Tools', [['desk', 'Sync desk', 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'], ['keys', 'API keys', 'M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 12l9-9M17 6l3 3M14 9l2 2']]],
 ];
-const CRUMBS = { wizard: 'Setup wizard', home: 'Home', profile: 'Profile', desk: 'Sync desk', keys: 'API keys', account: 'Account' };
+const CRUMBS = { account: 'Vesper accounts', wizard: 'Setup wizard', home: 'Home', profile: 'Profile', desk: 'Sync desk', keys: 'API keys', account: 'Account' };
 
 function rail() {
   const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   return `<div class="brandrow"><svg class="logo" viewBox="0 0 32 32"><use href="#mark"/></svg><span class="lbl brandname">Vesper <em>Setup</em></span></div>
-    ${NAV.map(([title, items]) => `<div class="navsec"><div class="lbl navtitle">${title}</div>${items.map(([id, label, d]) => `<button class="nav ${page === id ? 'on' : ''}" data-page="${id}" title="${label}">${icon(d)}<span class="lbl">${label}</span>${id === 'profile' && Object.keys(data?.profiles || {}).length ? `<span class="lbl count">${Object.keys(data.profiles).length}</span>` : ''}</button>`).join('')}</div>`).join('')}
+    ${NAV.map(([title, items]) => `<div class="navsec"><div class="lbl navtitle">${title}</div>${items.map(([id, label, d]) => `<button class="nav ${page === id ? 'on' : ''}" data-page="${id}" title="${label}">${icon(d)}<span class="lbl">${label}</span>${id === 'account' ? '<span class="lbl count">1</span>' : ''}</button>`).join('')}</div>`).join('')}
     <div class="grow"></div>
     <button class="nav" data-act="rail" title="${narrowRail ? 'Show labels' : 'Hide labels'}">${icon(narrowRail ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6')}<span class="lbl">Collapse</span></button>
-    <button class="acct" data-page="account" title="Account"><span class="me">${esc((session.email || '?')[0].toUpperCase())}</span><span class="lbl"><b>${esc(session.email)}</b><small>Vesper account</small></span></button>`;
+    <button class="nav" data-act="theme" title="Dark mode">${icon('M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z')}<span class="lbl">Dark mode</span><span class="lbl sw ${light ? '' : 'on'}" style="margin-left:auto"><i></i></span></button>
+    <button class="acct" data-page="account" title="Account"><span class="me">${esc((session.email || '?')[0].toUpperCase())}</span><span class="lbl"><b>${esc(session.email)}</b><small>1 account</small></span><span class="lbl" style="margin-left:auto;color:var(--text3)">⌃</span></button>`;
 }
 
 async function render() {
@@ -890,6 +893,11 @@ document.addEventListener('click', async (e) => {
     case 'rail':
       narrowRail = !narrowRail;
       localStorage.setItem('vesper.setup.rail', narrowRail ? 'narrow' : 'wide');
+      return render();
+    case 'theme':
+      light = !light;
+      localStorage.setItem('vesper.setup.theme', light ? 'light' : 'dark');
+      document.documentElement.classList.toggle('light', light);
       return render();
     case 'wide':
       wide = !wide;

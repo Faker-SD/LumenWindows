@@ -2,18 +2,20 @@
    browser. Its own look, Vesper's gold on near-black. */
 
 :root {
-  --bg: #0b0a09;
-  --panel: #12110f;
-  --card: #171513;
-  --raised: #1d1b18;
-  --line: #2a2723;
-  --line2: #3a3631;
-  --text: #f4efe6;
-  --text2: #b9b1a4;
-  --text3: #857d71;
-  --gold: #e8b04b;
-  --gold2: #f5c66b;
-  --onGold: #1a1408;
+  --bg: #060607;
+  --panel: #0c0c0e;
+  --card: #111114;
+  --raised: #1a1a1f;
+  --line: #24242b;
+  --line2: #34343d;
+  --text: #f5f5f7;
+  --text2: #b4b4bd;
+  --text3: #7d7d88;
+  --gold: #f0484a;
+  --gold2: #ff6466;
+  --onGold: #ffffff;
+  --blue: #8ab8ff;
+  --blueLine: #26405f;
   --teal: #58c4b0;
   --ok: #6fd08c;
   --bad: #ff7b6b;
@@ -35,8 +37,25 @@ body::before {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(900px 500px at 85% -10%, rgba(232, 176, 75, 0.13), transparent 60%),
-    radial-gradient(700px 500px at -10% 110%, rgba(88, 196, 176, 0.07), transparent 60%);
+    radial-gradient(1100px 520px at 95% -8%, rgba(150, 30, 34, 0.45), transparent 62%),
+    radial-gradient(800px 600px at -10% 115%, rgba(30, 70, 90, 0.35), transparent 60%);
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent 51%),
+    radial-gradient(1px 1px at 33% 72%, #fff6 50%, transparent 51%),
+    radial-gradient(1px 1px at 57% 34%, #fff5 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 62%, #fff7 50%, transparent 51%),
+    radial-gradient(1px 1px at 91% 12%, #fff5 50%, transparent 51%),
+    radial-gradient(1px 1px at 44% 91%, #fff4 50%, transparent 51%),
+    radial-gradient(1px 1px at 68% 84%, #fff6 50%, transparent 51%),
+    radial-gradient(1px 1px at 22% 47%, #fff4 50%, transparent 51%);
+  background-size: 620px 540px;
 }
 button, input, select { font: inherit; color: inherit; }
 a { color: var(--gold2); }
@@ -100,13 +119,13 @@ input.t:focus { border-color: var(--gold); }
   cursor: pointer;
   background: var(--gold);
   color: var(--onGold);
-  box-shadow: 0 8px 26px rgba(232, 176, 75, 0.25);
+  box-shadow: 0 8px 26px rgba(240, 72, 74, 0.28);
   transition: transform 0.12s, background 0.15s;
 }
 .btn:hover { background: var(--gold2); transform: translateY(-1px); }
 .btn:disabled { opacity: 0.55; cursor: default; transform: none; }
 .btn.wide { width: 100%; padding: 14px; margin-top: 18px; }
-.btn.ghost { background: transparent; color: var(--gold2); border: 1px solid var(--line2); box-shadow: none; }
+.btn.ghost { background: rgba(20, 30, 45, 0.35); color: var(--blue); border: 1px solid var(--blueLine); box-shadow: none; }
 .btn.ghost:hover { background: var(--raised); }
 .btn.small { padding: 7px 13px; font-size: 13.5px; border-radius: 10px; }
 .note { margin-top: 14px; font-size: 13.5px; color: var(--text2); min-height: 20px; }
@@ -152,7 +171,7 @@ input.t:focus { border-color: var(--gold); }
   white-space: nowrap;
 }
 .nav:hover { background: var(--raised); color: var(--text); }
-.nav.on { background: rgba(232, 176, 75, 0.12); color: var(--text); }
+.nav.on { background: #16161b; color: var(--text); }
 .nav.on svg { color: var(--gold); }
 .nav.on::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--gold); }
 .nav svg { width: 19px; height: 19px; flex: none; }
@@ -183,21 +202,22 @@ input.t:focus { border-color: var(--gold); }
 .step small { color: var(--text3); font-weight: 500; }
 .steps .count { margin-left: auto; color: var(--text3); font: 13px ui-monospace, monospace; }
 
-.bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); margin-bottom: 18px; }
+.bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #3a3a44; border-radius: 14px; background: rgba(12, 12, 14, 0.9); margin-bottom: 18px; box-shadow: inset 3px 0 0 #3a3a44; }
 .bar .who { display: flex; align-items: center; gap: 10px; flex: 1; color: var(--text2); font-size: 14px; }
 .bar .who b { color: var(--text); }
 .bar .quiet { color: var(--text3); font-size: 14px; }
 
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
-.pane { background: linear-gradient(180deg, var(--card), var(--panel)); border: 1px solid var(--line); border-radius: 20px; padding: 28px; min-height: 480px; }
+.pane { background: rgba(6, 6, 8, 0.82); border: 1px solid #3a3a44; border-radius: 22px; padding: 28px; min-height: 480px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); }
 .pane h2 { font: 600 30px/1.15 var(--serif); letter-spacing: -0.6px; margin: 0 0 6px; }
 .pane > .lead { margin-bottom: 22px; }
 
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.choice.teal { background: linear-gradient(160deg, rgba(14, 60, 54, 0.45), var(--card) 70%); }
 .choice { text-align: left; padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); cursor: pointer; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
 .choice:hover { border-color: var(--line2); }
-.choice.on { border-color: var(--gold); background: linear-gradient(160deg, rgba(232, 176, 75, 0.1), var(--card) 60%); }
-.choice.teal.on { border-color: var(--teal); background: linear-gradient(160deg, rgba(88, 196, 176, 0.1), var(--card) 60%); }
+.choice.on { border-color: var(--gold); background: linear-gradient(160deg, rgba(160, 30, 34, 0.45), var(--card) 70%); }
+.choice.teal.on { border-color: var(--teal); background: linear-gradient(160deg, rgba(20, 90, 80, 0.55), var(--card) 70%); }
 .choice .tag { color: var(--gold); font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
 .choice h3 { font: 600 24px/1.15 var(--serif); margin: 0; }
 .choice p { color: var(--text2); margin: 0; font-size: 14px; }
@@ -218,7 +238,7 @@ select.t { width: 100%; max-width: 520px; background: var(--panel); border: 1px 
 .key .head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .key .head b { font-size: 16px; }
 .badge { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: var(--raised); color: var(--text3); }
-.badge.gold { background: rgba(232, 176, 75, 0.14); color: var(--gold); }
+.badge.gold { background: rgba(240, 72, 74, 0.14); color: var(--gold); }
 .badge.ok { background: rgba(111, 208, 140, 0.14); color: var(--ok); }
 .key .head .btn { margin-left: auto; }
 .key p { color: var(--text2); font-size: 14px; margin: 0 0 12px; }
@@ -237,7 +257,7 @@ details ol { margin: 10px 0 0; padding-left: 20px; }
 .x { border: 0; background: none; color: var(--text3); cursor: pointer; font-size: 20px; line-height: 1; padding: 4px 8px; border-radius: 8px; }
 .x:hover { background: var(--raised); color: var(--bad); }
 
-.side { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 20px; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow: auto; }
+.side { background: rgba(6, 6, 8, 0.82); border: 1px solid #3a3a44; border-radius: 22px; padding: 20px; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow: auto; }
 .side .who { display: flex; gap: 12px; align-items: center; padding-bottom: 14px; }
 .side .who small { display: block; color: var(--text3); font-size: 12.5px; }
 .side h4 { color: var(--gold); font-size: 11.5px; letter-spacing: 2px; text-transform: uppercase; margin: 18px 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
@@ -288,7 +308,7 @@ details ol { margin: 10px 0 0; padding-left: 20px; }
 .pickcol { border-left: 1px solid var(--line); padding-left: 28px; }
 .pickcol .faces { margin-top: 6px; }
 .statcol { border-left: 1px solid var(--line); padding-left: 28px; display: grid; justify-items: center; gap: 16px; }
-.ring { padding: 6px; border-radius: 50%; border: 1px solid rgba(232, 176, 75, 0.35); box-shadow: 0 0 0 10px rgba(232, 176, 75, 0.05); }
+.ring { padding: 6px; border-radius: 50%; border: 1px solid rgba(240, 72, 74, 0.35); box-shadow: 0 0 0 10px rgba(240, 72, 74, 0.05); }
 .stats { display: flex; gap: 8px; }
 .stats div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; text-align: center; min-width: 70px; }
 .stats b { display: block; font: 700 18px ui-monospace, monospace; }
@@ -303,7 +323,7 @@ details ol { margin: 10px 0 0; padding-left: 20px; }
 
 .tabs2 { display: flex; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); margin-bottom: 20px; flex-wrap: wrap; }
 .tabs2 button { border: 1px solid transparent; background: none; padding: 8px 14px; border-radius: 10px; color: var(--text2); font-weight: 600; cursor: pointer; }
-.tabs2 button.on { border-color: var(--gold); color: var(--text); background: rgba(232, 176, 75, 0.08); }
+.tabs2 button.on { border-color: var(--blueLine); color: var(--text); background: rgba(40, 70, 110, 0.25); }
 .tabs2 .exp { margin-left: auto; font-size: 18px; }
 .subtabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
 .subtabs button { border: 0; background: none; padding: 8px 14px; border-radius: 10px; color: var(--text2); font-weight: 600; cursor: pointer; }
@@ -362,3 +382,25 @@ details ol { margin: 10px 0 0; padding-left: 20px; }
   .app { grid-template-columns: 64px 1fr; }
   .app .lbl { display: none; }
 }
+
+/* Light mode, from the Dark mode switch. */
+html.light {
+  --bg: #f3f3f6;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --raised: #ececf1;
+  --line: #e1e1e8;
+  --line2: #cfcfd8;
+  --text: #15151a;
+  --text2: #4a4a55;
+  --text3: #7a7a86;
+  --blue: #2d6fd6;
+  --blueLine: #b9cff0;
+}
+html.light body::after { opacity: 0; }
+html.light body::before { opacity: 0.35; }
+html.light .pane, html.light .side, html.light .bar { background: #fff; border-color: var(--line); }
+html.light .rail { background: rgba(255, 255, 255, 0.8); }
+html.light .nav.on { background: var(--raised); }
+html.light .pill.on, html.light .subtabs button.on { background: var(--text); color: #fff; }
+html.light .card { background: #fff; }
