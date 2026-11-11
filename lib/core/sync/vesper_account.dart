@@ -14,8 +14,12 @@ import '../store.dart';
 
 /// The project, built in. Filled in once the owner's project exists, so every
 /// copy of Vesper reaches it with nothing to type. Until then, Account asks.
-const builtInSyncUrl = String.fromEnvironment('VESPER_SYNC_URL');
-const builtInSyncKey = String.fromEnvironment('VESPER_SYNC_KEY');
+/// Vesper's own project (the owner's, 2026-11-10). The key is Supabase's
+/// publishable one, meant to ship inside apps: each account's row is kept to
+/// itself by row-level security (docs/sync.md). A build can point elsewhere
+/// with --dart-define.
+const builtInSyncUrl = String.fromEnvironment('VESPER_SYNC_URL', defaultValue: 'https://xafevntlmbnbzbawpcyl.supabase.co');
+const builtInSyncKey = String.fromEnvironment('VESPER_SYNC_KEY', defaultValue: 'sb_publishable_pFtDq5qTJAjeYvbfwnRIgA_hl7BPlnG');
 
 const syncUrlPref = 'sync.url';
 const syncKeyPref = 'sync.key';
@@ -106,7 +110,13 @@ extension VesperAccount on Store {
     changed();
   }
 
-  Map<String, String> _head({String? token}) => {'apikey': syncKey, 'Authorization': 'Bearer ${token ?? syncKey}', 'Content-Type': 'application/json'};
+  // Supabase's newer publishable keys (sb_publishable_…) are not sign-ins, so
+  // they go only as the apikey; the Authorization line carries a user's own.
+  Map<String, String> _head({String? token}) => {
+    'apikey': syncKey,
+    if (token != null) 'Authorization': 'Bearer $token' else if (syncKey.startsWith('eyJ')) 'Authorization': 'Bearer $syncKey',
+    'Content-Type': 'application/json',
+  };
 
   Future<Object?> _post(String path, Object body, {String? token}) async {
     if (!syncReady) throw const AccountFailure('No account server is set.');
