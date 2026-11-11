@@ -81,6 +81,9 @@ class CollectionFolder {
     'sources': [for (final s in sources) s.toJson()],
   };
 
+  /// This folder with [changes] laid over it; an empty string clears a field.
+  CollectionFolder edit(Map<String, Object?> changes) => fromJson({...toJson(), ...changes})!;
+
   static CollectionFolder? fromJson(Object? j) {
     if (j is! Map || j['id'] is! String) return null;
     String? s(String k) => j[k] is String && (j[k] as String).trim().isNotEmpty ? (j[k] as String).trim() : null;
@@ -110,7 +113,8 @@ class WatchCollection {
   final String? backdrop;
   final List<CollectionFolder> folders;
 
-  WatchCollection copyWith({bool? hidden}) => WatchCollection(id: id, title: title, hidden: hidden ?? this.hidden, backdrop: backdrop, folders: folders);
+  WatchCollection copyWith({bool? hidden, String? title, String? backdrop, bool clearBackdrop = false, List<CollectionFolder>? folders}) =>
+      WatchCollection(id: id, title: title ?? this.title, hidden: hidden ?? this.hidden, backdrop: clearBackdrop ? null : (backdrop ?? this.backdrop), folders: folders ?? this.folders);
 
   Map<String, Object?> toJson() => {
     'id': id,

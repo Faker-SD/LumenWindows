@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/addons/streams.dart';
+import '../../core/addons/watch_collections.dart';
 import '../../core/addons/watch_rows.dart';
 import '../../core/data/addon_data.dart';
 import '../../core/data/stream_badges.dart';
@@ -22,6 +23,7 @@ import '../../core/downloads/downloader.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
+import 'watch_collections_edit.dart';
 import 'watch_addons.dart';
 import 'watch_ratings.dart' show MdbListKeyRow;
 import 'watch_sub_langs.dart' show arrangeSubLangs;
@@ -256,10 +258,18 @@ class _Switch extends StatelessWidget {
   );
 }
 
-class _Look extends StatelessWidget {
+class _Look extends StatefulWidget {
   const _Look();
   @override
+  State<_Look> createState() => _LookState();
+}
+
+class _LookState extends State<_Look> {
+  bool _collections = false;
+
+  @override
   Widget build(BuildContext context) {
+    if (_collections) return WatchCollectionsPage(onBack: () => setState(() => _collections = false));
     final s = context.store;
     final l = s.watchLook;
     void set(WatchLook n) => s.setWatchLook(n);
@@ -352,6 +362,11 @@ class _Look extends StatelessWidget {
         'Hide films not out yet',
         about: 'Films whose poster says Coming soon or Coming to cinemas leave Home',
         child: _Switch(label: 'Hide films not out yet', on: s.hideSoon, onChanged: (v) => s.setWatchPref(watchHideSoonPref, v ? '1' : '0')),
+      ),
+      _Row(
+        'Collections',
+        about: '${s.watchCollections.length} on Home: rows of folder cards. Make, edit and order them',
+        child: WPill('Manage', icon: Icons.folder_copy_rounded, onTap: () => setState(() => _collections = true)),
       ),
       const _Badges(),
       // A PC arranges rows on Home itself, beside the page, to see them change.
