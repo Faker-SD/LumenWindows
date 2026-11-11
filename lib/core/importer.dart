@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:sqlite3/sqlite3.dart';
 
 import 'brain/linker.dart';
+import 'net/live_proxy.dart';
 import 'data/channel_data.dart' show groupKind;
 import 'data/guide_data.dart' show rebuildGuideOffsets;
 import 'data/guide_review.dart' show rebuildGuideHints;
@@ -94,6 +95,7 @@ Future<List<List<Object?>>> _rowsSpread(String kind, int sid, int stamp, Map<Str
 /// writer never hold each other up. The result arrives without being copied.
 Future<_Rows> _listAway(ImportJob job, int stamp, String kind) => Isolate.run(() async {
   netAgent = job.agent;
+  if (job.proxy case final p?) useLiveRoute(LiveRoute(p, {}, everything: true));
   final c = XtreamClient(base: job.host!, user: job.username!, password: job.password!);
   try {
     final groups = await switch (kind) {
@@ -124,6 +126,7 @@ Future<_Rows> _listAway(ImportJob job, int stamp, String kind) => Isolate.run(()
 /// other tables, so they only ever wait for a moment on the rows being filed.
 Future<void> _guidesAway(ImportJob job, SendPort progress) => Isolate.run(() async {
   netAgent = job.agent;
+  if (job.proxy case final p?) useLiveRoute(LiveRoute(p, {}, everything: true));
   final db = _openWriter(job.dbPath);
   try {
     final run = _Run(db, job, (e) => progress.send(e.count));
@@ -161,7 +164,7 @@ const _stalled = Duration(seconds: 60);
 const _guideKeepS = 86400;
 
 class ImportJob {
-  ImportJob({required this.dbPath, required this.sourceId, required this.type, this.host, this.username, this.password, this.url, this.guideOnly = false, this.agent});
+  ImportJob({required this.dbPath, required this.sourceId, required this.type, this.host, this.username, this.password, this.url, this.guideOnly = false, this.agent, String? proxy}) : proxy = proxy ?? liveProxyAddress;
   final String dbPath;
   final int sourceId;
   final String type;
@@ -175,6 +178,10 @@ class ImportJob {
 
   /// The user agent from Settings. This isolate cannot read the app's copy.
   final String? agent;
+
+  /// Where Live TV's proxy bridge listens, when Live TV goes through a VPN's
+  /// proxy. An import only fetches Live TV, so all of it goes through.
+  final String? proxy;
 }
 
 class ImportEvent {
@@ -209,6 +216,7 @@ String safeImportError(Object e) => e is XtreamAuthFailure || e is XtreamRequest
 Future<void> _main((SendPort, ImportJob) args) async {
   final (send, job) = args;
   netAgent = job.agent;
+  if (job.proxy case final p?) useLiveRoute(LiveRoute(p, {}, everything: true));
   final db = _openWriter(job.dbPath);
   var last = const ImportEvent('Ready', finished: true);
   try {

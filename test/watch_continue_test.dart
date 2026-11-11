@@ -17,7 +17,9 @@ import 'package:vesper/core/data/watch_library_data.dart';
 import 'package:vesper/core/data/watch_progress_data.dart';
 import 'package:vesper/core/store.dart';
 import 'package:vesper/main.dart';
+import 'package:vesper/screens/watch/watch_continue.dart' show watchContinueStylePref;
 import 'package:vesper/screens/watch/watch_hero.dart' show watchSolidArt;
+import 'package:vesper/screens/watch/watch_home_rows.dart' show watchPosterSize;
 import 'package:vesper/screens/watch/watch_routes.dart';
 import 'package:vesper/screens/watch/watch_streams_page.dart' show WatchStreamsPage;
 import 'package:vesper/screens/watch/watch_title.dart' show WatchTitle;
@@ -91,13 +93,21 @@ void main() {
     t.view.physicalSize = Size(1600, tv ? 900 : 1300);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(StoreScope(store: store, child: MaterialApp.router(theme: buildTheme(accentFrom(null)), routerConfig: router, builder: tv ? (_, c) => TvFrame(navigator: root, child: c!) : null)));
+    await t.pumpWidget(
+      StoreScope(
+        store: store,
+        child: MaterialApp.router(
+          theme: buildTheme(accentFrom(null)),
+          routerConfig: router,
+          builder: tv ? (_, c) => TvFrame(navigator: root, child: c!) : null,
+        ),
+      ),
+    );
     await settle(t);
     return router;
   }
 
-  void watched(Store s, MetaPreview m, String video, {required int min, int of = 52, String? label}) =>
-      s.saveWatchProgress(meta: m, videoId: video, posMs: min * _min, lenMs: of * _min, label: label);
+  void watched(Store s, MetaPreview m, String video, {required int min, int of = 52, String? label}) => s.saveWatchProgress(meta: m, videoId: video, posMs: min * _min, lenMs: of * _min, label: label);
 
   Finder inRow(String text) => find.descendant(of: find.byKey(_row), matching: find.text(text));
 
@@ -145,10 +155,13 @@ void main() {
     testWidgets("a card shows the episode's own still, and never a cut-out", (t) async {
       final cutout = MetaPreview(id: _show.id, type: _show.type, name: _show.name, background: 'https://image.example.test/t/p/original/nb-art.png', poster: 'https://image.example.test/t/p/w500/nb-poster.jpg');
       const film = MetaPreview(id: 'tt9000001', type: 'movie', name: 'The Glass Orchard', background: 'https://image.example.test/t/p/original/go-art.PNG', poster: 'https://image.example.test/t/p/w500/go.jpg');
-      await boot(t, before: (s) {
-        watched(s, cutout, 'tt9100001:1:1', min: 10, label: 'S1 · E1');
-        watched(s, film, 'tt9000001', min: 20, of: 120);
-      });
+      await boot(
+        t,
+        before: (s) {
+          watched(s, cutout, 'tt9100001:1:1', min: 10, label: 'S1 · E1');
+          watched(s, film, 'tt9000001', min: 20, of: 120);
+        },
+      );
       String? picture(String name) {
         final card = find.ancestor(of: inRow(name), matching: find.byType(SizedBox)).first;
         final art = find.descendant(of: card, matching: find.byType(NetImage));
@@ -161,16 +174,40 @@ void main() {
       expect(watchSolidArt('https://image.example.test/t/p/original/nb-bg.jpg'), isNotNull);
     });
 
+    testWidgets('Look can turn the cards into posters like the rows below', (t) async {
+      final show = MetaPreview(id: _show.id, type: _show.type, name: _show.name, background: _show.background, poster: 'https://image.example.test/t/p/w500/nb-poster.jpg');
+      await boot(
+        t,
+        before: (s) {
+          s.setWatchPref(watchContinueStylePref, 'poster');
+          watched(s, show, 'tt9100001:1:1', min: 10, label: 'S1 · E1');
+        },
+      );
+      final card = find.ancestor(of: inRow('Northbound'), matching: find.byType(SizedBox)).first;
+      final size = watchPosterSize(t.element(card));
+      expect(
+        t.getSize(find.descendant(of: card, matching: find.byType(AnimatedContainer)).first),
+        size,
+        reason: 'the same size as a poster below',
+      );
+      final art = find.descendant(of: card, matching: find.byType(NetImage));
+      expect(t.widget<NetImage>(art.first).url, contains('nb-poster.jpg'), reason: 'the poster, not the episode still');
+      expect(inRow('S1 · E1 · 42m left'), findsOneWidget);
+    });
+
     testWidgets('a finished title is not in the row', (t) async {
       await boot(t, before: (s) => watched(s, _film, 'tt9000001', min: 120, of: 124));
       expect(find.text('Continue watching'), findsNothing);
     });
 
     testWidgets('right-click removes a title from Continue watching', (t) async {
-      await boot(t, before: (s) {
-        watched(s, _film, 'tt9000001', min: 30, of: 124);
-        watched(s, _show, 'tt9100001:1:2', min: 10, label: 'S1 · E2');
-      });
+      await boot(
+        t,
+        before: (s) {
+          watched(s, _film, 'tt9000001', min: 30, of: 124);
+          watched(s, _show, 'tt9100001:1:2', min: 10, label: 'S1 · E2');
+        },
+      );
       expect(inRow('The Glass Orchard'), findsOneWidget);
       await t.tap(inRow('The Glass Orchard'), buttons: kSecondaryButton);
       await settle(t);
@@ -194,10 +231,13 @@ void main() {
     });
 
     testWidgets('an episode out since the last one was watched is marked new', (t) async {
-      await boot(t, before: (s) {
-        watched(s, _show, 'tt9100001:1:1', min: 51, label: 'S1 · E1');
-        s.db.execute('UPDATE me.watch_progress SET at = ?', [DateTime.utc(2026, 3, 5).millisecondsSinceEpoch]);
-      });
+      await boot(
+        t,
+        before: (s) {
+          watched(s, _show, 'tt9100001:1:1', min: 51, label: 'S1 · E1');
+          s.db.execute('UPDATE me.watch_progress SET at = ?', [DateTime.utc(2026, 3, 5).millisecondsSinceEpoch]);
+        },
+      );
       expect(inRow('New episode'), findsOneWidget);
     });
 

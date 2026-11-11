@@ -14,6 +14,7 @@ import '../sources/portal_client.dart';
 import '../sources/private_address.dart';
 import '../sources/tuner_client.dart';
 import '../sources/xtream_client.dart';
+import '../net/live_proxy.dart' show markLiveHost;
 import '../store.dart';
 import 'key_data.dart';
 
@@ -136,6 +137,7 @@ String plainError(Object e, {String? address}) {
 const _waitLimit = Duration(seconds: 20);
 
 Future<SourceCheck> checkAccount(String host, String user, String password, {http.Client? client}) async {
+  markLiveHost(host);
   final c = XtreamClient(base: host, user: user, password: password, client: client);
   try {
     final info = await c.login().timeout(_waitLimit);
@@ -157,6 +159,7 @@ Future<SourceCheck> checkAccount(String host, String user, String password, {htt
 
 /// Signs in and asks for the genre list, the first thing a set-top box does.
 Future<SourceCheck> checkPortal(String address, String mac, {http.Client? client}) async {
+  markLiveHost(address);
   final c = PortalClient(address: address, mac: mac, client: client);
   try {
     final profile = await c.signIn().timeout(_waitLimit);
@@ -196,6 +199,7 @@ SourceCheck _judgePlaylist(List<int> head) {
 
 /// Reads only the first few kilobytes: enough to tell a playlist from an error page.
 Future<SourceCheck> checkPlaylist(String url, {http.Client? client}) async {
+  markLiveHost(url);
   final c = client ?? http.Client();
   try {
     final res = await c.send(http.Request('GET', Uri.parse(url))..headers.addAll(agentHeaders())).timeout(_waitLimit);

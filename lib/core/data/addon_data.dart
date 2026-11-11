@@ -293,7 +293,18 @@ extension AddonData on Store {
   void pruneAddonCache() {
     final now = nowS();
     db.execute("DELETE FROM addon_cache WHERE (path LIKE '%search=%' AND fetched_at < ?) OR fetched_at < ?", [now - 86400, now - 30 * 86400]);
+    _dropOldShowPages();
     pruneCatalogMemory();
+  }
+
+  // When the way Vesper Catalog builds a show's page changes, the pages kept
+  // the old way go once, rather than for up to six hours (2026-11-11: Friends
+  // kept 23 episodes after IMDb's 24th was added).
+  static const _showPagesVersion = '3';
+  void _dropOldShowPages() {
+    if (pref('cache.show_pages') == _showPagesVersion) return;
+    db.execute("DELETE FROM addon_cache WHERE path LIKE 'meta/series/%'");
+    setPref('cache.show_pages', _showPagesVersion);
   }
 }
 

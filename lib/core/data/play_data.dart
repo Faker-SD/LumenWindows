@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart' show IOClient;
 
+import '../net/live_proxy.dart' show liveTvProxy;
 import '../db.dart';
 import '../knobs.dart';
 import 'player_prefs.dart' show picturePref, zoomPref;
@@ -121,7 +123,8 @@ bool hlsWorthProbing(String url) {
 /// Any failure returns null and playback opens the URL as usual. Errors from
 /// `http` quote the URL, so they are dropped here and never passed on.
 Future<HlsMaster?> fetchMaster(String url) async {
-  final client = http.Client();
+  // Live TV only, so through Live TV's proxy when it is on, wherever it moves to.
+  final client = IOClient(HttpClient()..findProxy = liveTvProxy);
   try {
     final req = http.Request('GET', Uri.parse(url))..headers['User-Agent'] = agentOr('libmpv');
     final res = await client.send(req).timeout(const Duration(milliseconds: 2500));
@@ -242,7 +245,8 @@ Future<bool> _online() async {
 Future<int?> streamStatus(String url) async {
   final u = Uri.tryParse(url);
   if (u == null || (!u.isScheme('http') && !u.isScheme('https'))) return null;
-  final client = http.Client();
+  // Live TV only, so through Live TV's proxy when it is on, wherever it moves to.
+  final client = IOClient(HttpClient()..findProxy = liveTvProxy);
   try {
     final res = await client.send(http.Request('GET', u)..headers['User-Agent'] = agentOr('libmpv')).timeout(const Duration(seconds: 5));
     return res.statusCode;

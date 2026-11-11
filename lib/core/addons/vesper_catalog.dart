@@ -450,17 +450,20 @@ class VesperCatalogClient extends AddonClient {
       for (final s in d['seasons'] is List ? d['seasons'] as List : const [])
         if (s is Map && s['season_number'] is int) s['season_number'] as int,
     ];
-    // For anime, Cinemeta's numbering is asked alongside the seasons.
-    final split = tmdbIsAnime(d) ? _cinemeta(imdb) : Future<Object?>.value();
+    // Cinemeta's episodes are asked alongside the seasons: for anime its
+    // numbering, for any other show the episodes TMDB folds into one.
+    final anime = tmdbIsAnime(d);
+    final imdbList = _cinemeta(imdb, wait: anime ? _cinemetaWait : const Duration(milliseconds: 2500));
     final seasons = await _seasonsOf(tmdbId, numbers);
-    return {'meta': seriesMeta(imdb, d, seasons, region, cinemeta: await split)};
+    final cin = await imdbList;
+    return {'meta': seriesMeta(imdb, d, seasons, region, cinemeta: anime ? cin : null, imdbOrder: anime ? null : cin)};
   }
 
   // Cinemeta's details for series [imdb], or null on any failure. Only the
   // IMDb id goes with it. Not through the gate, which is TMDB's limit.
-  Future<Object?> _cinemeta(String imdb) async {
+  Future<Object?> _cinemeta(String imdb, {Duration wait = _cinemetaWait}) async {
     try {
-      final res = await _web.get(Uri.parse(cinemetaSeriesUrl(imdb))).timeout(_cinemetaWait);
+      final res = await _web.get(Uri.parse(cinemetaSeriesUrl(imdb))).timeout(wait);
       if (res.statusCode != 200) return null;
       final body = res.body;
       return body.length > _bigReply ? await Isolate.run(() => jsonDecode(body)) : jsonDecode(body);

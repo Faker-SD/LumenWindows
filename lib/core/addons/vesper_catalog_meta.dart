@@ -180,11 +180,57 @@ Map<String, Object?> _episode(String imdb, Map e) {
   };
 }
 
+/// A show's episodes with IMDb's count wherever IMDb has more in a season
+/// than TMDB: TMDB folds two-part episodes into one (Friends' wedding, the
+/// owner's ask, 2026-11-11), while stream addons, subtitles and skip times
+/// all go by IMDb's numbers. Such a season takes IMDb's list whole, so every
+/// number after a fold is right too, with TMDB's pictures, words and running
+/// times where an episode matches by name or by air date. Seasons where TMDB
+/// has as many or more (new episodes IMDb has yet to list) stay TMDB's.
+List<Map<String, Object?>> _withImdbCounts(List<Map<String, Object?>> tmdb, List<Map<String, Object?>> imdb) {
+  Map<int, List<Map<String, Object?>>> bySeason(List<Map<String, Object?>> l) {
+    final out = <int, List<Map<String, Object?>>>{};
+    for (final e in l) {
+      (out[e['season'] as int] ??= []).add(e);
+    }
+    return out;
+  }
+
+  final t = bySeason(tmdb);
+  final i = bySeason(imdb);
+  String key(Object? name) => '${name ?? ''}'.toLowerCase().replaceAll(RegExp(r'\(\d\)|part \d|[^a-z0-9]'), '');
+  String day(Object? when) => '${when ?? ''}'.length >= 10 ? '$when'.substring(0, 10) : '';
+  final out = <Map<String, Object?>>[];
+  for (final s in t.keys) {
+    final mine = t[s]!;
+    final theirs = i[s];
+    if (s == 0 || theirs == null || theirs.length <= mine.length) {
+      out.addAll(mine);
+      continue;
+    }
+    for (final e in theirs) {
+      final match = mine.where((m) => key(m['title']).isNotEmpty && key(m['title']) == key(e['title'])).firstOrNull ?? mine.where((m) => day(m['released']).isNotEmpty && day(m['released']) == day(e['released'])).firstOrNull;
+      out.add({
+        ...?match,
+        ...e,
+        'thumbnail': ?(match?['thumbnail'] ?? e['thumbnail']),
+        'overview': ?(e['overview'] ?? match?['overview']),
+        'runtime': ?match?['runtime'],
+      });
+    }
+  }
+  return out;
+}
+
 /// A series' page, from its details sent with content ratings, external ids,
 /// aggregate credits, images and videos, and every season's own reply. For
 /// anime, [cinemeta] is Cinemeta's reply for the same show, whose season
 /// numbers the episodes take (see `vesper_catalog_anime.dart`).
-Map<String, Object?> seriesMeta(String imdb, Map d, List<Map> seasons, String region, {Object? cinemeta}) {
+///
+/// For any other show, [imdbOrder] is Cinemeta's reply too: where TMDB counts
+/// a season's last episodes as one (Friends' two-part wedding, 2026-11-11),
+/// the ones IMDb counts beyond TMDB's last are added, so their streams can be found.
+Map<String, Object?> seriesMeta(String imdb, Map d, List<Map> seasons, String region, {Object? cinemeta, Object? imdbOrder}) {
   final status = _str(d['status']);
   final ended = status == 'Ended' || status == 'Canceled';
   final start = _year(d['first_air_date']);
@@ -200,6 +246,7 @@ Map<String, Object?> seriesMeta(String imdb, Map d, List<Map> seasons, String re
         if (e['season_number'] is int && e['episode_number'] is int) _episode(imdb, e),
   ];
   final renumbered = cinemeta == null ? null : renumberAnime(episodes, cinemetaEpisodes(imdb, cinemeta));
+  final counted = renumbered != null || imdbOrder == null ? episodes : _withImdbCounts(episodes, cinemetaEpisodes(imdb, imdbOrder));
 
   return {
     ..._common(imdb, 'series', d),
@@ -207,7 +254,7 @@ Map<String, Object?> seriesMeta(String imdb, Map d, List<Map> seasons, String re
     'released': ?_released(d['first_air_date']),
     'runtime': ?(runtime is num && runtime > 0 ? '${runtime.round()} min' : null),
     'status': ?(status == 'Returning Series' ? 'Continuing' : status),
-    'videos': renumbered?.videos ?? episodes,
+    'videos': renumbered?.videos ?? counted,
     'app_extras': {
       'cast': [for (final c in _maps(d['aggregate_credits'], 'cast').take(_castKept)) if (_str(c['name']) != null) _person(c, roleOf(c))],
       'directors': [for (final n in _distinct(_maps(d, 'created_by').map((c) => _str(c['name'])), _writersKept)) {'name': n}],

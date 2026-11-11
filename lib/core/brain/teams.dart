@@ -161,7 +161,29 @@ const sports = ['Basketball', 'Football', 'Baseball', 'Hockey', 'Soccer', 'Tenni
 /// The big leagues, biggest first. Every list of games on the Sports page and
 /// Home puts these first, in this order, and keeps each league's games in time
 /// order; any other league follows (the owner's call, 2026-11-06).
-const majorLeagues = ['NBA', 'NFL', 'MLB', 'NHL', 'NCAAF', 'NCAAM', 'World Cup', 'Champions League', 'Premier League', 'UFC', 'Formula 1', 'La Liga', 'MLS', 'WNBA', 'Bundesliga', 'Serie A', 'Ligue 1', 'NASCAR Cup', 'PGA Tour', 'ATP', 'WTA'];
+const majorLeagues = [
+  'NBA',
+  'NFL',
+  'MLB',
+  'NHL',
+  'NCAAF',
+  'NCAAM',
+  'World Cup',
+  'Champions League',
+  'Premier League',
+  'UFC',
+  'Formula 1',
+  'La Liga',
+  'MLS',
+  'WNBA',
+  'Bundesliga',
+  'Serie A',
+  'Ligue 1',
+  'NASCAR Cup',
+  'PGA Tour',
+  'ATP',
+  'WTA',
+];
 
 /// Where [league] stands among the big leagues: its place in [majorLeagues],
 /// or after all of them.
@@ -174,7 +196,12 @@ int leagueRank(String? league) {
 /// it came in.
 List<T> bigLeaguesFirst<T>(List<T> games, String? Function(T) league) {
   final at = {for (final (i, g) in games.indexed) g: i};
-  return List.of(games)..sort((a, b) => switch (leagueRank(league(a)).compareTo(leagueRank(league(b)))) { 0 => at[a]!.compareTo(at[b]!), final c => c });
+  return List.of(games)..sort(
+    (a, b) => switch (leagueRank(league(a)).compareTo(leagueRank(league(b)))) {
+      0 => at[a]!.compareTo(at[b]!),
+      final c => c,
+    },
+  );
 }
 
 /// Sports the score feed has no schedule for. The guide and channel names still find them.
@@ -204,7 +231,7 @@ const _leagueFlags = {
   'Argentine Primera': 'arg',
   'Brasileirao': 'bra',
 };
-const _leagueLogos = {'Champions League': 2, 'Europa League': 2310, 'Conference League': 20296};
+const _leagueLogos = {'Champions League': 2, 'Europa League': 2310, 'Conference League': 20296, 'Nations League': 2395};
 
 // Shorter names for the row of leagues, so more of them fit across.
 const _leagueShort = {
@@ -217,6 +244,13 @@ const _leagueShort = {
   'Scottish Premiership': 'Scotland',
   'Primeira Liga': 'Primeira',
   'Carabao Cup': 'Carabao',
+  'CONCACAF Nations League': 'CONCACAF NL',
+  'Africa Cup of Nations': 'AFCON',
+  'WC Qualifying UEFA': 'WCQ UEFA',
+  'WC Qualifying CONMEBOL': 'WCQ CONMEBOL',
+  'WC Qualifying CONCACAF': 'WCQ CONCACAF',
+  'WC Qualifying CAF': 'WCQ CAF',
+  'WC Qualifying AFC': 'WCQ AFC',
 };
 
 /// A league's name as the row of leagues shows it: Champions for Champions
@@ -226,15 +260,35 @@ String leagueShort(String league) => _leagueShort[league] ?? league;
 // The competition's own logo, where the score feed's image host has one.
 // Soccer by its id there, the big American leagues by their short name.
 const _soccerLogos = {
-  'Premier League': 23, 'Championship': 24, 'FA Cup': 40, 'Carabao Cup': 41, 'La Liga': 15, 'Copa del Rey': 80,
-  'Bundesliga': 10, 'Serie A': 12, 'Ligue 1': 9, 'MLS': 19, 'Liga MX': 22, 'Eredivisie': 11, 'Primeira Liga': 14,
-  'Argentine Primera': 1, 'Brasileirao': 85, 'Libertadores': 58, 'World Cup': 4, ..._leagueLogos,
+  'Premier League': 23,
+  'Championship': 24,
+  'FA Cup': 40,
+  'Carabao Cup': 41,
+  'La Liga': 15,
+  'Copa del Rey': 80,
+  'Bundesliga': 10,
+  'Serie A': 12,
+  'Ligue 1': 9,
+  'MLS': 19,
+  'Liga MX': 22,
+  'Eredivisie': 11,
+  'Primeira Liga': 14,
+  'Argentine Primera': 1,
+  'Brasileirao': 85,
+  'Libertadores': 58,
+  'World Cup': 4,
+  ..._leagueLogos,
 };
 const _usLogos = {'NFL': 'nfl', 'NBA': 'nba', 'WNBA': 'wnba', 'MLB': 'mlb', 'NHL': 'nhl'};
+
+/// Logos the score feed gave with a league's scoreboard, by league name, for
+/// competitions Vesper has no logo of its own for. Filled by the Store.
+final feedLeagueLogos = <String, String>{};
 
 /// A competition's own logo, or null when none is known. A failed one shows the sport's icon.
 String? leagueLogo(String league) {
   if (_soccerLogos[league] case final id?) return 'https://a.espncdn.com/i/leaguelogos/soccer/500/$id.png';
+  if (feedLeagueLogos[league] case final url?) return url;
   if (_usLogos[league] case final k?) return 'https://a.espncdn.com/i/teamlogos/leagues/500/$k.png';
   return null;
 }
@@ -250,6 +304,7 @@ String? leagueFlag(String league) => switch (_leagueFlags[league]) {
 String? leagueMark(String league) {
   final logo = _leagueLogos[league];
   if (logo != null) return 'https://a.espncdn.com/i/leaguelogos/soccer/500/$logo.png';
+  if (feedLeagueLogos[league] case final url?) return url;
   final flag = _leagueFlags[league];
   return flag == null ? null : 'https://a.espncdn.com/i/teamlogos/countries/500/$flag.png';
 }
@@ -296,6 +351,21 @@ const leagueList = [
   League('soccer/ksa.1', 'Saudi Pro League', 'Soccer'),
   League('soccer/arg.1', 'Argentine Primera', 'Soccer'),
   League('soccer/bra.1', 'Brasileirao', 'Soccer'),
+  // National teams: their own competitions and qualifiers, which the score
+  // feed keeps apart from friendlies (the owner's ask, 2026-11-10).
+  League('soccer/uefa.nations', 'Nations League', 'Soccer'),
+  League('soccer/concacaf.nations.league', 'CONCACAF Nations League', 'Soccer'),
+  League('soccer/caf.nations', 'Africa Cup of Nations', 'Soccer'),
+  League('soccer/fifa.worldq.uefa', 'WC Qualifying UEFA', 'Soccer'),
+  League('soccer/fifa.worldq.conmebol', 'WC Qualifying CONMEBOL', 'Soccer'),
+  League('soccer/fifa.worldq.concacaf', 'WC Qualifying CONCACAF', 'Soccer'),
+  League('soccer/fifa.worldq.caf', 'WC Qualifying CAF', 'Soccer'),
+  League('soccer/fifa.worldq.afc', 'WC Qualifying AFC', 'Soccer'),
+  League('soccer/uefa.euro', 'Euro', 'Soccer'),
+  League('soccer/uefa.euroq', 'Euro Qualifying', 'Soccer'),
+  League('soccer/conmebol.america', 'Copa America', 'Soccer'),
+  League('soccer/concacaf.gold', 'Gold Cup', 'Soccer'),
+  League('soccer/afc.asian.cup', 'Asian Cup', 'Soccer'),
   League('soccer/fifa.friendly', 'Internationals', 'Soccer'),
   League('tennis/atp', 'ATP', 'Tennis'),
   League('tennis/wta', 'WTA', 'Tennis'),
@@ -357,14 +427,7 @@ const sportWords = <String, List<String>>{
 };
 
 /// Other names for big events, as they appear on schedules.
-const eventAliases = <String, String>{
-  'french open': 'roland garros',
-  'aussie open': 'australian open',
-  'aus open': 'australian open',
-  'indian wells': 'bnp paribas open',
-  'f1': 'formula 1',
-  'formula one': 'formula 1',
-};
+const eventAliases = <String, String>{'french open': 'roland garros', 'aussie open': 'australian open', 'aus open': 'australian open', 'indian wells': 'bnp paribas open', 'f1': 'formula 1', 'formula one': 'formula 1'};
 
 List<Team> _build() {
   final out = <Team>[];
@@ -375,14 +438,22 @@ List<Team> _build() {
       final abbrs = p[1].split(' ');
       final nick = p.length > 2 && p[2].isNotEmpty ? p[2] : name.split(' ').last;
       final city = name.substring(0, name.length - nick.length).trim();
-      out.add(Team(league, name, abbrs.first, nick, {
-        norm(name),
-        norm(nick),
-        if (city.isNotEmpty) norm(city),
-        for (final a in abbrs) a.toLowerCase(),
-        if (p.length > 3)
-          for (final a in p[3].split(',')) norm(a),
-      }.toList()));
+      out.add(
+        Team(
+          league,
+          name,
+          abbrs.first,
+          nick,
+          {
+            norm(name),
+            norm(nick),
+            if (city.isNotEmpty) norm(city),
+            for (final a in abbrs) a.toLowerCase(),
+            if (p.length > 3)
+              for (final a in p[3].split(',')) norm(a),
+          }.toList(),
+        ),
+      );
     }
   });
   return out;

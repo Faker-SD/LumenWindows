@@ -10,6 +10,7 @@ import 'profiles.dart' show ProfilesSection;
 import 'settings_about.dart';
 import 'settings_device.dart';
 import 'settings_keyboard.dart';
+import 'settings_live_proxy.dart';
 import 'settings_look.dart';
 import 'settings_playback.dart';
 import 'settings_watching.dart';
@@ -19,6 +20,7 @@ import 'titles.dart' show MovieDetailsSection;
 const settingsSections = <(String, IconData)>[
   ('Overview', Icons.space_dashboard_rounded),
   ('Sources', Icons.dns_rounded),
+  ('VPN for Live TV', Icons.vpn_lock_rounded),
   ('Channels', Icons.format_list_bulleted_rounded),
   ('Guide', Icons.view_timeline_rounded),
   ('Profiles', Icons.people_rounded),
@@ -43,7 +45,7 @@ const settingsSections = <(String, IconData)>[
 /// The rail in runs, so a long list stays easy to scan. Null has no heading.
 const settingsGroups = <(String?, List<String>)>[
   (null, ['Overview']),
-  ('Your library', ['Sources', 'Channels', 'Guide', 'Profiles', 'Movie details']),
+  ('Your library', ['Sources', 'VPN for Live TV', 'Channels', 'Guide', 'Profiles', 'Movie details']),
   ('Look and feel', ['Appearance', 'Interface', 'Keyboard and input']),
   ('Watching', ['Playback', 'Recording', 'Sports', 'For You', 'Highlights', 'Player photos']),
   ('Your data', ['Watch history', 'Privacy', 'Storage']),
@@ -54,6 +56,7 @@ const settingsGroups = <(String?, List<String>)>[
 const settingsBlurbs = {
   'Overview': 'Everything you can change, grouped the way you use it.',
   'Sources': 'Where your channels, movies and series come from.',
+  'VPN for Live TV': 'Live TV through your VPN\'s proxy, Movies & Shows without.',
   'Channels': 'Which channels show, and in what order.',
   'Guide': 'Where the schedule comes from, and how it lines up.',
   'Profiles': 'Separate stars and history for each person, and Kids mode.',
@@ -79,6 +82,7 @@ const settingsBlurbs = {
 const _searchable = <String, Map<String, String>>{
   'Overview': {'Everything in Settings': 'start summary all'},
   'Sources': {'Add a source': 'account playlist m3u xtream server login phone qr code stalker portal mac antenna tuner hdhomerun file backup restore', 'Edit sign-in': 'server username password change link', 'Name and color': 'rename colour icon mark', 'Choose groups': 'hide show categories', 'Set up the guide': 'epg xmltv gz link file programmes refresh interval offset time', 'Rename, refresh and remove': 'interval stream limit expiry expires check connection sync next'},
+  'VPN for Live TV': {'Use a proxy for Live TV': 'vpn nordvpn socks5 socks http https proxy split tunnel blocked provider surfshark', 'Test': 'check connection ip country'},
   'Channels': {'Hidden channels': 'restore review show', 'Clean up channels': 'hide country language kind show everything again', 'Group order': 'sort arrange move'},
   'Appearance': {'Theme': 'dark black oled look nightfall harbor moss hearth plum', 'Accent color': 'theme colour look', 'Menu labels': 'sidebar side menu collapse icons only narrow', 'Side menu': 'menu items hide reorder order move reset', 'Movies and Series': 'movies series vod films shows library provider source menu home'},
   'Interface': {'Interface size': 'zoom scale bigger smaller larger ctrl wheel percent', 'Density': 'compact comfortable large rows spacing room', 'Open Vesper on': 'start launch startup first screen last', 'Clock': '12 24 hour time am pm format', 'Guide layout': 'grid list', 'Guide rows': 'size compact standard large height', 'Guide style': 'channel numbers logos time left mark sports', 'Movies sort order': 'recently added title year rating', 'Series sort order': 'recently added title year rating', 'Home sections': 'customize reset rows layout', 'Clean up channel names': 'prefix country vip tags raw provider', 'Group channel copies': 'variants uhd fhd hd sd duplicates one row', 'Start Vesper with the TV': 'tv box boot power on wake startup launch automatically', 'Use Vesper as the home screen': 'home button launcher default apps tv box'},
@@ -131,6 +135,7 @@ class SettingsSection extends StatelessWidget {
   Widget _body(BuildContext context) => switch (name) {
     'Overview' => OverviewSection(onOpenSection: onOpenSection ?? (_) {}, onOpenSource: onOpenSource),
     'Sources' => SourcesSection(onOpenSource),
+    'VPN for Live TV' => const LiveProxySection(),
     'Channels' => const ChannelsSection(),
     'Appearance' => const AppearanceSection(),
     'Interface' => const InterfaceSection(),

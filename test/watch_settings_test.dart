@@ -71,6 +71,8 @@ void main() {
   testWidgets('Look sends Home rows to Customize on Home, beside the page', (t) async {
     await boot(t);
     final key = find.text('Customize on Home');
+    final list = find.ancestor(of: find.text('Accent'), matching: find.byType(Scrollable)).first.evaluate().first;
+    await t.scrollUntilVisible(key, 200, scrollable: find.byElementPredicate((e) => e == list));
     await t.ensureVisible(key);
     await t.pump(const Duration(milliseconds: 100));
     await t.tap(key);

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/addons/stremio.dart';
 import '../../core/addons/watch_rows.dart';
+import '../../core/data/addon_data.dart';
 import '../../core/data/watch_progress_data.dart';
 import '../../ui/art.dart';
 import '../../ui/look.dart';
@@ -14,6 +15,7 @@ import '../../ui/watch_look.dart';
 import 'watch_episodes.dart' show watchStillArt;
 import 'watch_go.dart';
 import 'watch_hero.dart';
+import 'watch_home_rows.dart' show watchPosterSize;
 import 'watch_next.dart';
 import 'watch_streams_ahead.dart';
 
@@ -40,8 +42,12 @@ void watchOpenOverTitle(BuildContext context, String type, String id, {String? v
   unawaited(router.push(watchTitlePath(type, id)));
 }
 
-/// A card's picture: 320x180 on a PC, 268x151 on a TV.
-Size _cardSize() => isTv ? const Size(268, 151) : const Size(320, 180);
+/// How Continue watching's cards look, per profile: "wide" pictures of where
+/// the person stopped, or "poster" like the rows below (the owner's ask, 2026-11-11).
+const watchContinueStylePref = 'watch.continue_style';
+
+/// A card's picture: 320x180 on a PC, 268x151 on a TV; as posters, the rows' size.
+Size _cardSize(BuildContext context, bool posters) => posters ? watchPosterSize(context) : (isTv ? const Size(268, 151) : const Size(320, 180));
 
 /// The title a place belongs to, for the TV banner.
 MetaPreview watchPreviewOf(WatchProgress w) => MetaPreview(id: w.id, type: w.type, name: w.name, poster: w.poster, background: w.background);
@@ -60,7 +66,8 @@ class WatchContinueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = _cardSize();
+    final posters = context.store.watchPref(watchContinueStylePref) == 'poster';
+    final size = _cardSize(context, posters);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -86,7 +93,7 @@ class WatchContinueRow extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: side, vertical: _lift),
               itemCount: items.length,
               separatorBuilder: (_, _) => const SizedBox(width: 14),
-              itemBuilder: (_, i) => _Card(items[i], size: size, node: i == 0 ? firstNode : null, onFocus: onFocusItem),
+              itemBuilder: (_, i) => _Card(items[i], size: size, posters: posters, node: i == 0 ? firstNode : null, onFocus: onFocusItem),
             ),
           ),
         ),
@@ -96,9 +103,12 @@ class WatchContinueRow extends StatelessWidget {
 }
 
 class _Card extends StatefulWidget {
-  const _Card(this.w, {required this.size, this.node, this.onFocus});
+  const _Card(this.w, {required this.size, this.posters = false, this.node, this.onFocus});
   final WatchProgress w;
   final Size size;
+
+  /// The title's poster, not the episode's still.
+  final bool posters;
   final FocusNode? node;
   final ValueChanged<MetaPreview>? onFocus;
   @override
@@ -124,7 +134,7 @@ class _CardState extends State<_Card> {
   @override
   void didUpdateWidget(_Card old) {
     super.didUpdateWidget(old);
-    if (old.w.id != widget.w.id || old.w.videoId != widget.w.videoId) _readStill();
+    if (old.w.id != widget.w.id || old.w.videoId != widget.w.videoId || old.posters != widget.posters) _readStill();
   }
 
   @override
@@ -139,7 +149,7 @@ class _CardState extends State<_Card> {
     final ask = ++_ask;
     _wait?.cancel();
     _still = null;
-    _waiting = w.type != 'movie' && w.videoId != w.id;
+    _waiting = !widget.posters && w.type != 'movie' && w.videoId != w.id;
     if (!_waiting) return;
     void done(String? still) {
       if (!mounted || ask != _ask || !_waiting) return;
@@ -179,8 +189,11 @@ class _CardState extends State<_Card> {
   Widget build(BuildContext context) {
     final w = widget.w;
     final size = widget.size;
-    // The episode's still, then the wide picture, then the poster, but never a cut-out.
-    final title = webArt(watchArt(watchSolidArt(w.background), wide: true)) ?? webArt(watchArt(watchSolidArt(w.poster)));
+    // The episode's still, then the wide picture, then the poster, but never a
+    // cut-out; as posters, the poster first.
+    final title = widget.posters
+        ? webArt(watchArt(watchSolidArt(w.poster))) ?? webArt(watchArt(watchSolidArt(w.background), wide: true))
+        : webArt(watchArt(watchSolidArt(w.background), wide: true)) ?? webArt(watchArt(watchSolidArt(w.poster)));
     final url = _still ?? title;
     final decode = (size.width * MediaQuery.devicePixelRatioOf(context)).round();
     final gap = WArtGap(w.name);
