@@ -93,3 +93,12 @@ With an MDBList key saved in Movies & Shows' Playback settings, a title's page
 asks api.mdblist.com for that title's ratings, sending its IMDb id and the
 key. The key lives in the keystore only; the ratings are kept a week in
 ratings.json in the data folder. Without a key nothing is asked.
+
+## Vesper accounts (2026-11-10)
+
+Sync sends a signed-in account's profiles, settings, addon links (which can
+hold debrid keys) and Live TV sign-ins (usernames and passwords) to the
+owner's own Supabase project, over HTTPS, readable only by that account
+through row-level security (docs/sync.md). The sign-in is kept in the
+keystore. File paths, the PIN and keys for TMDB, MDBList and Trakt never leave
+the device.

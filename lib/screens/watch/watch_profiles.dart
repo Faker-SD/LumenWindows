@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../core/data/profile_data.dart';
 import '../../ui/look.dart';
 import '../../ui/watch_look.dart';
+import '../../core/data/profile_look_data.dart';
 import '../profiles.dart' show askPin, enterProfile;
+import 'watch_edit_profile.dart';
 
 // Movies & Shows' own profile screen, as Nuvio's "Who's watching?" (the
 // owner's ask, 2026-11-10): every profile as a big round picture, a key to
@@ -32,15 +34,25 @@ class WatchProfileFace extends StatelessWidget {
       shape: BoxShape.circle,
       border: Border.all(color: lit ? W0.text : W0.line, width: size * 0.03),
     ),
-    child: Container(
+    child: _face(context),
+  );
+
+  Widget _face(BuildContext context) {
+    final letter = Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [watchProfileColor(p), Color.lerp(watchProfileColor(p), Colors.black, 0.45)!]),
       ),
       child: Text(p.letter, style: wt(size * 0.4, w: FontWeight.w800)),
-    ),
-  );
+    );
+    final a = context.store.profileAvatar(p.id);
+    if (a == null) return letter;
+    final inner = size * 0.91;
+    return ClipOval(
+      child: watchAvatarImage(a, size: inner, fallback: letter),
+    );
+  }
 }
 
 /// Opens Who's watching over everything. With [manage], it opens ready to
@@ -110,50 +122,12 @@ class _WhoIsWatchingState extends State<_WhoIsWatching> {
     setState(() {});
   }
 
-  Future<void> _edit(Profile p) async {
-    final s = context.storeOnce;
-    if (!await _open() || !mounted) return;
-    final what = await showDialog<String>(
-      context: context,
-      builder: (d) => SimpleDialog(
-        backgroundColor: W0.raised,
-        title: Text(p.name, style: wt(20, w: FontWeight.w700)),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(d).pop('rename'),
-            child: Text('Rename', style: wt(15)),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(d).pop('delete'),
-            child: Text('Delete', style: wt(15, c: const Color(0xFFFF6B6B))),
-          ),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    if (what == 'rename') {
-      final n = await _name('Rename profile', 'Save', start: p.name);
-      if (n != null && mounted && !s.renameProfile(p.id, n)) _say('Use a name no other profile has.');
-    } else if (what == 'delete') {
-      final sure = await showDialog<bool>(
-        context: context,
-        builder: (d) => AlertDialog(
-          backgroundColor: W0.raised,
-          title: Text('Delete ${p.name}?', style: wt(20, w: FontWeight.w700)),
-          content: Text('Their Library, Continue watching, settings and history go too. This cannot be undone.', style: wt(14.5, c: W0.text2)),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Delete')),
-          ],
-        ),
-      );
-      if (sure == true && mounted && !s.deleteProfile(p.id)) _say(s.profiles().length < 2 ? 'Vesper needs at least one profile.' : 'That profile cannot be deleted now.');
-    }
-    if (mounted) setState(() {});
-  }
-
   Future<void> _pick(Profile p) async {
-    if (_manage) return _edit(p);
+    if (_manage) {
+      await showEditProfile(context, p.id);
+      if (mounted) setState(() {});
+      return;
+    }
     final nav = Navigator.of(context);
     if (!await enterProfile(context, p)) return;
     if (!mounted) return;

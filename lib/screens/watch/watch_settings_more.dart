@@ -4,19 +4,32 @@ part of 'watch_settings.dart';
 // ask, 2026-11-10). Only what Vesper can really do is here: no account, watch
 // party, crash reports, Discord or OpenGL switch.
 
-/// You: the profile in use, Who's watching, and managing profiles.
-class _You extends StatelessWidget {
+/// You: Account, Edit profile and Switch profile, as Nuvio's. Account and
+/// Edit profile open inside Settings, with a back arrow.
+class _You extends StatefulWidget {
   const _You();
+  @override
+  State<_You> createState() => _YouState();
+}
+
+class _YouState extends State<_You> {
+  String? _sub;
+
   @override
   Widget build(BuildContext context) {
     final s = context.store;
     final p = s.openProfile;
+    void back() => setState(() => _sub = null);
+    if (_sub == 'account') return WatchAccount(onBack: back);
+    if (_sub == 'edit') return WatchEditProfile(id: p.id, onBack: back);
+    final a = s.accountNow;
     return _Folds(
       'You',
-      'Profiles: each has its own Home, Library, Continue watching and settings.',
+      'Your account, and the profile in use.',
       [
-        _Part('switch', Icons.people_alt_rounded, 'Switch profile', "Who's watching? Change to a different profile", onTap: (c) => showWhoIsWatching(c)),
-        _Part('manage', Icons.manage_accounts_rounded, 'Manage profiles', 'Add, rename or delete profiles', onTap: (c) => showWhoIsWatching(c, manage: true)),
+        _Part('account', Icons.person_rounded, 'Account', a == null ? 'Sign in to keep every device the same' : 'Signed in as ${a.email}', onTap: (_) => setState(() => _sub = 'account')),
+        _Part('edit', Icons.edit_rounded, 'Edit profile', 'Name, picture and PIN lock for ${p.name}', onTap: (_) => setState(() => _sub = 'edit')),
+        _Part('switch', Icons.people_alt_rounded, 'Switch profile', 'Change to a different profile, or add one', onTap: (c) => showWhoIsWatching(c)),
       ],
       top: Container(
         margin: const EdgeInsets.only(bottom: 14),

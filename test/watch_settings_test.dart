@@ -12,6 +12,7 @@ import 'package:vesper/core/addons/streams.dart';
 import 'package:vesper/core/addons/watch_rows.dart';
 import 'package:vesper/core/data/addon_data.dart';
 import 'package:vesper/core/data/profile_data.dart';
+import 'package:vesper/core/data/profile_look_data.dart';
 import 'package:vesper/core/store.dart';
 import 'package:vesper/screens/watch/watch_customize.dart';
 import 'package:vesper/screens/watch/watch_routes.dart';
@@ -163,6 +164,16 @@ void main() {
     }
     expect(find.text('Ratings from more sites'), findsOneWidget);
     await t.tap(find.text('You'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Edit profile'));
+    await t.pump(const Duration(milliseconds: 300));
+    final pic = find.byKey(const ValueKey('avatar lorelei_2'));
+    await t.ensureVisible(pic);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(pic);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(store.profileAvatar(store.openProfile.id), 'lorelei_2');
+    await t.tap(find.byTooltip('Back').first);
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.text('Switch profile'));
     for (var i = 0; i < 5; i++) {

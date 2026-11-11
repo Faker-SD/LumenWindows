@@ -1,3 +1,4 @@
+import 'core/sync/vesper_sync.dart';
 import 'dart:async' show Timer, unawaited;
 import 'dart:io' show Platform, exit;
 
@@ -167,6 +168,8 @@ Future<void> main(List<String> args) async {
   // Nothing installs until a whole copy of what the person set up is saved.
   updateRun.beforeInstall = (u) => store.copyBeforeUpdate(u.version);
   watchForUpdates(() => store.pref(updateCheckPref) != '0');
+  // A signed-in Vesper account keeps this device in step with the others.
+  VesperSync.start(store);
   // Home sits underneath, so leaving the player or a channel that fails has somewhere to land.
   // The launch picker comes first, so nothing plays for the wrong person.
   final last = store.needsProfilePick ? null : store.startChannel();

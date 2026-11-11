@@ -37,6 +37,7 @@ flutter:
   uses-material-design: true
   # Subtitle fonts, each free under the SIL Open Font License, whose text ships beside it.
   assets:
+    - assets/avatars/
     - assets/fonts/OFL-AtkinsonHyperlegible.txt
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-Archivo.txt
