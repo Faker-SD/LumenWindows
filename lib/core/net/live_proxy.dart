@@ -189,24 +189,51 @@ Future<(Socket, _Reader)> _through(ProxySettings s, String host, int port) async
 
 /// Tries [s]: through a bridge of its own, asks a page that says which
 /// address the internet sees, and gives that address and its country.
-Future<String> testProxy(ProxySettings s) async {
+///
+/// Then, for each of [providers] (a name and a link of a Live TV source),
+/// whether it answers through the proxy: the proxy can work while the
+/// provider turns its addresses away, or the proxy will not open the
+/// provider's port (the owner's case, 2026-11-10).
+Future<String> testProxy(ProxySettings s, {List<(String, String)> providers = const []}) async {
   if (!s.valid) throw const ProxyFailure('Fill in the proxy\'s address and port.');
   final bridge = await LiveBridge.start(s);
   final c = HttpClient()
     ..findProxy = ((_) => 'PROXY ${bridge.address}')
     ..connectionTimeout = _wait;
+  final out = StringBuffer();
   try {
-    final req = await c.getUrl(Uri.parse('https://ipinfo.io/json')).timeout(_wait);
-    final res = await req.close().timeout(_wait);
-    final body = await res.transform(utf8.decoder).join().timeout(_wait);
-    if (res.statusCode == 502) throw ProxyFailure(body.trim().isEmpty ? 'The proxy could not connect.' : body.trim());
-    final j = jsonDecode(body);
-    if (j is! Map) return 'Connected.';
-    return 'Connected: the internet sees ${j['ip'] ?? 'another address'}${j['country'] is String ? ' in ${j['country']}' : ''}.';
-  } on ProxyFailure {
-    rethrow;
-  } on Object catch (e) {
-    throw ProxyFailure(e is TimeoutException ? 'The proxy took too long to answer.' : 'The proxy did not carry the test (${e.runtimeType}).');
+    try {
+      final req = await c.getUrl(Uri.parse('https://ipinfo.io/json')).timeout(_wait);
+      final res = await req.close().timeout(_wait);
+      final body = await res.transform(utf8.decoder).join().timeout(_wait);
+      if (res.statusCode == 502) throw ProxyFailure(body.trim().isEmpty ? 'The proxy could not connect.' : body.trim());
+      final j = jsonDecode(body);
+      out.write(j is Map ? 'Connected: the internet sees ${j['ip'] ?? 'another address'}${j['country'] is String ? ' in ${j['country']}' : ''}.' : 'Connected.');
+    } on ProxyFailure {
+      rethrow;
+    } on Object catch (e) {
+      throw ProxyFailure(e is TimeoutException ? 'The proxy took too long to answer.' : 'The proxy did not carry the test (${e.runtimeType}).');
+    }
+    for (final (name, link) in providers) {
+      final u = Uri.tryParse(link);
+      if (u == null || !u.hasScheme || _local(u.host)) continue;
+      out.write('\n$name (port ${u.port}): ');
+      try {
+        final req = await c.getUrl(u).timeout(_wait);
+        req.followRedirects = false;
+        final res = await req.close().timeout(_wait);
+        final body = res.statusCode == 502 ? (await res.transform(utf8.decoder).join().timeout(_wait)).trim() : '';
+        if (res.statusCode != 502) unawaited(res.drain<void>().catchError((_) {}));
+        out.write(switch (res.statusCode) {
+          502 => body.isEmpty ? 'the proxy could not reach it.' : body,
+          401 || 403 || 407 || 451 => 'it answered, but turned the proxy away (${res.statusCode}). Your provider likely blocks VPN addresses.',
+          _ => 'it answered (${res.statusCode}).',
+        });
+      } on Object catch (e) {
+        out.write(e is TimeoutException ? 'no answer through the proxy.' : 'it could not be reached (${e.runtimeType}).');
+      }
+    }
+    return '$out';
   } finally {
     c.close(force: true);
     await bridge.close();
@@ -216,11 +243,14 @@ Future<String> testProxy(ProxySettings s) async {
 /// The bridge: an HTTP proxy on 127.0.0.1 that sends every connection on
 /// through the VPN's proxy, and any to this computer or the home network direct.
 class LiveBridge {
-  LiveBridge._(this._server, this.settings) {
+  LiveBridge._(this._server, this.settings, this.onProblem) {
     _server.listen(_serve, onError: (Object _) {});
   }
 
-  static Future<LiveBridge> start(ProxySettings s) async => LiveBridge._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), s);
+  /// [onProblem] hears, in words, each connection the proxy could not make.
+  static Future<LiveBridge> start(ProxySettings s, {void Function(String)? onProblem}) async => LiveBridge._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), s, onProblem);
+
+  final void Function(String)? onProblem;
 
   final ServerSocket _server;
   final ProxySettings settings;
@@ -234,6 +264,7 @@ class LiveBridge {
   Future<void> _serve(Socket client) async {
     final r = _Reader(client);
     Socket? up;
+    var target = '';
     try {
       final head = ascii.decode(await r.head(), allowInvalid: true);
       final lines = head.split('\r\n');
@@ -256,6 +287,7 @@ class LiveBridge {
         final keep = lines.skip(1).where((l) => l.isNotEmpty && !RegExp(r'^(proxy-[a-z-]+|connection|keep-alive)\s*:', caseSensitive: false).hasMatch(l));
         send = ascii.encode('$method $path ${first[2]}\r\n${keep.join('\r\n')}\r\nConnection: close\r\n\r\n');
       }
+      target = '$host:$port';
       final _Reader ur;
       if (_local(host)) {
         up = await Socket.connect(host, port, timeout: _wait);
@@ -274,6 +306,7 @@ class LiveBridge {
       final b = client.addStream(ur.rest()).then((_) => client.close(), onError: (Object _) => client.destroy());
       await Future.wait([a, b]);
     } on Object catch (e) {
+      if (target.isNotEmpty) onProblem?.call('Could not reach $target: ${e is ProxyFailure ? e.message : e.runtimeType}');
       try {
         client.add(ascii.encode('HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n${e is ProxyFailure ? e.message : 'The proxy could not connect.'}'));
         await client.flush();

@@ -49,7 +49,16 @@ extension LiveProxyData on Store {
   Future<String> testLiveProxy({ProxySettings? s, String? password}) async {
     final saved = await _withPassword();
     final use = s == null ? saved : ProxySettings(kind: s.kind, host: s.host, port: s.port, user: s.user, password: password ?? saved.password);
-    return testProxy(use);
+    // Each Live TV source is tried too, at the address Vesper signs in to.
+    final providers = <(String, String)>[
+      for (final r in sql("SELECT name, type, host, url FROM source WHERE type IN ('xtream', 'portal', 'm3u')"))
+        switch ('${r['type']}') {
+          'm3u' => ('${r['name']}', '${r['url'] ?? ''}'),
+          'portal' => ('${r['name']}', '${r['host'] ?? ''}'),
+          _ => ('${r['name']}', '${'${r['host'] ?? ''}'.replaceAll(RegExp(r'/+$'), '')}/player_api.php'),
+        },
+    ];
+    return testProxy(use, providers: [for (final (n, l) in providers) (n, l.startsWith('http') ? l : 'http://$l')]);
   }
 
   /// Turns Live TV's proxy on or off. Off sends everything direct at once.
@@ -74,7 +83,7 @@ extension LiveProxyData on Store {
       return;
     }
     try {
-      _bridge = await LiveBridge.start(s);
+      _bridge = await LiveBridge.start(s, onProblem: (t) => vlog.info('proxy', t));
       useLiveRoute(LiveRoute(_bridge!.address, liveTvHosts()));
       liveProxyState.value = 'On: Live TV goes through ${s.kind.label} ${s.host}:${s.port}.';
       vlog.info('proxy', 'Live TV goes through a ${s.kind.label} proxy');
