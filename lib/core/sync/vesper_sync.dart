@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 import '../data/addon_data.dart';
+import '../data/title_data.dart' show tmdbKeyName;
+import '../data/tracking_data.dart' show mdbListKeyName;
 import '../data/profile_data.dart';
 import '../data/profile_look_data.dart';
 import '../db.dart';
@@ -27,7 +29,8 @@ import 'vesper_account.dart';
 // next try comes later.
 //
 // What never leaves the device: downloads, kept addon replies, file paths,
-// window places, hardware choices, keys for other sites, and the PIN.
+// window places, hardware choices, the Trakt sign-in and the PIN. The TMDB
+// and MDBList keys travel, so the web setup page can set them.
 
 const _tables = ['person_pref', 'watch_progress', 'watch_library', 'watch_up_next', 'star', 'watched', 'resume', 'follow', 'fav_sport'];
 const _itemTables = {'star', 'watched', 'resume'};
@@ -249,7 +252,32 @@ class VesperSync {
         if (pr.id == open.id) ...{'tables': _tablesHere(), 'addons': await _addonsHere()},
       };
     }
-    return {'v': 1, 'prefs': prefs, 'sources': sources, 'profiles': profiles};
+    final keys = <String, Object?>{};
+    for (final e in _keyNames.entries) {
+      try {
+        final v = (await s.readSecret(e.value))?.trim();
+        if (v != null && v.isNotEmpty) keys[e.key] = v;
+      } on Object {
+        // An unreadable keystore sends nothing.
+      }
+    }
+    return {'v': 1, 'prefs': prefs, 'sources': sources, 'profiles': profiles, 'keys': keys};
+  }
+
+  // Keys for other sites that travel, so the web setup page can set them:
+  // TMDB and MDBList (2026-11-10). Trakt's sign-in stays on each device.
+  static const _keyNames = {'tmdb': tmdbKeyName, 'mdblist': mdbListKeyName};
+
+  Future<void> _putKeys(Map<String, Object?> here, Map<String, Object?> want) async {
+    for (final e in _keyNames.entries) {
+      final w = want[e.key] as String?;
+      if (_same(here[e.key]) == _same(w)) continue;
+      try {
+        await s.writeSecret(e.value, w == null || w.isEmpty ? null : w);
+      } on Object {
+        // Left as it is.
+      }
+    }
   }
 
   List<String> _keyCols(String table) => [
@@ -377,8 +405,10 @@ class VesperSync {
         }
         _putProfile(meta);
       }
-      final result = {'v': 1, 'prefs': prefs, 'sources': sources, 'profiles': profiles};
-      return (result: result, base: {'v': 1, 'prefs': prefs, 'sources': sources, 'profiles': baseProfiles});
+      final keys = mergeThree(_map(base?['keys']), _map(local['keys']), _map(remote['keys']));
+      await _putKeys(_map(local['keys']), keys);
+      final result = {'v': 1, 'prefs': prefs, 'sources': sources, 'profiles': profiles, 'keys': keys};
+      return (result: result, base: {'v': 1, 'prefs': prefs, 'sources': sources, 'profiles': baseProfiles, 'keys': keys});
     } finally {
       // Told while still applying, so this does not start another sync.
       s.changed();
