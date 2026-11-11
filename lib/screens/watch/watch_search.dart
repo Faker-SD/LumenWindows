@@ -15,6 +15,7 @@ import '../../ui/watch_look.dart';
 import 'watch_filters.dart';
 import 'watch_grid.dart';
 import 'watch_hover.dart';
+import 'watch_search_arrange.dart';
 import 'watch_search_picks.dart';
 
 /// Where the last searches are kept, in each profile's own settings.
@@ -56,19 +57,6 @@ void rememberWatchSearch(Store s, String words) {
 /// Movies & Shows' Search: one large field in the middle at the top. Before
 /// anything is typed, recent searches and picks for this profile; then a row
 /// of posters per addon list that can search.
-/// Lists the person left out of Search (the owner's ask, 2026-11-10: a
-/// debrid library that lists file names). By addon name, type and list, so
-/// it holds on every device.
-const watchSearchHiddenPref = 'watch.search_hidden';
-
-List<String> watchSearchHidden(Store s) {
-  try {
-    return [for (final x in jsonDecode(s.watchPref(watchSearchHiddenPref) ?? '[]') as List) '$x'];
-  } on Object {
-    return const [];
-  }
-}
-
 class WatchSearch extends StatefulWidget {
   const WatchSearch({super.key});
   @override
@@ -182,7 +170,7 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
     final feed = this.feed;
     final typing = _words.isNotEmpty;
     // Posters open their hover cards over the page.
-    return WatchHoverHost(
+    final page = WatchHoverHost(
       onOpen: _open,
       child: CustomScrollView(
         slivers: [
@@ -234,7 +222,33 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
         ],
       ),
     );
+    if (isTv) return page;
+    // Customize, at the top right as on Home: which addons' results come
+    // first, and which lists are left out.
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Listener(behavior: HitTestBehavior.translucent, onPointerDown: _custom ? (_) => setState(() => _custom = false) : null, child: page),
+        ),
+        if (!_custom)
+          Positioned(
+            top: W0.top + 8,
+            right: 28,
+            child: Tag('Customize', icon: Icons.tune_rounded, onTap: () => setState(() => _custom = true)),
+          ),
+        if (_custom)
+          Positioned(
+            top: W0.top,
+            right: 0,
+            bottom: 0,
+            width: 480,
+            child: WatchSearchPanel(onClose: () => setState(() => _custom = false), onChanged: () => setState(() {})),
+          ),
+      ],
+    );
   }
+
+  bool _custom = false;
 
   // While words are typed only Type and Genre narrow the results: they carry
   // no service, and can't tell anime from other animation. Those stay chosen
@@ -335,7 +349,7 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
     final f = _typedFilter;
     final genres = f.genres;
     final shown = [
-      for (final r in _rows)
+      for (final r in watchSearchSorted(context.storeOnce, _rows, _key))
         if (!watchSearchHidden(context.storeOnce).contains(_key(r)))
           if (f.kind == WatchKind.all || f.kind.types.contains(r.catalog.type))
             if ((genres.isEmpty
@@ -355,58 +369,13 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
             style: wt(18, w: FontWeight.w600, c: W0.text2),
           ),
         ),
-        if (watchSearchHidden(context.storeOnce).isNotEmpty)
-          _pad(
-            WPill(
-              'Show the lists hidden from Search',
-              icon: Icons.visibility_rounded,
-              onTap: () {
-                context.storeOnce.setWatchPref(watchSearchHiddenPref, '[]');
-                setState(() {});
-              },
-            ),
-          ),
       ];
     }
-    // Lists left out of Search, and the key to bring them back, right here.
-    final hidden = watchSearchHidden(context.storeOnce);
-    final unhide = hidden.isEmpty
-        ? null
-        : _pad(
-            Row(
-              children: [
-                Text('${hidden.length} ${hidden.length == 1 ? 'list is' : 'lists are'} hidden from Search', style: wt(14, c: W0.text3)),
-                const SizedBox(width: 12),
-                WPill(
-                  'Show all',
-                  icon: Icons.visibility_rounded,
-                  onTap: () {
-                    context.storeOnce.setWatchPref(watchSearchHiddenPref, '[]');
-                    setState(() {});
-                  },
-                ),
-              ],
-            ),
-          );
     return [
       for (final (r, items) in shown)
-        WatchShelf(
-          key: ValueKey('${r.addonId} ${r.catalog.type} ${r.catalog.id}'),
-          title: r.kindTitle,
-          note: r.addonName,
-          items: items,
-          loading: r.loading,
-          problem: r.problem,
-          onOpen: _open,
-          onHide: () {
-            final s = context.storeOnce;
-            s.setWatchPref(watchSearchHiddenPref, jsonEncode([...watchSearchHidden(s), _key(r)]));
-            setState(() {});
-          },
-        ),
-      ?unhide,
+        WatchShelf(key: ValueKey('${r.addonId} ${r.catalog.type} ${r.catalog.id}'), title: r.kindTitle, note: r.addonName, items: items, loading: r.loading, problem: r.problem, onOpen: _open),
     ];
   }
 
-  String _key(WatchRow r) => '${r.addonName}|${r.catalog.type}|${r.catalog.id}';
+  String _key(WatchRow r) => watchSearchKey(r.addonName, r.catalog);
 }

@@ -93,66 +93,6 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
   }
 
   // A row as a soft card: the handle, its name and addon, a menu and a switch.
-  Widget _card({required Widget lead, required String title, String? note, required bool on, required ValueChanged<bool> onChanged, Widget? more, Key? key}) => Padding(
-    key: key,
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Material(
-      type: MaterialType.transparency,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(6, 8, 10, 8),
-        decoration: BoxDecoration(
-          color: on ? const Color(0x14FFFFFF) : const Color(0x08FFFFFF),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0x0FFFFFFF)),
-        ),
-        child: Row(
-          children: [
-            lead,
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: wt(15, w: FontWeight.w600, c: on ? W0.text : W0.text3),
-                  ),
-                  if (note != null)
-                    Text(
-                      note,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: wt(12, c: W0.text3),
-                    ),
-                ],
-              ),
-            ),
-            ?more,
-            const SizedBox(width: 6),
-            _Toggle(key: ValueKey('toggle $title'), on: on, label: title, onChanged: onChanged),
-          ],
-        ),
-      ),
-    ),
-  );
-
-  Widget _section(String t, {Widget? end}) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 22, 0, 10),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            t.toUpperCase(),
-            style: wt(12, w: FontWeight.w800, c: W0.text3).copyWith(letterSpacing: 1.3),
-          ),
-        ),
-        ?end,
-      ],
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final s = context.storeOnce;
@@ -224,8 +164,8 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         sliver: SliverList.list(
                           children: [
-                            _section('Always first'),
-                            _card(
+                            watchArrangeSection('Always first'),
+                            watchArrangeCard(
                               lead: const Padding(
                                 padding: EdgeInsets.all(6),
                                 child: Icon(Icons.history_rounded, size: 20, color: W0.text2),
@@ -238,7 +178,7 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                                 _done();
                               },
                             ),
-                            _section('On Home · ${shown.length}'),
+                            watchArrangeSection('On Home · ${shown.length}'),
                             if (all.isEmpty) Text('Your addons have no lists yet.', style: wt(14, c: W0.text3)),
                           ],
                         ),
@@ -258,7 +198,7 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                           },
                           itemBuilder: (_, i) {
                             final r = shown[i];
-                            return _card(
+                            return watchArrangeCard(
                               key: ValueKey(r.key),
                               lead: ReorderableDragStartListener(
                                 index: i,
@@ -294,7 +234,7 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
                           sliver: SliverList.list(
                             children: [
-                              _section(
+                              watchArrangeSection(
                                 'Hidden · ${hidden.length}',
                                 end: TextButton(
                                   onPressed: () {
@@ -310,7 +250,7 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                                 ),
                               ),
                               for (final r in hidden)
-                                _card(
+                                watchArrangeCard(
                                   key: ValueKey('hidden ${r.key}'),
                                   lead: const Padding(
                                     padding: EdgeInsets.all(6),
@@ -340,8 +280,8 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
 }
 
 /// A small switch, white when on.
-class _Toggle extends StatelessWidget {
-  const _Toggle({super.key, required this.on, required this.label, required this.onChanged});
+class WatchToggle extends StatelessWidget {
+  const WatchToggle({super.key, required this.on, required this.label, required this.onChanged});
   final bool on;
   final String label;
   final ValueChanged<bool> onChanged;
@@ -373,3 +313,65 @@ class _Toggle extends StatelessWidget {
     ),
   );
 }
+
+/// A row as a soft card: a handle, its name and note, a menu and a switch.
+Widget watchArrangeCard({required Widget lead, required String title, String? note, required bool on, required ValueChanged<bool> onChanged, Widget? more, Key? key}) => Padding(
+  key: key,
+  padding: const EdgeInsets.only(bottom: 6),
+  child: Material(
+    type: MaterialType.transparency,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(6, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: on ? const Color(0x14FFFFFF) : const Color(0x08FFFFFF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0x0FFFFFFF)),
+      ),
+      child: Row(
+        children: [
+          lead,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: wt(15, w: FontWeight.w600, c: on ? W0.text : W0.text3),
+                ),
+                if (note != null)
+                  Text(
+                    note,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: wt(12, c: W0.text3),
+                  ),
+              ],
+            ),
+          ),
+          ?more,
+          const SizedBox(width: 6),
+          WatchToggle(key: ValueKey('toggle $title'), on: on, label: title, onChanged: onChanged),
+        ],
+      ),
+    ),
+  ),
+);
+
+/// A heading over a group of cards.
+Widget watchArrangeSection(String t, {Widget? end}) => Padding(
+  padding: const EdgeInsets.fromLTRB(2, 22, 0, 10),
+  child: Row(
+    children: [
+      Expanded(
+        child: Text(
+          t.toUpperCase(),
+          style: wt(12, w: FontWeight.w800, c: W0.text3).copyWith(letterSpacing: 1.3),
+        ),
+      ),
+      ?end,
+    ],
+  ),
+);
