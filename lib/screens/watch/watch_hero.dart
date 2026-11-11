@@ -238,6 +238,12 @@ class WatchHeroText extends StatelessWidget {
 
 /// The PC banner: the first row's titles in turn, every 8 s, holding still
 /// while the pointer is over it.
+///
+/// On a wide window the title, its line and keys grow with it, as they look on
+/// a 1700-wide one, so the banner keeps its weight on a big screen (the
+/// owner's ask, 2026-11-10).
+double watchHeroScale(double width) => (width / 1700).clamp(1.0, 1.6);
+
 class PcHero extends StatefulWidget {
   const PcHero({super.key, required this.items, required this.height, required this.onOpen, this.side = 64});
   final List<MetaPreview> items;
@@ -286,7 +292,9 @@ class _PcHeroState extends State<PcHero> {
     final m = items[_at % items.length];
     _warm(items[(_at + 1) % items.length]);
     final w = MediaQuery.sizeOf(context).width;
-    final textW = math.max(w * 0.44, math.min(w - widget.side * 2, 460.0));
+    final scale = watchHeroScale(w);
+    final wb = w / scale;
+    final textW = math.max(wb * 0.44, math.min(wb - widget.side * 2, 460.0));
     return MouseRegion(
       onEnter: (_) => _over = true,
       onExit: (_) => _over = false,
@@ -298,13 +306,20 @@ class _PcHeroState extends State<PcHero> {
             Positioned(
               left: widget.side,
               bottom: 56,
-              width: textW,
-              child: AnimatedSwitcher(
-                duration: motion(context, const Duration(milliseconds: 400)),
-                layoutBuilder: (now, old) => Stack(alignment: Alignment.bottomLeft, children: [...old, ?now]),
-                child: KeyedSubtree(
-                  key: ValueKey(m.id),
-                  child: WatchHeroText(m, onOpen: widget.onOpen),
+              width: textW * scale,
+              child: FittedBox(
+                fit: BoxFit.fitWidth,
+                alignment: Alignment.bottomLeft,
+                child: SizedBox(
+                  width: textW,
+                  child: AnimatedSwitcher(
+                    duration: motion(context, const Duration(milliseconds: 400)),
+                    layoutBuilder: (now, old) => Stack(alignment: Alignment.bottomLeft, children: [...old, ?now]),
+                    child: KeyedSubtree(
+                      key: ValueKey(m.id),
+                      child: WatchHeroText(m, onOpen: widget.onOpen),
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -77,6 +77,13 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(find.byType(WatchCustomizePanel), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('toggle Popular series')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(store.homeRowChoices().firstWhere((c) => c.title == 'Popular series').hidden, isTrue);
+    expect(find.text('HIDDEN · 1'), findsOneWidget);
+    await t.tap(find.text('Show all'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(store.homeRowChoices().every((c) => !c.hidden), isTrue);
   });
 
   testWidgets('Look hides films not out yet, and picks where the banner comes from', (t) async {

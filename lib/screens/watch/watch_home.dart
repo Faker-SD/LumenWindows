@@ -353,7 +353,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
   Widget _pc(List<WatchRow> shown, WatchRow? lead, List<MetaPreview> hero) {
     final w = MediaQuery.sizeOf(context).width;
     final side = W0.side(context);
-    final heroH = (w * 0.56).clamp(460.0, 640.0);
+    final heroH = (w * 0.56).clamp(460.0, 640.0 * watchHeroScale(w));
     final banner = wlook(context).banner;
     return ListView(
       padding: const EdgeInsets.only(bottom: 48),
