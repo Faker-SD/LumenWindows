@@ -596,19 +596,288 @@ async function profilePage() {
   const nAddons = Object.keys(p.addons || {}).length;
   const prog = rows(p, 'watch_progress');
   const nLib = rows(p, 'watch_library').length;
-  const tabs = { addons: 'Add-ons', settings: 'Settings', progress: 'Watch progress', watched: 'Watched', library: 'Library' };
-  const body = profTab === 'addons' ? await addonsTab() : profTab === 'settings' ? settingsTab() : profTab === 'progress' ? progressTab(false) : profTab === 'watched' ? progressTab(true) : libraryTab();
+  const tabs = { addons: 'Add-ons', collections: 'Collections', settings: 'Settings', progress: 'Watch progress', watched: 'Watched', library: 'Library' };
+  const body = profTab === 'addons' ? await addonsTab() : profTab === 'collections' ? collectionsTab() : profTab === 'settings' ? settingsTab() : profTab === 'progress' ? progressTab(false) : profTab === 'watched' ? progressTab(true) : libraryTab();
   const a = typeof p.avatar === 'string' && p.avatar.startsWith('http') ? p.avatar : '';
   return `<section class="pane hero3">
       <div><div class="eyebrow">Profile</div><h2>Open one profile and edit it.</h2><p class="lead">Add-ons, settings, progress and Library. Changes save as you make them.</p></div>
       <div class="pickcol"><div class="eyebrow">Choose a profile</div><label class="f">Account</label><select class="t" disabled><option>${esc(session.email)}</option></select><label class="f">Profile</label>${facesRow(profiles, false)}</div>
-      <div class="statcol"><div class="ring">${face(p, 'xl')}</div><div class="stats"><div><b>${nAddons}</b><span>Add-ons</span></div><div><b>${prog.length}</b><span>Watching</span></div><div><b>${nLib}</b><span>Library</span></div></div></div>
+      <div class="statcol"><div class="ring">${face(p, 'xl')}</div><div class="stats"><div><b>${nAddons}</b><span>Add-ons</span></div><div><b>${prog.length}</b><span>Watching</span></div><div><b>${collectionsOf(p).length}</b><span>Collections</span></div><div><b>${nLib}</b><span>Library</span></div></div></div>
     </section>
     <section class="pane namebar"><div><label class="f">Profile name</label><input class="t" value="${esc(p.name)}" disabled title="Rename it on a device: Settings, You, Edit profile"></div>
       <div><label class="f">Profile picture link</label><input class="t" id="picLink" placeholder="https://…" value="${esc(a)}"></div>
       ${face(p, 'sm')}<button class="btn ghost small" data-act="pictures">Choose picture</button><button class="btn small" data-act="savepic">Save</button></section>
     ${pickingPicture ? `<section class="pane" style="min-height:0"><div class="tab-h"><h3>Choose a picture</h3><button class="btn ghost small" data-act="nopic">Use the letter</button></div><div class="avatars">${AVATARS.map((n) => `<button class="av ${p.avatar === n ? 'on' : ''}" data-avatar="${n}" style="background-image:url('avatars/${n}.png')"></button>`).join('')}</div></section>` : ''}
     <section class="pane ${wide ? 'full' : ''}"><div class="tabs2">${Object.entries(tabs).map(([k, v]) => `<button class="${k === profTab ? 'on' : ''}" data-proftab="${k}">${v}</button>`).join('')}<button class="exp" data-act="wide" title="Bigger">⤢</button></div>${body}</section>`;
+}
+
+// ── Collections ────────────────────────────────────────────────────
+// As the app keeps them (lib/core/addons/watch_collections.dart): one
+// setting per profile, watch.collections, {v: 1, list: [...]}. With none
+// saved, the profile shows the starting ones below.
+
+const VC = 'vesper.catalog';
+const VC_SERVICES = [['netflix', 'Netflix'], ['disney', 'Disney+'], ['max', 'Max'], ['prime', 'Prime Video'], ['apple', 'Apple TV+'], ['hulu', 'Hulu'], ['paramount', 'Paramount+'], ['peacock', 'Peacock']];
+const VC_CATALOGS = [
+  ['movie', 'vc.trending', 'Trending movies'], ['series', 'vc.trending', 'Trending series'],
+  ['movie', 'vc.popular', 'Popular movies'], ['series', 'vc.popular', 'Popular series'],
+  ['movie', 'vc.cinemas', 'Movies in cinemas now'], ['movie', 'vc.soon', 'Movies coming soon'],
+  ['series', 'vc.today', 'Series airing today'], ['series', 'vc.week', 'Series with new episodes'],
+  ['movie', 'vc.top', 'Top rated movies'], ['series', 'vc.top', 'Top rated series'],
+  ...VC_SERVICES.flatMap(([id, n]) => [['movie', `vc.${id}`, `${n} movies`], ['series', `vc.${id}`, `${n} series`]]),
+  ['series', 'vc.crunchyroll', 'Crunchyroll series'], ['series', 'vc.anime', 'Anime series'], ['movie', 'vc.anime', 'Anime movies'],
+  ['movie', 'vc.docs', 'Documentary movies'], ['series', 'vc.docs', 'Documentary series'], ['movie', 'vc.family', 'Family movies'], ['series', 'vc.family', 'Family series'],
+  ['movie', 'vc.acclaimed', 'Critically acclaimed movies'], ['series', 'vc.acclaimed', 'Critically acclaimed series'], ['movie', 'vc.world', 'International movies'],
+];
+
+const src = (type, catalog, genre) => ({ addon: VC, type, catalog, ...(genre ? { genre } : {}) });
+const fold = (id, title, sources, more = {}) => ({ id, title, shape: 'landscape', art: 'backdrop', sources, ...more });
+const genreFold = (id, title, movie, series) => fold(id, title, [src('movie', 'vc.popular', movie), ...(series ? [src('series', 'vc.popular', series)] : [])]);
+
+const DEFAULT_COLLECTIONS = [
+  { id: 'discover', title: 'Discover', folders: [
+    fold('trending-movies', 'Trending Movies', [src('movie', 'vc.trending')], { art: 'posters' }),
+    fold('trending-shows', 'Trending Shows', [src('series', 'vc.trending')], { art: 'posters' }),
+    fold('popular-movies', 'Popular Movies', [src('movie', 'vc.popular')], { art: 'posters' }),
+    fold('popular-shows', 'Popular Shows', [src('series', 'vc.popular')], { art: 'posters' }),
+    fold('top-movies', 'Top Rated Movies', [src('movie', 'vc.top')], { art: 'posters' }),
+    fold('top-shows', 'Top Rated Shows', [src('series', 'vc.top')], { art: 'posters' }),
+  ] },
+  { id: 'streaming', title: 'Platform Streaming', folders: [
+    fold('netflix', 'Netflix', [src('movie', 'vc.netflix'), src('series', 'vc.netflix')], { color: '#141414' }),
+    fold('max', 'Max', [src('movie', 'vc.max'), src('series', 'vc.max')], { color: '#0b1d6b' }),
+    fold('prime', 'Prime Video', [src('movie', 'vc.prime'), src('series', 'vc.prime')], { color: '#1f8fe5' }),
+    fold('apple', 'Apple TV+', [src('movie', 'vc.apple'), src('series', 'vc.apple')], { color: '#000000' }),
+    fold('disney', 'Disney+', [src('movie', 'vc.disney'), src('series', 'vc.disney')], { color: '#0a1f6e' }),
+    fold('hulu', 'Hulu', [src('movie', 'vc.hulu'), src('series', 'vc.hulu')], { color: '#0b2d24' }),
+    fold('peacock', 'Peacock', [src('movie', 'vc.peacock'), src('series', 'vc.peacock')], { color: '#1c1c1c' }),
+    fold('paramount', 'Paramount+', [src('movie', 'vc.paramount'), src('series', 'vc.paramount')], { color: '#0a3fa8' }),
+    fold('crunchyroll', 'Crunchyroll', [src('series', 'vc.crunchyroll')], { color: '#f47521' }),
+  ] },
+  { id: 'genres', title: 'Genres', folders: [
+    genreFold('action', 'Action', 'Action', 'Action & Adventure'), genreFold('adventure', 'Adventure', 'Adventure', 'Action & Adventure'),
+    genreFold('animation', 'Animation', 'Animation', 'Animation'), fold('anime', 'Anime', [src('series', 'vc.anime'), src('movie', 'vc.anime')]),
+    genreFold('comedy', 'Comedy', 'Comedy', 'Comedy'), genreFold('crime', 'Crime', 'Crime', 'Crime'),
+    fold('documentary', 'Documentary', [src('movie', 'vc.docs'), src('series', 'vc.docs')]), genreFold('drama', 'Drama', 'Drama', 'Drama'),
+    fold('family', 'Family', [src('movie', 'vc.family'), src('series', 'vc.family')]), genreFold('fantasy', 'Fantasy', 'Fantasy', 'Sci-Fi & Fantasy'),
+    genreFold('horror', 'Horror', 'Horror', null), genreFold('mystery', 'Mystery', 'Mystery', 'Mystery'), genreFold('romance', 'Romance', 'Romance', null),
+    genreFold('scifi', 'Sci-Fi', 'Science Fiction', 'Sci-Fi & Fantasy'), genreFold('thriller', 'Thriller', 'Thriller', null),
+  ] },
+];
+
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+const clone = (x) => JSON.parse(JSON.stringify(x));
+
+function collectionsOf(p) {
+  const raw = p?.tables?.person_pref?.['watch.collections']?.value;
+  if (!raw) return clone(DEFAULT_COLLECTIONS);
+  try {
+    const j = JSON.parse(raw);
+    const list = Array.isArray(j) ? j : j?.list;
+    return Array.isArray(list) ? list : clone(DEFAULT_COLLECTIONS);
+  } catch {
+    return clone(DEFAULT_COLLECTIONS);
+  }
+}
+
+function saveCollections(list, what) {
+  return setPersonPref('watch.collections', JSON.stringify({ v: 1, list }), what);
+}
+
+// Every list this profile's addons offer, for a folder's sources.
+async function catalogChoices() {
+  const p = profile();
+  const out = [];
+  for (const [, a] of Object.entries(p?.addons || {}).sort((x, y) => (x[1].pos || 0) - (y[1].pos || 0))) {
+    if (a.link === VESPER_CATALOG) {
+      for (const [type, id, name] of VC_CATALOGS) out.push({ addon: VC, addonName: 'Vesper Catalog', type, catalog: id, name, genres: true });
+      continue;
+    }
+    const m = await manifestOf(a.link);
+    for (const c of m?.catalogs || []) {
+      const g = (c.extra || []).find((e) => e.name === 'genre');
+      out.push({ addon: m.id, addonName: m.name, type: c.type, catalog: c.id, name: c.name || c.id, genres: !!g, options: g?.options || c.genres || [] });
+    }
+  }
+  if (!out.some((c) => c.addon === VC)) for (const [type, id, name] of VC_CATALOGS) out.push({ addon: VC, addonName: 'Vesper Catalog (not on this profile)', type, catalog: id, name, genres: true });
+  return out;
+}
+
+let ed = null;
+
+function openEditor(c, isNew) {
+  ed = { c: clone(c), isNew, step: 1, sel: 0 };
+  render();
+}
+
+function collectionsTab() {
+  const list = collectionsOf(profile());
+  return `<div class="tab-h"><h3>Collections</h3><span class="quiet">Big cards on Home, each a folder of titles from one or more lists.</span><div class="row" style="margin-left:auto"><button class="btn small" data-col="new">+ New collection</button><button class="btn ghost small" data-col="reset">Start over</button></div></div>
+    <div class="addons">${list.map((c, i) => `<div class="addon" draggable="true" data-coldrag="${i}"><span class="grip">⠿</span>
+      <div class="nm"><b>${esc(c.title || 'Untitled')}</b><span>${(c.folders || []).length} folders${c.hidden ? ' · hidden on Home' : ''}</span></div>
+      <button class="mv" data-colmove="${i}" data-by="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="mv" data-colmove="${i}" data-by="1" ${i === list.length - 1 ? 'disabled' : ''}>↓</button>
+      <button class="btn ghost small" data-coledit="${i}">Edit</button><button class="x" data-coldel="${i}" title="Remove">×</button></div>`).join('') || '<p class="lead">No collections. Make one, or start over with the starting ones.</p>'}</div>`;
+}
+
+const SHAPES = { landscape: 'Landscape (wide)', poster: 'Poster (tall)', square: 'Square' };
+const counts = (c) => `${(c.folders || []).length} folders, ${(c.folders || []).reduce((n, f) => n + (f.sources || []).length, 0)} sources.`;
+
+function outline() {
+  const fs = ed.c.folders || [];
+  return `<div class="outline"><div class="tab-h" style="margin-bottom:10px"><span class="eyebrow" style="font-size:11px">Outline</span><span class="badge">${fs.length} folders</span><button class="btn ghost small" style="margin-left:auto" data-ed="addfolder">Add</button></div>
+    ${fs.map((f, i) => `<button class="ofold ${i === ed.sel ? 'on' : ''}" data-edsel="${i}"><span class="quiet">${i + 1}</span><span class="grip">⠿</span><span class="nm"><b>${esc(f.title || 'Untitled')}</b><span>${(f.sources || []).length} ${(f.sources || []).length === 1 ? 'source' : 'sources'} · ${esc(SHAPES[f.shape || 'landscape'].split(' ')[0])}</span></span></button>`).join('')}</div>`;
+}
+
+async function editorHtml() {
+  const c = ed.c;
+  const steps = ['Basics', 'Folders', 'Artwork', 'Review'];
+  const f = (c.folders || [])[ed.sel];
+  let body = '';
+  if (ed.step === 1) {
+    body = `<h4 class="mh">Name and look</h4><p class="quiet" style="margin:0 0 16px">Give the collection a name and choose how it appears in Vesper.</p>
+      <div class="grid2"><div><label class="f2">Collection ID</label><input class="t" value="${esc(c.id)}" disabled><small>Can't be changed once the collection exists.</small></div>
+      <div><label class="f2">Title</label><input class="t" data-edf="title" value="${esc(c.title || '')}"><small>The name you'll see in Vesper.</small></div>
+      <div><label class="f2">Backdrop image link</label><input class="t" data-edf="backdrop" value="${esc(c.backdrop || '')}" placeholder="https://cdn.example.com/backdrops/weekend.jpg"><small>Optional. A wide picture shown behind the collection.</small></div></div>
+      <label class="check"><input type="checkbox" data-edcheck="shown" ${c.hidden ? '' : 'checked'}><span><b>Show on Home</b><small>Hide it without deleting it.</small></span></label>`;
+  } else if (ed.step === 2) {
+    const choices = await catalogChoices();
+    const sel = (s) => `<select class="t" data-srccat>${choices.map((o) => `<option value="${esc(`${o.addon}|${o.type}|${o.catalog}`)}" ${o.addon === s.addon && o.type === s.type && o.catalog === s.catalog ? 'selected' : ''}>${esc(`${o.addonName} - ${o.name} - ${o.type}`)}</option>`).join('')}
+      ${choices.some((o) => o.addon === s.addon && o.type === s.type && o.catalog === s.catalog) ? '' : `<option selected>${esc(`${s.addon} - ${s.catalog} - ${s.type} (not on this profile)`)}</option>`}</select>`;
+    body = `<div class="split">${outline()}<div>${f ? `<div class="tab-h"><div><h4 class="mh">Selected folder</h4><p class="quiet" style="margin:0">Give it a short name, then add where its titles come from.</p></div><button class="btn ghost small" style="margin-left:auto" data-ed="delfolder">Remove folder</button></div>
+      <div class="grid2"><div><label class="f2">Folder ID</label><input class="t" value="${esc(f.id)}" disabled><small>Can't be changed once the folder exists.</small></div>
+      <div><label class="f2">Folder title</label><input class="t" data-fdf="title" value="${esc(f.title || '')}"><small>The name shown on the card.</small></div>
+      <div><label class="f2">Tile shape</label><select class="t" data-fdf="shape">${Object.entries(SHAPES).map(([k, v]) => `<option value="${k}" ${(f.shape || 'landscape') === k ? 'selected' : ''}>${v}</option>`).join('')}</select><small>The shape of the card.</small></div></div>
+      <h4 class="mh" style="margin-top:18px">Sources</h4><p class="quiet" style="margin:0 0 10px">Where this folder's titles come from.</p>
+      <div class="row" style="margin-bottom:12px"><button class="btn ghost small" data-ed="addsrc">Add catalog</button><button class="btn ghost small" data-ed="upsrc" ${f.sources?.length > 1 ? '' : 'disabled'}>Reorder</button></div>
+      ${(f.sources || []).map((s, i) => `<div class="srcbox" data-src="${i}"><div class="tab-h" style="margin-bottom:8px"><span class="badge">Addon</span><div class="nm" style="flex:1"><b>${esc(s.catalog)}</b><span class="quiet" style="display:block;font-size:12.5px">${esc(`${s.addon} - ${s.catalog} - ${s.type}`)}</span></div><button class="x" data-delsrc="${i}">×</button></div>
+        <div class="grid2"><div><label class="f2">Catalog</label>${sel(s)}<small>From the add-ons on this profile.</small></div><div><label class="f2">Genre</label><input class="t" data-srcgenre value="${esc(s.genre || '')}" placeholder="Action"><small>Optional. Only if the catalog offers genres.</small></div></div></div>`).join('') || '<p class="lead">No sources yet. Add a catalog.</p>'}` : '<p class="lead">Add a folder to begin.</p>'}</div></div>`;
+  } else if (ed.step === 3) {
+    const v = (k) => esc(f?.[k] || '');
+    const pic = f?.cover || f?.background;
+    body = `<div class="split">${outline()}<div>${f ? `<h4 class="mh">Artwork</h4><p class="quiet" style="margin:0 0 14px">Pictures for the selected folder. All optional.</p>
+      <div class="grid2"><div><label class="f2">Cover image link</label><input class="t" data-fdf="cover" value="${v('cover')}" placeholder="https://…/cover.jpg"><small>The card's picture.</small></div>
+      <div><label class="f2">Cover emoji</label><input class="t" data-fdf="emoji" value="${v('emoji')}" maxlength="4"><small>Shown before the name.</small></div>
+      <div><label class="f2">Title logo link</label><input class="t" data-fdf="logo" value="${v('logo')}" placeholder="https://…/logo.png"><small>A logo shown instead of the folder's name.</small></div>
+      <div><label class="f2">Background image link</label><input class="t" data-fdf="background" value="${v('background')}" placeholder="https://…/background.jpg"><small>A wide picture at the top of the folder's page.</small></div>
+      <div><label class="f2">Card color</label><input class="t" data-fdf="color" value="${v('color')}" placeholder="#141414"><small>With no cover: the card's color, its name on it.</small></div>
+      <div><label class="f2">Focus GIF link</label><input class="t" data-fdf="gif" value="${v('gif')}" placeholder="https://…/focus.gif"><small>Plays while the pointer is over the card, or a TV's focus.</small></div>
+      <div><label class="f2">With no picture</label><select class="t" data-fdf="art"><option value="backdrop" ${f.art !== 'posters' ? 'selected' : ''}>Its first title's wide picture</option><option value="posters" ${f.art === 'posters' ? 'selected' : ''}>A fan of its posters</option></select></div></div>
+      <label class="check"><input type="checkbox" data-fdcheck="hideName" ${f.hideName ? 'checked' : ''}><span><b>Hide folder name</b><small>Useful when the picture already shows it.</small></span></label>
+      <div class="preview"><div class="pcard ${esc(f.shape || 'landscape')}" style="${pic ? `background-image:url('${esc(pic)}');` : ''}background-color:${esc(f.color || '#1a1a1f')}">${f.logo ? `<img src="${esc(f.logo)}" alt="">` : f.hideName ? '' : `<b>${esc([f.emoji, f.title].filter(Boolean).join(' '))}</b>`}</div></div>` : '<p class="lead">Add a folder first.</p>'}</div></div>`;
+  } else {
+    body = `<h4 class="mh">Final check</h4><p class="quiet" style="margin:0 0 14px">This is exactly what will be saved.</p>
+      <div class="stat3"><div><b>${(c.folders || []).length}</b><span>Folders</span></div><div><b>${(c.folders || []).reduce((n, x) => n + (x.sources || []).length, 0)}</b><span>Sources</span></div><div><b>${c.hidden ? 'Hidden' : 'On Home'}</b><span>Shown</span></div></div>
+      ${(c.folders || []).map((x, i) => `<div class="rfold"><span class="quiet">${i + 1}</span><span class="nm"><b>${esc(x.title)}</b><span>${esc(SHAPES[x.shape || 'landscape'].split(' ')[0])} · ${(x.sources || []).length} sources</span></span></div>
+        ${(x.sources || []).map((s) => `<div class="rsrc"><b>${esc(s.catalog)}${s.genre ? ` · ${esc(s.genre)}` : ''}</b><span>${esc(`${s.addon} - ${s.catalog} - ${s.type}`)}</span></div>`).join('')}`).join('')}`;
+  }
+  return `<div class="modal"><div class="mbox"><div class="mtop"><div><h3>${ed.isNew ? 'New collection' : `Edit ${esc(c.title || 'collection')}`}</h3><p class="quiet">Nothing is saved until you press Save collection on the last step.</p></div><button class="x" data-ed="cancel">×</button></div>
+    <div class="steps" style="padding:0 22px">${steps.map((s, i) => `<button class="step ${i + 1 === ed.step ? 'on' : i + 1 < ed.step ? 'done' : ''}" data-edstep="${i + 1}"><i>${i + 1 < ed.step ? '✓' : i + 1}</i>${s}</button>`).join('')}</div>
+    <div class="mbody">${body}</div>
+    <div class="mfoot"><span class="quiet">${counts(c)}</span><span style="flex:1"></span><button class="btn ghost small" data-ed="cancel">Cancel</button>${ed.step > 1 ? '<button class="btn ghost small" data-ed="back">Back</button>' : ''}${ed.step < 4 ? '<button class="btn small" data-ed="next">Continue</button>' : '<button class="btn small" data-ed="save">Save collection</button>'}</div></div></div>`;
+}
+
+// Reads what was typed into the open step before moving on.
+function readEditor() {
+  if (!ed) return;
+  const c = ed.c;
+  document.querySelectorAll('[data-edf]').forEach((el) => {
+    const v = el.value.trim();
+    if (v) c[el.dataset.edf] = v;
+    else delete c[el.dataset.edf];
+  });
+  const shown = document.querySelector('[data-edcheck="shown"]');
+  if (shown) c.hidden = !shown.checked;
+  const f = (c.folders || [])[ed.sel];
+  if (!f) return;
+  document.querySelectorAll('[data-fdf]').forEach((el) => {
+    const v = el.value.trim();
+    if (v) f[el.dataset.fdf] = v;
+    else delete f[el.dataset.fdf];
+  });
+  const hide = document.querySelector('[data-fdcheck="hideName"]');
+  if (hide) f.hideName = hide.checked;
+  document.querySelectorAll('[data-src]').forEach((box) => {
+    const s = f.sources[Number(box.dataset.src)];
+    const pick = box.querySelector('[data-srccat]')?.value || '';
+    const [addon, type, catalog] = pick.split('|');
+    if (addon && type && catalog) Object.assign(s, { addon, type, catalog });
+    const g = box.querySelector('[data-srcgenre]')?.value.trim();
+    if (g) s.genre = g;
+    else delete s.genre;
+  });
+}
+
+async function editorClick(d) {
+  readEditor();
+  const c = ed.c;
+  c.folders ||= [];
+  const f = c.folders[ed.sel];
+  if (d.edstep) ed.step = Number(d.edstep);
+  if (d.edsel) ed.sel = Number(d.edsel);
+  switch (d.ed) {
+    case 'cancel':
+      ed = null;
+      break;
+    case 'back':
+      ed.step = Math.max(1, ed.step - 1);
+      break;
+    case 'next':
+      if (ed.step === 1 && !c.title) return toast('Give the collection a title.', true);
+      ed.step = Math.min(4, ed.step + 1);
+      break;
+    case 'addfolder':
+      c.folders.push({ id: uuid(), title: 'New folder', shape: 'landscape', art: 'backdrop', sources: [] });
+      ed.sel = c.folders.length - 1;
+      break;
+    case 'delfolder':
+      c.folders.splice(ed.sel, 1);
+      ed.sel = Math.max(0, ed.sel - 1);
+      break;
+    case 'addsrc': {
+      const first = (await catalogChoices())[0];
+      if (f) f.sources = [...(f.sources || []), first ? { addon: first.addon, type: first.type, catalog: first.catalog } : src('movie', 'vc.popular')];
+      break;
+    }
+    case 'upsrc':
+      if (f?.sources?.length > 1) f.sources.push(f.sources.shift());
+      break;
+    case 'save': {
+      const done = ed;
+      ed = null;
+      const list = collectionsOf(profile());
+      const at = list.findIndex((x) => x.id === done.c.id);
+      if (at >= 0) list[at] = done.c;
+      else list.push(done.c);
+      return saveCollections(list, `Saved the collection ${done.c.title}`);
+    }
+  }
+  if (d.delsrc && f) f.sources.splice(Number(d.delsrc), 1);
+  render();
+}
+
+function collectionClick(d) {
+  const list = collectionsOf(profile());
+  if (d.col === 'new') return openEditor({ id: uuid(), title: '', folders: [] }, true);
+  if (d.col === 'reset') {
+    if (!confirm('Go back to the starting collections? Your own collections on this profile go.')) return;
+    return change('Back to the starting collections', (copy) => {
+      delete ensureProfile(copy, picked).tables.person_pref['watch.collections'];
+    });
+  }
+  if (d.coledit) return openEditor(list[Number(d.coledit)], false);
+  if (d.coldel) {
+    const i = Number(d.coldel);
+    if (!confirm(`Remove ${list[i].title}?`)) return;
+    const name = list[i].title;
+    list.splice(i, 1);
+    return saveCollections(list, `Removed the collection ${name}`);
+  }
+  if (d.colmove) {
+    const i = Number(d.colmove);
+    const j = Math.max(0, Math.min(list.length - 1, i + Number(d.by)));
+    list.splice(j, 0, list.splice(i, 1)[0]);
+    return saveCollections(list, 'Moved a collection');
+  }
 }
 
 // ── Sync desk ──────────────────────────────────────────────────────
@@ -720,7 +989,7 @@ async function render() {
   $('#rail').innerHTML = rail();
   $('#crumb').textContent = CRUMBS[page];
   const html = page === 'wizard' ? await wizard() : page === 'home' ? await homePage() : page === 'profile' ? await profilePage() : page === 'desk' ? deskPage() : page === 'keys' ? keysPage() : accountPage();
-  $('#main').innerHTML = html;
+  $('#main').innerHTML = html + (ed ? await editorHtml() : '');
 }
 
 async function show() {
@@ -791,6 +1060,8 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('button, a');
   if (!t) return;
   const d = t.dataset;
+  if (d.ed || d.edstep || d.edsel || d.delsrc) return editorClick(d);
+  if (d.col || d.coledit || d.coldel || d.colmove) return collectionClick(d);
   if (d.page) {
     page = d.page;
     return render();
@@ -941,13 +1212,24 @@ document.addEventListener('change', (e) => {
 
 // Addons are put in order by dragging, too.
 let dragging = null;
+let draggingCol = null;
 document.addEventListener('dragstart', (e) => {
   dragging = e.target.closest?.('[data-drag]')?.dataset.drag || null;
+  draggingCol = e.target.closest?.('[data-coldrag]')?.dataset.coldrag ?? null;
 });
 document.addEventListener('dragover', (e) => {
-  if (dragging && e.target.closest?.('[data-drag]')) e.preventDefault();
+  if ((dragging && e.target.closest?.('[data-drag]')) || (draggingCol !== null && e.target.closest?.('[data-coldrag]'))) e.preventDefault();
 });
 document.addEventListener('drop', (e) => {
+  const overCol = e.target.closest?.('[data-coldrag]')?.dataset.coldrag;
+  if (draggingCol !== null && overCol !== undefined && overCol !== draggingCol) {
+    e.preventDefault();
+    const list = collectionsOf(profile());
+    list.splice(Number(overCol), 0, list.splice(Number(draggingCol), 1)[0]);
+    draggingCol = null;
+    return saveCollections(list, 'Moved a collection');
+  }
+  draggingCol = null;
   const over = e.target.closest?.('[data-drag]')?.dataset.drag;
   if (dragging && over && over !== dragging) {
     e.preventDefault();
