@@ -7,6 +7,7 @@ import '../core/data/addon_watch.dart';
 import '../core/data/play_extras_data.dart';
 import '../core/data/player_prefs.dart' show subtitleLanguagePref;
 import '../core/data/title_more_data.dart';
+import '../core/device.dart';
 import '../core/engine.dart';
 import '../core/sources/skip_segments.dart';
 import '../core/sources/stremio.dart';
@@ -481,7 +482,10 @@ class _PlayOverlayState extends State<PlayOverlay> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _pill('Sources', Icons.dns_rounded, () => setState(() => _panel = _panel == 'sources' ? null : 'sources')),
-                  if (v != null && m.videos.length > 1) ...[const SizedBox(width: 10), _pill('Episodes  ·  S${v.season} E${v.episode}', Icons.video_library_rounded, () => setState(() => _panel = _panel == 'episodes' ? null : 'episodes'))],
+                  if (v != null && m.videos.length > 1) ...[const SizedBox(width: 10), _pill('Episodes  ·  S${v.season} E${v.episode}', Icons.video_library_rounded, () => setState(() {
+                    _panel = _panel == 'episodes' ? null : 'episodes';
+                    _listSeason = null;
+                  }))],
                 ],
               ),
             ),
@@ -493,7 +497,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
         if (_ask) Positioned.fill(child: _stillWatching(next)),
         // A press beside Sources or Episodes closes them.
         if (_panel == 'sources' || (_panel == 'episodes' && v != null)) Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => setState(() => _panel = null))),
-        if (_panel == 'episodes' && v != null) _side(v.season == 0 ? 'Specials' : 'Season ${v.season}', _episodeList(v)),
+        if (_panel == 'episodes' && v != null) _side(_seasonName(_listSeason ?? v.season), _episodeList(v)),
         if (_panel == 'sources')
           Positioned(
             top: 0,
@@ -628,14 +632,50 @@ class _PlayOverlayState extends State<PlayOverlay> {
     ),
   );
 
+  // The season the episode list shows: the one playing until another is
+  // picked at its top (the owner's ask, 2026-11-11: no going back to the show
+  // to change season).
+  int? _listSeason;
+
+  static String _seasonName(int n) => n == 0 ? 'Specials' : 'Season $n';
+
+  Widget _seasonChips(int shown) {
+    final all = {for (final x in widget.item.videos) x.season}.toList()..sort((a, b) => a == 0 ? 1 : (b == 0 ? -1 : a - b));
+    if (all.length < 2) return const SizedBox.shrink();
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.only(bottom: 8),
+        children: [
+          for (final n in all)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Card0(
+                key: ValueKey('season chip $n'),
+                pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                radius: 18,
+                autofocus: isTv && n == shown,
+                color: n == shown ? const Color(0xFFD4AF37) : Ink0.panel,
+                onTap: () => setState(() => _listSeason = n),
+                child: Text(n == 0 ? 'Specials' : 'S$n', style: ts(13.5, w: FontWeight.w700, c: n == shown ? Colors.black : Ink0.text)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _episodeList(AddonVideo now) {
-    final season = widget.item.videos.where((x) => x.season == now.season).toList();
+    final shown = _listSeason ?? now.season;
+    final season = widget.item.videos.where((x) => x.season == shown).toList();
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
-      itemCount: season.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemCount: season.length + 1,
+      separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 0 : 8),
       itemBuilder: (_, i) {
-        final v = season[i];
+        if (i == 0) return _seasonChips(shown);
+        final v = season[i - 1];
         final on = v.id == now.id;
         return Card0(
           pad: const EdgeInsets.all(8),
