@@ -114,6 +114,9 @@ HttpClient get _http {
 /// hash of its address, never the address, which can carry an addon's key.
 String? netImageDir;
 
+/// Whether [url] is already kept on this computer, so it shows at once.
+bool netImageKept(String url) => _kept(url)?.existsSync() ?? false;
+
 File? _kept(String url) => netImageDir == null ? null : File('$netImageDir/${sha1.convert(utf8.encode(url))}');
 
 /// Keeps the folder under [mb]: files unused for 30 days go, then the oldest.
@@ -166,7 +169,7 @@ class _Picture extends ImageProvider<_Picture> {
       }
     }
     final host = Uri.tryParse(url)?.host ?? '';
-    final gate = _strained.contains(host) ? (_gates[host] ??= _Gate(2)) : null;
+    final gate = _strained.contains(host) ? (_gates[host] ??= _Gate(3)) : null;
     await gate?.enter();
     try {
       final asked = await _http.getUrl(Uri.parse(url));

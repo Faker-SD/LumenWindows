@@ -172,8 +172,7 @@ class _WatchRowViewState extends State<WatchRowView> {
                 padding: EdgeInsets.symmetric(horizontal: widget.side, vertical: _lift),
                 itemCount: widget.items.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (_, i) =>
-                    WatchPoster(widget.items[i], size: size, named: names, node: i == 0 ? widget.firstNode : null, onTap: () => widget.onOpen(widget.items[i]), onFocus: widget.onFocusItem),
+                itemBuilder: (_, i) => WatchPoster(widget.items[i], size: size, named: names, node: i == 0 ? widget.firstNode : null, onTap: () => widget.onOpen(widget.items[i]), onFocus: widget.onFocusItem),
               );
             },
           ),
@@ -302,9 +301,22 @@ class WatchPoster extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (url == null) gap else NetImage(url, failed: gap, retrying: name, cacheWidth: (size.width * dpr).round(), frameBuilder: (_, child, frame, _) => frame == null ? name : child),
+              if (url == null)
+                gap
+              else
+                // While a list's own poster is on its way (a rating poster
+                // drawn as it is asked for can take a while), Cinemeta's
+                // shows, and the list's own replaces it once it comes. One
+                // already kept here shows at once, with nothing in between.
+                NetImage(url, failed: gap, retrying: gap, cacheWidth: (size.width * dpr).round(), frameBuilder: (_, child, frame, _) => frame == null ? (netImageKept(url) ? name : gap) : child),
               // A recent film in cinemas, or still to come, says so.
-              if (m.type == 'movie') Positioned(left: 8, top: 8, right: 8, child: Align(alignment: Alignment.topLeft, child: WatchCinemaTag(m))),
+              if (m.type == 'movie')
+                Positioned(
+                  left: 8,
+                  top: 8,
+                  right: 8,
+                  child: Align(alignment: Alignment.topLeft, child: WatchCinemaTag(m)),
+                ),
             ],
           ),
         ),
