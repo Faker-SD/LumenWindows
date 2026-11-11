@@ -12,7 +12,9 @@ import '../../ui/look.dart';
 import '../../ui/net_image.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
-import '../highlights.dart' show highlightsPlayHere;
+import 'watch_clip_window.dart' show watchPlayClip;
+import 'watch_download_progress.dart' show DownloadProgress;
+import 'watch_ratings.dart' show WatchRatings;
 import 'watch_release.dart';
 import 'watch_episodes.dart';
 import 'watch_go.dart';
@@ -287,11 +289,9 @@ class _WatchTitleState extends State<WatchTitle> {
       if (seasons.isNotEmpty && realSeasons > 0) _Fact(realSeasons == 1 ? '1 Season' : '$realSeasons Seasons', strong: true),
       if (runtime != null) _Fact(runtime, strong: true),
       if (m.certification != null) _Fact(m.certification!, boxed: true),
-      if (m.imdbRating != null) _Fact('IMDb ${m.imdbRating}', color: W0.rating),
     ];
     final maker = m.director.isEmpty ? null : '${m.type == 'movie' ? 'Director' : 'Creator'}: ${m.director.take(2).join(', ')}';
     final kinds = [if (m.genres.isNotEmpty) m.genres.take(4).join(' • '), ?maker];
-    final trailer = m.trailers.firstOrNull;
     final store = context.store;
     final watched = store.watchedVideos(m.type, m.id);
     final next = nextToWatch(m, store.watchProgress(m.type, m.id), watched: watched);
@@ -304,6 +304,8 @@ class _WatchTitleState extends State<WatchTitle> {
           children: [
             _Name(m, sizes: z, width: textW),
             if (facts.isNotEmpty) ...[SizedBox(height: z.gap(20)), _Line(facts, size: z.meta, weight: FontWeight.w700)],
+            // All ratings on their own line; IMDb's alone when MDBList has none (owner, 2026-11-10).
+            WatchRatings(id: m.id.split(':').first, show: m.type != 'movie', size: z.meta * 0.92, imdb: m.imdbRating),
             WatchReleaseNote(m, size: z.kinds, top: z.gap(12)),
             if (kinds.isNotEmpty) ...[
               SizedBox(height: z.gap(10)),
@@ -355,10 +357,13 @@ class _WatchTitleState extends State<WatchTitle> {
                       onTap: () => context.push(watchPickPath(m.type, m.id, videoId: next.videoId)),
                     ),
                   ...watchTitleKeys(context, m, season: _season, watched: watched),
-                  if (trailer != null && highlightsPlayHere) WRound(Icons.smart_display_outlined, tip: 'Trailer', size: watchKeySize, onTap: () => watchOpenLink(trailerLink(trailer))),
+                  // A piece of the film itself, with sound, as the hover card plays (the owner, 2026-11-10).
+                  if (!isTv) WRound(Icons.smart_display_outlined, tip: 'Trailer', size: watchKeySize, onTap: () => watchPlayClip(context, m)),
                 ],
               ),
             ),
+            // How a film's download is going, under its keys (the owner, 2026-11-10).
+            if (m.type == 'movie') SizedBox(width: 420, child: DownloadProgress(type: m.type, id: m.id, videoId: m.id)),
           ],
         ),
       ),
@@ -409,10 +414,9 @@ class _Name extends StatelessWidget {
 }
 
 class _Fact {
-  const _Fact(this.text, {this.strong = false, this.color, this.boxed = false});
+  const _Fact(this.text, {this.strong = false, this.boxed = false});
   final String text;
   final bool strong;
-  final Color? color;
 
   /// An age rating, in a thin box.
   final bool boxed;
@@ -438,7 +442,7 @@ class _Line extends StatelessWidget {
         else
           Text(
             f.text,
-            style: wt(size, w: weight ?? (f.strong || f.color != null ? FontWeight.w700 : FontWeight.w400), c: f.color ?? (f.strong ? W0.text : W0.text2)),
+            style: wt(size, w: weight ?? (f.strong ? FontWeight.w700 : FontWeight.w400), c: f.strong ? W0.text : W0.text2),
           ),
       ],
     ],

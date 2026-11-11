@@ -124,7 +124,7 @@ void main() {
     expect(find.text('2025'), findsWidgets);
     expect(find.text('2h 4m'), findsWidgets);
     expect(find.text('Season 1'), findsNothing, reason: 'a film has no seasons');
-    expect(find.byTooltip('Trailer'), findsNothing, reason: 'this film has no trailer');
+    expect(find.byTooltip('Trailer'), findsOneWidget, reason: 'Trailer plays a piece of the film itself, so every film has one (owner, 2026-11-10)');
     expect(find.text('Trailers'), findsNothing);
     expect(find.text('Cast'), findsNothing, reason: 'this film names no cast');
     expect(find.text('Streams arrive in the next update'), findsNothing, reason: 'the phase 1 note is gone');
@@ -188,7 +188,7 @@ void main() {
     final router = await boot(t, at: _movie);
     await t.tap(find.byTooltip('Download'));
     await settle(t);
-    expect(find.text('Downloading The Glass Orchard.'), findsOneWidget);
+    expect(find.textContaining('Downloading The Glass Orchard.'), findsOneWidget);
     expect(store.downloadOf('movie', 'tt9000001', 'tt9000001'), isNotNull, reason: 'in Downloads; this fake addon has no streams, so it stops there and says why');
     Downloader.of(store).pause(store.downloadOf('movie', 'tt9000001', 'tt9000001')!);
     store.updateDownload(store.downloadOf('movie', 'tt9000001', 'tt9000001')!, state: DownloadState.done, path: p.join(dir.path, 'film.mkv'));
@@ -197,6 +197,7 @@ void main() {
     await t.tap(find.byTooltip('Downloaded'));
     await settle(t);
     expect(router.state.uri.path, '/watch/downloads');
+    await t.pump(const Duration(seconds: 6)); // The note at the top right goes by itself.
   });
 
   testWidgets('Play opens the streams page, and Back returns', (t) async {

@@ -7,6 +7,7 @@ import '../db.dart';
 import '../sources/failure.dart';
 import '../store.dart';
 import 'addon_client.dart';
+import 'stream_trim.dart';
 import 'streams.dart';
 
 /// One addon's answer to "how can I watch this".
@@ -148,7 +149,10 @@ extension WatchStreams on Store {
   /// whole list, in the person's addon order, at once with what is in memory
   /// and again each time an addon answers. An answer already on its way, as
   /// one asked ahead, is joined, not asked twice. [fresh] skips what is in memory.
-  Future<void> loadStreams(String type, String id, void Function(List<StreamGroup> groups) onGroups, {bool fresh = false}) async {
+  Future<void> loadStreams(String type, String id, void Function(List<StreamGroup> groups) heard, {bool fresh = false}) async {
+    // Vesper's own filters, Settings, Playback, cut each addon's answer here.
+    final trim = StreamTrim.read(watchPref);
+    void onGroups(List<StreamGroup> g) => heard(trim.cutGroups(g));
     final groups = <StreamGroup>[];
     final waits = <Future<void>>[];
     for (final (i, a) in _askers(type, id).indexed) {

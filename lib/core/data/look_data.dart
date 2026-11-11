@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../device.dart' show isTv;
 import '../knobs.dart';
 import '../log.dart';
 import 'explore_data.dart';
@@ -92,8 +93,10 @@ extension LookData on Store {
   void setUiScale(double k) => setPref(uiScalePref, snapScale(k).toStringAsFixed(2));
   void stepUiScale(int by) => setUiScale(uiScale + by * scaleStep);
 
-  /// Last screen unless chosen, so a TV switched off mid-film comes back to it.
-  String get openOn => openOnChoices.containsKey(pref(openOnPref)) ? pref(openOnPref)! : 'last';
+  /// Home (the IPTV side) on a PC with a TV source unless chosen (the owner's
+  /// call, 2026-11-09). On a TV, or with only addons, the last screen, so one
+  /// switched off mid-film comes back to it.
+  String get openOn => openOnChoices.containsKey(pref(openOnPref)) ? pref(openOnPref)! : (isTv || !hasSource ? 'last' : 'home');
 
   /// Where this launch lands. Nothing to show yet means Home, which welcomes.
   String startPath() {

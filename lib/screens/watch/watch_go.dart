@@ -11,6 +11,7 @@ import '../../core/addons/watch_streams.dart';
 import '../../core/data/addon_data.dart';
 import '../../core/data/watch_download_data.dart' show WatchDownloadData;
 import '../../core/data/watch_progress_data.dart';
+import '../../core/log.dart';
 import '../../core/store.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';
@@ -19,7 +20,7 @@ import 'watch_download_play.dart' show playDownload;
 import 'watch_loading.dart';
 import 'watch_next.dart';
 import 'watch_play_args.dart';
-import 'watch_settings.dart' show watchAutoplayPref;
+import 'watch_settings.dart' show watchAutoplayPref, watchClickPref;
 
 // Pressing Play on a film or an episode goes straight to its best stream, as
 // Netflix does: the title's picture and logo show while the streams arrive,
@@ -30,12 +31,14 @@ import 'watch_settings.dart' show watchAutoplayPref;
 String watchAutoplay(Store s) => switch (s.watchPref(watchAutoplayPref)) {
   'off' => 'off',
   'last' => 'last',
-  _ => 'best',
+  'best' => 'best',
+  _ => 'first',
 };
 
 /// After the first stream that could play arrives, how long the others get to
-/// answer, so a better one from a slower addon still wins.
-const goGrace = Duration(milliseconds: 1500);
+/// answer, so a better one from a slower addon still wins. Shorter than the
+/// 1.5 s it was, for a faster start (the owner's ask, 2026-11-09).
+const goGrace = Duration(milliseconds: 700);
 
 /// The address that finds and plays the best stream.
 String watchGoPath(String type, String id, {String? videoId}) {
@@ -58,6 +61,24 @@ void watchPlay(BuildContext context, String type, String id, {String? videoId}) 
   final kept = context.storeOnce.keptDownload(type, id, videoId ?? id);
   if (kept != null && playDownload(context, kept)) return;
   unawaited(context.push(watchPlayPath(context.storeOnce, type, id, videoId: videoId)));
+}
+
+/// The person's own order (the owner's call, 2026-11-10): the first stream of
+/// the first addon in their list that has one. An addon above still answering
+/// is waited for, so a faster one lower down never jumps the line.
+WatchStream? firstAddonStream(List<StreamGroup> groups) {
+  for (final g in groups) {
+    if (g.loading) return null;
+    if (g.streams.where((s) => s.playable).firstOrNull case final s?) return s;
+  }
+  return null;
+}
+
+/// Opens a poster: a film plays at once when Clicking a film says so,
+/// anything else opens its page.
+void watchOpenTitle(BuildContext context, String type, String id) {
+  if (type == 'movie' && context.storeOnce.watchPref(watchClickPref) == 'play') return watchPlay(context, type, id);
+  unawaited(context.push(watchTitlePath(type, id)));
 }
 
 class WatchGoPage extends StatefulWidget {
@@ -93,6 +114,7 @@ class _WatchGoPageState extends State<WatchGoPage> {
     _place = here != null && !here.done ? here : null;
     _pick = here?.pick ?? _known?.pick;
     _prefs = StreamPrefs.read(_s.watchPref);
+    _took.start();
     unawaited(_fetchMeta());
     unawaited(_fetchStreams());
   }
@@ -116,12 +138,14 @@ class _WatchGoPageState extends State<WatchGoPage> {
     try {
       await _s.loadStreams(widget.type, _video, (groups) {
         if (_gone) return;
+        _groups = groups;
         _ranked = rankStreams(prefs: _prefs, [
           for (final g in groups)
             for (final s in g.streams)
               if (s.playable) s,
         ]);
-        if (_choice() != null) _grace ??= Timer(goGrace, _go);
+        // By addon order there is nothing better to wait for once it is known.
+        if (_choice() != null) watchAutoplay(_s) == 'first' ? _go() : _grace ??= Timer(goGrace, _go);
       });
     } catch (_) {}
     // Every addon has answered, or given up.
@@ -129,17 +153,25 @@ class _WatchGoPageState extends State<WatchGoPage> {
   }
 
   WatchStream? _choice() {
-    if (watchAutoplay(_s) == 'last') {
+    final mode = watchAutoplay(_s);
+    if (mode == 'last') {
       if (_pick?.find(_ranked) case final s?) return s;
     }
+    if (mode == 'first') return firstAddonStream(_groups);
     return bestStream(_ranked, prefs: _prefs);
   }
+
+  List<StreamGroup> _groups = const [];
+
+  // How long finding the stream took, in the log, to tell a slow addon from a slow start.
+  final _took = Stopwatch();
 
   void _go() {
     if (_done || _gone || !mounted) return;
     _done = true;
     _grace?.cancel();
     final s = _choice();
+    vlog.info('player', 'Streams found in ${_took.elapsedMilliseconds} ms (${_ranked.length} ready)');
     final router = GoRouter.of(context);
     // Nothing ready to play at once: the streams page lists the rest.
     if (s == null) {

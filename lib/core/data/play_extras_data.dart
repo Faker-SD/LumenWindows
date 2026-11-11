@@ -177,7 +177,10 @@ extension PlayExtras on Store {
 
   /// The stream to try when one did not play: the next one not [tried],
   /// those the debrid service holds first.
-  Future<AddonStream?> nextStream(String type, String id, Set<String> tried) async {
+  /// With [byAddon] (Autoplay "First addon in my list"), the first stream of
+  /// the next addon in the person's order that has not failed yet, as they
+  /// asked (2026-11-10), not the next stream of the same addon.
+  Future<AddonStream?> nextStream(String type, String id, Set<String> tried, {bool byAddon = false}) async {
     final a = _askFor(type, id);
     if (!a.finished && a.got.isEmpty) {
       final done = Completer<void>();
@@ -187,6 +190,11 @@ extension PlayExtras on Store {
       a.waiters.add(seen);
       await done.future.timeout(const Duration(seconds: 15), onTimeout: () {});
       a.waiters.remove(seen);
+    }
+    if (byAddon) {
+      final failed = {for (final f in a.got) if (tried.contains(f.stream.url)) f.addon};
+      final fresh = [for (final f in a.got) if (!failed.contains(f.addon) && !tried.contains(f.stream.url)) f];
+      if (fresh.isNotEmpty) return fresh.first.stream;
     }
     final left = [for (final f in arrangeStreams(a.got, sort: streamSort, hide: streamHide)) if (!tried.contains(f.stream.url)) f];
     return (left.where((f) => _cached.hasMatch('${f.stream.name} ${f.stream.title}')).firstOrNull ?? left.firstOrNull)?.stream;

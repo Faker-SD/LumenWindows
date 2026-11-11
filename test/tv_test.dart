@@ -1306,7 +1306,7 @@ void main() {
   test('a TV spends far less memory than a desktop, in one place', () {
     tvMode = false;
     expect(BufferSize.standard.backMb, 256);
-    expect(budget.imageCacheMb, 100);
+    expect(budget.imageCacheMb, 600);
     tvMode = true;
     expect(BufferSize.standard.backMb, 96);
     expect(BufferSize.large.forwardMb + BufferSize.large.backMb, lessThan(300));

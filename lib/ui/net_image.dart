@@ -1,8 +1,10 @@
 import 'dart:async';
-import 'dart:io' show HandshakeException, HttpClient, HttpOverrides, HttpStatus, TlsException;
+import 'dart:convert' show utf8;
+import 'dart:io' show Directory, File, FileSystemException, HandshakeException, HttpClient, HttpOverrides, HttpStatus, TlsException;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:crypto/crypto.dart' show sha1;
 import 'package:flutter/material.dart';
 
 import '../core/log.dart';
@@ -45,6 +47,9 @@ String? artUrl(String? raw, {DateTime? now}) {
 // no login, and nothing but the picture comes back.
 final _plain = <String>{};
 
+// Sites already named in the log as failing, this run.
+final _hostsTold = <String>{};
+
 String _over(String url) => _plain.contains(url) && url.startsWith('https://') ? 'http://${url.substring(8)}' : url;
 
 // One set of connections for every picture, a few at a time to each site.
@@ -57,11 +62,43 @@ HttpClient get _http {
   final o = HttpOverrides.current;
   if (_client == null || !identical(o, _clientFor)) {
     _clientFor = o;
+    // Some picture sites behind Cloudflare turn away Dart's own name, so
+    // posters from those addons never came (the owner's report, 2026-11-10).
     _client = HttpClient()
       ..maxConnectionsPerHost = 6
       ..connectionTimeout = const Duration(seconds: 10);
+    try {
+      _client!.userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Vesper';
+    } on Object {
+      // A test's stand-in client has no name to set.
+    }
   }
   return _client!;
+}
+
+/// Where pictures are kept between runs, so posters show at once at the next
+/// launch instead of coming down again (the owner's report, 2026-11-09). Set
+/// by main.dart on a PC; null keeps them in memory only. A file is named by a
+/// hash of its address, never the address, which can carry an addon's key.
+String? netImageDir;
+
+File? _kept(String url) => netImageDir == null ? null : File('$netImageDir/${sha1.convert(utf8.encode(url))}');
+
+/// Keeps the folder under [mb]: files unused for 30 days go, then the oldest.
+Future<void> trimNetImages({int mb = 400}) async {
+  final dir = netImageDir == null ? null : Directory(netImageDir!);
+  if (dir == null || !dir.existsSync()) return;
+  try {
+    final files = [for (final f in dir.listSync()) if (f is File) (f, f.statSync())]..sort((a, b) => b.$2.modified.compareTo(a.$2.modified));
+    final old = DateTime.now().subtract(const Duration(days: 30));
+    var total = 0;
+    for (final (f, st) in files) {
+      total += st.size;
+      if (st.modified.isBefore(old) || total > mb * 1048576) f.deleteSync();
+    }
+  } on FileSystemException {
+    // Trimming is only tidying.
+  }
 }
 
 // A site that takes its connection and then sends nothing would hold one of
@@ -85,6 +122,17 @@ class _Picture extends ImageProvider<_Picture> {
   ImageStreamCompleter loadImage(_Picture key, ImageDecoderCallback decode) => MultiFrameImageStreamCompleter(codec: _load(key, decode), scale: 1);
 
   Future<ui.Codec> _load(_Picture key, ImageDecoderCallback decode) async {
+    final kept = _kept(url);
+    if (kept != null && kept.existsSync()) {
+      try {
+        return await decode(await ui.ImmutableBuffer.fromUint8List(await kept.readAsBytes()));
+      } catch (_) {
+        // A file cut short or spoiled: fetched again below.
+        try {
+          kept.deleteSync();
+        } on FileSystemException {/**/}
+      }
+    }
     try {
       final asked = await _http.getUrl(Uri.parse(url));
       final stop = Timer(_slowest, asked.abort);
@@ -96,7 +144,9 @@ class _Picture extends ImageProvider<_Picture> {
         }
         final bytes = await consolidateHttpClientResponseBytes(got);
         try {
-          return await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+          final codec = await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+          if (kept != null) unawaited(kept.parent.create(recursive: true).then((_) => kept.writeAsBytes(bytes, flush: false)).then((_) {}, onError: (Object _) {}));
+          return codec;
         } catch (_) {
           throw _NotAPicture(String.fromCharCodes(bytes.take(400)).contains('<svg'));
         }
@@ -208,6 +258,10 @@ class _NetImageState extends State<NetImage> {
     // not a picture has nothing to give, so only a failed connection is tried again.
     final gone = error is NetworkImageLoadException || error is _NotAPicture;
     artFailed(widget.url, gone: gone);
+    // Once a run for each site: which one, and what it said, never the address,
+    // which can carry an addon's key.
+    final host = Uri.tryParse(widget.url)?.host ?? '?';
+    if (_hostsTold.add(host)) vlog.info('image', 'A picture from $host did not load (${error is NetworkImageLoadException ? 'it answered ${error.statusCode}' : error.runtimeType})');
     if (error is _NotAPicture && !_told) {
       _told = true;
       vlog.info('image', error.svg ? 'A logo is an SVG drawing, which Vesper cannot show' : 'A logo address gave back something that is not a picture');

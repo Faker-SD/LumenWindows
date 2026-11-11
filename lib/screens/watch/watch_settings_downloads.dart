@@ -11,7 +11,10 @@ class _Downloads extends StatelessWidget {
     final s = context.store;
     final dl = Downloader.of(s);
     final chosen = (s.watchPref(downloadFolderPref) ?? '').trim().isNotEmpty;
-    final quality = switch (s.watchPref(downloadQualityPref)) { final q? when q == '2160' || q == '1080' || q == '720' => q, _ => 'smart' };
+    final quality = switch (s.watchPref(downloadQualityPref)) {
+      final q? when q == '2160' || q == '1080' || q == '720' => q,
+      _ => 'smart',
+    };
     return ListView(
       padding: const EdgeInsets.only(bottom: 48),
       children: [
@@ -25,7 +28,10 @@ class _Downloads extends StatelessWidget {
             runSpacing: 10,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: Text(dl.root, style: wt(14, c: W0.text2))),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Text(dl.root, style: wt(14, c: W0.text2)),
+              ),
               WPill(
                 'Change',
                 icon: Icons.drive_folder_upload_rounded,

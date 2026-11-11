@@ -3,7 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/addons/streams.dart';
+import '../../core/addons/watch_streams.dart' show StreamGroup, WatchStreams;
+import '../../core/addons/stremio.dart' show CastMember, Meta, MetaVideo;
+import '../../core/addons/watch_rows.dart' show WatchRows;
+import '../../core/log.dart';
 import '../../core/addons/watch_next.dart' show keptAt;
+import '../../core/data/addon_data.dart' show AddonData;
 import '../../core/data/addon_watch.dart';
 import '../../core/data/player_prefs.dart';
 import '../../core/data/watch_progress_data.dart';
@@ -14,7 +19,23 @@ import '../../core/sources/stremio.dart';
 import '../../core/store.dart';
 import '../../ui/look.dart' show Ctx;
 import '../addon_player.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/data/cast_data.dart';
 import '../popout.dart' show popOut;
+import '../../ui/net_image.dart';
+import '../../ui/watch_look.dart' show wt;
+import 'watch_cast.dart' show PauseCastRow;
+import '../../core/data/profile_data.dart';
+import '../../core/data/tracking_data.dart';
+import '../../core/data/watch_download_data.dart';
+import '../../core/downloads/downloader.dart';
+import '../../core/sources/failure.dart' show downloadNotReady;
+import 'watch_download_keys.dart' show watchDownloadsPath;
+import 'watch_download_progress.dart' show tellTopRight;
+import 'watch_go.dart' show firstAddonStream, watchAutoplay;
+import 'watch_our_popout.dart';
+import 'watch_our_subs.dart';
 import 'watch_play_args.dart';
 
 // Movies & Shows plays in our movies player (the owner's call, 2026-11-09):
@@ -23,17 +44,23 @@ import 'watch_play_args.dart';
 // here, in case it is wanted back.
 
 /// The title as our player knows one.
-AddonItem _item(WatchPlayArgs a) => AddonItem(
+AddonItem _item(WatchPlayArgs a, [Meta? full]) => AddonItem(
   id: a.meta.id,
   type: a.meta.type,
   name: a.meta.name,
-  poster: a.meta.poster,
-  background: a.meta.background,
-  logo: a.meta.logo,
-  description: a.meta.description ?? '',
+  poster: full?.poster ?? a.meta.poster,
+  background: full?.background ?? a.meta.background,
+  logo: full?.logo ?? a.meta.logo,
+  // The full details, for the pause screen: a catalog's own often lack them.
+  description: full?.description ?? a.meta.description ?? '',
   year: a.meta.releaseInfo,
   rating: a.meta.imdbRating,
   genres: a.meta.genres,
+  // The episodes, for Next and Episodes in the player.
+  videos: [
+    for (final v in full?.videos ?? const <MetaVideo>[])
+      if (v.season != null && v.episode != null) AddonVideo(v.id, v.title, v.season!, v.episode!, thumbnail: v.thumbnail, overview: v.overview ?? '', released: DateTime.tryParse(v.released ?? '')),
+  ],
 );
 
 /// The episode, from an id such as tt123:1:2; null for a film.
@@ -57,11 +84,12 @@ class WatchOurPlayer extends StatefulWidget {
 
 class _WatchOurPlayerState extends State<WatchOurPlayer> {
   late final Store _s = context.storeOnce;
-  late final _item0 = _item(widget.args);
+  late var _item0 = _item(widget.args);
   late final _video0 = _video(widget.args);
   late final _stream0 = _stream(widget.args.stream);
   late final Playable _now;
   final _e = Engine();
+  late final _subs0 = OurSubs(_s, _e, meta: widget.args.meta, streams: widget.args.streams, first: widget.args.stream, videoId: widget.args.videoId);
   StreamSubscription<Duration>? _place;
   var _saved = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -78,23 +106,52 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     // The streams Movies & Shows found are the Sources list at once, and the
     // addons' kept manifests are read again, in case one was added.
     _s.forgetAddons();
-    _s.seedStreams(_item0.type, _video0?.id ?? _item0.id, [
-      for (final x in widget.args.streams)
-        if (x.url != null && !x.needsTorrent && !x.junk) (stream: _stream(x), addon: x.addonName),
-    ]);
+    _seed(widget.args.streams);
+    // The addons that had not answered yet when it began are heard too, so
+    // Sources has a tab for every addon (the owner, 2026-11-10). Answers on
+    // their way are joined, not asked again.
+    unawaited(_s.loadStreams(_item0.type, widget.args.videoId, (groups) {
+      if (!mounted) return;
+      final all = [for (final g in groups) ...g.streams];
+      _seed(all);
+      _subs0.streams = all;
+    }));
     if (_s.keepVolume) unawaited(_e.player.setVolume(double.tryParse(_s.pref(volumePref) ?? '') ?? 100));
     unawaited(_e.play(_now, from: widget.args.from ?? _s.addonResumeAt(_item0.id, _video0?.id)));
     _s.followAddonPlay(_e, _now, _item0, _item0.type, _video0);
-    // Movies & Shows' Continue watching keeps its own place too, every ten seconds.
+    // Movies & Shows' Continue watching keeps its own place too, every ten
+    // seconds, with the title's full details so its card has its picture.
     _place = _e.player.stream.position.listen(_keep);
+    // Movies & Shows' subtitles start asking the addons now, knowing the
+    // episode from the start, so Download keeps an episode as one, not as a
+    // film (seen 2026-11-10).
+    _subs0.video = _video0;
+    unawaited(_s.loadMeta(widget.args.meta.type, widget.args.meta.id).then((m) {
+      if (m == null || !mounted) return;
+      _full = m;
+      setState(() => _item0 = _item(widget.args, m));
+    }, onError: (Object _) => null));
+    _opened.start();
   }
 
   // The last place heard, since the engine may be closed before this page goes.
   (Duration, Duration)? _last;
 
+  Meta? _full;
+  final _opened = Stopwatch();
+
   void _keep(Duration pos) {
     final len = _e.player.state.duration;
     if (len <= Duration.zero || pos <= Duration.zero) return;
+    if (_opened.isRunning) {
+      _opened.stop();
+      vlog.info('player', 'A title began in ${_opened.elapsedMilliseconds} ms');
+      // Once it plays, a film reads far ahead: about 1 GB, minutes of even a
+      // 4K file, so a skip forward inside it needs no new wait (2026-11-09).
+      final mpv = _e.player.mpv;
+      unawaited(mpv?.setProperty('demuxer-max-bytes', '${1024 * 1048576}'));
+      unawaited(mpv?.setProperty('demuxer-max-back-bytes', '${256 * 1048576}'));
+    }
     _last = (pos, len);
     if (DateTime.now().difference(_saved).inSeconds < 10) return;
     _saved = DateTime.now();
@@ -105,17 +162,197 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     final (pos, len) = _last ?? (Duration.zero, Duration.zero);
     if (len <= Duration.zero) return;
     final a = widget.args;
-    _s.saveWatchProgress(meta: a.meta, videoId: a.videoId, posMs: keptAt(pos, len), lenMs: len.inMilliseconds, pick: StreamPick.of(a.stream), label: a.label);
+    // After Next, the episode playing now, not the one opened.
+    final v = _subs0.video;
+    final same = v == null || v.id == a.videoId;
+    _s.saveWatchProgress(meta: _full ?? a.meta, videoId: same ? a.videoId : v.id, posMs: keptAt(pos, len), lenMs: len.inMilliseconds, pick: same ? StreamPick.of(a.stream) : null, label: same ? a.label : 'S${v.season} E${v.episode}');
+  }
+
+  // Services, Tracking: where it stopped goes to Trakt, which marks it
+  // watched past 80% and keeps the place otherwise. Nothing when not linked.
+  void _trakt() {
+    final (pos, len) = _last ?? (Duration.zero, Duration.zero);
+    if (len <= Duration.zero || pos <= Duration.zero) return;
+    final v = _subs0.video;
+    _s.traktScrobble('stop', (_full ?? widget.args.meta).id, pos.inMilliseconds * 100 / len.inMilliseconds, season: v?.season, episode: v?.episode);
   }
 
   @override
   void dispose() {
-    _save();
+    // After the page is gone, so nothing tells the screens while they close;
+    // then Home is told, so Continue watching shows the place at once.
+    Future.microtask(() {
+      _save();
+      _trakt();
+      _s.changed();
+    });
     unawaited(_place?.cancel());
+    try {
+      _subs0.dispose();
+    } on Object {
+      // The engine closed first; nothing of it is left to let go of.
+    }
     super.dispose();
   }
 
+  // Next or a picked episode: the same source as the one playing (addon,
+  // release group, binge group), else the best ready one, the owner's rule
+  // (2026-11-09). Decided once that source answers, or 0.7 s after the first
+  // playable stream, or when every addon has answered.
+  Future<AddonStream?> _findNext(AddonVideo v, AddonStream now) async {
+    final was = _subs0.streamOf(now.url);
+    final pick = was == null ? null : StreamPick.of(was);
+    final prefs = StreamPrefs.read(_s.watchPref);
+    var ranked = <WatchStream>[];
+    final done = Completer<WatchStream?>();
+    Timer? grace;
+    var groups0 = <StreamGroup>[];
+    final first = watchAutoplay(_s) == 'first';
+    WatchStream? choice() => pick?.find(ranked) ?? (first ? firstAddonStream(groups0) : bestStream(ranked, prefs: prefs) ?? ranked.firstOrNull);
+    // Waits while the choice is not yet known (an addon above still answering),
+    // unless every addon has answered: then the best of what came.
+    void decide({bool end = false}) {
+      final c = choice();
+      if (c == null && !end) return;
+      grace?.cancel();
+      if (!done.isCompleted) done.complete(c ?? bestStream(ranked, prefs: prefs) ?? ranked.firstOrNull);
+    }
+
+    unawaited(_s.loadStreams(_item0.type, v.id, (groups) {
+      groups0 = groups;
+      ranked = rankStreams(prefs: prefs, [
+        for (final g in groups)
+          for (final w in g.streams)
+            if (w.playable) w,
+      ]);
+      if (pick?.find(ranked) != null || (first && firstAddonStream(groups) != null)) return decide();
+      if (ranked.isNotEmpty) grace ??= Timer(const Duration(milliseconds: 700), decide);
+    }).then((_) => decide(end: true), onError: (Object _) => decide(end: true)));
+    // An addon above still answering, with no same source, is waited for to the end.
+    final ws = await done.future.timeout(const Duration(seconds: 20), onTimeout: () => null);
+    if (ws == null || !mounted) return null;
+    _subs0.streams = ranked;
+    _s.seedStreams(_item0.type, v.id, [
+      for (final x in ranked)
+        if (x.url != null && !x.needsTorrent && !x.junk) (stream: _stream(x), addon: x.addonName),
+    ]);
+    return _stream(ws);
+  }
+
+  void _seed(List<WatchStream> all) => _s.seedStreams(_item0.type, _video0?.id ?? _item0.id, [
+    for (final x in all)
+      if (x.url != null && !x.needsTorrent && !x.junk) (stream: _stream(x), addon: x.addonName),
+  ]);
+
   // The player itself closes the engine when it goes.
   @override
-  Widget build(BuildContext context) => AddonPlayerScreen(engine: _e, store: _s, item: _item0, kind: _item0.type, stream: _stream0, now: _now, video: _video0, titleOf: _titleOf);
+  Widget build(BuildContext context) => AddonPlayerScreen(engine: _e, store: _s, item: _item0, kind: _item0.type, stream: _stream0, now: _now, video: _video0,
+    titleOf: _titleOf,
+    subs: _subs0,
+    findNext: _findNext,
+    onDownload: _download,
+    onPopOut: _popOut,
+    keepEngine: () => _handed,
+    pauseExtra: _cast,
+    pauseSide: _castSide,
+    nextByAddon: watchAutoplay(_s) == 'first',
+  );
+
+  // Download: this film, or the episode playing, from the stream playing. The
+  // player shows what it says at the top, with the folder it goes to.
+  String _download() => _tellDownload(_downloadNow());
+
+  // At the top right, as anywhere else in Vesper; a click leaves the player for Downloads.
+  String _tellDownload(String text) {
+    final router = GoRouter.of(context);
+    // Straight to Downloads: go, not a pop and a push, which landed on the
+    // title's page (seen 2026-11-10).
+    tellTopRight(context, text, onOpen: () => router.go(watchDownloadsPath));
+    return '';
+  }
+
+  String _downloadNow() {
+    final m = _full ?? widget.args.meta;
+    final v = _subs0.video;
+    final full = _full;
+    final mv = v == null ? null : (full?.videos.where((x) => x.id == v.id).firstOrNull ?? MetaVideo(id: v.id, title: v.title, season: v.season, episode: v.episode));
+    final what = mv == null ? m.name : '${m.name} S${mv.season} E${mv.episode}';
+    final stream = _subs0.playing;
+    if (_s.kidsMode) return "Kids profiles don't download.";
+    if (stream != null && !canDownload(stream)) return downloadNotReady;
+    final d = newDownload(m, v: mv, stream: stream);
+    if (_s.downloadOf(d.type, d.id, d.videoId) case final had? when had.state != DownloadState.failed) {
+      return had.done ? '$what is already downloaded.' : '$what is already on its way.';
+    }
+    final dl = Downloader.of(_s)..add(d, stream: stream);
+    return 'Downloading $what  ·  Saving to ${dl.root}';
+  }
+
+  // The cast while paused, as Movies & Shows' own player shows it.
+  final _casts = <String, Future<List<CastMember>>>{};
+  Widget _cast(AddonVideo? v) {
+    final film = _item0.type == 'movie';
+    final id = v?.id ?? widget.args.videoId;
+    return FutureBuilder(
+      future: _casts[id] ??= _s.watchCast(film: film, videoId: id),
+      builder: (_, got) => SizedBox(width: 620, child: PauseCastRow(people: got.data ?? const [], film: film)),
+    );
+  }
+
+  // The cast down the left the moment it pauses, as Movies & Shows' own player.
+  Widget _castSide(AddonVideo? v) {
+    final film = _item0.type == 'movie';
+    final id = v?.id ?? widget.args.videoId;
+    return FutureBuilder(
+      future: _casts[id] ??= _s.watchCast(film: film, videoId: id),
+      builder: (_, got) {
+        final people = got.data ?? const <CastMember>[];
+        if (people.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(film ? 'In this film' : 'In this episode', style: wt(15, w: FontWeight.w700)),
+            const SizedBox(height: 10),
+            for (final c in people.take(8))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: SizedBox(width: 40, height: 54, child: c.photo == null ? const ColoredBox(color: Color(0xFF2A2A2E)) : NetImage(c.photo!, fit: BoxFit.cover, failed: const ColoredBox(color: Color(0xFF2A2A2E)))),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: wt(14.5, w: FontWeight.w700)),
+                          if (c.character case final ch?) Text(ch, maxLines: 1, overflow: TextOverflow.ellipsis, style: wt(12.5, c: const Color(0xFFB0B0B8))),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  // Picture in picture: the same engine moves to the pop-out over Vesper.
+  bool _handed = false;
+  void _popOut() {
+    final a = widget.args;
+    final v = _subs0.video;
+    final ws = _subs0.playing ?? a.stream;
+    final args = WatchPlayArgs(meta: _full ?? a.meta, videoId: v?.id ?? a.videoId, stream: ws, label: v == null ? a.label : 'S${v.season} E${v.episode}', episodeTitle: v?.title ?? a.episodeTitle, streams: a.streams);
+    _handed = true;
+    _save();
+    popOut.host(OurPopOut(_e, GoRouter.of(context), args, [args.meta.name, ?args.label].join(' · '), onPlace: (pos, len) {
+      _s.saveWatchProgress(meta: args.meta, videoId: args.videoId, posMs: keptAt(pos, len), lenMs: len.inMilliseconds, pick: StreamPick.of(ws), label: args.label);
+    }));
+    Navigator.of(context).maybePop();
+  }
 }

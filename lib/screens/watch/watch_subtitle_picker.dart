@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/addons/watch_subtitles.dart';
 import '../../core/data/player_prefs.dart' show ContentLanguage;
+import '../../core/data/subtitle_langs_data.dart' show defaultSubOrder;
 import '../../core/device.dart';
 import '../../core/sources/normalize.dart' show hasWords;
 import '../../ui/look.dart';
@@ -41,15 +42,17 @@ String trackLanguage(WTrack t) {
 
 /// The languages to list: [wanted] first, then the one [current] is in, then
 /// the rest A to Z, and tracks that say no language last.
-List<SubtitleLanguage> subtitleLanguages(List<WTrack> tracks, List<SubtitleGroup> groups, {ContentLanguage? wanted, String? current}) {
+List<SubtitleLanguage> subtitleLanguages(List<WTrack> tracks, List<SubtitleGroup> groups, {ContentLanguage? wanted, String? current, List<String> order = defaultSubOrder, Set<String> hidden = const {}}) {
   final by = <String, SubtitleLanguage>{};
-  SubtitleLanguage at(String name) => by.putIfAbsent(name, () => SubtitleLanguage(name, yours: name == wanted?.name));
+  SubtitleLanguage at(String raw) {
+    final name = _sameAs[raw.toUpperCase()] ?? raw;
+    return by.putIfAbsent(name, () => SubtitleLanguage(name, yours: name == wanted?.name));
+  }
+
   if (wanted != null) at(wanted.name);
-  String? on;
   for (final t in tracks) {
     final name = trackLanguage(t);
     at(name).own.add(t);
-    if (t.id == current) on = name;
   }
   final other = languageName('und');
   for (final g in groups) {
@@ -57,11 +60,28 @@ List<SubtitleLanguage> subtitleLanguages(List<WTrack> tracks, List<SubtitleGroup
     at(name)
       ..addon.addAll(g.subtitles)
       ..matches.addAll(g.matches);
-    if (g.subtitles.any((s) => s.key == current)) on = name;
   }
-  int rank(SubtitleLanguage l) => l.yours ? 0 : (l.name == on ? 1 : (l.name == unknownLanguage ? 3 : 2));
+  // The person's order from Movies & Shows' settings (English, then Spanish and
+  // Latin American Spanish unless set), then the rest by name; the ones they
+  // hid are left out, unless a subtitle of it is on.
+  int rank(SubtitleLanguage l) {
+    final i = order.indexOf(l.name);
+    return i >= 0 ? i : (l.name == unknownLanguage ? 100000 : 50000);
+  }
+
+  bool on(SubtitleLanguage l) => l.own.any((t) => t.id == current) || l.addon.any((s) => s.key == current);
+  by.removeWhere((name, l) => hidden.contains(name) && !on(l));
   return by.values.toList()..sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : a.name.compareTo(b.name));
 }
+
+const _latin = 'Spanish (Latin America)';
+
+
+// Addons' own names for a language, read as one.
+const _sameAs = {
+  'LAT': _latin, 'SPANISH (LA)': _latin, 'SPANISH (LATIN AMERICA)': _latin, 'SPL': _latin, 'ES-419': _latin, 'ES-MX': _latin, 'LATINO': _latin,
+  'BRE': 'Portuguese (Brazil)', 'POB': 'Portuguese (Brazil)', 'PT-BR': 'Portuguese (Brazil)', 'RUS': 'Russian', 'SPA': 'Spanish', 'ENG': 'English',
+};
 
 /// The language the panel opens on: the one of the subtitle on, else the
 /// person's own while it has some or the addons may still bring some, else the
@@ -81,7 +101,11 @@ const findLanguageAbove = 6;
 
 /// The languages on the left and the chosen one's choices on the right.
 class SubtitlePicker extends StatefulWidget {
-  const SubtitlePicker({super.key, required this.tracks, required this.current, required this.groups, required this.loading, required this.onPick, required this.onAddon, this.wanted});
+  const SubtitlePicker({super.key, required this.tracks, required this.current, required this.groups, required this.loading, required this.onPick, required this.onAddon, this.wanted, this.order = defaultSubOrder, this.hidden = const {}, this.most = 0});
+  final List<String> order;
+  /// Most addon subtitles shown per language; 0 shows all.
+  final int most;
+  final Set<String> hidden;
   final List<WTrack> tracks;
   final String? current;
   final List<SubtitleGroup> groups;
@@ -97,6 +121,14 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
   // Null until a language is picked, so the start follows addons as they answer.
   String? _picked;
   String? _land;
+  // The one just pressed, ticked until the player says what is on.
+  String? _tapped;
+
+  @override
+  void didUpdateWidget(SubtitlePicker old) {
+    super.didUpdateWidget(old);
+    if (widget.current != old.current) _tapped = null;
+  }
   final _find = TextEditingController();
   final _offNode = FocusNode(debugLabel: 'subtitles off');
   // One node for each row, kept while the panel is open, so a row that is
@@ -152,7 +184,7 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
   @override
   Widget build(BuildContext context) {
     final w = widget;
-    final all = subtitleLanguages(w.tracks, w.groups, wanted: w.wanted, current: w.current);
+    final all = subtitleLanguages(w.tracks, w.groups, wanted: w.wanted, current: w.current, order: w.order, hidden: w.hidden);
     final words = _find.text.trim();
     final shown = words.isEmpty ? all : [for (final l in all) if (hasWords(words, [l.name])) l];
     final chosen = all.where((l) => l.name == _picked).firstOrNull ?? startLanguage(all, current: w.current, loading: w.loading);
@@ -278,13 +310,17 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
       ];
     }
     Widget choice(String key, String label, String? under, VoidCallback tap) {
-      final on = w.current == key;
+      // The tick moves at once, while an addon's file still comes (owner, 2026-11-10).
+      final on = (_tapped ?? w.current) == key;
       return _Line(
         key: ValueKey('subtitle pick $key'),
         on: on,
         focusNode: _node('pick $key'),
         start: _land == 'pick $key',
-        onTap: tap,
+        onTap: () {
+          setState(() => _tapped = key);
+          tap();
+        },
         child: Row(
           children: [
             Expanded(
@@ -309,7 +345,9 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
       ],
       if (l.addon.isNotEmpty || w.loading) head('From addons', first: l.own.isEmpty),
       if (l.addon.isEmpty && w.loading) note('Looking for subtitles'),
-      for (final s in l.addon) choice(s.key, s.label ?? s.addonName, addonUnder(s, match: l.matches.contains(s.key)), () => w.onAddon(s)),
+      // Short names, Spanish 1, Spanish 2, with only what tells them apart below
+      // (the owner's ask, 2026-11-10).
+      for (final (i, s) in (w.most > 0 ? l.addon.take(w.most) : l.addon).indexed) choice(s.key, l.name == unknownLanguage ? 'Subtitle ${i + 1}' : '${l.name} ${i + 1}', addonUnder(s, match: l.matches.contains(s.key)), () => w.onAddon(s)),
       if (l.count == 0 && !w.loading) note(l.name == unknownLanguage ? 'No subtitles were found' : 'No subtitles in ${l.name} were found'),
     ];
   }
@@ -331,9 +369,22 @@ String? ownUnder(WTrack t, String language) {
 
 /// An addon subtitle's second line: the addon, and whether it was made for this file.
 String? addonUnder(AddonSubtitle s, {required bool match}) {
-  final parts = [if (s.label != null) s.addonName, if (match) 'matches this file'];
+  final label = s.label ?? '';
+  // Where it came from: the site after the last •, else the addon.
+  final cut = label.lastIndexOf('•');
+  final from = cut < 0 ? s.addonName : label.substring(cut + 1).trim();
+  final site = _sites[from.toLowerCase()] ?? from;
+  final tags = {for (final m in _tagWords.allMatches(label)) _tagNames[m.group(0)!.toUpperCase()] ?? m.group(0)!};
+  final parts = [if (match) 'Matches your file', ...tags, if (site.isNotEmpty) site];
   return parts.isEmpty ? null : parts.join(' · ');
 }
+
+const _sites = {'opensubtitles-v3': 'OpenSubtitles', 'opensubtitles': 'OpenSubtitles', 'subdl': 'SubDL', 'subsource': 'SubSource', 'the subtitle database': 'Subtitle Database'};
+final _tagWords = RegExp(r'\b(2160p|1080p|720p|480p|AMZN|NF|CR|DSNP|HMAX|ATVP|WEB-?DL|WEBRip|Blu-?ray|BDRip|HDTV|CAMRIP|Forced|Forzado|SDH)\b', caseSensitive: false);
+const _tagNames = {
+  'AMZN': 'Amazon', 'NF': 'Netflix', 'CR': 'Crunchyroll', 'DSNP': 'Disney+', 'HMAX': 'Max', 'ATVP': 'Apple TV+', 'WEB-DL': 'WEB', 'WEBDL': 'WEB', 'WEBRIP': 'WEB',
+  'BLURAY': 'Blu-ray', 'BLU-RAY': 'Blu-ray', 'BDRIP': 'Blu-ray', 'CAMRIP': 'Cam', 'FORCED': 'Forced', 'FORZADO': 'Forced', 'SDH': 'SDH',
+};
 
 /// One pressable line, lit while hovered or focused and filled while on.
 class _Line extends StatelessWidget {

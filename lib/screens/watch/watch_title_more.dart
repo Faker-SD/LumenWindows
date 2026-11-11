@@ -18,6 +18,7 @@ export 'watch_title_keys.dart';
 Future<void> Function(String url) watchOpenLink = openInBrowser;
 
 /// Where a trailer plays: YouTube's own page, in the browser.
+
 String trailerLink(String ytId) => Uri.https('www.youtube.com', '/watch', {'v': ytId}).toString();
 
 /// The title's big picture. TMDB pictures come in sizes, and no more than

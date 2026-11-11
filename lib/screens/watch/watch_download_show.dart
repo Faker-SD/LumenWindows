@@ -7,6 +7,7 @@ import '../../core/data/watch_progress_data.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
+import 'watch_download_more.dart';
 import 'watch_download_play.dart';
 import 'watch_downloads.dart';
 import 'watch_episodes.dart' show seasonName;
@@ -23,6 +24,9 @@ class WatchDownloadShow extends StatefulWidget {
 
 class _WatchDownloadShowState extends State<WatchDownloadShow> {
   int? _season;
+
+  // Every episode of the season, to download more from here.
+  bool _more = false;
 
   // The episodes picked to delete, while picking. Null when not picking.
   Set<String>? _picked;
@@ -88,6 +92,7 @@ class _WatchDownloadShowState extends State<WatchDownloadShow> {
           children: [
             for (final n in seasons) WPill(seasonName(n), on: n == season, onTap: () => setState(() => _season = n)),
             if (_picked == null) ...[
+              WPill(_more ? 'Downloaded' : 'Download more episodes', icon: _more ? Icons.download_done_rounded : Icons.download_rounded, on: !_more, onTap: () => setState(() => _more = !_more)),
               WPill('Select', icon: Icons.check_circle_outline_rounded, onTap: () => setState(() => _picked = {})),
               WPill('Open its page', icon: Icons.open_in_new_rounded, onTap: () => context.push('/watch/title/${Uri.encodeComponent(first.type)}/${Uri.encodeComponent(first.id)}')),
               WPill('Delete all', icon: Icons.delete_outline_rounded, onTap: () => askRemoveDownload(context, eps, what: 'all of ${first.name}')),
@@ -106,6 +111,9 @@ class _WatchDownloadShowState extends State<WatchDownloadShow> {
           ),
         ],
         const SizedBox(height: 26),
+        if (_more)
+          DownloadMoreEpisodes(key: ValueKey(season), type: first.type, id: first.id, season: season)
+        else ...[
         Row(
           children: [
             Expanded(child: Text('${seasonName(season)} · ${shown.length} ${shown.length == 1 ? 'episode' : 'episodes'} · ${sizeText(seasonBytes)}', style: wt(18, w: FontWeight.w700))),
@@ -120,6 +128,7 @@ class _WatchDownloadShowState extends State<WatchDownloadShow> {
             picked: _picked?.contains(d.videoId),
             onPick: () => setState(() => _picked!.contains(d.videoId) ? _picked!.remove(d.videoId) : _picked!.add(d.videoId)),
           ),
+        ],
       ],
     );
   }

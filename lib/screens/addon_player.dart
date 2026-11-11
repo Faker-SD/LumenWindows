@@ -8,13 +8,16 @@ import 'package:window_manager/window_manager.dart';
 import '../core/data/player_prefs.dart';
 import '../core/engine.dart';
 import '../core/knobs.dart' show playerOnTop;
+import '../core/sources/skip_segments.dart' show SkipPart;
 import '../core/sources/stremio.dart';
 import '../core/sources/tmdb_more.dart';
 import '../core/store.dart';
 import '../ui/look.dart';
 import 'addon_play_overlay.dart';
+import 'addon_player_bar.dart';
 import 'addon_player_sheets.dart';
 import 'player_panels.dart' show applySavedTracks, subtitleLook, trackKey;
+import 'watch/watch_our_subs.dart' show OurSubs;
 
 /// The player's gold, where Nuvio uses blue.
 const gold = Color(0xFFD4A84A);
@@ -29,7 +32,7 @@ const _speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 /// volume and the time on the right. Episodes, skipping and the next episode
 /// come from [PlayOverlay], drawn over it.
 class AddonPlayerScreen extends StatefulWidget {
-  const AddonPlayerScreen({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.now, required this.titleOf, this.video, this.onTmdb});
+  const AddonPlayerScreen({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.now, required this.titleOf, this.video, this.onTmdb, this.subs, this.findNext, this.onDownload, this.onPopOut, this.pauseExtra, this.keepEngine, this.pauseSide, this.nextByAddon = false});
   final Engine engine;
   final Store store;
   final AddonItem item;
@@ -39,6 +42,21 @@ class AddonPlayerScreen extends StatefulWidget {
   final AddonVideo? video;
   final String Function(AddonVideo v) titleOf;
   final void Function(TmdbTitle t)? onTmdb;
+
+  /// Movies & Shows' subtitles, used in place of our own when given.
+  final OurSubs? subs;
+
+  /// How the next episode's stream is found, for Movies & Shows.
+  final Future<AddonStream?> Function(AddonVideo v, AddonStream now)? findNext;
+
+  /// Movies & Shows: Download, picture-in-picture, and the cast while paused.
+  final String Function()? onDownload;
+  final VoidCallback? onPopOut;
+  /// True once the pop-out took the engine, so leaving does not stop it.
+  final bool Function()? keepEngine;
+  final Widget Function(AddonVideo? v)? pauseExtra;
+  final Widget Function(AddonVideo? v)? pauseSide;
+  final bool nextByAddon;
   @override
   State<AddonPlayerScreen> createState() => _AddonPlayerScreenState();
 }
@@ -104,7 +122,8 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
   }
 
   void _tracks(Tracks t) {
-    if (_tracksSet) return;
+    // Movies & Shows' subtitles choose audio and subtitles themselves.
+    if (_tracksSet || widget.subs != null) return;
     // Remembered per title, as a channel's are, else the preferred languages.
     _tracksSet = applySavedTracks(widget.store, _e, 'addon:${widget.item.id}', t);
   }
@@ -231,9 +250,17 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     _panel.removeListener(_redraw);
     _focus.dispose();
     _panel.dispose();
-    if (widget.store.keepVolume) widget.store.setPref(volumePref, '${_e.player.state.volume}');
+    _parts.dispose();
+    _toastEnd?.cancel();
+    _thumbs0?.dispose();
+    // Kept once the page is gone: a pref tells every screen, which must not
+    // happen while the tree is closing (it froze the app, 2026-11-09).
+    if (widget.store.keepVolume) {
+      final (store, volume) = (widget.store, _e.player.state.volume);
+      Future.microtask(() => store.setPref(volumePref, '$volume'));
+    }
     if (_full && !_wasFull) unawaited(windowManager.setFullScreen(false));
-    unawaited(_e.dispose());
+    if (!(widget.keepEngine?.call() ?? false)) unawaited(_e.dispose());
     super.dispose();
   }
 
@@ -299,7 +326,14 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                 onTmdb: widget.onTmdb,
                 panel: _panel,
                 pills: false,
+                addonSubs: widget.subs == null,
+                findNext: widget.findNext,
+                partsOut: _parts,
+                pauseExtra: widget.pauseExtra,
+                pauseSide: widget.pauseSide,
+                nextByAddon: widget.nextByAddon,
                 onNow: (s, v) => setState(() {
+                  widget.subs?.now(s, v);
                   _stream = s;
                   _video = v;
                   _tracksSet = false;
@@ -323,7 +357,6 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                         right: 18,
                         child: Row(
                           children: [
-                            _btn(_full ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, _full ? 'Leave full screen' : 'Full screen', _toggleFull),
                             _btn(Icons.close_rounded, 'Close', _close),
                           ],
                         ),
@@ -343,6 +376,22 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                 ),
               ),
               if (_sheet != null) _sheetView(),
+              if (_toast case final t?)
+                Positioned(
+                  top: 26,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Material(
+                      color: const Color(0xEE1F2025),
+                      shape: const StadiumBorder(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.download_done_rounded, color: gold, size: 20), const SizedBox(width: 10), Text(t, style: ts(15, w: FontWeight.w600))]),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -361,26 +410,40 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
         Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(26, w: FontWeight.w700)),
         if (line.isNotEmpty) Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, c: Ink0.dim)),
         const SizedBox(height: 10),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            trackHeight: 5,
-            activeTrackColor: gold,
-            inactiveTrackColor: Colors.white24,
-            thumbColor: gold,
-            overlayShape: SliderComponentShape.noOverlay,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-          ),
-          child: Slider(
-            value: pos.inMilliseconds.clamp(0, total).toDouble(),
-            max: total,
-            onChangeStart: (x) => setState(() => _dragTo = Duration(milliseconds: x.round())),
-            onChanged: (x) => setState(() => _dragTo = Duration(milliseconds: x.round())),
-            onChangeEnd: (x) {
-              unawaited(_e.player.seek(Duration(milliseconds: x.round())));
-              setState(() => _dragTo = null);
-              _wake();
-            },
-          ),
+        // The part playing now on the left, the time on the right, as Nuvio.
+        PartLine(parts: _parts, pos: pos, time: '${_clock(pos)} / ${_clock(dur)}'),
+        const SizedBox(height: 4),
+        ScrubHover(
+          thumbs: _thumbs,
+          total: total,
+          clock: _clock,
+          child: Stack(
+          alignment: Alignment.center,
+          children: [
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 5,
+                activeTrackColor: gold,
+                inactiveTrackColor: Colors.white24,
+                thumbColor: gold,
+                overlayShape: SliderComponentShape.noOverlay,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+              ),
+              child: Slider(
+                value: pos.inMilliseconds.clamp(0, total).toDouble(),
+                max: total,
+                onChangeStart: (x) => setState(() => _dragTo = Duration(milliseconds: x.round())),
+                onChanged: (x) => setState(() => _dragTo = Duration(milliseconds: x.round())),
+                onChangeEnd: (x) {
+                  unawaited(_e.player.seek(Duration(milliseconds: x.round())));
+                  setState(() => _dragTo = null);
+                  _wake();
+                },
+              ),
+            ),
+            Positioned.fill(child: PartMarks(parts: _parts, total: total)),
+          ],
+        ),
         ),
         const SizedBox(height: 6),
         Row(
@@ -395,18 +458,56 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            _btn(Icons.replay_10_rounded, 'Back 10 seconds', () => _seekBy(-10)),
-            _btn(Icons.forward_10_rounded, 'Ahead 10 seconds', () => _seekBy(10)),
-            _btn(Icons.aspect_ratio_rounded, 'Picture size', () => setState(() => _sheet = 'fit'), on: _fit != 'Fit'),
-            _btn(Icons.speed_rounded, 'Speed', () => setState(() => _sheet = 'speed'), on: _speed != 1),
-            _btn(Icons.closed_caption_rounded, 'Subtitles', () => setState(() => _sheet = 'subs')),
-            _btn(Icons.graphic_eq_rounded, 'Audio', () => setState(() => _sheet = 'audio')),
-            _btn(Icons.cloud_outlined, 'Sources', () => _panel.value = 'sources'),
+            // The owner's order (2026-11-09): skips, then Next and Episodes, then
+            // subtitles, audio and sources; size, speed and details under More.
+            // The owner's order (2026-11-10): play, previous, next, then
+            // subtitles, audio, episodes and sources; the rest under More.
             if (series) ...[
-              _btn(Icons.video_library_rounded, 'Episodes', () => _panel.value = 'episodes'),
+              _btn(Icons.skip_previous_rounded, 'Previous episode', () => _panel.value = 'prev'),
               _btn(Icons.skip_next_rounded, 'Next episode', () => _panel.value = 'next'),
             ],
-            _btn(Icons.info_outline_rounded, 'Details', () => setState(() => _sheet = 'info')),
+            _btn(Icons.closed_caption_rounded, 'Subtitles', () => setState(() => _sheet = 'subs')),
+            _btn(Icons.graphic_eq_rounded, 'Audio', () => setState(() => _sheet = 'audio')),
+            if (series) _btn(Icons.filter_none_rounded, 'Episodes', () => _panel.value = 'episodes'),
+            _btn(Icons.cloud_outlined, 'Sources', () => _panel.value = 'sources'),
+            // A film has room for them all, so no More (the owner, 2026-11-10).
+            if (!series) ...[
+              _btn(Icons.aspect_ratio_rounded, 'Picture size', () => setState(() => _sheet = 'fit')),
+              _btn(Icons.speed_rounded, 'Speed', () => setState(() => _sheet = 'speed')),
+              if (widget.onDownload case final down?)
+                _btn(Icons.download_rounded, 'Download', () {
+                  final said = down();
+                  if (said.isNotEmpty) _say(said);
+                }),
+              _btn(Icons.info_outline_rounded, 'Details', () => setState(() => _sheet = 'info')),
+            ] else
+            PopupMenuButton<String>(
+              tooltip: 'More',
+              color: const Color(0xFF1F2025),
+              position: PopupMenuPosition.over,
+              offset: const Offset(0, -200),
+              icon: Icon(Icons.more_horiz_rounded, color: _fit != 'Fit' || _speed != 1 ? gold : Colors.white, size: 26),
+              onSelected: (k) {
+                if (k == 'download') {
+                  final said = widget.onDownload!();
+                  if (said.isNotEmpty) _say(said);
+                  return;
+                }
+                setState(() => _sheet = k);
+              },
+              itemBuilder: (_) => [
+                for (final (k, icon, name, on) in [
+                  if (widget.onDownload != null) ('download', Icons.download_rounded, 'Download', false),
+                  ('fit', Icons.aspect_ratio_rounded, 'Picture size', _fit != 'Fit'),
+                  ('speed', Icons.speed_rounded, 'Speed', _speed != 1),
+                  ('info', Icons.info_outline_rounded, 'Details', false),
+                ])
+                  PopupMenuItem(
+                    value: k,
+                    child: Row(children: [Icon(icon, size: 20, color: on ? gold : Colors.white), const SizedBox(width: 12), Text(name, style: ts(15, w: FontWeight.w600))]),
+                  ),
+              ],
+            ),
             const Spacer(),
             _btn(st.volume <= 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Sound', () => _e.player.setVolume(st.volume > 0 ? 0 : 100)),
             SizedBox(
@@ -416,8 +517,9 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                 child: Slider(value: st.volume.clamp(0, 100).toDouble(), max: 100, onChanged: (x) => _e.player.setVolume(x)),
               ),
             ),
-            const SizedBox(width: 14),
-            Text('${_clock(pos)} / ${_clock(dur)}', style: ts(16, w: FontWeight.w600)),
+            const SizedBox(width: 6),
+            if (widget.onPopOut case final pip?) _btn(Icons.picture_in_picture_alt_rounded, 'Picture in picture', pip),
+            _btn(_full ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, _full ? 'Leave full screen' : 'Full screen', _toggleFull),
           ],
         ),
       ],
@@ -426,11 +528,37 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
 
   void _shut() => setState(() => _sheet = null);
 
+  // A word at the top for a few seconds, such as where a download goes.
+  String? _toast;
+  Timer? _toastEnd;
+  void _say(String text) {
+    _toastEnd?.cancel();
+    setState(() => _toast = text);
+    _toastEnd = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _toast = null);
+    });
+  }
+
+  final _parts = ValueNotifier<List<SkipPart>>(const []);
+
+  // Pictures over the bar while it hovers: a film's own stream, a second
+  // quiet player. Remade when the source or episode changes.
+  ScrubThumbs? _thumbs0;
+  ScrubThumbs? get _thumbs {
+    final url = _stream.url;
+    if (url.isEmpty || url.startsWith('file:') || !url.startsWith('http')) return null;
+    if (_thumbs0?.url != url) {
+      _thumbs0?.dispose();
+      _thumbs0 = ScrubThumbs(url);
+    }
+    return _thumbs0;
+  }
+
   Widget _sheetView() {
     final t = _e.player.state.tracks;
     final now = _e.player.state.track;
     if (_sheet == 'subs') {
-      return SubtitleSheet(engine: _e, store: widget.store, itemId: widget.item.id, delay: _subDelay, onDelay: _setDelay, onSynced: (v) => setState(() => _subDelay = v), onClose: _shut);
+      return SubtitleSheet(engine: _e, store: widget.store, itemId: widget.item.id, delay: _subDelay, onDelay: _setDelay, onSynced: (v) => setState(() => _subDelay = v), onClose: _shut, picker: widget.subs?.picker(onOff: _shut));
     }
     return switch (_sheet) {
       'fit' => PlayerListSheet(title: 'Picture Size', onClose: _shut, rows: [

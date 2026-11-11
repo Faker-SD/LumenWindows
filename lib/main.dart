@@ -1,4 +1,5 @@
-import 'dart:async' show unawaited;
+import 'core/sync/vesper_sync.dart';
+import 'dart:async' show Timer, unawaited;
 import 'dart:io' show Platform, exit;
 
 import 'package:flutter/material.dart';
@@ -22,6 +23,9 @@ import 'core/downloads/downloader.dart' show Downloader;
 import 'core/log.dart';
 import 'core/popout_wire.dart' show popOutFlag;
 import 'core/store.dart';
+import 'core/addons/watch_rows.dart' show WatchRows;
+import 'core/data/catalog_data.dart' show CatalogData;
+import 'core/data/addon_data.dart' show AddonData;
 import 'core/tv_box.dart';
 import 'core/updates.dart';
 import 'core/voice.dart';
@@ -53,6 +57,7 @@ import 'screens/watch/watch_routes.dart';
 import 'screens/window_keys.dart';
 import 'ui/logo.dart';
 import 'ui/look.dart';
+import 'ui/net_image.dart' show netImageDir, trimNetImages;
 import 'ui/scale.dart';
 import 'ui/subtitle_look.dart' show addSubtitleFontLicenses;
 import 'ui/tv.dart';
@@ -70,16 +75,21 @@ Future<void> main(List<String> args) async {
   // A Samsung TV plays through its own player, with no mpv to load.
   if (!isTizen && !background) MediaKit.ensureInitialized();
   if (hasWindow && !background) await windowManager.ensureInitialized();
-  if (isTv) {
-    PaintingBinding.instance.imageCache
-      ..maximumSizeBytes = budget.imageCacheMb * 1048576
-      ..maximumSize = budget.imageCount;
-  }
+  // A PC keeps far more pictures than Flutter's 100 MB, so posters are still
+  // there coming back from a title (the owner's report, 2026-11-09).
+  PaintingBinding.instance.imageCache
+    ..maximumSizeBytes = budget.imageCacheMb * 1048576
+    ..maximumSize = budget.imageCount;
   final support = await getApplicationSupportDirectory();
   // Android has no Documents to write to, so recordings stay in the app's own storage.
   final saves = hasWindow ? await getApplicationDocumentsDirectory() : (await getExternalStorageDirectory() ?? support);
   final home = p.join(saves.path, 'Vesper');
   vlog.open(p.join(support.path, 'logs'));
+  // Posters kept on disk between runs, on a PC (lib/ui/net_image.dart).
+  if (hasWindow && !isTv && !background) {
+    netImageDir = p.join(support.path, 'pictures');
+    unawaited(trimNetImages());
+  }
   await finishReset(support.path, home);
   final store = Store(p.join(support.path, 'vesper.db'), support.path, home);
   // No runApp, so no frame is ever drawn and the window is never shown.
@@ -104,6 +114,26 @@ Future<void> main(List<String> args) async {
     );
   }
   runApp(StoreScope(store: store, child: const VesperApp()));
+  // Movies & Shows made ready a moment after launch: the addons' links read
+  // from the keystore (slow on Windows) and Home's rows from the kept replies,
+  // so opening it is not a black wait (the owner's report, 2026-11-09).
+  if (hasWindow && !isTv && !background) {
+    Timer(const Duration(seconds: 2), () async {
+      try {
+        // Once: Autoplay set to the best stream becomes the first addon's, the
+        // owner's choice (2026-11-10). Changing it back afterwards sticks.
+        if (store.watchPref('watch.autoplay') == 'best' && store.watchPref('watch.autoplay.first_once') == null) {
+          store.setWatchPref('watch.autoplay', 'first');
+          store.setWatchPref('watch.autoplay.first_once', '1');
+        }
+        await store.watchCatalogKey();
+        await store.warmAddonLinks();
+        await store.loadHomeRows((_) {});
+      } on Object {
+        // Only a head start; Movies & Shows does all this itself when opened.
+      }
+    });
+  }
   // TV mode on a PC fills the screen, the way a TV shows it. F leaves full
   // screen. Only after the first frame: going full screen before it left the
   // picture white at the old window size.
@@ -138,6 +168,8 @@ Future<void> main(List<String> args) async {
   // Nothing installs until a whole copy of what the person set up is saved.
   updateRun.beforeInstall = (u) => store.copyBeforeUpdate(u.version);
   watchForUpdates(() => store.pref(updateCheckPref) != '0');
+  // A signed-in Vesper account keeps this device in step with the others.
+  VesperSync.start(store);
   // Home sits underneath, so leaving the player or a channel that fails has somewhere to land.
   // The launch picker comes first, so nothing plays for the wrong person.
   final last = store.needsProfilePick ? null : store.startChannel();

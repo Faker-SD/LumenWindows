@@ -10,6 +10,7 @@ import '../../ui/look.dart';
 import '../../ui/net_image.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
+import 'watch_download_film.dart' show watchDownloadFilmPath;
 import 'watch_download_play.dart';
 import 'watch_hero.dart' show watchArt, titleLogo;
 import 'watch_home_rows.dart' show watchPosterSize;
@@ -348,7 +349,11 @@ class _ShowCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
+          // A right click deletes the whole show, or opens its page (the owner, 2026-11-10).
+          Builder(
+            builder: (at) => GestureDetector(
+            onSecondaryTap: () => downloadMenu(at, eps),
+            child: Semantics(
             label: d.name,
             button: true,
             excludeSemantics: true,
@@ -374,6 +379,8 @@ class _ShowCard extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+          ),
             ),
           ),
           const SizedBox(height: 8),
@@ -412,7 +419,8 @@ class _FilmPoster extends StatelessWidget {
                 button: true,
                 excludeSemantics: true,
                 child: WFocus(
-                  onTap: picked == null ? () => playDownload(context, d) : onPick,
+                  // Its own page, as a show's: Play, its page, its folder, Delete (owner, 2026-11-10).
+                  onTap: picked == null ? () => context.push('$watchDownloadFilmPath/${Uri.encodeComponent(d.id)}') : onPick,
                   radius: wlook(context).posterRadius,
                   grow: 1.045,
                   builder: (_, _) => ClipRRect(

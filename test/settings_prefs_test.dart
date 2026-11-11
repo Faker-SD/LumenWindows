@@ -167,8 +167,12 @@ void main() {
     });
 
     test('Movies & Shows can be where Vesper opens, and where it left off', () {
-      expect(s.openOn, 'last', reason: 'a TV switched off mid-film comes back to it');
+      expect(s.openOn, 'last', reason: 'with no TV source yet, Movies & Shows is the one place with anything');
       s.db.execute("INSERT INTO source (id, name, type) VALUES (1, 'A', 'm3u')");
+      // On a PC with a TV source, Home (IPTV) is where it opens unless chosen (owner, 2026-11-09).
+      expect(s.openOn, 'home');
+      expect(s.startPath(), '/home');
+      s.setPref(openOnPref, 'last');
       s.noteScreen('/watch/title/series/tt9100001');
       expect(s.startPath(), '/watch/title/series/tt9100001');
       s.noteScreen('/watch/play');

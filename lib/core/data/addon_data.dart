@@ -144,6 +144,24 @@ extension AddonData on Store {
     changed();
   }
 
+  /// Addon [id] with the new link its Configure page handed out (Configure in
+  /// Vesper, 2026-11-10): same place in the list, new settings. Its kept
+  /// replies go, since they were the old settings' answers.
+  Future<void> replaceAddonLink(int id, String pasted) async {
+    final base = addonBase(pasted);
+    if (base == null) throw const AddonFailure(AddonProblem.notAddon);
+    final me = _me;
+    final manifest = await (await _clientFor(base) ?? (throw const AddonFailure(AddonProblem.notAddon))).manifest();
+    if (closed || _me != me) return;
+    final key = _keyOf(base);
+    db.execute('UPDATE addon SET addon_key = ?, manifest = ? WHERE id = ?', [key, jsonEncode(_manifestJson(manifest)), id]);
+    db.execute('DELETE FROM addon_cache WHERE addon_id = ?', [id]);
+    await writeSecret(addonSecretName(_me, id), base);
+    _links.removeWhere((_, v) => v == base);
+    _links[key] = base;
+    changed();
+  }
+
   /// Adds the starter addons this profile has not had yet. Offline, it tries
   /// again next time. Kids profiles get none.
   Future<void> addStarterAddons() async {

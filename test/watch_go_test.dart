@@ -127,7 +127,9 @@ void main() {
 
   testWidgets('Play goes to the best ready stream, never a torrent or one still to download', (t) async {
     final router = await boot(t);
-    expect(watchPlayPath(store, 'movie', 'tt9000001'), watchGoPath('movie', 'tt9000001'), reason: 'best ready stream unless set otherwise');
+    expect(watchPlayPath(store, 'movie', 'tt9000001'), watchGoPath('movie', 'tt9000001'), reason: 'plays straight away unless set otherwise');
+    // The default is the first addon in the list's first stream (owner, 2026-11-10); this one asks for the best.
+    store.setWatchPref(watchAutoplayPref, 'best');
     hold = Completer<void>();
     unawaited(router.push(watchGoPath('movie', 'tt9000001')));
     await _settle(t);

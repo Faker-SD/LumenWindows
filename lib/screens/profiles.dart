@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/data/profile_data.dart';
+import '../core/data/profile_look_data.dart';
 import '../core/db.dart';
 import '../core/kids.dart';
 import '../core/store.dart';
@@ -115,9 +116,9 @@ Future<String?> _pinBox(BuildContext context, String title, String note, String?
 );
 
 /// Asks for the PIN. True once it is right.
-Future<bool> askPin(BuildContext context) async {
+Future<bool> askPin(BuildContext context, {String note = 'This is a Kids profile. The PIN is needed to go further.'}) async {
   final s = context.storeOnce;
-  final pin = await _pinBox(context, 'Enter the PIN', 'This is a Kids profile. The PIN is needed to go further.', (v) {
+  final pin = await _pinBox(context, 'Enter the PIN', note, (v) {
     final r = s.checkPin(v);
     if (r == PinCheck.right) return null;
     if (r == PinCheck.locked) return 'Too many tries.';
@@ -218,7 +219,10 @@ Future<void> _delete(BuildContext context, Profile p) async {
 Future<bool> enterProfile(BuildContext context, Profile p) async {
   final s = context.storeOnce;
   if (p.active) return true;
-  if (s.kidsLocked && !await askPin(context)) return false;
+  final asked = s.kidsLocked;
+  if (asked && !await askPin(context)) return false;
+  // Locked in Edit profile: the PIN opens it, unless it was just entered.
+  if (!asked && s.hasPin && s.profileLocked(p.id) && context.mounted && !await askPin(context, note: '${p.name} is locked. The PIN opens it.')) return false;
   return s.switchProfile(p.id);
 }
 

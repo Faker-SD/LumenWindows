@@ -43,9 +43,17 @@ void main() {
       routes: [
         ShellRoute(
           builder: (_, s, child) => Shell(path: s.uri.path, child: child),
-          routes: [GoRoute(path: '/home', pageBuilder: (_, s) => shellPage(s, TextButton(onPressed: () {}, child: const Text('Vesper home'))))],
+          routes: [
+            GoRoute(
+              path: '/home',
+              pageBuilder: (_, s) => shellPage(s, TextButton(onPressed: () {}, child: const Text('Vesper home'))),
+            ),
+          ],
         ),
-        GoRoute(path: '/welcome', builder: (_, _) => const Scaffold(body: WelcomeFlow())),
+        GoRoute(
+          path: '/welcome',
+          builder: (_, _) => const Scaffold(body: WelcomeFlow()),
+        ),
         watchRoutes,
       ],
     );
@@ -59,7 +67,16 @@ void main() {
     t.view.physicalSize = const Size(1600, 900);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(StoreScope(store: store, child: MaterialApp.router(theme: buildTheme(accentFrom(null)), routerConfig: router, builder: tv ? (_, c) => TvFrame(navigator: root, child: c!) : null)));
+    await t.pumpWidget(
+      StoreScope(
+        store: store,
+        child: MaterialApp.router(
+          theme: buildTheme(accentFrom(null)),
+          routerConfig: router,
+          builder: tv ? (_, c) => TvFrame(navigator: root, child: c!) : null,
+        ),
+      ),
+    );
     await t.pump(const Duration(milliseconds: 400));
     return router;
   }
@@ -77,8 +94,12 @@ void main() {
     await t.tap(find.text('Large'));
     await t.pump(const Duration(milliseconds: 300));
     expect(store.watchLook.posters, WPosterSize.large);
-    await t.tap(find.text('Playback'));
+    await t.tap(find.text('Media'));
     await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Playback'));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     await t.tap(find.text('Best ready stream'));
     await t.pump(const Duration(milliseconds: 300));
     expect(store.watchPref(watchAutoplayPref), 'best');
@@ -137,7 +158,11 @@ void main() {
     expect(t.getSize(panel).width, WatchPanel.narrow);
     expect(t.getTopLeft(page).dx, WatchPanel.narrow, reason: 'the page keeps the folded width as its margin');
     expect(inPanel('Home'), findsNothing, reason: 'icons only at rest');
-    expect(find.descendant(of: panel, matching: find.byType(WatchAppIcon)), findsOneWidget, reason: 'its own logo tops the panel');
+    expect(
+      find.descendant(of: panel, matching: find.byType(WatchAppIcon)),
+      findsOneWidget,
+      reason: 'its own logo tops the panel',
+    );
 
     final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: const Offset(900, 450));
@@ -229,10 +254,15 @@ void main() {
   for (final tv in [false, true]) {
     testWidgets('opening on a Movies & Shows page asks who is watching first (${tv ? 'TV' : 'PC'})', (t) async {
       late int bea;
-      final router = await boot(t, tv: tv, at: '/watch', prep: (s) {
-        s.setPin('1234');
-        bea = s.createProfile('Bea', kids: true)!;
-      });
+      final router = await boot(
+        t,
+        tv: tv,
+        at: '/watch',
+        prep: (s) {
+          s.setPin('1234');
+          bea = s.createProfile('Bea', kids: true)!;
+        },
+      );
       expect(find.text('Who is watching?'), findsOneWidget);
       expect(find.text('Bea'), findsOneWidget);
       expect(find.byKey(const ValueKey('watch rail')), findsNothing, reason: 'nothing else to reach before a pick');
@@ -250,9 +280,14 @@ void main() {
 
   for (final tv in [false, true]) {
     testWidgets('the welcome offers the way to Movies & Shows when there are addons (${tv ? 'TV' : 'PC'})', (t) async {
-      final router = await boot(t, tv: tv, at: '/welcome', prep: (s) {
-        s.db.execute('INSERT INTO addon (addon_key, manifest, pos, enabled, added_at) VALUES (?, ?, 1, 1, 0)', ['k', jsonEncode(fakeManifest)]);
-      });
+      final router = await boot(
+        t,
+        tv: tv,
+        at: '/welcome',
+        prep: (s) {
+          s.db.execute('INSERT INTO addon (addon_key, manifest, pos, enabled, added_at) VALUES (?, ?, 1, 1, 0)', ['k', jsonEncode(fakeManifest)]);
+        },
+      );
       expect(find.text('Welcome to Vesper'), findsOneWidget);
       await t.tap(find.text('Go to Movies & Shows'));
       await t.pump(const Duration(milliseconds: 400));

@@ -69,3 +69,36 @@ A backup holds preferences, stars, follows, favorite sports and manual guide mat
 ## Claude and the real account
 
 See rule 4 in [CLAUDE.md](../CLAUDE.md). The login, host and username are never read, and playback is never tested on the real account.
+
+## Pictures kept on disk (2026-11-09)
+
+On a PC, posters and other pictures are kept in the data folder under
+`pictures/`, so they show at once at the next launch. Each file is named by a
+SHA-1 of its address, never the address itself, since an address can carry an
+addon's key. Nothing leaves the device for this; files unused for 30 days go,
+and the folder is kept under 400 MB.
+
+## An addon's Configure page inside Vesper (2026-11-10)
+
+On Windows, Configure in Vesper opens the addon's own settings page in a web
+view over the app. The page is the addon's, loaded from the addon's own
+address. Vesper adds one script that only listens for the install link the
+page hands out (a stremio:// link, a manifest link clicked or copied) and
+then saves that link in the keystore, as Add does. Nothing else from the page
+is read or kept. Configure in browser stays for anyone who prefers it.
+
+## Ratings through MDBList (2026-11-10)
+
+With an MDBList key saved in Movies & Shows' Playback settings, a title's page
+asks api.mdblist.com for that title's ratings, sending its IMDb id and the
+key. The key lives in the keystore only; the ratings are kept a week in
+ratings.json in the data folder. Without a key nothing is asked.
+
+## Vesper accounts (2026-11-10)
+
+Sync sends a signed-in account's profiles, settings, addon links (which can
+hold debrid keys) and Live TV sign-ins (usernames and passwords) to the
+owner's own Supabase project, over HTTPS, readable only by that account
+through row-level security (docs/sync.md). The sign-in is kept in the
+keystore. File paths, the PIN and keys for TMDB, MDBList and Trakt never leave
+the device.

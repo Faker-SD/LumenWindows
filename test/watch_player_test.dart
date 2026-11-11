@@ -675,8 +675,9 @@ void main() {
     Finder lang(String name) => find.byKey(ValueKey('subtitle lang $name'));
     Finder pick(String key) => find.byKey(ValueKey('subtitle pick $key'));
     // Your language first, then A to Z, each with how many it has.
-    expect(y(lang('English')), lessThan(y(lang('French'))));
-    expect(y(lang('French')), lessThan(y(lang('Spanish'))));
+    // English, then Spanish, then the rest A to Z (the owner's order, 2026-11-09).
+    expect(y(lang('English')), lessThan(y(lang('Spanish'))));
+    expect(y(lang('Spanish')), lessThan(y(lang('French'))));
     expect(find.descendant(of: lang('English'), matching: find.text('Your language')), findsOneWidget);
     expect(find.descendant(of: lang('English'), matching: find.text('2')), findsOneWidget);
     expect(find.descendant(of: lang('French'), matching: find.text('2')), findsOneWidget, reason: "the stream's own and an addon's");
@@ -687,8 +688,9 @@ void main() {
     expect(find.text('In the video'), findsNothing, reason: 'the stream has no English of its own');
     expect(pick('3'), findsNothing);
     expect(y(pick('addon:2:en-2')), lessThan(y(pick('addon:2:en-1'))), reason: 'the closest to the release first');
-    expect(find.descendant(of: pick('addon:2:en-2'), matching: find.text('Test Subs · matches this file')), findsOneWidget);
-    expect(find.descendant(of: pick('addon:2:en-1'), matching: find.text('Test Subs')), findsOneWidget);
+    expect(find.descendant(of: pick('addon:2:en-2'), matching: find.text('Matches your file · 1080p · Test Subs')), findsOneWidget);
+    expect(find.descendant(of: pick('addon:2:en-2'), matching: find.text('English 1')), findsOneWidget, reason: 'short names, numbered');
+    expect(find.descendant(of: pick('addon:2:en-1'), matching: find.text('720p · HDTV · Test Subs')), findsOneWidget);
 
     await t.tap(lang('French'));
     await _settle(t);
@@ -698,7 +700,7 @@ void main() {
 
     await t.tap(lang('English'));
     await _settle(t);
-    await t.tap(find.text('Northbound.S01E01.1080p.WEB.FLUX'));
+    await t.tap(pick('addon:2:en-2'));
     await _settle(t);
     expect(d.added.single, ('addon:2:en-2', 'https://dl.example.test/en-2', 'eng'));
     expect(store.watchPref(showSubtitlesPref('tt9100001')), 'eng');
@@ -735,7 +737,7 @@ void main() {
       WTrack('11', 'Track 11'),
     ];
 
-    testWidgets('lists your language, then the one on, then A to Z, and words what each track is', (t) async {
+    testWidgets('lists English, then Spanish, then A to Z, marks your language, and words what each track is', (t) async {
       await boot(t, args(), prefs: {subtitleLanguagePref: 'fr'});
       final d = decks.single
         ..subtitles = many
@@ -744,7 +746,7 @@ void main() {
       await _settle(t);
       await _key(t, K.keyC);
 
-      final order = ['French', 'English', 'Dutch', 'German', 'Italian', 'Portuguese', 'Spanish', 'Swedish', 'Unknown language'];
+      final order = ['English', 'Spanish', 'Dutch', 'French', 'German', 'Italian', 'Portuguese', 'Swedish', 'Unknown language'];
       for (var i = 1; i < order.length; i++) {
         expect(y(t, lang(order[i - 1])), lessThan(y(t, lang(order[i]))), reason: '${order[i - 1]} before ${order[i]}');
       }

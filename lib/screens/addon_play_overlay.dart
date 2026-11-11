@@ -28,7 +28,7 @@ import 'addon_streams_board.dart';
 /// - The title's details while paused.
 /// - Subtitles from the addons, added to the player's own subtitle list.
 class PlayOverlay extends StatefulWidget {
-  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow});
+  const PlayOverlay({super.key, required this.engine, required this.store, required this.item, required this.kind, required this.stream, required this.titleOf, this.video, this.onTmdb, this.panel, this.pills = true, this.onNow, this.addonSubs = true, this.findNext, this.partsOut, this.pauseExtra, this.pauseSide, this.nextByAddon = false});
 
   /// Opens Sources or Episodes from outside, such as the player's own keys;
   /// 'next' plays the next episode.
@@ -39,6 +39,17 @@ class PlayOverlay extends StatefulWidget {
 
   /// The stream or episode changed, for the player's title line.
   final void Function(AddonStream stream, AddonVideo? video)? onNow;
+  final bool addonSubs; // False when Movies & Shows' subtitles are in use.
+  /// Movies & Shows finds an episode's stream itself: the same source as now, else its best.
+  final Future<AddonStream?> Function(AddonVideo v, AddonStream now)? findNext;
+  /// Hears the intro, recap and credits times, for the player's bar.
+  final ValueNotifier<List<SkipPart>>? partsOut;
+  /// More under the details while paused: the cast, from Movies & Shows.
+  final Widget Function(AddonVideo? v)? pauseExtra;
+  /// The cast down the left the moment it pauses, before the details come.
+  final Widget Function(AddonVideo? v)? pauseSide;
+  /// A failed source gives way to the next addon's first stream, in list order.
+  final bool nextByAddon;
   final Engine engine;
   final Store store;
   final AddonItem item;
@@ -73,9 +84,9 @@ class _PlayOverlayState extends State<PlayOverlay> {
 
   void _panelChanged() {
     if (!mounted) return;
-    if (_panelN.value == 'next') {
+    if (_panelN.value == 'next' || _panelN.value == 'prev') {
+      final n = _panelN.value == 'next' ? _next : _prev;
       _panelN.value = null;
-      final n = _next;
       if (n != null) unawaited(_playEpisode(n));
       return;
     }
@@ -99,6 +110,9 @@ class _PlayOverlayState extends State<PlayOverlay> {
 
   // Subtitles are added once the stream has a length, once per stream.
   bool _subsAdded = false;
+  DateTime? _playingSince;
+  Duration? _firstPos;
+  bool _began = false;
 
   // A source that fails, or shows nothing for 20 seconds, gives way to the next.
   final _tried = <String>{};
@@ -114,6 +128,12 @@ class _PlayOverlayState extends State<PlayOverlay> {
     final all = widget.item.videos;
     final i = all.indexWhere((x) => x.id == v.id);
     return i >= 0 && i + 1 < all.length ? all[i + 1] : null;
+  }
+
+  AddonVideo? get _prev {
+    final v = _video;
+    final i = v == null ? -1 : widget.item.videos.indexWhere((x) => x.id == v.id);
+    return i > 0 ? widget.item.videos[i - 1] : null;
   }
 
   @override
@@ -136,26 +156,53 @@ class _PlayOverlayState extends State<PlayOverlay> {
   void _started() {
     _tried.add(_stream.url);
     _startWait?.cancel();
-    _startWait = Timer(const Duration(seconds: 20), () {
-      if (mounted && widget.engine.player.state.position == Duration.zero) _onFailed(force: true);
-    });
+    // The owner's rule (2026-11-09): a source gets 8 s to start, then the next
+    // ready one; after two that failed, the Sources list opens to pick from,
+    // and one picked there gets 12 s before the list opens again.
+    _firstPos = null;
+    _began = false;
+    _startWait = Timer(Duration(seconds: _picked ? 12 : 8), () => mounted && !_began ? _onFailed(force: true) : null);
     _subsAdded = false;
+    _playingSince = null;
     _skipped.clear();
     _parts = const [];
+    widget.partsOut?.value = const [];
     _s.keepLastLink(_video?.id ?? widget.item.id, _stream);
     unawaited(_s.skipParts(widget.item.id, season: _video?.season, episode: _video?.episode).then((p) {
       if (mounted) setState(() => _parts = p);
+      widget.partsOut?.value = p;
     }));
+  }
+
+  // A Dolby Vision copy with no ordinary picture underneath (profile 5, often
+  // iTunes 4K) shows pink and green here: mpv names its color matrix
+  // "dolbyvision". Such a copy gives way to the next source by itself
+  // (seen 2026-11-10); its name rarely says so, so the filter misses it.
+  Future<void> _checkColors() async {
+    final m = await widget.engine.player.mpv?.getProperty('video-params/colormatrix');
+    if (!mounted || m == null || !m.toLowerCase().contains('dolbyvision')) return;
+    _say('This copy is Dolby Vision only, which shows wrong colors here. Trying another source.');
+    _began = false;
+    _picked = false;
+    await _onFailed(force: true);
   }
 
   Future<void> _onFailed({bool force = false}) async {
     if (!mounted || (!force && !widget.engine.failed.value)) return;
     _startWait?.cancel();
-    final st = await _s.nextStream(_type, _video?.id ?? widget.item.id, _tried);
-    if (!mounted || st == null) return;
+    final st = _picked || _autoTries >= 2 ? null : await _s.nextStream(_type, _video?.id ?? widget.item.id, _tried, byAddon: widget.nextByAddon);
+    if (!mounted) return;
+    if (st == null) {
+      _say('That source did not play. Pick another one.');
+      return setState(() => _panel = 'sources');
+    }
+    _autoTries++;
     _say('That source did not play. Trying the next one.');
-    _switchTo(st);
+    _switchTo(st, picked: false);
   }
+
+  int _autoTries = 0;
+  bool _picked = false;
 
   Future<void> _addSubtitles() async {
     final mpv = widget.engine.player.mpv;
@@ -182,10 +229,18 @@ class _PlayOverlayState extends State<PlayOverlay> {
   }
 
   void _moved(Duration pos) {
+    _firstPos ??= pos;
+    if (!_began && (pos - _firstPos!).abs() > const Duration(milliseconds: 500)) {
+      _began = true;
+      unawaited(_checkColors());
+      _autoTries = 0;
+      _picked = false;
+    }
     // Moving, so not paused, whatever the player said.
     if (_showPause) setState(() => _showPause = false);
     final dur = widget.engine.player.state.duration;
-    if (dur > Duration.zero && !_subsAdded) {
+    if (pos > Duration.zero) _playingSince ??= DateTime.now(); // Subtitles wait 6 s, not to slow the start.
+    if (widget.addonSubs && dur > Duration.zero && !_subsAdded && DateTime.now().difference(_playingSince ?? DateTime.now()).inSeconds >= 6) {
       _subsAdded = true;
       unawaited(_addSubtitles());
     }
@@ -225,6 +280,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
   }
 
   void _playChanged(bool on) {
+    if (_paused != !on && widget.pauseSide != null) setState(() {});
     _paused = !on;
     _pauseWait?.cancel();
     if (on) {
@@ -264,6 +320,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
   }
 
   Future<void> _playEpisode(AddonVideo v, {bool byItself = false}) async {
+    _autoTries = 0;
+    _picked = false;
     _tick?.cancel();
     // Several in a row with no press: ask before going on.
     if (byItself) {
@@ -283,7 +341,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
       _panel = null;
       _note = 'Finding S${v.season} E${v.episode}';
     });
-    final st = _s.lastLink(v.id) ?? await _s.findAndPick(_type, v.id, binge: _stream.binge, addon: _stream.addon);
+    final find = widget.findNext;
+    final st = find != null ? await find(v, _stream) : _s.lastLink(v.id) ?? await _s.findAndPick(_type, v.id, binge: _stream.binge, addon: _stream.addon);
     if (!mounted) return;
     if (st == null) return _say('No stream found for S${v.season} E${v.episode}.');
     final now = Playable(st.url, false, widget.titleOf(v));
@@ -300,7 +359,9 @@ class _PlayOverlayState extends State<PlayOverlay> {
   }
 
   // Another stream of what is playing, from where it is.
-  void _switchTo(AddonStream st) {
+  void _switchTo(AddonStream st, {bool picked = true}) {
+    _picked = picked;
+    if (picked) _panel = null;
     final at = widget.engine.player.state.position;
     final v = _video;
     final now = Playable(st.url, false, v == null ? widget.item.name : widget.titleOf(v));
@@ -400,6 +461,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
                           if (v != null) ...[const SizedBox(height: 12), Text('S${v.season} E${v.episode}${v.title.isEmpty ? '' : '  ·  ${v.title}'}', style: ts(20, w: FontWeight.w700))],
                           const SizedBox(height: 12),
                           Text(v != null && v.overview.isNotEmpty ? v.overview : m.description, maxLines: 6, overflow: TextOverflow.ellipsis, style: ts(17).copyWith(height: 1.45)),
+                          if (widget.pauseExtra case final extra?) ...[const SizedBox(height: 28), extra(v)],
                         ],
                       ),
                     ),
@@ -408,6 +470,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
               ),
             ),
           ),
+        if (widget.pauseSide case final side? when _paused && !_showPause && _panel == null && _began) Positioned(left: 48, top: 130, bottom: 200, width: 320, child: IgnorePointer(child: side(v))),
         if (widget.pills && (_awake || _panel != null))
           Positioned(
             top: 22,
@@ -576,7 +639,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
         final on = v.id == now.id;
         return Card0(
           pad: const EdgeInsets.all(8),
-          color: on ? Ink0.raised : Ink0.panel,
+          // The one playing is all gold (the owner's ask, 2026-11-09).
+          color: on ? const Color(0xFFD4AF37) : Ink0.panel,
           onTap: on ? null : () => _playEpisode(v),
           child: Row(
             children: [
@@ -586,8 +650,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${v.episode}. ${v.title.isEmpty ? 'Episode ${v.episode}' : v.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(14.5, w: FontWeight.w600)),
-                    if (on) Text('Playing', style: ts(12.5, c: context.accent)),
+                    Text('${v.episode}. ${v.title.isEmpty ? 'Episode ${v.episode}' : v.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(14.5, w: FontWeight.w600, c: on ? Colors.black : Ink0.text)),
+                    if (on) Text('Playing', style: ts(12.5, w: FontWeight.w700, c: Colors.black87)),
                     if (!on && _s.addonSeen(v.id)) Text('Watched', style: ts(12.5, c: Ink0.faint)),
                   ],
                 ),

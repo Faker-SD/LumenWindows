@@ -54,7 +54,7 @@ class Budget {
   bool get previewClips => multiTiles >= 4;
 }
 
-const desktopBudget = Budget(imageCacheMb: 100, imageCount: 1000, posterWidth: 360, logoWidth: 240, crestWidth: 160, backdropWidth: 1280, playerForwardMb: 32, tileForwardMb: 16, tileBackMb: 4, multiTiles: 9);
+const desktopBudget = Budget(imageCacheMb: 600, imageCount: 5000, posterWidth: 360, logoWidth: 240, crestWidth: 160, backdropWidth: 1280, playerForwardMb: 32, tileForwardMb: 16, tileBackMb: 4, multiTiles: 9);
 const tvBudget = Budget(imageCacheMb: 48, imageCount: 400, posterWidth: 280, logoWidth: 180, crestWidth: 120, backdropWidth: 960, playerForwardMb: 16, tileForwardMb: 8, tileBackMb: 2, multiTiles: 4);
 
 /// A Samsung TV draws video on one plane of its own, so Multi holds one tile
