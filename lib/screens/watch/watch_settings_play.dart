@@ -130,6 +130,14 @@ List<Widget> _sourcesRows(BuildContext context) {
       about: 'Say 3 lists three Spanish, three English and so on, when the addons send many',
       child: _Choices<int>(items: const {0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10'}, value: int.tryParse(s.watchPref(subMostPref) ?? '') ?? 0, onPick: (v) => s.setWatchPref(subMostPref, '$v')),
     ),
+    if (watchSearchHidden(s) case final hidden when hidden.isNotEmpty) ...[
+      _Section('Search'),
+      _Row(
+        'Hidden from Search',
+        about: {for (final h in hidden) h.split('|').first}.join(', '),
+        child: WPill('Show them again', onTap: () => s.setWatchPref(watchSearchHiddenPref, '[]')),
+      ),
+    ],
   ];
 }
 

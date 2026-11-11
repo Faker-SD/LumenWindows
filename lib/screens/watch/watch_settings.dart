@@ -24,6 +24,7 @@ import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
 import 'watch_addons.dart';
 import 'watch_ratings.dart' show MdbListKeyRow;
+import 'watch_search.dart' show watchSearchHidden, watchSearchHiddenPref;
 import 'watch_sub_langs.dart' show arrangeSubLangs;
 import 'watch_download_play.dart' show openFolder, pickFolder;
 import '../../core/sync/vesper_account.dart';

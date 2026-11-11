@@ -56,6 +56,19 @@ void rememberWatchSearch(Store s, String words) {
 /// Movies & Shows' Search: one large field in the middle at the top. Before
 /// anything is typed, recent searches and picks for this profile; then a row
 /// of posters per addon list that can search.
+/// Lists the person left out of Search (the owner's ask, 2026-11-10: a
+/// debrid library that lists file names). By addon name, type and list, so
+/// it holds on every device.
+const watchSearchHiddenPref = 'watch.search_hidden';
+
+List<String> watchSearchHidden(Store s) {
+  try {
+    return [for (final x in jsonDecode(s.watchPref(watchSearchHiddenPref) ?? '[]') as List) '$x'];
+  } on Object {
+    return const [];
+  }
+}
+
 class WatchSearch extends StatefulWidget {
   const WatchSearch({super.key});
   @override
@@ -189,14 +202,7 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
                 if (plan.shown)
                   Padding(
                     padding: EdgeInsets.fromLTRB(side, 16, side, 0),
-                    child: WatchFilterBar(
-                      plan: plan,
-                      filter: typing ? _typedFilter : filter,
-                      typing: typing,
-                      center: true,
-                      onChanged: typing ? _chooseTyped : (f) => filter = f,
-                      onClear: () => filter = WatchFilter.none,
-                    ),
+                    child: WatchFilterBar(plan: plan, filter: typing ? _typedFilter : filter, typing: typing, center: true, onChanged: typing ? _chooseTyped : (f) => filter = f, onClear: () => filter = WatchFilter.none),
                   ),
                 const SizedBox(height: 32),
                 if (!canSearch) _none(),
@@ -330,15 +336,16 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
     final genres = f.genres;
     final shown = [
       for (final r in _rows)
-        if (f.kind == WatchKind.all || f.kind.types.contains(r.catalog.type))
-          if ((genres.isEmpty
-                  ? r.items
-                  : [
-                      for (final m in r.items)
-                        if (plan.matches(m, genres)) m,
-                    ])
-              case final items)
-            if (r.loading || items.isNotEmpty || r.problem != null) (r, items),
+        if (!watchSearchHidden(context.storeOnce).contains(_key(r)))
+          if (f.kind == WatchKind.all || f.kind.types.contains(r.catalog.type))
+            if ((genres.isEmpty
+                    ? r.items
+                    : [
+                        for (final m in r.items)
+                          if (plan.matches(m, genres)) m,
+                      ])
+                case final items)
+              if (r.loading || items.isNotEmpty || r.problem != null) (r, items),
     ];
     if (shown.isEmpty && _rows.every((r) => !r.loading)) {
       return [
@@ -352,7 +359,23 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
     }
     return [
       for (final (r, items) in shown)
-        WatchShelf(key: ValueKey('${r.addonId} ${r.catalog.type} ${r.catalog.id}'), title: r.kindTitle, note: r.addonName, items: items, loading: r.loading, problem: r.problem, onOpen: _open),
+        WatchShelf(
+          key: ValueKey('${r.addonId} ${r.catalog.type} ${r.catalog.id}'),
+          title: r.kindTitle,
+          note: r.addonName,
+          items: items,
+          loading: r.loading,
+          problem: r.problem,
+          onOpen: _open,
+          onHide: () {
+            final s = context.storeOnce;
+            s.setWatchPref(watchSearchHiddenPref, jsonEncode([...watchSearchHidden(s), _key(r)]));
+            setState(() {});
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('${r.addonName} ${r.kindTitle} is hidden from Search. Bring it back in Settings, Media, Sources.')));
+          },
+        ),
     ];
   }
+
+  String _key(WatchRow r) => '${r.addonName}|${r.catalog.type}|${r.catalog.id}';
 }

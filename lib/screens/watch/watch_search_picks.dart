@@ -23,7 +23,7 @@ const _nameRoom = 48.0;
 /// While [loading] with nothing yet it holds grey cards; a [problem] shows as
 /// one quiet line instead.
 class WatchShelf extends StatelessWidget {
-  const WatchShelf({super.key, required this.title, required this.items, required this.onOpen, this.note, this.loading = false, this.problem, this.onSeeAll});
+  const WatchShelf({super.key, required this.title, required this.items, required this.onOpen, this.note, this.loading = false, this.problem, this.onSeeAll, this.onHide});
   final String title;
 
   /// Quieter words after the title, such as the addon's name.
@@ -33,6 +33,9 @@ class WatchShelf extends StatelessWidget {
   final bool loading;
   final String? problem;
   final VoidCallback? onSeeAll;
+
+  /// Leaves this list out of Search from now on, when given.
+  final VoidCallback? onHide;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +94,7 @@ class WatchShelf extends StatelessWidget {
                 Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: wt(isTv ? 18 : 21, w: FontWeight.w700))),
                 if (note != null) ...[const SizedBox(width: 10), Text(note!, maxLines: 1, style: wt(14, c: W0.text3))],
                 if (see != null) ...[const SizedBox(width: 12), WRound(Icons.chevron_right_rounded, tip: 'See all $title', size: isTv ? 30 : 36, onTap: see)],
+                if (onHide case final hide?) ...[const SizedBox(width: 10), WRound(Icons.visibility_off_rounded, tip: 'Hide ${note ?? title} $title from Search', size: isTv ? 30 : 32, onTap: hide)],
               ],
             ),
           ),
