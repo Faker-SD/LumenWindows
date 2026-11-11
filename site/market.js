@@ -76,9 +76,9 @@ const MARKET_COLLECTIONS = [
 
 // Badge sets: the tags on each source in the player (Settings → Look → Badges on a device).
 const MARKET_BADGES = [
-  { id: 'vesper', title: "Vesper's own", about: 'Quality, source, HDR, codec and sound, as Vesper ships them.', json: '',
+  { id: 'vesper', count: 18, title: "Vesper's own", about: 'Quality, source, HDR, codec and sound, as Vesper ships them.', json: '',
     show: [['4K'], ['Remux'], ['Vision'], ['HDR'], ['Atmos'], ['Cached', '#D4A84A']] },
-  { id: 'colors', title: 'Colorful quality', about: "Vesper's badges, with the ones that matter most in color.", json: JSON.stringify([
+  { id: 'colors', count: 24, title: 'Colorful quality', about: "Vesper's badges, with the ones that matter most in color.", json: JSON.stringify([
     { pattern: '\\b(2160p|4k|uhd)\\b', label: '4K', color: '#E8B04B' },
     { pattern: '\\bremux\\b', label: 'Remux', color: '#58C4B0' },
     { pattern: '\\b(dolby ?vision|dovi|dv)\\b', label: 'Vision', color: '#B48CFF' },
@@ -86,7 +86,7 @@ const MARKET_BADGES = [
     { pattern: '\\bhdr(10)?\\b', label: 'HDR', color: '#FF9F5A' },
     { pattern: '\\batmos\\b', label: 'Atmos', color: '#8AB8FF' },
   ]), show: [['4K', '#E8B04B'], ['Remux', '#58C4B0'], ['Vision', '#B48CFF'], ['HDR', '#FF9F5A'], ['Atmos', '#8AB8FF'], ['1080p']] },
-  { id: 'essentials', title: 'Just the essentials', about: 'Only resolution, HDR and cached. Nothing else on the line.', json: JSON.stringify({ builtIn: false, badges: [
+  { id: 'essentials', count: 6, title: 'Just the essentials', about: 'Only resolution, HDR and cached. Nothing else on the line.', json: JSON.stringify({ builtIn: false, badges: [
     { pattern: '\\b(2160p|4k|uhd)\\b', label: '4K' },
     { pattern: '\\b1080p\\b', label: '1080p' },
     { pattern: '\\b720p\\b', label: '720p' },
@@ -94,7 +94,7 @@ const MARKET_BADGES = [
     { pattern: '\\bhdr(10\\+?)?\\b', label: 'HDR' },
     { pattern: '(\\bcached\\b|⚡|\\[\\+\\]|\\bRD\\+)', label: 'Cached', color: '#D4A84A' },
   ] }), show: [['4K'], ['1080p'], ['Vision'], ['HDR'], ['Cached', '#D4A84A']] },
-  { id: 'debrid', title: 'Debrid at a glance', about: "Which service a source is cached on, before Vesper's own badges.", json: JSON.stringify([
+  { id: 'debrid', count: 23, title: 'Debrid at a glance', about: "Which service a source is cached on, before Vesper's own badges.", json: JSON.stringify([
     { pattern: '\\[RD\\+\\]|\\bRD\\+', label: 'Real-Debrid', color: '#6FD08C' },
     { pattern: '\\[TB\\+\\]|\\bTB\\+|torbox', label: 'TorBox', color: '#B48CFF' },
     { pattern: '\\[AD\\+\\]|\\bAD\\+', label: 'AllDebrid', color: '#FFCF5A' },
@@ -203,6 +203,28 @@ function mkCard(x, have, small) {
     <div class="row">${x.site ? `<a class="btn small grow1" href="${esc(x.site)}" target="_blank" rel="noopener">${esc(x.setup || 'Open site')}</a>` : `<span class="quiet grow1">Nothing to set up.</span>`}${add}</div></div>`;
 }
 
+// Posters for the Catalogues banner: this week's trending, if the account has a TMDB key.
+let mkPosters = null;
+function mkPosterList() {
+  const key = data?.keys?.tmdb;
+  if (!key) return [];
+  mkPosters ||= fetch(`https://api.themoviedb.org/3/trending/all/week?api_key=${encodeURIComponent(key)}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => (j?.results || []).filter((x) => x.poster_path).slice(0, 8).map((x) => `https://image.tmdb.org/t/p/w342${x.poster_path}`))
+    .catch(() => []);
+  return mkPosters;
+}
+
+async function mkHomeBanner() {
+  const posters = await mkPosterList();
+  const tiles = posters.length ? posters.map((u) => `<img src="${esc(u)}" alt="" loading="lazy">`).join('') : Array.from({ length: 8 }, (_, i) => `<i style="--h:${(i * 37) % 360}"></i>`).join('');
+  return `<section class="pane mkpane mkbanner"><div class="txt"><h2>Configure on Vesper</h2>
+    <h3>Your home screen, <em>row by row.</em></h3>
+    <p>Pick the rows on your home screen: trending, streaming services, anime and lists from anywhere. See how it will look, put them in order, and Vesper sets it up on every device.</p>
+    <div class="row"><button class="btn" data-page="wizard" data-mkstep="4">Configure on Vesper</button><button class="btn ghost" data-page="home">See my home screen</button></div></div>
+    <div class="posters">${tiles}</div></section>`;
+}
+
 async function mkAddons(set) {
   const have = await mkHave();
   const q = mkFind.trim().toLowerCase();
@@ -215,7 +237,7 @@ async function mkAddons(set) {
     return `<div class="mkgroup"><button class="mkgh" data-mkfold="${i}"><b class="${g.tone || ''}">${esc(g.title)}</b><span>${esc(g.note)}</span><em>${items.length} ${open ? '⌃' : '⌄'}</em></button>
       ${open ? `<div class="mkgrid">${items.map((x) => mkCard(x, have, true)).join('')}</div>` : ''}</div>`;
   }).join('');
-  return `<section class="pane mkpane"><div class="mkh"><h2>Staples</h2><span class="quiet">${esc(set.lead)}</span></div>
+  return `${mkTab === 'catalogues' ? await mkHomeBanner() : ''}<section class="pane mkpane"><div class="mkh"><h2>Staples</h2><span class="quiet">${esc(set.lead)}</span></div>
       <div class="mkstaples">${set.staples.map((x) => mkCard(x, have)).join('')}</div></section>
     <section class="pane mkpane"><div class="mkh"><h2>Everything else</h2><span class="pillcount">${count} add-ons</span></div>
       <div class="mkpaste ${mkPasteFor ? 'on' : ''}"><div><b>${mkPasteFor ? `Paste the link ${esc(mkPasteFor)} gave you` : 'Have a link already?'}</b><span>Any add-on works: paste the link that ends in manifest.json.</span></div>
@@ -230,28 +252,43 @@ function mkPlugins() {
     <button class="btn ghost small" data-mktab="collections">Look at collections</button></section>`;
 }
 
+const MK_TAGS = { discover: ['trending', 'popular', 'top rated'], streaming: ['streaming', 'services', 'netflix'], genres: ['genres', 'movies', 'shows'], animated: ['anime', 'family', 'crunchyroll'], critics: ['awards', 'world', 'documentary'], now: ['new', 'cinemas', 'episodes'] };
+
 function mkCollections() {
   const p = profile();
   const mine = new Set(collectionsOf(p).map((c) => c.id));
-  return `<section class="pane mkpane"><div class="mkh"><h2>Collections</h2><span class="quiet">Rows of folder cards on Home. Edit them after in Profile → Collections.</span></div>
-    <div class="mkcols">${MARKET_COLLECTIONS.map((c) => {
+  const q = mkFind.trim().toLowerCase();
+  const list = MARKET_COLLECTIONS.filter((c) => !q || `${c.title} ${c.about} ${(MK_TAGS[c.id] || []).join(' ')} ${c.folders.map((f) => f.title).join(' ')}`.toLowerCase().includes(q));
+  return `<section class="pane mkpane"><div class="mkh"><h2>Collections</h2><span class="pillcount">${MARKET_COLLECTIONS.length} collections</span></div>
+    <input class="t mkfind" id="mkFind" placeholder="Search collections by name, tag or folder…" value="${esc(mkFind)}">
+    <div class="mkbig">${list.map((c) => {
       const there = mine.has(c.id);
-      return `<div class="mkcol"><div class="fan">${c.folders.slice(0, 4).map((f) => `<span style="${f.color ? `background:${esc(f.color)}` : ''}">${esc(f.title)}</span>`).join('')}</div>
-        <b>${esc(c.title)}</b><p>${esc(c.about || '')}</p>
-        <div class="row"><span class="quiet">${c.folders.length} folders</span>${there ? `<button class="btn ghost small" data-mkcol="${esc(c.id)}">Reset</button><span class="have">On ${esc(p?.name || 'profile')}</span>` : `<button class="btn small" data-mkcol="${esc(c.id)}">Install</button>`}</div></div>`;
-    }).join('')}</div></section>`;
+      const sources = c.folders.reduce((n, f) => n + f.sources.length, 0);
+      const shot = c.folders.slice(0, 8).map((f, i) => `<span class="${i === 0 ? 'lit' : ''}" style="${f.color ? `background:${esc(f.color)}` : `--h:${(i * 47 + c.title.length * 13) % 360}`}">${esc(f.title)}</span>`).join('');
+      return `<article class="mkcard"><div class="shot"><div class="lbl">${esc(c.title)}</div><div class="tiles">${shot}</div></div>
+        <div class="body"><b>${esc(c.title)}</b><p>${esc(c.about || '')}</p>
+        <div class="tags">${(MK_TAGS[c.id] || []).map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+        <div class="stats"><div><b>${c.folders.length}</b><small>Folders</small></div><div><b>${sources}</b><small>Sources</small></div><div><b>1</b><small>Add-on</small></div></div>
+        <div class="needs">Needs: Vesper Catalog (built in)</div>
+        <div class="row">${there ? `<span class="have">On ${esc(p?.name || 'profile')}</span><button class="btn ghost small" data-mkcol="${esc(c.id)}">Reset</button>` : `<span class="quiet">Ready to install</span><button class="btn small" data-mkcol="${esc(c.id)}">Install to profile</button>`}</div></div></article>`;
+    }).join('') || '<p class="lead">Nothing matches that.</p>'}</div></section>`;
 }
 
 function mkBadges() {
   const now = data.prefs?.['addons.badges'] || '';
+  const mkOwn = now !== '' && !MARKET_BADGES.some((b) => b.json === now);
   return `<section class="pane mkpane"><div class="mkh"><h2>Badges</h2><span class="quiet">The tags on each source in the player. For every profile on the account.</span></div>
     <div class="mkcols">${MARKET_BADGES.map((b) => {
       const on = now === b.json;
       return `<div class="mkcol"><div class="chips">${b.show.map(([l, c]) => `<span class="chip" style="${c ? `color:${c};border-color:${c}55;background:${c}18` : ''}">${esc(l)}</span>`).join('')}</div>
         <b>${esc(b.title)}</b><p>${esc(b.about)}</p>
-        <div class="row">${on ? '<span class="have">In use</span>' : `<button class="btn small" data-mkbadge="${b.id}">Use these</button>`}</div></div>`;
-    }).join('')}</div>
-    <p class="lead" style="margin-top:18px">Your own set: on a device, Settings → Look → Badges on sources takes a JSON file or a link to one.</p></section>`;
+        <div class="row"><span class="quiet">${b.count} badges</span>${on ? '<span class="have">In use</span>' : `<button class="btn small" data-mkbadge="${b.id}">Use these</button>`}</div></div>`;
+    }).join('')}
+      <div class="mkcol another"><div class="chips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></div>
+        <b>Another set</b><p>Made your own, or found one somewhere else? Paste its link, or the JSON itself.${mkOwn ? ' <span class="have">Yours is in use.</span>' : ''}</p>
+        <input class="t" id="mkBadgeLink" placeholder="https://…/badges.json  or  [ … ]">
+        <div class="row"><span class="quiet">{"pattern","label","color"}</span><button class="btn small" data-mkbadgelink="1">Paste a link</button></div></div>
+    </div></section>`;
 }
 
 // ── Clicks ─────────────────────────────────────────────────────────
@@ -286,6 +323,11 @@ document.addEventListener('click', (e) => {
     at < 0 ? list.push(c) : (list[at] = c);
     return saveCollections(list, `${at < 0 ? 'Installed' : 'Reset'} the collection ${c.title}`);
   }
+  if (d.mkbadgelink) return mkBadgeFrom($('#mkBadgeLink')?.value || '');
+  if (d.mkstep) {
+    step = Number(d.mkstep);
+    return render();
+  }
   if (d.mkbadge) {
     const b = MARKET_BADGES.find((x) => x.id === d.mkbadge);
     return change(`Badges: ${b.title}`, (copy) => {
@@ -295,6 +337,36 @@ document.addEventListener('click', (e) => {
     });
   }
 });
+
+// A badge set from a link or pasted JSON, checked the way the app reads it.
+async function mkBadgeFrom(t) {
+  t = t.trim();
+  if (!t) return toast('Paste a link to a badge set, or the JSON.', true);
+  let json = t;
+  if (/^https?:\/\//i.test(t)) {
+    try {
+      const r = await fetch(t);
+      if (!r.ok) return toast(`That link answered ${r.status}.`, true);
+      json = await r.text();
+    } catch {
+      return toast('That site does not let a web page read it. Paste the JSON itself, or the link in Vesper: Settings → Look → Badges.', true);
+    }
+  }
+  let n = 0;
+  try {
+    const j = JSON.parse(json);
+    const list = Array.isArray(j) ? j : j?.badges;
+    n = (list || []).filter((x) => (x?.pattern || x?.match || x?.regex) && (x?.label || x?.name || x?.text)).length;
+  } catch {
+    n = 0;
+  }
+  if (!n) return toast('No badge in it has a pattern and a label.', true);
+  return change(`Badges: your own set (${n})`, (copy) => {
+    copy.prefs ||= {};
+    copy.prefs['addons.badges'] = json;
+    copy.prefs['addons.badges_on'] = '1';
+  });
+}
 
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'mkFind') return;

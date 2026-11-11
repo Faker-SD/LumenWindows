@@ -538,3 +538,45 @@ svg.mklogo { padding: 4px; }
 .mkpaste > div { flex: 0 0 auto; }
 .mkpaste > div span { display: none; }
 .mkpaste.on > div span { display: block; }
+
+/* Marketplace: Catalogues banner */
+.mkbanner { display: flex; gap: 28px; align-items: center; overflow: hidden; }
+.mkbanner .txt { flex: 0 0 440px; }
+.mkbanner h2 { font-size: 19px !important; margin-bottom: 14px !important; }
+.mkbanner h3 { font: 600 26px/1.2 var(--serif); margin: 0 0 8px; }
+.mkbanner h3 em { color: var(--gold); font-style: italic; }
+.mkbanner p { color: var(--text2); font-size: 14px; margin: 0 0 16px; }
+.mkbanner .row { display: flex; gap: 10px; }
+.mkbanner .posters { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; min-width: 0; }
+.mkbanner .posters img, .mkbanner .posters i { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.mkbanner .posters i { background: linear-gradient(160deg, hsl(var(--h) 45% 32%), hsl(calc(var(--h) + 40) 40% 12%)); }
+@media (max-width: 1200px) { .mkbanner { flex-wrap: wrap; } .mkbanner .txt { flex-basis: 100%; } }
+
+/* Marketplace: big collection cards */
+.mkbig { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.mkcard { border: 1px solid rgba(232, 176, 75, 0.28); border-radius: 16px; background: var(--card); overflow: hidden; display: flex; flex-direction: column; }
+.mkcard .shot { height: 190px; padding: 16px; background: radial-gradient(400px 200px at 80% 0, rgba(232, 176, 75, 0.18), transparent 70%), linear-gradient(180deg, #17171c, #0b0b0e); display: flex; flex-direction: column; gap: 10px; }
+.mkcard .shot .lbl { font-size: 11px; color: var(--text3); letter-spacing: 1px; }
+.mkcard .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.mkcard .tiles span { height: 56px; border-radius: 8px; padding: 6px; display: flex; align-items: flex-end; font-size: 10.5px; font-weight: 700; color: #fff; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.08); background: linear-gradient(150deg, hsl(var(--h, 30) 40% 30%), hsl(calc(var(--h, 30) + 50) 35% 12%)); }
+.mkcard .tiles span.lit { outline: 2px solid var(--gold); outline-offset: 1px; }
+.mkcard .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.mkcard .body > b { font-size: 15.5px; }
+.mkcard .body p { margin: 0; color: var(--text2); font-size: 13px; }
+.mkcard .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.mkcard .tags span { border: 1px solid var(--line2); border-radius: 999px; padding: 2px 9px; font-size: 11.5px; color: var(--text2); }
+.mkcard .stats { display: flex; gap: 22px; margin-top: 4px; }
+.mkcard .stats b { display: block; font-size: 16px; }
+.mkcard .stats small { color: var(--text3); font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; }
+.mkcard .needs { color: var(--text3); font-size: 12px; }
+.mkcard .row { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; }
+.mkcard .row .have { margin: 0; color: var(--gold); font-size: 13px; font-weight: 600; }
+
+/* Marketplace: badges, bigger, and paste your own */
+.mkpane .mkcols { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
+.mkpane .mkcol { border-color: rgba(232, 176, 75, 0.28); padding: 16px; }
+.mkcol .chips .chip { font-size: 13px; padding: 4px 10px; border-width: 1.5px; }
+.mkcol .row .have { margin-left: auto; }
+.mkcol.another .chips { justify-content: center; color: var(--text2); }
+.mkcol.another .chips svg { width: 30px; height: 30px; }
+.mkcol.another input { width: 100%; padding: 9px 12px !important; font-size: 13px; }
