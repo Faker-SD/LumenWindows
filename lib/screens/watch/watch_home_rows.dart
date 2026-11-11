@@ -302,7 +302,7 @@ class WatchPoster extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (url == null) gap else NetImage(url, failed: gap, cacheWidth: (size.width * dpr).round(), frameBuilder: (_, child, frame, _) => frame == null ? name : child),
+              if (url == null) gap else NetImage(url, failed: gap, retrying: name, cacheWidth: (size.width * dpr).round(), frameBuilder: (_, child, frame, _) => frame == null ? name : child),
               // A recent film in cinemas, or still to come, says so.
               if (m.type == 'movie') Positioned(left: 8, top: 8, right: 8, child: Align(alignment: Alignment.topLeft, child: WatchCinemaTag(m))),
             ],
