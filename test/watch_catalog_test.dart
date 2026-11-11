@@ -201,6 +201,7 @@ void main() {
       '/movie/21/external_ids': (_) => _json({'imdb_id': 'tt0000021'}),
       '/movie/22/external_ids': (_) => _json({'imdb_id': 'tt0000022'}),
       '/discover/movie': (_) => _json(_page([1])),
+      '/discover/tv': (_) => _json(_page([9], media: 'tv')),
       '/search/multi': (_) => _json({
         'results': [
           ..._page([1])['results'] as List,
@@ -304,6 +305,16 @@ void main() {
       expect(q['with_watch_providers'], '8');
       expect(q['watch_region'], 'GB');
       expect(q['sort_by'], 'popularity.desc');
+    });
+
+    test("a collection's discover list asks TMDB with its own settings, and no others", () async {
+      final c = client(region: 'GB');
+      await c.fetchText(AddonClient.catalogPath('series', 'vc.discover', more: {'q': 'with_genres=10759&first_air_date.gte=1990-01-01&with_watch_providers=8&watch_region={region}&api_key=stolen'}));
+      final q = asked.firstWhere((u) => u.path.endsWith('/discover/tv')).queryParameters;
+      expect(q['with_genres'], '10759');
+      expect(q['first_air_date.gte'], '1990-01-01');
+      expect(q['watch_region'], 'GB');
+      expect(q['api_key'], isNot('stolen'));
     });
 
     test('a genre narrows a list through discover', () async {

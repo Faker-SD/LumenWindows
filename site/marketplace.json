@@ -1,0 +1,174 @@
+{
+  "_how": "The add-ons on the Marketplace. Each one: name, about, and site (its setup page) and/or manifest (added in one click). Groups: title, note, tone (good, new or empty), items.",
+  "streams": {
+    "lead": "The ones most people start with.",
+    "staples": [
+      {
+        "name": "AIOStreams",
+        "about": "One hub for every other source",
+        "site": "https://aiostreams.elfhosted.com/stremio/configure",
+        "setup": "Choose server"
+      },
+      {
+        "name": "Torrentio",
+        "about": "Torrents, debrid optional",
+        "site": "https://torrentio.strem.fun/configure",
+        "manifest": "https://torrentio.strem.fun/manifest.json"
+      },
+      {
+        "name": "Comet",
+        "about": "Fast, made for debrid",
+        "site": "https://comet.elfhosted.com/configure"
+      }
+    ],
+    "groups": [
+      {
+        "title": "Aggregators",
+        "note": "many sources, one sorted list",
+        "tone": "good",
+        "items": [
+          {
+            "name": "AIOStreams",
+            "about": "Wraps the others, filters and sorts",
+            "site": "https://aiostreams.elfhosted.com/stremio/configure"
+          }
+        ]
+      },
+      {
+        "title": "Torrent sources",
+        "note": "debrid optional",
+        "tone": "good",
+        "items": [
+          {
+            "name": "Torrentio",
+            "about": "The classic",
+            "site": "https://torrentio.strem.fun/configure",
+            "manifest": "https://torrentio.strem.fun/manifest.json"
+          },
+          {
+            "name": "MediaFusion",
+            "about": "Strong on regional and non-English",
+            "site": "https://mediafusion.elfhosted.com/configure"
+          },
+          {
+            "name": "Comet",
+            "about": "Light and quick",
+            "site": "https://comet.elfhosted.com/configure"
+          }
+        ]
+      },
+      {
+        "title": "Subtitles",
+        "note": "in your language",
+        "items": [
+          {
+            "name": "OpenSubtitles v3",
+            "about": "Stremio's own, no account needed",
+            "site": "https://www.opensubtitles.com",
+            "manifest": "https://opensubtitles-v3.strem.io/manifest.json"
+          },
+          {
+            "name": "OpenSubtitles v3 PRO",
+            "about": "More choices, with a free OpenSubtitles account",
+            "site": "https://stremio-addons.net/addons/opensubtitles-pro"
+          },
+          {
+            "name": "SubSource",
+            "about": "Fresh, well-synced files for new releases",
+            "site": "https://stremio-addons.net/addons/subsource-subtitles"
+          },
+          {
+            "name": "SubMaker",
+            "about": "Many sources, with AI translation if you want it",
+            "site": "https://submaker.elfhosted.com"
+          },
+          {
+            "name": "Community Subtitles",
+            "about": "Subtitles people matched to each release",
+            "site": "https://stremio-community-subtitles.top"
+          }
+        ]
+      }
+    ]
+  },
+  "catalogues": {
+    "lead": "Rows for Home, posters and descriptions.",
+    "staples": [
+      {
+        "name": "Vesper Catalog",
+        "about": "Vesper's own lists, from TMDB",
+        "manifest": "vesper://catalog",
+        "mark": true
+      },
+      {
+        "name": "AIOMetadata",
+        "about": "Rich metadata, custom catalogs",
+        "site": "https://aiometadata.elfhosted.com/configure"
+      },
+      {
+        "name": "Cinemeta",
+        "about": "Stremio's own, popular and featured",
+        "manifest": "https://v3-cinemeta.strem.io/manifest.json"
+      }
+    ],
+    "groups": [
+      {
+        "title": "Metadata",
+        "note": "posters, details and Home rows",
+        "tone": "good",
+        "items": [
+          {
+            "name": "AIOMetadata",
+            "about": "TMDB, TVDB, MAL, MDBList and Trakt lists",
+            "site": "https://aiometadata.elfhosted.com/configure"
+          },
+          {
+            "name": "Cinemeta",
+            "about": "Simple and always there",
+            "manifest": "https://v3-cinemeta.strem.io/manifest.json"
+          }
+        ]
+      },
+      {
+        "title": "Smart lists",
+        "note": "picked for you",
+        "tone": "new",
+        "items": [
+          {
+            "name": "Bingecat",
+            "about": "AI picks and mood rows",
+            "site": "https://bingecat.com"
+          }
+        ]
+      },
+      {
+        "title": "Anime",
+        "note": "",
+        "items": [
+          {
+            "name": "Anime Kitsu",
+            "about": "Anime catalogs and details",
+            "manifest": "https://anime-kitsu.strem.fun/manifest.json"
+          }
+        ]
+      }
+    ]
+  },
+  "_how_collections": "Shared collections: put the collection's file in site/collections/ (Vesper's or Nuvio's export, as it comes), then add an entry here: title, by (who made it), home (their page), about, tags, image (optional picture link) and file (collections/name.json).",
+  "collections": [
+    {
+      "title": "Streaming, Genres & Decades",
+      "by": "",
+      "home": "",
+      "about": "Discover, 11 streaming services with their own covers, 15 genres and every decade from the 1950s on. Genres and Decades come straight from TMDB, so they work with Vesper Catalog alone.",
+      "tags": [
+        "streaming",
+        "genres",
+        "decades",
+        "discover"
+      ],
+      "image": "",
+      "file": "collections/streaming-genres-decades.json"
+    }
+  ]
+}

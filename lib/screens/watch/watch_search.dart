@@ -15,6 +15,7 @@ import '../../ui/watch_look.dart';
 import 'watch_filters.dart';
 import 'watch_grid.dart';
 import 'watch_hover.dart';
+import 'watch_search_arrange.dart';
 import 'watch_search_picks.dart';
 
 /// Where the last searches are kept, in each profile's own settings.
@@ -169,7 +170,7 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
     final feed = this.feed;
     final typing = _words.isNotEmpty;
     // Posters open their hover cards over the page.
-    return WatchHoverHost(
+    final page = WatchHoverHost(
       onOpen: _open,
       child: CustomScrollView(
         slivers: [
@@ -189,14 +190,7 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
                 if (plan.shown)
                   Padding(
                     padding: EdgeInsets.fromLTRB(side, 16, side, 0),
-                    child: WatchFilterBar(
-                      plan: plan,
-                      filter: typing ? _typedFilter : filter,
-                      typing: typing,
-                      center: true,
-                      onChanged: typing ? _chooseTyped : (f) => filter = f,
-                      onClear: () => filter = WatchFilter.none,
-                    ),
+                    child: WatchFilterBar(plan: plan, filter: typing ? _typedFilter : filter, typing: typing, center: true, onChanged: typing ? _chooseTyped : (f) => filter = f, onClear: () => filter = WatchFilter.none),
                   ),
                 const SizedBox(height: 32),
                 if (!canSearch) _none(),
@@ -228,7 +222,33 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
         ],
       ),
     );
+    if (isTv) return page;
+    // Customize, at the top right as on Home: which addons' results come
+    // first, and which lists are left out.
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Listener(behavior: HitTestBehavior.translucent, onPointerDown: _custom ? (_) => setState(() => _custom = false) : null, child: page),
+        ),
+        if (!_custom)
+          Positioned(
+            top: W0.top + 8,
+            right: 28,
+            child: Tag('Customize', icon: Icons.tune_rounded, onTap: () => setState(() => _custom = true)),
+          ),
+        if (_custom)
+          Positioned(
+            top: W0.top,
+            right: 0,
+            bottom: 0,
+            width: 480,
+            child: WatchSearchPanel(onClose: () => setState(() => _custom = false), onChanged: () => setState(() {})),
+          ),
+      ],
+    );
   }
+
+  bool _custom = false;
 
   // While words are typed only Type and Genre narrow the results: they carry
   // no service, and can't tell anime from other animation. Those stay chosen
@@ -329,16 +349,17 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
     final f = _typedFilter;
     final genres = f.genres;
     final shown = [
-      for (final r in _rows)
-        if (f.kind == WatchKind.all || f.kind.types.contains(r.catalog.type))
-          if ((genres.isEmpty
-                  ? r.items
-                  : [
-                      for (final m in r.items)
-                        if (plan.matches(m, genres)) m,
-                    ])
-              case final items)
-            if (r.loading || items.isNotEmpty || r.problem != null) (r, items),
+      for (final r in watchSearchSorted(context.storeOnce, _rows, _key))
+        if (!watchSearchHidden(context.storeOnce).contains(_key(r)))
+          if (f.kind == WatchKind.all || f.kind.types.contains(r.catalog.type))
+            if ((genres.isEmpty
+                    ? r.items
+                    : [
+                        for (final m in r.items)
+                          if (plan.matches(m, genres)) m,
+                      ])
+                case final items)
+              if (r.loading || items.isNotEmpty || r.problem != null) (r, items),
     ];
     if (shown.isEmpty && _rows.every((r) => !r.loading)) {
       return [
@@ -355,4 +376,6 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
         WatchShelf(key: ValueKey('${r.addonId} ${r.catalog.type} ${r.catalog.id}'), title: r.kindTitle, note: r.addonName, items: items, loading: r.loading, problem: r.problem, onOpen: _open),
     ];
   }
+
+  String _key(WatchRow r) => watchSearchKey(r.addonName, r.catalog);
 }

@@ -41,7 +41,10 @@ class WatchShelf extends StatelessWidget {
     final tall = size.height + _lift * 2 + _nameRoom;
     final Widget body;
     if (problem != null) {
-      body = Padding(padding: EdgeInsets.symmetric(horizontal: side), child: Text(problem!, style: wt(15, c: W0.text2)));
+      body = Padding(
+        padding: EdgeInsets.symmetric(horizontal: side),
+        child: Text(problem!, style: wt(15, c: W0.text2)),
+      );
     } else if (loading && items.isEmpty) {
       body = SizedBox(
         height: tall,
@@ -53,7 +56,11 @@ class WatchShelf extends StatelessWidget {
           separatorBuilder: (_, _) => const SizedBox(width: 12),
           itemBuilder: (_, _) => Align(
             alignment: Alignment.topCenter,
-            child: Container(width: size.width, height: size.height, decoration: BoxDecoration(color: W0.raised, borderRadius: BorderRadius.circular(wlook(context).posterRadius))),
+            child: Container(
+              width: size.width,
+              height: size.height,
+              decoration: BoxDecoration(color: W0.raised, borderRadius: BorderRadius.circular(wlook(context).posterRadius)),
+            ),
           ),
         ),
       );
@@ -88,7 +95,14 @@ class WatchShelf extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: side),
             child: Row(
               children: [
-                Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: wt(isTv ? 18 : 21, w: FontWeight.w700))),
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: wt(isTv ? 18 : 21, w: FontWeight.w700),
+                  ),
+                ),
                 if (note != null) ...[const SizedBox(width: 10), Text(note!, maxLines: 1, style: wt(14, c: W0.text3))],
                 if (see != null) ...[const SizedBox(width: 12), WRound(Icons.chevron_right_rounded, tip: 'See all $title', size: isTv ? 30 : 36, onTap: see)],
               ],
@@ -139,13 +153,18 @@ class _WatchSearchIdleState extends State<WatchSearchIdle> {
     });
   }
 
-  Widget _pad(Widget child) => Padding(padding: EdgeInsets.symmetric(horizontal: W0.side(context)), child: child);
+  Widget _pad(Widget child) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: W0.side(context)),
+    child: child,
+  );
 
   Widget _head(String text, {Widget? end}) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
     child: Row(
       children: [
-        Expanded(child: Text(text, style: wt(isTv ? 18 : 21, w: FontWeight.w700))),
+        Expanded(
+          child: Text(text, style: wt(isTv ? 18 : 21, w: FontWeight.w700)),
+        ),
         ?end,
       ],
     ),
@@ -165,15 +184,21 @@ class _WatchSearchIdleState extends State<WatchSearchIdle> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _head('Recent searches', end: WPill('Clear', icon: Icons.close_rounded, onTap: widget.onForget)),
-                  Wrap(spacing: 10, runSpacing: 10, children: [for (final w in widget.recent) WPill(w, icon: Icons.history_rounded, onTap: () => widget.onRecent(w))]),
+                  _head(
+                    'Recent searches',
+                    end: WPill('Clear', icon: Icons.close_rounded, onTap: widget.onForget),
+                  ),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [for (final w in widget.recent) WPill(w, icon: Icons.history_rounded, onTap: () => widget.onRecent(w))],
+                  ),
                 ],
               ),
             ),
           ),
         if (p.top.isNotEmpty) WatchShelf(key: const ValueKey('watch shelf top'), title: p.personal ? 'Top picks for you' : 'Popular picks', items: p.top, onOpen: widget.onOpen),
-        for (final b in p.because)
-          WatchShelf(key: ValueKey('watch shelf because ${b.seed.id}'), title: '${b.saved ? 'Because you saved' : 'Because you watched'} ${b.seed.name}', items: b.items, onOpen: widget.onOpen),
+        for (final b in p.because) WatchShelf(key: ValueKey('watch shelf because ${b.seed.id}'), title: '${b.saved ? 'Because you saved' : 'Because you watched'} ${b.seed.name}', items: b.items, onOpen: widget.onOpen),
         if (trending != null)
           WatchShelf(
             key: const ValueKey('watch shelf trending'),

@@ -259,7 +259,10 @@ extension AddonData on Store {
           if (v != null) onFresh?.call(v);
         }).catchError((_) {}));
       }
-      if (value != null) return value;
+      // A kept empty list is asked again: an addon that could not answer
+      // (behind a VPN it could not reach, say) must not stay empty for the
+      // next half hour (the owner's report, 2026-11-10).
+      if (value != null && !(value is List && value.isEmpty)) return value;
     }
     final json = await _refresh(id, path, soon: soon);
     if (json == null) throw const AddonFailure(AddonProblem.notAddon);
@@ -277,6 +280,11 @@ extension AddonData on Store {
     }
     final (json, text) = await c.fetchText(path, soon: soon);
     if (closed || _me != me || sql('SELECT 1 FROM addon WHERE id = ?', [id]).isEmpty) return json;
+    // An empty list is not kept, so the next look asks again.
+    if (json is Map && json['metas'] is List && (json['metas'] as List).isEmpty) {
+      db.execute('DELETE FROM addon_cache WHERE addon_id = ? AND path = ?', [id, path]);
+      return json;
+    }
     db.execute('INSERT OR REPLACE INTO addon_cache (addon_id, path, body, fetched_at) VALUES (?, ?, ?, ?)', [id, path, _pack(text, c.base), nowS()]);
     return json;
   }

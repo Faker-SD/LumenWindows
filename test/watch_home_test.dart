@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:vesper/core/addons/stremio.dart';
+import 'package:vesper/core/addons/watch_collections.dart';
 import 'package:vesper/core/addons/watch_rows.dart';
 import 'package:vesper/core/data/addon_data.dart';
 import 'package:vesper/core/data/watch_look_data.dart';
@@ -168,6 +169,37 @@ void main() {
     await t.tap(find.bySemanticsLabel('Ember Line'));
     await t.pump(const Duration(milliseconds: 400));
     expect(router.state.uri.path, '/watch/title/movie/tt9000002');
+  });
+
+  testWidgets('a collection shows its folders as cards, and a card opens its titles from every list', (t) async {
+    final router = await boot(t);
+    expect(find.text('Discover'), findsNothing, reason: 'the starting collections read Vesper Catalog, which is not here');
+    store.setWatchCollections(const [
+      WatchCollection(
+        id: 'mine',
+        title: 'My picks',
+        folders: [
+          CollectionFolder(
+            id: 'both',
+            title: 'Films and shows',
+            color: '#203040',
+            sources: [CollectionSource(addon: 'test.vesper.meta', type: 'movie', catalog: 'top'), CollectionSource(addon: 'test.vesper.meta', type: 'series', catalog: 'top')],
+          ),
+          CollectionFolder(id: 'gone', title: 'From an addon not here', sources: [CollectionSource(addon: 'not.here', type: 'movie', catalog: 'x')]),
+        ],
+      ),
+    ]);
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('My picks'), findsOneWidget);
+    expect(find.bySemanticsLabel('Films and shows'), findsOneWidget);
+    expect(find.bySemanticsLabel('From an addon not here'), findsNothing);
+    await t.tap(find.bySemanticsLabel('Films and shows'));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(router.state.uri.path, '/watch/collection/mine/both');
+    expect(find.bySemanticsLabel('Ember Line'), findsOneWidget, reason: 'a film from the movie list');
+    expect(find.bySemanticsLabel('Northbound'), findsOneWidget, reason: 'a show from the series list');
   });
 
   testWidgets('a failing row says why, and the others still fill', (t) async {

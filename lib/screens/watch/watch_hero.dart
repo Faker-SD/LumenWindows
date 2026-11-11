@@ -23,6 +23,12 @@ String? watchArt(String? url, {bool wide = false}) {
   return url.replaceFirst(_tmdbSize, wide ? '/t/p/w1280/' : '/t/p/w342/');
 }
 
+final _anyTmdbSize = RegExp(r'/t/p/(original|w\d+)/');
+
+/// A wide picture for a whole screen [px] pixels across: TMDB's original past
+/// 1600, its 1280 below, and Cinemeta's large. Other links pass through.
+String? watchBigArt(String? url, double px) => webArt(url?.replaceFirst(_anyTmdbSize, px > 1600 ? '/t/p/original/' : '/t/p/w1280/').replaceFirst('metahub.space/background/medium/', 'metahub.space/background/large/'));
+
 /// [url], unless it is likely a cut-out. Addons send see-through pictures, such
 /// as artwork with no background, as PNG, and on a card those show as odd
 /// shapes with dark edges, so the card picks another picture instead.
@@ -148,11 +154,15 @@ class WatchBackdrop extends StatelessWidget {
     // Pure black or the usual near-black, from Settings, Look.
     final bg = wlook(context).background;
     final m = this.m;
-    final url = webArt(watchArt(m?.background, wide: true)) ?? webArt(m?.poster);
     final mq = MediaQuery.of(context);
+    // As many pixels as the screen has, up to 4K: TMDB's original on a big
+    // screen rather than its 1280 copy, which looked soft (the owner's report,
+    // 2026-11-10).
+    final px = mq.size.width * mq.devicePixelRatio;
+    final url = watchBigArt(m?.background, px) ?? webArt(m?.poster);
     final art = url == null
         ? const SizedBox.expand(key: ValueKey('none'))
-        : NetImage(url, key: ValueKey(url), fit: BoxFit.cover, cacheWidth: math.min(mq.size.width * mq.devicePixelRatio, 2560).round(), failed: const SizedBox.expand());
+        : NetImage(url, key: ValueKey(url), fit: BoxFit.cover, cacheWidth: math.min(px, 3840).round(), failed: const SizedBox.expand());
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -238,6 +248,12 @@ class WatchHeroText extends StatelessWidget {
 
 /// The PC banner: the first row's titles in turn, every 8 s, holding still
 /// while the pointer is over it.
+///
+/// On a wide window the title, its line and keys grow with it, as they look on
+/// a 1700-wide one, so the banner keeps its weight on a big screen (the
+/// owner's ask, 2026-11-10).
+double watchHeroScale(double width) => (width / 1700).clamp(1.0, 1.6);
+
 class PcHero extends StatefulWidget {
   const PcHero({super.key, required this.items, required this.height, required this.onOpen, this.side = 64});
   final List<MetaPreview> items;
@@ -286,7 +302,9 @@ class _PcHeroState extends State<PcHero> {
     final m = items[_at % items.length];
     _warm(items[(_at + 1) % items.length]);
     final w = MediaQuery.sizeOf(context).width;
-    final textW = math.max(w * 0.44, math.min(w - widget.side * 2, 460.0));
+    final scale = watchHeroScale(w);
+    final wb = w / scale;
+    final textW = math.max(wb * 0.44, math.min(wb - widget.side * 2, 460.0));
     return MouseRegion(
       onEnter: (_) => _over = true,
       onExit: (_) => _over = false,
@@ -298,13 +316,20 @@ class _PcHeroState extends State<PcHero> {
             Positioned(
               left: widget.side,
               bottom: 56,
-              width: textW,
-              child: AnimatedSwitcher(
-                duration: motion(context, const Duration(milliseconds: 400)),
-                layoutBuilder: (now, old) => Stack(alignment: Alignment.bottomLeft, children: [...old, ?now]),
-                child: KeyedSubtree(
-                  key: ValueKey(m.id),
-                  child: WatchHeroText(m, onOpen: widget.onOpen),
+              width: textW * scale,
+              child: FittedBox(
+                fit: BoxFit.fitWidth,
+                alignment: Alignment.bottomLeft,
+                child: SizedBox(
+                  width: textW,
+                  child: AnimatedSwitcher(
+                    duration: motion(context, const Duration(milliseconds: 400)),
+                    layoutBuilder: (now, old) => Stack(alignment: Alignment.bottomLeft, children: [...old, ?now]),
+                    child: KeyedSubtree(
+                      key: ValueKey(m.id),
+                      child: WatchHeroText(m, onOpen: widget.onOpen),
+                    ),
+                  ),
                 ),
               ),
             ),

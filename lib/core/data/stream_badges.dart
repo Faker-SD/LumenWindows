@@ -9,15 +9,24 @@ import '../store.dart';
 
 /// One badge: shown on a stream whose name or details match [pattern].
 class BadgeRule {
-  const BadgeRule(this.pattern, this.label, {this.color});
+  const BadgeRule(this.pattern, this.label, {this.color, this.image, this.text, this.border});
   final RegExp pattern;
   final String label;
 
   /// Its fill; none is an outline, as most of Nuvio's.
   final Color? color;
+
+  /// A picture shown in place of the label, as Nuvio's badge sets have.
+  final String? image;
+
+  /// The label's own colour and the outline's, when the set gives them.
+  final Color? text;
+  final Color? border;
 }
 
-RegExp _re(String p) => RegExp(p, caseSensitive: false);
+// Nuvio's patterns start with inline flags such as (?i), which Dart's
+// RegExp does not read; every badge matches without regard to case anyway.
+RegExp _re(String p) => RegExp(p.replaceFirst(RegExp(r'^\(\?[imsux]+\)'), ''), caseSensitive: false);
 
 /// The badges Vesper knows by itself: quality, source, HDR, codec and sound.
 final builtInBadges = <BadgeRule>[
@@ -62,26 +71,38 @@ Color? _hex(Object? v) {
   if (v is! String) return null;
   final h = v.replaceFirst('#', '');
   final n = int.tryParse(h.length == 6 ? 'FF$h' : h, radix: 16);
-  return n == null || (h.length != 6 && h.length != 8) ? null : Color(n);
+  final c = n == null || (h.length != 6 && h.length != 8) ? null : Color(n);
+  return c == null || c.a == 0 ? null : c;
 }
 
 /// Reads badge rules written as JSON: a list of {"pattern", "label", "color"},
 /// or {"builtIn": false, "badges": [...]} to drop Vesper's own. "match" or
 /// "regex" also name the pattern, and "name" or "text" the label.
+///
+/// Nuvio's badge sets ({"filters": [...], "groups": [...]}, as Badger makes
+/// them) are read too, with their pictures and colours, in place of Vesper's.
 ({List<BadgeRule> rules, bool builtIn}) readBadgeRules(String json) {
   final j = jsonDecode(json);
-  final list = j is List ? j : (j is Map ? j['badges'] : null);
+  final nuvio = j is Map && j['filters'] is List;
+  final list = j is List ? j : (j is Map ? (j['badges'] ?? j['filters']) : null);
   if (list is! List) throw const FormatException('No list of badges in it.');
   final rules = <BadgeRule>[];
   for (final x in list) {
-    if (x is! Map) continue;
+    if (x is! Map || x['isEnabled'] == false) continue;
     final p = x['pattern'] ?? x['match'] ?? x['regex'];
     final l = x['label'] ?? x['name'] ?? x['text'];
     if (p is! String || l is! String || l.trim().isEmpty) continue;
-    rules.add(BadgeRule(_re(p), l.trim(), color: _hex(x['color'])));
+    final RegExp re;
+    try {
+      re = _re(p);
+    } on FormatException {
+      continue; // a pattern Dart cannot read is left out, not the whole set
+    }
+    final image = x['imageURL'] ?? x['imageUrl'] ?? x['image'];
+    rules.add(BadgeRule(re, l.trim(), color: _hex(x['color'] ?? x['tagColor']), image: image is String && image.startsWith('http') ? image : null, text: _hex(x['textColor']), border: _hex(x['borderColor'])));
   }
   if (rules.isEmpty) throw const FormatException('No badge in it has a pattern and a label.');
-  return (rules: rules, builtIn: !(j is Map && j['builtIn'] == false));
+  return (rules: rules, builtIn: !nuvio && !(j is Map && j['builtIn'] == false));
 }
 
 const _badgesPref = 'addons.badges';

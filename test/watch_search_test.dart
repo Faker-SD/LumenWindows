@@ -15,6 +15,7 @@ import 'package:vesper/core/data/addon_data.dart';
 import 'package:vesper/core/data/watch_progress_data.dart';
 import 'package:vesper/core/data/watch_look_data.dart';
 import 'package:vesper/core/store.dart';
+import 'package:vesper/screens/watch/watch_search_arrange.dart';
 import 'package:vesper/screens/watch/watch_search.dart';
 import 'package:vesper/screens/watch/watch_shell.dart';
 import 'package:vesper/ui/look.dart';
@@ -155,6 +156,30 @@ void main() {
     await t.scrollUntilVisible(find.text('Quiet Harbour'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Movies'), findsNWidgets(2));
     expect(find.text('Other Lists'), findsOneWidget);
+  });
+
+  testWidgets('Customize puts one addon first, and switches a list off', (t) async {
+    await boot(t, addons: ['https://a.example.test/manifest.json', 'https://b.example.test/manifest.json']);
+    await t.tap(find.text('Customize'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(WatchSearchPanel), findsOneWidget);
+    final more = find.byTooltip(RegExp('^Move ')).last;
+    await t.tap(more);
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    await t.tap(find.text('Move to the top').last);
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    final s = t.element(find.byType(WatchSearchPanel)).storeOnce;
+    expect(watchSearchOrder(s).first, contains('Other Lists'));
+    await t.tap(find.byKey(const ValueKey('toggle Popular · Movies')).first);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(watchSearchHidden(s), hasLength(1));
+    await t.tap(find.text('Show all'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(watchSearchHidden(s), isEmpty);
   });
 
   testWidgets('results use the profile\'s poster size', (t) async {

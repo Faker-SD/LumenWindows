@@ -59,12 +59,22 @@ class AddonClient {
     return b.replace(path: '${b.path}/$path', query: b.hasQuery ? b.query : null);
   }
 
+  // Lists and searches get longer: an AI addon (Bingecat, say) works out
+  // its answer as it is asked, and that takes a while (the owner's report,
+  // 2026-11-10). Anything else keeps this client's own wait.
+  Duration _waitFor(String path) {
+    if (wait != const Duration(seconds: 8)) return wait;
+    if (path.contains('search=')) return const Duration(seconds: 40);
+    if (path.startsWith('catalog/')) return const Duration(seconds: 25);
+    return wait;
+  }
+
   /// The reply's text for [path], unread, waiting up to [wait] or this
   /// client's own. Asked once: a retry would only double the wait.
   Future<String> fetchBody(String path, {Duration? wait}) async {
     final http.Response res;
     try {
-      res = await _http.get(_url(path)).timeout(wait ?? this.wait);
+      res = await _http.get(_url(path)).timeout(wait ?? _waitFor(path));
     } on TimeoutException {
       throw const AddonFailure(AddonProblem.timeout);
     } catch (_) {

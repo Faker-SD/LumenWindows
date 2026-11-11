@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert' show utf8;
-import 'dart:io' show Directory, File, FileSystemException, HandshakeException, HttpClient, HttpOverrides, HttpStatus, TlsException;
+import 'dart:io' show Directory, File, FileSystemException, HandshakeException, HttpClient, HttpException, HttpOverrides, HttpStatus, SocketException, TlsException;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -47,6 +47,35 @@ String? artUrl(String? raw, {DateTime? now}) {
 // no login, and nothing but the picture comes back.
 final _plain = <String>{};
 
+// Sites that dropped connections this run, asked a couple at a time.
+final _strained = <String>{};
+final _gates = <String, _Gate>{};
+
+/// Lets [most] through at once; the rest wait their turn.
+class _Gate {
+  _Gate(this.most);
+  final int most;
+  int _in = 0;
+  final _queue = <Completer<void>>[];
+  Future<void> enter() {
+    if (_in < most) {
+      _in++;
+      return Future.value();
+    }
+    final c = Completer<void>();
+    _queue.add(c);
+    return c.future;
+  }
+
+  void leave() {
+    if (_queue.isNotEmpty) {
+      _queue.removeAt(0).complete();
+    } else {
+      _in--;
+    }
+  }
+}
+
 // Sites already named in the log as failing, this run.
 final _hostsTold = <String>{};
 
@@ -66,8 +95,11 @@ HttpClient get _http {
     // posters from those addons never came (the owner's report, 2026-11-10).
     _client = HttpClient()
       ..maxConnectionsPerHost = 6
-      ..connectionTimeout = const Duration(seconds: 10);
+      // Poster sites that draw each picture as it is asked for are slow to
+      // take a connection when busy, and drop ones kept idle.
+      ..connectionTimeout = const Duration(seconds: 25);
     try {
+      _client!.idleTimeout = const Duration(seconds: 5);
       _client!.userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Vesper';
     } on Object {
       // A test's stand-in client has no name to set.
@@ -81,6 +113,9 @@ HttpClient get _http {
 /// by main.dart on a PC; null keeps them in memory only. A file is named by a
 /// hash of its address, never the address, which can carry an addon's key.
 String? netImageDir;
+
+/// Whether [url] is already kept on this computer, so it shows at once.
+bool netImageKept(String url) => _kept(url)?.existsSync() ?? false;
 
 File? _kept(String url) => netImageDir == null ? null : File('$netImageDir/${sha1.convert(utf8.encode(url))}');
 
@@ -133,6 +168,9 @@ class _Picture extends ImageProvider<_Picture> {
         } on FileSystemException {/**/}
       }
     }
+    final host = Uri.tryParse(url)?.host ?? '';
+    final gate = _strained.contains(host) ? (_gates[host] ??= _Gate(3)) : null;
+    await gate?.enter();
     try {
       final asked = await _http.getUrl(Uri.parse(url));
       final stop = Timer(_slowest, asked.abort);
@@ -153,10 +191,15 @@ class _Picture extends ImageProvider<_Picture> {
       } finally {
         stop.cancel();
       }
-    } catch (_) {
+    } catch (e) {
+      // A site that drops connections is asked two at a time from now on
+      // (BingerAI's rating posters, the owner's report, 2026-11-10).
+      if (e is SocketException || e is HttpException) _strained.add(host);
       // So the next try asks the site again, rather than getting this failure back.
       scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(key));
       rethrow;
+    } finally {
+      gate?.leave();
     }
   }
 
@@ -178,9 +221,14 @@ void warmNetImage(BuildContext context, String url, {int? cacheWidth}) {
 /// over http; anything else that fails shows [failed], and the address rests a
 /// while before it is asked for again.
 class NetImage extends StatefulWidget {
-  const NetImage(this.url, {super.key, required this.failed, this.fit = BoxFit.cover, this.width, this.height, this.cacheWidth, this.frameBuilder});
+  const NetImage(this.url, {super.key, required this.failed, this.retrying, this.fit = BoxFit.cover, this.width, this.height, this.cacheWidth, this.frameBuilder});
   final String url;
   final Widget failed;
+
+  /// What shows while a failed connection waits to be tried again, when not
+  /// [failed] itself: a poster keeps its name up until its own picture comes,
+  /// and only takes a stand-in once every try is spent.
+  final Widget? retrying;
   final BoxFit fit;
   final double? width;
   final double? height;
@@ -193,7 +241,7 @@ class NetImage extends StatefulWidget {
 // A picture whose connection failed is asked for again a few times, further
 // apart each time, so a moment when the network was busy does not leave
 // initials in place of logos until the page reopens.
-const _retries = 3;
+const _retries = 5;
 const _retryAfter = Duration(seconds: 15);
 
 class _NetImageState extends State<NetImage> {
@@ -215,11 +263,12 @@ class _NetImageState extends State<NetImage> {
   void _start() {
     _at = _over(widget.url);
     _tries = 0;
-    _waiting = _again = false;
+    _waiting = _again = _restGone = false;
     _timer?.cancel();
     final rest = _resting(widget.url);
     if (rest == null) return;
     _waiting = true;
+    _restGone = rest.gone;
     // A site that said it has no such picture is not asked again from here. A
     // connection that failed is, once the rest is over.
     if (!rest.gone) {
@@ -277,12 +326,16 @@ class _NetImageState extends State<NetImage> {
         });
       });
     }
-    return widget.failed;
+    return !gone && _tries < _retries ? (widget.retrying ?? widget.failed) : widget.failed;
   }
+
+  // Waiting to try again: the stand-in for that, if there is one.
+  bool _restGone = false;
+  Widget get _meanwhile => _restGone ? widget.failed : (widget.retrying ?? widget.failed);
 
   @override
   Widget build(BuildContext context) {
-    if (_waiting) return widget.failed;
+    if (_waiting) return _meanwhile;
     return Image(
       image: ResizeImage.resizeIfNeeded(widget.cacheWidth, null, _Picture(_at)),
       // A new key on each try, so the image is asked for afresh.
@@ -295,7 +348,7 @@ class _NetImageState extends State<NetImage> {
         if (frame != null) {
           _dead.remove(widget.url);
         } else if (_again) {
-          return widget.failed;
+          return _meanwhile;
         }
         return widget.frameBuilder?.call(context, child, frame, sync) ?? child;
       },

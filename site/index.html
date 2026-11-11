@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vesper Setup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Signed out -->
+  <section id="landing" class="landing hidden">
+    <div class="brand"><svg viewBox="0 0 32 32"><use href="#mark"/></svg>Vesper</div>
+    <div class="hero">
+      <div class="eyebrow">Your home for Vesper</div>
+      <h1>Set it up.<em>Make it better.</em></h1>
+      <p>Get a new profile ready step by step, look after every profile you own from one place, and copy a setup between profiles. What you save here reaches your computer, phone and TV the next time Vesper syncs.</p>
+      <div class="chips">
+        <span class="chip"><b>◯</b> Only the account you sign in with</span>
+        <span class="chip"><b>✓</b> Preview before any change</span>
+      </div>
+    </div>
+    <div class="card signin">
+      <h2>Sign in to Vesper</h2>
+      <p class="sub">Use the same Vesper account as in the app: Settings, You, Account.</p>
+      <div class="tabs">
+        <button id="tabNew" type="button">New to Vesper</button>
+        <button id="tabHave" type="button" class="on">I have an account</button>
+      </div>
+      <form id="signinForm">
+        <label class="f" for="email">Email</label>
+        <input class="t" id="email" type="email" autocomplete="email" required>
+        <label class="f" for="password">Vesper password</label>
+        <input class="t" id="password" type="password" autocomplete="current-password" minlength="6" required>
+        <button class="btn wide" id="signinBtn" type="submit">Sign in</button>
+      </form>
+      <div class="note" id="signinNote"></div>
+      <div class="fine"><span>ⓘ</span><span>Your account lives on Vesper's own server. This page reads and writes only your account's copy.</span></div>
+    </div>
+  </section>
+
+  <!-- Signed in -->
+  <section id="app" class="app hidden">
+    <nav class="rail" id="rail"></nav>
+    <div>
+      <div class="top">Vesper&nbsp;/&nbsp;<b id="crumb">Setup wizard</b></div>
+      <main class="main" id="main"></main>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5c66b"/><stop offset="1" stop-color="#c98a24"/></linearGradient>
+      <symbol id="mark" viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="9" fill="url(#g)"/><path d="M12 9.5v13l10.5-6.5z" fill="#1a1408"/></symbol>
+    </defs>
+  </svg>
+
+  <script src="app.js"></script>
+  <script src="market.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>

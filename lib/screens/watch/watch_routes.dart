@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/db.dart';
 import '../../main.dart' show shellPage;
 import '../../ui/look.dart';
+import 'watch_collections_view.dart';
 import 'watch_see_all.dart';
 import 'watch_settings.dart';
 import 'watch_home.dart';
@@ -58,6 +59,10 @@ final watchRoutes = ShellRoute(
           child: WatchSeeAll(addonId: int.tryParse(s.pathParameters['addon']!) ?? 0, type: s.pathParameters['type']!, catalog: s.pathParameters['catalog']!, genre: s.uri.queryParameters['genre']),
         ),
       ),
+    ),
+    GoRoute(
+      path: '/watch/collection/:c/:f',
+      pageBuilder: (_, s) => shellPage(s, _PerProfile(child: WatchFolderPage(collectionId: s.pathParameters['c']!, folderId: s.pathParameters['f']!))),
     ),
     GoRoute(
       path: '/watch/settings',

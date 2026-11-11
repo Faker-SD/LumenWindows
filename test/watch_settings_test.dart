@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:vesper/core/addons/streams.dart';
+import 'package:vesper/core/addons/watch_collections.dart';
 import 'package:vesper/core/addons/watch_rows.dart';
 import 'package:vesper/core/data/addon_data.dart';
 import 'package:vesper/core/data/profile_data.dart';
@@ -77,6 +78,56 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(find.byType(WatchCustomizePanel), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('toggle Popular series')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(store.homeRowChoices().firstWhere((c) => c.title == 'Popular series').hidden, isTrue);
+    expect(order(), ['Popular movies', 'Popular series'], reason: 'a hidden row stays where it was');
+
+    await t.tap(find.text('Show all'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(store.homeRowChoices().every((c) => !c.hidden), isTrue);
+  });
+
+  testWidgets('Look opens Collections, where a new collection gets a folder from a list and is saved', (t) async {
+    await boot(t);
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    final manage = find.text('Manage');
+    await t.ensureVisible(manage);
+    await settle();
+    await t.tap(manage);
+    await settle();
+    expect(find.text('Platform Streaming'), findsOneWidget);
+    expect(find.text('3 collections, 30 folders'), findsOneWidget);
+    await t.tap(find.text('New collection'));
+    await settle();
+    await t.enterText(find.byKey(const ValueKey('field Title')), 'Weekend');
+    await t.tap(find.text('Add folder'));
+    await settle();
+    expect(find.text('Edit folder'), findsOneWidget);
+    await t.enterText(find.byKey(const ValueKey('field Title')), 'Dramas');
+    await t.tap(find.text('Add a list'));
+    await settle();
+    await t.tap(find.text('Popular').first);
+    await settle();
+    expect(find.textContaining('Test Meta'), findsOneWidget);
+    await t.tap(find.text('Any genre'));
+    await settle();
+    await t.tap(find.text('Drama').last);
+    await settle();
+    await t.tap(find.byTooltip('Back'));
+    await settle();
+    await t.tap(find.text('Save'));
+    await settle();
+    final c = store.watchCollections.last;
+    expect(c.title, 'Weekend');
+    expect(c.folders.single.title, 'Dramas');
+    expect(c.folders.single.sources.single.toJson(), {'addon': 'test.vesper.meta', 'type': 'movie', 'catalog': 'top', 'genre': 'Drama'});
+    expect(find.text('Weekend'), findsOneWidget);
   });
 
   testWidgets('Look hides films not out yet, and picks where the banner comes from', (t) async {

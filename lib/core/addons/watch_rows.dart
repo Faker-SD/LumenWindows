@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../data/addon_data.dart';
+import '../log.dart';
 import '../store.dart';
 import 'addon_client.dart';
 import 'stremio.dart';
@@ -54,7 +55,11 @@ class WatchRow {
   /// Names this row among all of a profile's rows, for its saved place.
   String get key => '$addonId ${catalog.type} ${catalog.id}';
 
-  static const empty = WatchRow(addonId: 0, addonName: '', catalog: AddonCatalog(type: '', id: '', name: ''));
+  static const empty = WatchRow(
+    addonId: 0,
+    addonName: '',
+    catalog: AddonCatalog(type: '', id: '', name: ''),
+  );
 }
 
 /// The profile's own order of Home rows and the ones it hid, by [WatchRow.key].
@@ -68,22 +73,83 @@ const watchContinuePref = 'watch.continue';
 /// One Home row as Settings lists it, before anything is fetched.
 typedef HomeRowChoice = ({String key, String title, String addon, bool hidden});
 
+/// A collection's place in Home's one order, beside the rows.
+String watchCollectionKey(String id) => 'collection:$id';
+
 extension WatchRows on Store {
+  // Rows are kept by the add-on's manifest id, not this device's number for
+  // it, so the order travels to other devices and the Vesper Setup page can
+  // arrange it: "vesper.catalog movie vc.top" here is "3 movie vc.top".
+  // Keys saved the old way still read.
+  ({Map<String, String> toLocal, Map<String, String> toShared}) _heads() {
+    final toLocal = <String, String>{};
+    final toShared = <String, String>{};
+    // The same add-on twice, set up two ways, is told apart by its turn: x, x#2.
+    final seen = <String, int>{};
+    for (final a in watchAddons()) {
+      final n = seen[a.manifest.id] = (seen[a.manifest.id] ?? 0) + 1;
+      final id = n == 1 ? a.manifest.id : '${a.manifest.id}#$n';
+      toLocal[id] = '${a.id}';
+      toShared['${a.id}'] = id;
+    }
+    return (toLocal: toLocal, toShared: toShared);
+  }
+
+  static String _swap(String key, Map<String, String> heads) {
+    if (key.startsWith('collection:')) return key;
+    final at = key.indexOf(' ');
+    if (at <= 0) return key;
+    final head = heads[key.substring(0, at)];
+    return head == null ? key : '$head${key.substring(at)}';
+  }
+
   ({List<String> order, Set<String> hidden}) get _plan {
     final raw = watchPref(watchRowsPref);
     try {
       final j = raw == null ? null : jsonDecode(raw);
-      if (j is Map) return (order: [for (final k in j['order'] as List? ?? const []) '$k'], hidden: {for (final k in j['hidden'] as List? ?? const []) '$k'});
+      if (j is Map) {
+        final h = _heads().toLocal;
+        return (order: [for (final k in j['order'] as List? ?? const []) _swap('$k', h)], hidden: {for (final k in j['hidden'] as List? ?? const []) _swap('$k', h)});
+      }
     } catch (_) {}
     return (order: const <String>[], hidden: const <String>{});
   }
 
-  void _keep(List<String> order, Set<String> hidden) => setWatchPref(watchRowsPref, jsonEncode({'order': order, 'hidden': [...hidden]}));
+  /// Home's one order of rows and collections, by row key and [watchCollectionKey].
+  List<String> get homeOrder => _plan.order;
+
+  // Collections keep their places among the rows when only rows move: each
+  // goes back in before the row that followed it.
+  void _keep(List<String> order, Set<String> hidden) {
+    final old = _plan.order;
+    final out = [...order.where((k) => !k.startsWith('collection:'))];
+    final placed = order.where((k) => k.startsWith('collection:')).toSet();
+    if (placed.isEmpty) {
+      for (var i = 0; i < old.length; i++) {
+        if (!old[i].startsWith('collection:')) continue;
+        final next = old.skip(i + 1).firstWhere((k) => !k.startsWith('collection:') && out.contains(k), orElse: () => '');
+        out.insert(next.isEmpty ? out.length : out.indexOf(next), old[i]);
+      }
+    } else {
+      out
+        ..clear()
+        ..addAll(order);
+    }
+    final h = _heads().toShared;
+    setWatchPref(
+      watchRowsPref,
+      jsonEncode({
+        'order': [for (final k in out) _swap(k, h)],
+        'hidden': [for (final k in hidden) _swap(k, h)],
+      }),
+    );
+  }
 
   Map<String, String> get _names {
     try {
       final j = jsonDecode(watchPref(watchRowNamesPref) ?? '{}');
-      return j is Map ? {for (final e in j.entries) '${e.key}': '${e.value}'} : const {};
+      final h = _heads().toLocal;
+      return j is Map ? {for (final e in j.entries) _swap('${e.key}', h): '${e.value}'} : const {};
     } catch (_) {
       return const {};
     }
@@ -93,7 +159,19 @@ extension WatchRows on Store {
   void setHomeRowName(String key, String name) {
     final all = Map.of(_names)..remove(key);
     if (name.trim().isNotEmpty) all[key] = name.trim();
-    setWatchPref(watchRowNamesPref, jsonEncode(all));
+    final h = _heads().toShared;
+    setWatchPref(watchRowNamesPref, jsonEncode({for (final e in all.entries) _swap(e.key, h): e.value}));
+  }
+
+  /// Rewrites keys saved by this device's add-on numbers in the shared form, once.
+  void shareHomeRowKeys() {
+    final raw = '${watchPref(watchRowsPref) ?? ''}${watchPref(watchRowNamesPref) ?? ''}';
+    if (!RegExp(r'"\d+ ').hasMatch(raw)) return;
+    final p = _plan;
+    _keep(p.order, p.hidden);
+    final names = _names;
+    final h = _heads().toShared;
+    setWatchPref(watchRowNamesPref, jsonEncode({for (final e in names.entries) _swap(e.key, h): e.value}));
   }
 
   bool get continueShown => watchPref(watchContinuePref) != '0';
@@ -109,7 +187,10 @@ extension WatchRows on Store {
           if (!c.needsExtra) WatchRow(addonId: a.id, addonName: a.manifest.name, catalog: c, loading: true, rename: names['${a.id} ${c.type} ${c.id}']),
     ];
     final order = _plan.order;
-    int place(int i) => switch (order.indexOf(rows[i].key)) { -1 => order.length + i, final at => at };
+    int place(int i) => switch (order.indexOf(rows[i].key)) {
+      -1 => order.length + i,
+      final at => at,
+    };
     final at = [for (var i = 0; i < rows.length; i++) place(i)];
     final idx = [for (var i = 0; i < rows.length; i++) i]..sort((a, b) => at[a] - at[b]);
     return [for (final i in idx) rows[i]];
@@ -126,7 +207,10 @@ extension WatchRows on Store {
   void moveHomeRow(String key, int by, {bool skipHidden = true}) {
     final hidden = _plan.hidden;
     final keys = [for (final r in _allRows()) r.key];
-    final steps = [for (final k in keys) if (!skipHidden || !hidden.contains(k) || k == key) k];
+    final steps = [
+      for (final k in keys)
+        if (!skipHidden || !hidden.contains(k) || k == key) k,
+    ];
     final from = steps.indexOf(key);
     final to = from + by;
     if (from < 0 || to < 0 || to >= steps.length || by == 0) return;
@@ -152,6 +236,7 @@ extension WatchRows on Store {
   /// addon holds up only its own.
   Future<void> loadHomeRows(void Function(List<WatchRow> rows) onRows) async {
     pruneAddonCache();
+    shareHomeRowKeys();
     final hidden = _plan.hidden;
     final rows = [
       for (final r in _allRows())
@@ -169,8 +254,13 @@ extension WatchRows on Store {
           if (c.searchable) WatchRow(addonId: a.id, addonName: a.manifest.name, catalog: c, loading: true),
     ];
     onRows(List.of(rows));
+    final clock = Stopwatch()..start();
     // Results for the same words stay a while, so going back is instant.
     await _fill(rows, (r) => AddonClient.catalogPath(r.catalog.type, r.catalog.id, search: words), onRows, fresh: const Duration(minutes: 30));
+    // What each addon gave, by name only, never the words or its link.
+    for (final r in rows) {
+      vlog.info('search', '${r.addonName} ${r.catalog.type}: ${r.problem ?? '${r.items.length} found'} (${clock.elapsedMilliseconds} ms)');
+    }
   }
 
   Future<void> _fill(List<WatchRow> rows, String Function(WatchRow) path, void Function(List<WatchRow>) onRows, {Duration fresh = const Duration(hours: 6)}) async {
@@ -182,7 +272,13 @@ extension WatchRows on Store {
 
     await Future.wait([
       for (final (i, r) in rows.indexed)
-        watchFetch(r.addonId, path(r), parseMetas, fresh: fresh, onFresh: (v) => put(i, rows[i]._with(items: v))).then(
+        watchFetch(
+          r.addonId,
+          path(r),
+          parseMetas,
+          fresh: fresh,
+          onFresh: (v) => put(i, rows[i]._with(items: v)),
+        ).then(
           (v) => put(i, rows[i]._with(items: v ?? const [])),
           onError: (Object e) => put(i, rows[i]._with(items: const [], problem: e is AddonFailure ? e.message : null)),
         ),
@@ -223,9 +319,14 @@ extension WatchRows on Store {
     });
     for (final (i, a) in askers.indexed) {
       unawaited(
-        watchFetch(a, AddonClient.metaPath(type, id), parseMeta, onFresh: (m) {
-          if (winner == a) onFresh?.call(m);
-        }).then((m) => answers[i] = m, onError: (Object _) => null).whenComplete(() {
+        watchFetch(
+          a,
+          AddonClient.metaPath(type, id),
+          parseMeta,
+          onFresh: (m) {
+            if (winner == a) onFresh?.call(m);
+          },
+        ).then((m) => answers[i] = m, onError: (Object _) => null).whenComplete(() {
           done[i] = true;
           settle();
         }),

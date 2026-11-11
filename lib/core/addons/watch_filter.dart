@@ -84,8 +84,7 @@ class WatchFilter {
 
   bool get isEmpty => kind == WatchKind.all && services.isEmpty && genres.isEmpty;
 
-  WatchFilter copy({Set<String>? types, Set<String>? services, Set<String>? genres}) =>
-      WatchFilter(types: types ?? this.types, services: services ?? this.services, genres: genres ?? this.genres);
+  WatchFilter copy({Set<String>? types, Set<String>? services, Set<String>? genres}) => WatchFilter(types: types ?? this.types, services: services ?? this.services, genres: genres ?? this.genres);
 
   WatchFilter flipType(String t) => copy(types: _flip(types, t));
   WatchFilter flipService(String s) => copy(services: _flip(services, s));
@@ -102,7 +101,7 @@ class WatchFilter {
 
 /// One addon list the filtered grid reads, page by page.
 class WatchGridSource {
-  const WatchGridSource({required this.addonId, required this.type, required this.catalog, this.genre, this.service, this.paged = true});
+  const WatchGridSource({required this.addonId, required this.type, required this.catalog, this.genre, this.service, this.query, this.paged = true});
   final int addonId;
   final String type;
   final String catalog;
@@ -113,12 +112,15 @@ class WatchGridSource {
   /// Vesper Catalog only: every service picked, joined by `|`, when more than one.
   final String? service;
 
+  /// Vesper Catalog's vc.discover only: TMDB's own discover settings, as a query string.
+  final String? query;
+
   /// It takes `skip`, so it has further pages.
   final bool paged;
 
-  String path(int skip) => AddonClient.catalogPath(type, catalog, genre: genre, skip: skip, more: {'service': ?service});
+  String path(int skip) => AddonClient.catalogPath(type, catalog, genre: genre, skip: skip, more: {'service': ?service, 'q': ?query});
 
-  String get key => '$addonId|$type|$catalog|${genre ?? ''}|${service ?? ''}';
+  String get key => '$addonId|$type|$catalog|${genre ?? ''}|${service ?? ''}|${query ?? ''}';
 }
 
 // A list of years is not a genre.
@@ -173,7 +175,11 @@ class WatchFilterPlan {
   /// The Type menu's choices: All, then each kind there is a list for.
   List<WatchKind> get kinds {
     final have = _types.toSet();
-    return [WatchKind.all, for (final k in [WatchKind.movies, WatchKind.series]) if (have.contains(k.types.single)) k];
+    return [
+      WatchKind.all,
+      for (final k in [WatchKind.movies, WatchKind.series])
+        if (have.contains(k.types.single)) k,
+    ];
   }
 
   /// The Service menu's choices for [f]'s kind, as id and name.
@@ -217,7 +223,10 @@ class WatchFilterPlan {
 
   /// [f] with any choice the others no longer allow left out.
   WatchFilter fit(WatchFilter f) {
-    final kinds = {for (final k in this.kinds) if (k != WatchKind.all) k.types.single};
+    final kinds = {
+      for (final k in this.kinds)
+        if (k != WatchKind.all) k.types.single,
+    };
     var out = f.copy(types: f.types.where(kinds.contains).toSet());
     final services = {for (final s in this.services(out)) s.$1};
     out = out.copy(services: out.services.where(services.contains).toSet());
@@ -232,7 +241,10 @@ class WatchFilterPlan {
   List<String> _serviceNames(WatchFilter f) => [for (final s in f.services) ?serviceName(s)];
   List<String> _genresOf(WatchFilter f) {
     final offered = genres(f).toSet();
-    return [for (final g in f.genres) if (offered.contains(g)) g];
+    return [
+      for (final g in f.genres)
+        if (offered.contains(g)) g,
+    ];
   }
 
   /// The Service pill: "Service", "Netflix", or "Netflix +1" for more than one.
@@ -249,17 +261,27 @@ class WatchFilterPlan {
   /// the others. Other addons take one genre a list, so each genre is its own.
   List<WatchGridSource> sources(WatchFilter f) {
     if (f.isEmpty) return const [];
-    return [
-      for (final type in f.kind.types) ...(_catalog != null ? _catalogSources(type, f) : _otherSources(type, f)),
-    ];
+    return [for (final type in f.kind.types) ...(_catalog != null ? _catalogSources(type, f) : _otherSources(type, f))];
   }
 
   List<WatchGridSource> _catalogSources(String type, WatchFilter f) {
-    final services = [for (final s in watchServices) if (f.services.contains(s.$1) && _vc(type, 'vc.${s.$1}') != null) s.$1];
+    final services = [
+      for (final s in watchServices)
+        if (f.services.contains(s.$1) && _vc(type, 'vc.${s.$1}') != null) s.$1,
+    ];
     if (f.services.isNotEmpty && services.isEmpty) return const [];
-    final picked = [for (final g in watchGenres) if (f.genres.contains(g.label)) g.label];
-    final others = [for (final g in picked) if (g != watchAnime) g];
-    final groups = [if (picked.contains(watchAnime)) const [watchAnime], if (others.isNotEmpty) others];
+    final picked = [
+      for (final g in watchGenres)
+        if (f.genres.contains(g.label)) g.label,
+    ];
+    final others = [
+      for (final g in picked)
+        if (g != watchAnime) g,
+    ];
+    final groups = [
+      if (picked.contains(watchAnime)) const [watchAnime],
+      if (others.isNotEmpty) others,
+    ];
     final out = <WatchGridSource>[];
     for (final group in groups.isEmpty ? const [<String>[]] : groups) {
       final anime = group.length == 1 && group.single == watchAnime;
@@ -278,9 +300,11 @@ class WatchFilterPlan {
   }
 
   List<WatchGridSource> _otherSources(String type, WatchFilter f) {
-    WatchGridSource of((int, AddonCatalog) l, String? genre) =>
-        WatchGridSource(addonId: l.$1, type: type, catalog: l.$2.id, genre: genre, paged: l.$2.extra.any((e) => e.name == 'skip'));
-    final lists = [for (final l in _genreLists) if (l.$2.type == type) l];
+    WatchGridSource of((int, AddonCatalog) l, String? genre) => WatchGridSource(addonId: l.$1, type: type, catalog: l.$2.id, genre: genre, paged: l.$2.extra.any((e) => e.name == 'skip'));
+    final lists = [
+      for (final l in _genreLists)
+        if (l.$2.type == type) l,
+    ];
     if (f.genres.isEmpty) return [for (final l in lists.where((l) => !l.$2.needsExtra).take(1)) of(l, null)];
     return [
       for (final g in _genresOf(f))

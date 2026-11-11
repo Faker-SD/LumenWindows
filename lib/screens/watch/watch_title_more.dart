@@ -63,7 +63,7 @@ List<String> trailerNames(List<MetaTrailer> trailers) {
   final wide = m?.background;
   if (wide != null) {
     final size = screenWidth > 1600 ? 'original' : 'w1280';
-    final url = wide.replaceFirst(_tmdbSize, '/t/p/$size/').replaceFirst('metahub.space/background/medium/', 'metahub.space/background/large/');
+    final url = wide.replaceFirst(RegExp(r'/t/p/(original|w\d+)/'), '/t/p/$size/').replaceFirst('metahub.space/background/medium/', 'metahub.space/background/large/');
     return (url: webArt(url), fromPoster: false);
   }
   final tall = m?.poster;

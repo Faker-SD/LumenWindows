@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/data/our_addons.dart';
 import '../core/data/addon_prefs.dart';
@@ -8,6 +9,7 @@ import '../core/data/play_extras_data.dart';
 import '../core/data/stream_badges.dart';
 import '../core/sources/stremio.dart';
 import '../ui/look.dart';
+import '../ui/net_image.dart';
 
 const _gold = Color(0xFFD4A84A);
 
@@ -16,7 +18,18 @@ const _gold = Color(0xFFD4A84A);
 /// per stream with its lines and badges. Used on the title page and in the
 /// player, where [now] marks the stream playing.
 class StreamsBoard extends StatefulWidget {
-  const StreamsBoard({super.key, required this.title, required this.subtitle, required this.streams, required this.done, required this.onPick, required this.onReload, required this.onClose, this.now, this.heading = 'Sources'});
+  const StreamsBoard({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.streams,
+    required this.done,
+    required this.onPick,
+    required this.onReload,
+    required this.onClose,
+    this.now,
+    this.heading = 'Sources',
+  });
   final String heading;
   final String title;
   final String subtitle;
@@ -41,7 +54,10 @@ class _StreamsBoardState extends State<StreamsBoard> {
     child: InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), child: Text(label, style: ts(15, w: FontWeight.w600))),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Text(label, style: ts(15, w: FontWeight.w600)),
+      ),
     ),
   );
 
@@ -53,7 +69,13 @@ class _StreamsBoardState extends State<StreamsBoard> {
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
         onTap: onTap,
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10), child: Text(label, style: ts(14.5, w: FontWeight.w600, c: on ? Colors.black : Colors.white))),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          child: Text(
+            label,
+            style: ts(14.5, w: FontWeight.w600, c: on ? Colors.black : Colors.white),
+          ),
+        ),
       ),
     ),
   );
@@ -64,7 +86,10 @@ class _StreamsBoardState extends State<StreamsBoard> {
     final all = widget.streams;
     final addons = <String>{for (final f in all ?? const <FoundStream>[]) f.addon}.toList();
     final pick = addons.contains(_addon) ? _addon : null;
-    final shown = [for (final f in all ?? const <FoundStream>[]) if (pick == null || f.addon == pick) f];
+    final shown = [
+      for (final f in all ?? const <FoundStream>[])
+        if (pick == null || f.addon == pick) f,
+    ];
     final rules = s.badgesOn ? s.badgeRules : const <BadgeRule>[];
     return Material(
       color: const Color(0xF2141519),
@@ -75,7 +100,9 @@ class _StreamsBoardState extends State<StreamsBoard> {
             padding: const EdgeInsets.fromLTRB(30, 30, 24, 0),
             child: Row(
               children: [
-                Expanded(child: Text(widget.heading, style: ts(30, w: FontWeight.w600))),
+                Expanded(
+                  child: Text(widget.heading, style: ts(30, w: FontWeight.w600)),
+                ),
                 _key('Reload', widget.onReload),
                 const SizedBox(width: 10),
                 _key('Close', widget.onClose),
@@ -84,7 +111,12 @@ class _StreamsBoardState extends State<StreamsBoard> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(30, 8, 24, 0),
-            child: Text(widget.subtitle.isEmpty ? widget.title : '${widget.title}  ·  ${widget.subtitle}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, c: Ink0.dim)),
+            child: Text(
+              widget.subtitle.isEmpty ? widget.title : '${widget.title}  ·  ${widget.subtitle}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ts(16, c: Ink0.dim),
+            ),
           ),
           if (addons.length > 1)
             SizedBox(
@@ -92,10 +124,7 @@ class _StreamsBoardState extends State<StreamsBoard> {
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(30, 18, 24, 8),
-                children: [
-                  _chip('All', pick == null, () => setState(() => _addon = null)),
-                  for (final a in addons) _chip(a, pick == a, () => setState(() => _addon = a)),
-                ],
+                children: [_chip('All', pick == null, () => setState(() => _addon = null)), for (final a in addons) _chip(a, pick == a, () => setState(() => _addon = a))],
               ),
             ),
           const SizedBox(height: 12),
@@ -103,7 +132,13 @@ class _StreamsBoardState extends State<StreamsBoard> {
           if (!widget.done)
             Padding(
               padding: const EdgeInsets.fromLTRB(30, 0, 24, 12),
-              child: Row(children: [const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: _gold)), const SizedBox(width: 10), Text('Loading…', style: ts(14.5, c: Ink0.dim))]),
+              child: Row(
+                children: [
+                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: _gold)),
+                  const SizedBox(width: 10),
+                  Text('Loading…', style: ts(14.5, c: Ink0.dim)),
+                ],
+              ),
             ),
           Expanded(
             child: shown.isEmpty
@@ -141,7 +176,10 @@ class StreamCard extends StatelessWidget {
     final badges = badgesFor(st, rules);
     return Material(
       color: on ? const Color(0xFF2E2A20) : const Color(0xFF1F2025),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? _gold : Colors.transparent, width: 1.5)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: on ? _gold : Colors.transparent, width: 1.5),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: on ? null : onTap,
@@ -156,12 +194,28 @@ class StreamCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name.isEmpty ? f.addon : name, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(16.5, w: FontWeight.w700)),
+                    Text(
+                      name.isEmpty ? f.addon : name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(16.5, w: FontWeight.w700),
+                    ),
                     const SizedBox(height: 4),
-                    if (details)
-                      ...[for (final l in lines.take(7)) Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, c: Ink0.dim).copyWith(height: 1.4))]
-                    else if (lines.isNotEmpty)
-                      Text(lines.join('  '), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, c: Ink0.dim)),
+                    if (details) ...[
+                      for (final l in lines.take(7))
+                        Text(
+                          l,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(13.5, c: Ink0.dim).copyWith(height: 1.4),
+                        ),
+                    ] else if (lines.isNotEmpty)
+                      Text(
+                        lines.join('  '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(13.5, c: Ink0.dim),
+                      ),
                     if (badges.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [for (final b in badges) Badge0(b)]),
@@ -169,7 +223,11 @@ class StreamCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (on) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.check_rounded, color: _gold)),
+              if (on)
+                const Padding(
+                  padding: EdgeInsets.only(left: 8),
+                  child: Icon(Icons.check_rounded, color: _gold),
+                ),
             ],
           ),
         ),
@@ -185,15 +243,29 @@ class Badge0 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = b.color;
-    if (b.label.startsWith('SIZE ')) return Text(b.label, style: ts(11.5, w: FontWeight.w800, c: Ink0.dim));
-    return Container(
+    if (b.label.startsWith('SIZE ')) {
+      return Text(b.label, style: ts(11.5, w: FontWeight.w800, c: Ink0.dim));
+    }
+    final word = Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: c,
         borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: c ?? Colors.white70, width: 1.2),
+        border: Border.all(color: b.border ?? c ?? Colors.white70, width: 1.2),
       ),
-      child: Text(b.label, style: ts(11.5, w: FontWeight.w800, c: c == null ? Colors.white : (c.computeLuminance() > 0.4 ? Colors.black : Colors.white))),
+      child: Text(
+        b.label,
+        style: ts(11.5, w: FontWeight.w800, c: b.text ?? (c == null ? Colors.white : (c.computeLuminance() > 0.4 ? Colors.black : Colors.white))),
+      ),
+    );
+    final image = b.image;
+    if (image == null) return word;
+    // A set's picture, as tall as a word badge; the word if it cannot load.
+    return Tooltip(
+      message: b.label,
+      child: image.toLowerCase().split('?').first.endsWith('.svg')
+          ? SvgPicture.network(image, height: 20, placeholderBuilder: (_) => word, errorBuilder: (_, _, _) => word)
+          : NetImage(image, height: 20, fit: BoxFit.contain, failed: word, retrying: word),
     );
   }
 }
@@ -251,16 +323,34 @@ class _BadgesSettingState extends State<BadgesSetting> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Expanded(child: TextField(controller: _from, style: ts(14.5), maxLines: 1, decoration: const InputDecoration(labelText: r'C:\Users\you\badges.json, https://… or [ … ]'), onSubmitted: (_) => _load())),
+                  Expanded(
+                    child: TextField(
+                      controller: _from,
+                      style: ts(14.5),
+                      maxLines: 1,
+                      decoration: const InputDecoration(labelText: r'C:\Users\you\badges.json, https://… or [ … ]'),
+                      onSubmitted: (_) => _load(),
+                    ),
+                  ),
                   const SizedBox(width: 10),
                   FilledButton(onPressed: _busy ? null : _load, child: Text(_busy ? 'Reading' : 'Load')),
-                  if (own) ...[const SizedBox(width: 8), TextButton(onPressed: () => setState(() {
+                  if (own) ...[
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: () => setState(() {
                         s.clearBadges();
                         _note = 'Back to Vesper\'s badges.';
-                      }), child: const Text('Remove mine'))],
+                      }),
+                      child: const Text('Remove mine'),
+                    ),
+                  ],
                 ],
               ),
-              if (_note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_note!, style: ts(13.5, c: Ink0.dim))),
+              if (_note != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(_note!, style: ts(13.5, c: Ink0.dim)),
+                ),
             ],
           ),
         ),
@@ -323,14 +413,6 @@ class _PlayerSourcesState extends State<PlayerSources> {
   }
 
   @override
-  Widget build(BuildContext context) => StreamsBoard(
-    title: widget.item.name,
-    subtitle: widget.subtitle,
-    streams: _all,
-    done: _done,
-    now: widget.now.url,
-    onPick: widget.onPick,
-    onReload: () => _find(fresh: true),
-    onClose: widget.onClose,
-  );
+  Widget build(BuildContext context) =>
+      StreamsBoard(title: widget.item.name, subtitle: widget.subtitle, streams: _all, done: _done, now: widget.now.url, onPick: widget.onPick, onReload: () => _find(fresh: true), onClose: widget.onClose);
 }
