@@ -580,3 +580,44 @@ svg.mklogo { padding: 4px; }
 .mkcol.another .chips { justify-content: center; color: var(--text2); }
 .mkcol.another .chips svg { width: 30px; height: 30px; }
 .mkcol.another input { width: 100%; padding: 9px 12px !important; font-size: 13px; }
+
+/* Marketplace: badge sets as pictures */
+.mkcol.badgeset .strip, .mkcol.another .strip { display: flex; gap: 8px; align-items: center; min-height: 44px; flex-wrap: wrap; padding: 6px 0 4px; }
+.mkcol.badgeset .strip img { height: 22px; max-width: 90px; object-fit: contain; }
+.mkcol.another .strip { justify-content: center; color: var(--text2); }
+.mkcol.another .strip svg { width: 28px; height: 28px; }
+.mkcol .by { color: var(--text3); font-size: 12px; margin-top: -6px; }
+.mkcol .by a { color: var(--text2); text-decoration: none; }
+.mkcol .vers { display: flex; gap: 6px; }
+.mkcol .vers button { border: 1px solid var(--line2); background: none; color: var(--text2); border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.mkcol .vers button.on { border-color: var(--gold); color: var(--text); }
+.mkcol.another .row { justify-content: flex-end; gap: 8px; }
+.mkfoot { margin-top: 14px; display: flex; justify-content: flex-end; }
+
+/* Marketplace: bring collections from other sites */
+.mkimport { display: flex; gap: 10px; align-items: center; border: 1px dashed var(--line2); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; flex-wrap: wrap; }
+.mkimport > div { flex: 1 1 320px; }
+.mkimport b { display: block; font-size: 14px; }
+.mkimport span { color: var(--text3); font-size: 12.5px; }
+.mkimport input[type=text], .mkimport #mkColLink { flex: 2 1 320px; }
+.mkimport label { cursor: pointer; }
+
+/* Marketplace: the install dialog */
+.mbox.mkinstall { width: min(760px, 100%); height: auto; max-height: min(860px, 100%); }
+.mkinstall .mtop { display: flex; justify-content: space-between; align-items: flex-start; padding: 20px 22px 14px; border-bottom: 1px solid var(--line); }
+.mkinstall .mtop h3 { font: 600 19px var(--serif); margin: 0 0 4px; }
+.mkinstall .mtop .x { background: none; border: 0; color: var(--text2); font-size: 22px; cursor: pointer; }
+.mkinstall .mbody { padding: 18px 22px; }
+.mkinstall h4 { margin: 20px 0 4px; font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--text2); }
+.mkihead { display: flex; gap: 16px; align-items: flex-start; }
+.mkihead .tiles { width: 120px; flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.mkihead .tiles span { height: 46px; border-radius: 7px; font-size: 9.5px; font-weight: 700; padding: 4px; display: flex; align-items: flex-end; overflow: hidden; color: #fff; background: linear-gradient(150deg, hsl(var(--h, 30) 40% 30%), hsl(calc(var(--h, 30) + 50) 35% 12%)); }
+.mkihead b { display: block; font-size: 17px; }
+.mkihead small { color: var(--text3); }
+.mkihead p { color: var(--text2); font-size: 13.5px; margin: 6px 0 0; }
+.mkneeds { margin-top: 16px; border: 1px solid rgba(232, 176, 75, 0.35); background: rgba(232, 176, 75, 0.06); border-radius: 12px; padding: 13px 16px; font-size: 14px; }
+.mkneeds.warn { border-color: rgba(255, 123, 107, 0.45); background: rgba(255, 123, 107, 0.07); }
+.seg { display: inline-flex; padding: 4px; border: 1px solid var(--line2); border-radius: 12px; gap: 4px; }
+.seg button { border: 0; background: none; color: var(--text2); padding: 7px 16px; border-radius: 9px; font-weight: 600; cursor: pointer; }
+.seg button.on { background: var(--raised); color: var(--text); }
+.mkinstall .mfoot .btn { flex: 1; justify-content: center; }

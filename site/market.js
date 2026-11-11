@@ -22,8 +22,12 @@ const MARKET_ADDONS = {
         { name: 'MediaFusion', about: 'Strong on regional and non-English', site: 'https://mediafusion.elfhosted.com/configure' },
         { name: 'Comet', about: 'Light and quick', site: 'https://comet.elfhosted.com/configure' },
       ] },
-      { title: 'Subtitles', note: '', items: [
-        { name: 'OpenSubtitles', about: 'Subtitles in most languages', manifest: 'https://opensubtitles-v3.strem.io/manifest.json' },
+      { title: 'Subtitles', note: 'in your language', items: [
+        {"name": "OpenSubtitles v3", "about": "Stremio's own, no account needed", "site": "https://www.opensubtitles.com", "manifest": "https://opensubtitles-v3.strem.io/manifest.json"},
+        {"name": "OpenSubtitles v3 PRO", "about": "More choices, with a free OpenSubtitles account", "site": "https://stremio-addons.net/addons/opensubtitles-pro"},
+        {"name": "SubSource", "about": "Fresh, well-synced files for new releases", "site": "https://stremio-addons.net/addons/subsource-subtitles"},
+        {"name": "SubMaker", "about": "Many sources, with AI translation if you want it", "site": "https://submaker.elfhosted.com"},
+        {"name": "Community Subtitles", "about": "Subtitles people matched to each release", "site": "https://stremio-community-subtitles.top"},
       ] },
     ],
   },
@@ -74,34 +78,37 @@ const MARKET_COLLECTIONS = [
   ] },
 ];
 
-// Badge sets: the tags on each source in the player (Settings → Look → Badges on a device).
+// Badge sets made for Nuvio by their authors, read straight from their own
+// repositories (the same files Badger lists). Vesper reads them as they are.
 const MARKET_BADGES = [
-  { id: 'vesper', count: 18, title: "Vesper's own", about: 'Quality, source, HDR, codec and sound, as Vesper ships them.', json: '',
-    show: [['4K'], ['Remux'], ['Vision'], ['HDR'], ['Atmos'], ['Cached', '#D4A84A']] },
-  { id: 'colors', count: 24, title: 'Colorful quality', about: "Vesper's badges, with the ones that matter most in color.", json: JSON.stringify([
-    { pattern: '\\b(2160p|4k|uhd)\\b', label: '4K', color: '#E8B04B' },
-    { pattern: '\\bremux\\b', label: 'Remux', color: '#58C4B0' },
-    { pattern: '\\b(dolby ?vision|dovi|dv)\\b', label: 'Vision', color: '#B48CFF' },
-    { pattern: '\\bhdr10\\+', label: 'HDR10+', color: '#FF9F5A' },
-    { pattern: '\\bhdr(10)?\\b', label: 'HDR', color: '#FF9F5A' },
-    { pattern: '\\batmos\\b', label: 'Atmos', color: '#8AB8FF' },
-  ]), show: [['4K', '#E8B04B'], ['Remux', '#58C4B0'], ['Vision', '#B48CFF'], ['HDR', '#FF9F5A'], ['Atmos', '#8AB8FF'], ['1080p']] },
-  { id: 'essentials', count: 6, title: 'Just the essentials', about: 'Only resolution, HDR and cached. Nothing else on the line.', json: JSON.stringify({ builtIn: false, badges: [
-    { pattern: '\\b(2160p|4k|uhd)\\b', label: '4K' },
-    { pattern: '\\b1080p\\b', label: '1080p' },
-    { pattern: '\\b720p\\b', label: '720p' },
-    { pattern: '\\b(dolby ?vision|dovi|dv)\\b', label: 'Vision' },
-    { pattern: '\\bhdr(10\\+?)?\\b', label: 'HDR' },
-    { pattern: '(\\bcached\\b|⚡|\\[\\+\\]|\\bRD\\+)', label: 'Cached', color: '#D4A84A' },
-  ] }), show: [['4K'], ['1080p'], ['Vision'], ['HDR'], ['Cached', '#D4A84A']] },
-  { id: 'debrid', count: 23, title: 'Debrid at a glance', about: "Which service a source is cached on, before Vesper's own badges.", json: JSON.stringify([
-    { pattern: '\\[RD\\+\\]|\\bRD\\+', label: 'Real-Debrid', color: '#6FD08C' },
-    { pattern: '\\[TB\\+\\]|\\bTB\\+|torbox', label: 'TorBox', color: '#B48CFF' },
-    { pattern: '\\[AD\\+\\]|\\bAD\\+', label: 'AllDebrid', color: '#FFCF5A' },
-    { pattern: '\\[PM\\+\\]|\\bPM\\+', label: 'Premiumize', color: '#FF7B6B' },
-    { pattern: '\\[(RD|TB|AD|PM)( download)?\\]', label: 'Not cached', color: '#7D7D88' },
-  ]), show: [['Real-Debrid', '#6FD08C'], ['TorBox', '#B48CFF'], ['AllDebrid', '#FFCF5A'], ['Not cached', '#7D7D88'], ['4K']] },
+  { id: 'nard', title: 'NardBadges', by: 'vowl313', home: 'https://github.com/vowl313/NardBadges',
+    about: 'The big one: 100+ badges for resolution, source, HDR, audio, channels, encoder, streaming service and language.',
+    versions: [['Standard', 'https://raw.githubusercontent.com/vowl313/NardBadges/refs/heads/main/NardBadges.json']] },
+  { id: 'elite', title: 'Elite Badges', by: 'leonevz', home: 'https://github.com/leonevz/Elite-Badges',
+    about: 'A polished, premium-looking set of 31: source, resolution, HDR, codec, audio and channels.',
+    versions: [['Standard', 'https://raw.githubusercontent.com/leonevz/Elite-Badges/main/badges.json']] },
+  { id: 'minimalist', title: 'Minimalist', by: 'sweatycab', home: 'https://github.com/sweatycab/nuvio-minimalist-badges',
+    about: 'Clean, quiet icon badges made for the TV app, easy to read from the sofa.',
+    versions: [['White', 'https://raw.githubusercontent.com/sweatycab/nuvio-minimalist-badges/main/badges-white.json'], ['Mixed', 'https://raw.githubusercontent.com/sweatycab/nuvio-minimalist-badges/main/badges-mixed.json']] },
+  { id: 'betterformatter', title: 'BetterFormatter', by: '9mousaa', home: 'https://github.com/9mousaa/BetterFormatter',
+    about: 'Colour or mono badges. Its "Best" badges only appear when AIOStreams uses BetterFormatter\'s own formatter.',
+    versions: [['Colored', 'https://raw.githubusercontent.com/9mousaa/BetterFormatter/main/presets/colored-bgb-combo-nodv.json'], ['Mono', 'https://raw.githubusercontent.com/9mousaa/BetterFormatter/main/presets/mono-bgb-combo-nodv.json']] },
 ];
+
+// Each set's file, fetched once: for its count, its preview and to install it.
+const mkSets = new Map();
+function mkSet(url) {
+  if (!mkSets.has(url)) {
+    const got = fetch(url).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status)))).then((text) => {
+      const j = JSON.parse(text);
+      const list = (j.filters || j.badges || (Array.isArray(j) ? j : [])).filter((x) => x && x.isEnabled !== false);
+      return { text, list };
+    });
+    mkSets.set(url, got.catch(() => null));
+  }
+  return mkSets.get(url);
+}
+const mkVersion = {};
 
 // The list itself lives in marketplace.json, beside this page, so it can be
 // changed without touching code; the one above is used if that file is missing.
@@ -180,13 +187,13 @@ function mkWho() {
 
 async function marketPage() {
   const tabs = [['streams', 'Streams'], ['catalogues', 'Catalogues'], ['plugins', 'Plugins'], ['collections', 'Collections'], ['badges', 'Badges']];
-  const body = mkTab === 'plugins' ? mkPlugins() : mkTab === 'collections' ? mkCollections() : mkTab === 'badges' ? mkBadges() : await mkAddons((await mkLoad())[mkTab]);
+  const body = mkTab === 'plugins' ? mkPlugins() : mkTab === 'collections' ? mkCollections() : mkTab === 'badges' ? await mkBadges() : await mkAddons((await mkLoad())[mkTab]);
   return `<div class="mk">
     <header class="mkhero"><div><div class="eyebrow">Marketplace</div><h1>Streams, catalogues, plugins, collections, badges.</h1>
     <p class="lead">Set add-ons up on their own sites, then paste the link they give you to add them to your profiles. Collections and badges install straight from here.</p>
     <div class="mktabs">${tabs.map(([id, n]) => `<button class="${mkTab === id ? 'on' : ''}" data-mktab="${id}">${n}</button>`).join('')}</div></div>
     <svg class="mkmark" viewBox="0 0 32 32"><use href="#mark"/></svg></header>
-    ${mkWho()}${body}</div>`;
+    ${mkWho()}${body}</div>${mkInstall ? await mkInstallHtml() : ''}`;
 }
 
 function mkCard(x, have, small) {
@@ -260,6 +267,10 @@ function mkCollections() {
   const q = mkFind.trim().toLowerCase();
   const list = MARKET_COLLECTIONS.filter((c) => !q || `${c.title} ${c.about} ${(MK_TAGS[c.id] || []).join(' ')} ${c.folders.map((f) => f.title).join(' ')}`.toLowerCase().includes(q));
   return `<section class="pane mkpane"><div class="mkh"><h2>Collections</h2><span class="pillcount">${MARKET_COLLECTIONS.length} collections</span></div>
+    <div class="mkimport"><div><b>Collections from other sites</b><span>Kaptain's, The Kollection, Xperience, BingeCat and the rest share theirs as a Nuvio collections file. Bring it here, and it installs like these.</span></div>
+      <input class="t" id="mkColLink" placeholder="https://…/collections.json, or paste the JSON">
+      <button class="btn small" data-mkcolimport="1">Import</button>
+      <label class="btn ghost small">Choose file<input type="file" id="mkColFile" accept=".json,application/json" hidden></label></div>
     <input class="t mkfind" id="mkFind" placeholder="Search collections by name, tag or folder…" value="${esc(mkFind)}">
     <div class="mkbig">${list.map((c) => {
       const there = mine.has(c.id);
@@ -274,21 +285,146 @@ function mkCollections() {
     }).join('') || '<p class="lead">Nothing matches that.</p>'}</div></section>`;
 }
 
-function mkBadges() {
+async function mkBadges() {
   const now = data.prefs?.['addons.badges'] || '';
-  const mkOwn = now !== '' && !MARKET_BADGES.some((b) => b.json === now);
-  return `<section class="pane mkpane"><div class="mkh"><h2>Badges</h2><span class="quiet">The tags on each source in the player. For every profile on the account.</span></div>
-    <div class="mkcols">${MARKET_BADGES.map((b) => {
-      const on = now === b.json;
-      return `<div class="mkcol"><div class="chips">${b.show.map(([l, c]) => `<span class="chip" style="${c ? `color:${c};border-color:${c}55;background:${c}18` : ''}">${esc(l)}</span>`).join('')}</div>
-        <b>${esc(b.title)}</b><p>${esc(b.about)}</p>
-        <div class="row"><span class="quiet">${b.count} badges</span>${on ? '<span class="have">In use</span>' : `<button class="btn small" data-mkbadge="${b.id}">Use these</button>`}</div></div>`;
-    }).join('')}
-      <div class="mkcol another"><div class="chips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></div>
-        <b>Another set</b><p>Made your own, or found one somewhere else? Paste its link, or the JSON itself.${mkOwn ? ' <span class="have">Yours is in use.</span>' : ''}</p>
-        <input class="t" id="mkBadgeLink" placeholder="https://…/badges.json  or  [ … ]">
-        <div class="row"><span class="quiet">{"pattern","label","color"}</span><button class="btn small" data-mkbadgelink="1">Paste a link</button></div></div>
-    </div></section>`;
+  const known = [];
+  const cards = await Promise.all(MARKET_BADGES.map(async (b) => {
+    const at = mkVersion[b.id] || 0;
+    const [vname, url] = b.versions[at];
+    const set = await mkSet(url);
+    for (const [, u] of b.versions) known.push((await mkSet(u))?.text);
+    const on = set && now === set.text;
+    const shots = (set?.list || []).filter((x) => x.imageURL).slice(0, 7);
+    const strip = shots.length
+      ? shots.map((x) => `<img src="${esc(x.imageURL)}" alt="${esc(x.name || '')}" title="${esc(x.name || '')}" loading="lazy">`).join('')
+      : `<span class="quiet">${set ? 'Text badges' : 'Loading…'}</span>`;
+    return `<div class="mkcol badgeset"><div class="strip">${strip}</div>
+      <b>${esc(b.title)}</b><small class="by">by <a href="${esc(b.home)}" target="_blank" rel="noopener">${esc(b.by)}</a></small><p>${esc(b.about)}</p>
+      ${b.versions.length > 1 ? `<div class="vers">${b.versions.map(([n], i) => `<button class="${i === at ? 'on' : ''}" data-mkver="${b.id}:${i}">${esc(n)}</button>`).join('')}</div>` : ''}
+      <div class="row"><span class="quiet">${set ? `${set.list.length} badges` : 'Could not load'}${b.versions.length > 1 ? ` · ${b.versions.length} versions` : ''}</span>
+      ${on ? '<span class="have">In use</span>' : `<button class="btn small" data-mkbadge="${esc(url)}" data-name="${esc(`${b.title}${b.versions.length > 1 ? ` (${vname})` : ''}`)}" ${set ? '' : 'disabled'}>Add</button>`}</div></div>`;
+  }));
+  const own = now !== '' && !known.includes(now);
+  return `<section class="pane mkpane"><div class="mkh"><h2>Stream badges</h2><span class="quiet">The little 4K, HDR and Atmos pictures on every stream. For every profile on the account.</span></div>
+    <div class="mkcols">${cards.join('')}
+      <div class="mkcol another"><div class="strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></div>
+        <b>Another set</b><small class="by">from a link</small><p>Made your own on Badger, or found one somewhere else? Paste its link, or the JSON itself.${own ? ' <span class="have">Yours is in use.</span>' : ''}</p>
+        <input class="t" id="mkBadgeLink" placeholder="https://…/badges.json  or  { … }">
+        <div class="row"><a class="btn ghost small" href="https://github.com/Nintle/Badger" target="_blank" rel="noopener">Open Badger</a><button class="btn small" data-mkbadgelink="1">Paste a link</button></div></div>
+    </div>
+    <div class="mkfoot">${now ? '<button class="btn ghost small" data-mkbadgeoff="1">Back to Vesper\'s own badges</button>' : '<span class="quiet">Vesper\'s own badges are in use.</span>'}</div></section>`;
+}
+
+// ── Installing collections ────────────────────────────────────────
+
+let mkInstall = null; // { title, about, list, mode, profile }
+
+// Collections in Vesper's form from Vesper's own JSON or Nuvio's export:
+// a list, {list}, {collections}, or a single collection.
+function mkNormalize(j) {
+  const raw = Array.isArray(j) ? j : Array.isArray(j?.list) ? j.list : Array.isArray(j?.collections) ? j.collections : Array.isArray(j?.folders) ? [j] : null;
+  if (!raw) return [];
+  const str = (o, ...ks) => ks.map((k) => o?.[k]).find((v) => typeof v === 'string' && v.trim())?.trim();
+  return raw.filter((c) => c && typeof c.id === 'string').map((c) => ({
+    id: c.id,
+    title: str(c, 'title', 'name') || 'Collection',
+    ...(c.hidden ? { hidden: true } : {}),
+    ...(str(c, 'backdrop', 'backdropUrl', 'backgroundImageUrl') ? { backdrop: str(c, 'backdrop', 'backdropUrl', 'backgroundImageUrl') } : {}),
+    folders: (Array.isArray(c.folders) ? c.folders : []).filter((f) => f && typeof f.id === 'string').map((f) => {
+      const shape = (str(f, 'shape', 'tileShape') || '').toLowerCase();
+      const out = { id: f.id, title: str(f, 'title', 'name') || '', shape: /poster|portrait|tall/.test(shape) ? 'poster' : shape === 'square' ? 'square' : 'landscape', art: f.art === 'posters' ? 'posters' : 'backdrop' };
+      for (const [k, ks] of Object.entries({ color: ['color', 'backgroundColor', 'tileColor'], cover: ['cover', 'coverImageUrl', 'coverImage', 'image', 'imageUrl'], logo: ['logo', 'titleLogoUrl', 'logoUrl'], background: ['background', 'backgroundImageUrl', 'backgroundUrl'], gif: ['gif', 'focusGifUrl', 'gifUrl'], emoji: ['emoji', 'coverEmoji'] })) {
+        const v = str(f, ...ks);
+        if (v) out[k] = v;
+      }
+      if (f.hideName || f.hideTitle) out.hideName = true;
+      out.sources = (Array.isArray(f.sources) ? f.sources : []).map((x) => ({ addon: x?.addon || x?.addonId, type: x?.type, catalog: x?.catalog || x?.catalogId, ...(x?.genre ? { genre: x.genre } : {}) })).filter((x) => typeof x.addon === 'string' && typeof x.catalog === 'string' && typeof x.type === 'string');
+      return out;
+    }),
+  }));
+}
+
+function mkOpenInstall(title, list, about) {
+  if (!list.length) return toast('No collections in that.', true);
+  mkInstall = { title, about, list, mode: 'merge', profile: picked || Object.keys(data.profiles || {})[0] };
+  return render();
+}
+
+async function mkImport(t) {
+  t = t.trim();
+  if (!t) return toast('Paste a link to a collections file, or the JSON, or choose the file.', true);
+  let text = t;
+  if (/^https?:\/\//i.test(t)) {
+    try {
+      const r = await fetch(t);
+      if (!r.ok) return toast(`That link answered ${r.status}.`, true);
+      text = await r.text();
+    } catch {
+      return toast('That site does not let a web page read it. Download the file and use Choose file.', true);
+    }
+  }
+  return mkImportText(text);
+}
+
+function mkImportText(text) {
+  let j;
+  try {
+    j = JSON.parse(text);
+  } catch {
+    return toast('That is not a collections file.', true);
+  }
+  const list = mkNormalize(j);
+  const title = list.length === 1 ? list[0].title : `${list.length} collections`;
+  return mkOpenInstall(title, list, 'From a file you brought.');
+}
+
+// Add-on ids the collections use that the chosen profile does not have.
+async function mkNeeds(list, key) {
+  const want = new Set(list.flatMap((c) => c.folders.flatMap((f) => f.sources.map((x) => x.addon))));
+  const have = new Set();
+  for (const a of Object.values(data.profiles?.[key]?.addons || {})) {
+    const m = await manifestOf(a.link);
+    if (a.link === VESPER_CATALOG) have.add(VC);
+    if (m?.id) have.add(m.id);
+  }
+  return [...want].filter((x) => !have.has(x));
+}
+
+async function mkInstallHtml() {
+  const i = mkInstall;
+  const folders = i.list.reduce((n, c) => n + c.folders.length, 0);
+  const sources = i.list.reduce((n, c) => n + c.folders.reduce((m, f) => m + f.sources.length, 0), 0);
+  const needs = await mkNeeds(i.list, i.profile);
+  const names = { [VC]: 'Vesper Catalog', 'aio-metadata': 'AIOMetadata', 'com.linvo.cinemeta': 'Cinemeta' };
+  const profiles = Object.entries(data.profiles || {});
+  return `<div class="modal"><div class="mbox mkinstall"><div class="mtop"><div><h3>Install ${esc(i.title)}</h3><p class="quiet">Adds ${i.list.length === 1 ? 'this collection' : 'these collections'} to one profile.</p></div><button class="x" data-mkiclose="1">×</button></div>
+    <div class="mbody">
+      <div class="mkihead"><div class="tiles">${i.list[0].folders.slice(0, 4).map((f, n) => `<span style="${f.color ? `background:${esc(f.color)}` : `--h:${(n * 61) % 360}`}">${esc(f.title)}</span>`).join('')}</div>
+        <div><b>${esc(i.title)}</b><small>${i.list.length > 1 ? `${i.list.length} collections · ` : ''}${folders} folders · ${sources} sources</small><p>${esc(i.about || '')}</p></div></div>
+      <div class="mkneeds ${needs.length ? 'warn' : ''}">${needs.length ? `Needs ${needs.map((x) => `<b>${esc(names[x] || x)}</b>`).join(', ')} on ${esc(data.profiles[i.profile]?.name || 'the profile')}. Folders from a missing add-on stay hidden until it is added.` : 'Nothing extra to set up.'}</div>
+      <h4>Install to</h4><p class="quiet">${esc(data.profiles[i.profile]?.name || '')} · ${esc(session.email)}</p>
+      <div class="mkwho">${profiles.map(([k, p]) => `<button class="mkp ${k === i.profile ? 'on' : ''}" data-mkiprofile="${esc(k)}">${face(p, 'sm')}${esc(p.name)}</button>`).join('')}</div>
+      <h4>How to add the collection</h4>
+      <div class="seg"><button class="${i.mode === 'merge' ? 'on' : ''}" data-mkimode="merge">Merge</button><button class="${i.mode === 'overwrite' ? 'on' : ''}" data-mkimode="overwrite">Overwrite</button></div>
+      <p class="quiet">${i.mode === 'merge' ? 'Adds it and keeps everything already on the profile. If it is already there but set up differently, this version replaces it.' : 'Replaces every collection on the profile with just this.'}</p>
+    </div>
+    <div class="mfoot"><button class="btn wide0" data-mkigo="1">Add</button></div></div></div>`;
+}
+
+async function mkDoInstall() {
+  const i = mkInstall;
+  const key = i.profile;
+  const p = data.profiles?.[key];
+  if (!p) return toast('Pick a profile first.', true);
+  const list = i.mode === 'overwrite' ? [] : collectionsOf(p);
+  for (const c of clone(i.list)) {
+    const at = list.findIndex((x) => x.id === c.id);
+    at < 0 ? list.push(c) : (list[at] = c);
+  }
+  mkInstall = null;
+  await change(`Installed ${i.title} on ${p.name}`, (copy) => {
+    ensureProfile(copy, key).tables.person_pref['watch.collections'] = { name: 'watch.collections', value: JSON.stringify({ v: 1, list }) };
+  });
 }
 
 // ── Clicks ─────────────────────────────────────────────────────────
@@ -315,25 +451,48 @@ document.addEventListener('click', (e) => {
     });
   }
   if (d.mkcol) {
-    if (!profile()) return toast('Pick a profile first.', true);
     const c = clone(MARKET_COLLECTIONS.find((x) => x.id === d.mkcol));
     delete c.about;
-    const list = collectionsOf(profile());
-    const at = list.findIndex((x) => x.id === c.id);
-    at < 0 ? list.push(c) : (list[at] = c);
-    return saveCollections(list, `${at < 0 ? 'Installed' : 'Reset'} the collection ${c.title}`);
+    return mkOpenInstall(c.title, [c], c.about || '');
   }
+  if (d.mkcolimport) return mkImport($('#mkColLink')?.value || '');
+  if (d.mkimode) {
+    mkInstall.mode = d.mkimode;
+    return render();
+  }
+  if (d.mkiprofile) {
+    mkInstall.profile = d.mkiprofile;
+    return render();
+  }
+  if (d.mkiclose) {
+    mkInstall = null;
+    return render();
+  }
+  if (d.mkigo) return mkDoInstall();
   if (d.mkbadgelink) return mkBadgeFrom($('#mkBadgeLink')?.value || '');
   if (d.mkstep) {
     step = Number(d.mkstep);
     return render();
   }
-  if (d.mkbadge) {
-    const b = MARKET_BADGES.find((x) => x.id === d.mkbadge);
-    return change(`Badges: ${b.title}`, (copy) => {
+  if (d.mkver) {
+    const [id, i] = d.mkver.split(':');
+    mkVersion[id] = Number(i);
+    return render();
+  }
+  if (d.mkbadgeoff) {
+    return change("Badges: Vesper's own", (copy) => {
       copy.prefs ||= {};
-      copy.prefs['addons.badges'] = b.json;
-      copy.prefs['addons.badges_on'] = '1';
+      copy.prefs['addons.badges'] = '';
+    });
+  }
+  if (d.mkbadge) {
+    return mkSet(d.mkbadge).then((set) => {
+      if (!set) return toast('That set did not load. Try again in a moment.', true);
+      return change(`Badges: ${d.name}`, (copy) => {
+        copy.prefs ||= {};
+        copy.prefs['addons.badges'] = set.text;
+        copy.prefs['addons.badges_on'] = '1';
+      });
     });
   }
 });
@@ -355,7 +514,7 @@ async function mkBadgeFrom(t) {
   let n = 0;
   try {
     const j = JSON.parse(json);
-    const list = Array.isArray(j) ? j : j?.badges;
+    const list = Array.isArray(j) ? j : j?.badges || j?.filters;
     n = (list || []).filter((x) => (x?.pattern || x?.match || x?.regex) && (x?.label || x?.name || x?.text)).length;
   } catch {
     n = 0;
@@ -367,6 +526,12 @@ async function mkBadgeFrom(t) {
     copy.prefs['addons.badges_on'] = '1';
   });
 }
+
+document.addEventListener('change', (e) => {
+  if (e.target.id !== 'mkColFile' || !e.target.files?.[0]) return;
+  e.target.files[0].text().then(mkImportText);
+  e.target.value = '';
+});
 
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'mkFind') return;

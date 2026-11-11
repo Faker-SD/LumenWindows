@@ -76,8 +76,7 @@ class _WatchCollectionsPageState extends State<WatchCollectionsPage> {
     List<WatchCollection> got;
     try {
       final j = jsonDecode(t);
-      final raw = j is Map ? (j['list'] ?? [j]) : j;
-      got = [for (final x in (raw is List ? raw : const [])) ?WatchCollection.fromJson(x)];
+      got = [for (final x in watchCollectionList(j) ?? const []) ?WatchCollection.fromJson(x)];
     } on Object {
       got = [];
     }

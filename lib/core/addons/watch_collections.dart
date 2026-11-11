@@ -22,9 +22,17 @@ class CollectionSource {
   final String? genre;
 
   Map<String, Object?> toJson() => {'addon': addon, 'type': type, 'catalog': catalog, 'genre': ?genre};
-  static CollectionSource? fromJson(Object? j) => j is Map && j['addon'] is String && j['type'] is String && j['catalog'] is String
-      ? CollectionSource(addon: j['addon'] as String, type: j['type'] as String, catalog: j['catalog'] as String, genre: j['genre'] is String && (j['genre'] as String).isNotEmpty ? j['genre'] as String : null)
-      : null;
+
+  /// Reads Vesper's own form, and Nuvio's (addonId, catalogId) as well.
+  static CollectionSource? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final addon = j['addon'] ?? j['addonId'];
+    final catalog = j['catalog'] ?? j['catalogId'];
+    final type = j['type'];
+    if (addon is! String || catalog is! String || type is! String) return null;
+    final genre = j['genre'];
+    return CollectionSource(addon: addon, type: type, catalog: catalog, genre: genre is String && genre.isNotEmpty ? genre : null);
+  }
 }
 
 /// How a folder's card is drawn.
@@ -86,18 +94,25 @@ class CollectionFolder {
 
   static CollectionFolder? fromJson(Object? j) {
     if (j is! Map || j['id'] is! String) return null;
-    String? s(String k) => j[k] is String && (j[k] as String).trim().isNotEmpty ? (j[k] as String).trim() : null;
+    String? one(String k) => j[k] is String && (j[k] as String).trim().isNotEmpty ? (j[k] as String).trim() : null;
+    // The first of several names a field goes by: Vesper's, then Nuvio's.
+    String? s(String k, [List<String> also = const []]) => [k, ...also].map(one).nonNulls.firstOrNull;
+    final shape = (s('shape', ['tileShape', 'tile_shape']) ?? '').toLowerCase();
     return CollectionFolder(
       id: j['id'] as String,
-      title: s('title') ?? '',
-      shape: FolderShape.values.where((x) => x.name == j['shape']).firstOrNull ?? FolderShape.landscape,
-      color: s('color'),
-      cover: s('cover'),
-      logo: s('logo'),
-      background: s('background'),
-      gif: s('gif'),
-      emoji: s('emoji'),
-      hideName: j['hideName'] == true,
+      title: s('title', ['name']) ?? '',
+      shape: switch (shape) {
+        'poster' || 'portrait' || 'tall' => FolderShape.poster,
+        'square' => FolderShape.square,
+        _ => FolderShape.landscape,
+      },
+      color: s('color', ['backgroundColor', 'tileColor']),
+      cover: s('cover', ['coverImageUrl', 'coverImage', 'image', 'imageUrl']),
+      logo: s('logo', ['titleLogoUrl', 'logoUrl', 'titleLogo']),
+      background: s('background', ['backgroundImageUrl', 'backgroundUrl', 'backdrop']),
+      gif: s('gif', ['focusGifUrl', 'gifUrl', 'focusGif']),
+      emoji: s('emoji', ['coverEmoji']),
+      hideName: j['hideName'] == true || j['hideTitle'] == true,
       art: FolderArt.values.where((x) => x.name == j['art']).firstOrNull ?? FolderArt.backdrop,
       sources: [for (final x in (j['sources'] is List ? j['sources'] as List : const [])) ?CollectionSource.fromJson(x)],
     );
@@ -200,6 +215,16 @@ final defaultCollections = <WatchCollection>[
   ),
 ];
 
+/// The list of collections in saved or pasted JSON: a bare list, Vesper's
+/// {"list": [...]}, Nuvio's {"collections": [...]}, or one collection alone.
+List<Object?>? watchCollectionList(Object? j) => switch (j) {
+  final List l => l,
+  {'list': final List l} => l,
+  {'collections': final List l} => l,
+  {'folders': List _} => [j],
+  _ => null,
+};
+
 extension WatchCollections on Store {
   /// The profile's collections; the starting ones until it changes them.
   List<WatchCollection> get watchCollections {
@@ -207,8 +232,8 @@ extension WatchCollections on Store {
     if (raw == null || raw.isEmpty) return defaultCollections;
     try {
       final j = jsonDecode(raw);
-      final list = j is Map ? j['list'] : j;
-      if (list is! List) return defaultCollections;
+      final list = watchCollectionList(j);
+      if (list == null) return defaultCollections;
       return [for (final x in list) ?WatchCollection.fromJson(x)];
     } on Object {
       return defaultCollections;
@@ -230,8 +255,9 @@ extension WatchCollections on Store {
     return [
       for (final s in f.sources)
         for (final a in addons.where((a) => a.manifest.id == s.addon).take(1))
-          for (final c in a.manifest.catalogs.where((c) => c.type == s.type && c.id == s.catalog).take(1))
-            WatchGridSource(addonId: a.id, type: s.type, catalog: s.catalog, genre: s.genre, paged: c.extra.any((e) => e.name == 'skip')),
+          // Nuvio's "all" is every type the list comes in.
+          for (final c in a.manifest.catalogs.where((c) => (c.type == s.type || s.type == 'all') && c.id == s.catalog).take(s.type == 'all' ? 9 : 1))
+            WatchGridSource(addonId: a.id, type: c.type, catalog: s.catalog, genre: s.genre, paged: c.extra.any((e) => e.name == 'skip')),
     ];
   }
 }

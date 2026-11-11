@@ -59,12 +59,33 @@
       },
       {
         "title": "Subtitles",
-        "note": "",
+        "note": "in your language",
         "items": [
           {
-            "name": "OpenSubtitles",
-            "about": "Subtitles in most languages",
+            "name": "OpenSubtitles v3",
+            "about": "Stremio's own, no account needed",
+            "site": "https://www.opensubtitles.com",
             "manifest": "https://opensubtitles-v3.strem.io/manifest.json"
+          },
+          {
+            "name": "OpenSubtitles v3 PRO",
+            "about": "More choices, with a free OpenSubtitles account",
+            "site": "https://stremio-addons.net/addons/opensubtitles-pro"
+          },
+          {
+            "name": "SubSource",
+            "about": "Fresh, well-synced files for new releases",
+            "site": "https://stremio-addons.net/addons/subsource-subtitles"
+          },
+          {
+            "name": "SubMaker",
+            "about": "Many sources, with AI translation if you want it",
+            "site": "https://submaker.elfhosted.com"
+          },
+          {
+            "name": "Community Subtitles",
+            "about": "Subtitles people matched to each release",
+            "site": "https://stremio-community-subtitles.top"
           }
         ]
       }

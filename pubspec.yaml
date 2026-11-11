@@ -13,6 +13,7 @@ dependencies:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
   flutter_secure_storage_tizen: ^0.1.6
+  flutter_svg: ^2.3.3
   go_router: ^18.1.2
   http: ^1.6.0
   media_kit: ^1.2.6
