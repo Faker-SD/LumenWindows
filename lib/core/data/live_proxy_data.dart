@@ -83,7 +83,7 @@ extension LiveProxyData on Store {
       return;
     }
     try {
-      _bridge = await LiveBridge.start(s, onProblem: (t) => vlog.info('proxy', t));
+      _bridge = await LiveBridge.start(s, onProblem: (t) => vlog.info('proxy', t), onReport: (t) => vlog.info('proxy', t));
       useLiveRoute(LiveRoute(_bridge!.address, liveTvHosts()));
       liveProxyState.value = 'On: Live TV goes through ${s.kind.label} ${s.host}:${s.port}.';
       vlog.info('proxy', 'Live TV goes through a ${s.kind.label} proxy');

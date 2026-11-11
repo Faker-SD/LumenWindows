@@ -243,14 +243,17 @@ Future<String> testProxy(ProxySettings s, {List<(String, String)> providers = co
 /// The bridge: an HTTP proxy on 127.0.0.1 that sends every connection on
 /// through the VPN's proxy, and any to this computer or the home network direct.
 class LiveBridge {
-  LiveBridge._(this._server, this.settings, this.onProblem) {
+  LiveBridge._(this._server, this.settings, this.onProblem, this.onReport) {
     _server.listen(_serve, onError: (Object _) {});
   }
 
   /// [onProblem] hears, in words, each connection the proxy could not make.
-  static Future<LiveBridge> start(ProxySettings s, {void Function(String)? onProblem}) async => LiveBridge._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), s, onProblem);
+  /// [onReport] hears a line on each connection to the provider, as it ends.
+  static Future<LiveBridge> start(ProxySettings s, {void Function(String)? onProblem, void Function(String)? onReport}) async =>
+      LiveBridge._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), s, onProblem, onReport);
 
   final void Function(String)? onProblem;
+  final void Function(String)? onReport;
 
   final ServerSocket _server;
   final ProxySettings settings;
@@ -288,6 +291,7 @@ class LiveBridge {
         send = ascii.encode('$method $path ${first[2]}\r\n${keep.join('\r\n')}\r\nConnection: close\r\n\r\n');
       }
       target = '$host:$port';
+      final began = DateTime.now();
       final _Reader ur;
       if (_local(host)) {
         up = await Socket.connect(host, port, timeout: _wait);
@@ -316,12 +320,49 @@ class LiveBridge {
         client.destroy();
       }
 
-      final a = link.addStream(r.rest()).then((_) => end(), onError: (Object _) => end());
-      final b = client.addStream(ur.rest()).then((_) async {
+      // For the log, each connection to the provider in a line: how long the
+      // proxy took, what the provider answered, how much came and who ended it.
+      final linked = DateTime.now();
+      var bytes = 0;
+      DateTime? firstByte;
+      var answer = '';
+      var endedBy = 'the provider';
+      final fromUp = ur.rest().map((d) {
+        if (firstByte == null) {
+          firstByte = DateTime.now();
+          if (send != null) {
+            final line = latin1.decode(d.take(200).toList()).split('\r\n').first;
+            if (line.startsWith('HTTP/')) answer = ', answered ${line.substring(line.indexOf(' ') + 1)}';
+          }
+        }
+        bytes += d.length;
+        return d;
+      });
+      final a = link
+          .addStream(r.rest())
+          .then(
+            (_) {
+              if (!over) endedBy = 'the player';
+              end();
+            },
+            onError: (Object _) {
+              if (!over) endedBy = 'the player';
+              end();
+            },
+          );
+      final b = client.addStream(fromUp).then((_) async {
         await client.close();
         end();
       }, onError: (Object _) => end());
       await Future.wait([a, b]);
+      if (!_local(host)) {
+        int ms(DateTime t) => t.difference(linked).inMilliseconds;
+        onReport?.call(
+          'Port $port: through the proxy in ${linked.difference(began).inMilliseconds} ms$answer, '
+          '${firstByte == null ? 'no data at all' : 'first data after ${ms(firstByte!)} ms, ${(bytes / 1024).toStringAsFixed(0)} KB'} '
+          'in ${(ms(DateTime.now()) / 1000).toStringAsFixed(1)} s, ended by $endedBy',
+        );
+      }
     } on Object catch (e) {
       if (target.isNotEmpty) onProblem?.call('Could not reach $target: ${e is ProxyFailure ? e.message : e.runtimeType}');
       try {
