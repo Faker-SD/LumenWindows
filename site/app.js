@@ -220,14 +220,32 @@ function setPersonPref(name, value, what) {
 
 const personPref = (name) => profile()?.tables?.person_pref?.[name]?.value;
 
-// ── Drawing ────────────────────────────────────────────────────────
+// ── More state ─────────────────────────────────────────────────────
+
+const AVATARS = [
+  ...Array.from({ length: 12 }, (_, i) => `lorelei_${i + 1}`),
+  ...Array.from({ length: 12 }, (_, i) => `notionists_${i + 1}`),
+  ...Array.from({ length: 8 }, (_, i) => `openpeeps_${i + 1}`),
+  ...Array.from({ length: 8 }, (_, i) => `pixelart_${i + 1}`),
+  ...Array.from({ length: 4 }, (_, i) => `bottts_${i + 1}`),
+  ...Array.from({ length: 4 }, (_, i) => `thumbs_${i + 1}`),
+];
+let profTab = 'addons';
+let setTab = 'look';
+let wide = false;
+let narrowRail = localStorage.getItem('vesper.setup.rail') === 'narrow';
+let pickingPicture = false;
+const desk = { from: null, to: new Set(), what: new Set(['addons', 'settings']), mode: 'merge', preview: null };
+
+// ── Drawing helpers ────────────────────────────────────────────────
 
 function face(p, cls = '') {
   const colors = ['#3d7bd9', '#d9583d', '#3db88a', '#b04dd6', '#e0a93a', '#4db6d6', '#d64d7e', '#7a8c3d'];
   const name = p?.name || '?';
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const url = typeof p?.avatar === 'string' && p.avatar.startsWith('http') ? p.avatar : null;
+  const a = typeof p?.avatar === 'string' ? p.avatar : null;
+  const url = a?.startsWith('http') ? a : a && AVATARS.includes(a) ? `avatars/${a}.png` : null;
   return url
     ? `<span class="dot ${cls}" style="background-image:url('${esc(url)}')"></span>`
     : `<span class="dot ${cls}" style="background:${colors[h % colors.length]}">${esc(name[0]?.toUpperCase() || '?')}</span>`;
@@ -242,6 +260,19 @@ function toast(msg, bad) {
   toast.t = setTimeout(() => t.classList.remove('show'), 3800);
 }
 
+const logoOf = (m) => (m?.logo ? `<img src="${esc(m.logo)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))">` : '<span class="ph"></span>');
+const hostOf = (link) => {
+  if (link === VESPER_CATALOG) return 'built into Vesper';
+  try {
+    return new URL(link).host;
+  } catch {
+    return '';
+  }
+};
+const rows = (p, t) => Object.entries(p?.tables?.[t] || {});
+const mins = (ms) => `${Math.round((Number(ms) || 0) / 60000)}m`;
+const done = (r) => (Number(r.len_ms) || 0) > 0 && (Number(r.pos_ms) || 0) / Number(r.len_ms) >= 0.92;
+
 async function sidePanel() {
   const p = profile();
   if (!p) return '';
@@ -251,7 +282,7 @@ async function sidePanel() {
     const m = await manifestOf(a.link);
     for (const k of kinds(m)) groups[k].push(m || { name: a.link });
   }
-  const it = (m) => `<div class="it">${m.logo ? `<img src="${esc(m.logo)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))">` : '<span class="ph"></span>'}${esc(m.name)}</div>`;
+  const it = (m) => `<div class="it">${logoOf(m)}${esc(m.name)}</div>`;
   const sec = (t, arr) => (arr.length ? `<h4>${t}</h4>${arr.map(it).join('')}` : '');
   const keys = data.keys || {};
   return `<aside class="side">
@@ -265,6 +296,8 @@ async function sidePanel() {
     ${thisRun.length ? thisRun.map((w) => `<div class="kv">${esc(w)}</div>`).join('') : '<div class="empty">Nothing saved yet</div>'}
   </aside>`;
 }
+
+// ── The setup wizard ───────────────────────────────────────────────
 
 const STEPS = ['Account & profile', 'API keys', 'Streams', 'Home screen', 'Done'];
 
@@ -280,9 +313,11 @@ function stepsBar() {
 function whoBar() {
   const p = profile();
   if (!p) return `<div class="bar"><span class="who quiet">No profile picked yet</span><span class="quiet">Pick or create a profile to carry on.</span><button class="btn ghost small" data-go="next" disabled>Continue</button></div>`;
+  const tail = step < 5
+    ? `<button class="btn ghost small" data-go="skip">${step === 1 || stepDid.has(step) ? 'Continue' : 'Skip this step'}</button>`
+    : `<span class="quiet">${thisRun.length ? '' : `Nothing was saved to ${esc(p.name)}.`}</span><button class="btn small" data-act="finish">Finish</button>`;
   return `<div class="bar"><span class="who">${face(p, 'sm')}<span>Setting up <b>${esc(p.name)}</b> on ${esc(session.email)}</span><button class="btn ghost small" data-act="exit">Exit setup</button></span>
-    ${step > 1 ? '<button class="btn ghost small" data-go="back">Back</button>' : ''}
-    ${step < 5 ? `<button class="btn ghost small" data-go="skip">${step === 1 || stepDid.has(step) ? 'Continue' : 'Skip this step'}</button>` : '<button class="btn small" data-act="finish">Finish</button>'}</div>`;
+    ${step > 1 && step < 5 ? '<button class="btn ghost small" data-go="back">Back</button>' : ''}${tail}</div>`;
 }
 
 function stepOne() {
@@ -307,9 +342,13 @@ function stepOne() {
   }
   return `<h2>Which profile are we setting up?</h2><p class="lead">Everything the wizard sets up goes to this one profile.</p>
     <select class="t" disabled><option>${esc(session.email)}</option></select>
-    <div class="faces">${profiles.map(([k, p]) => `<button class="face ${k === picked ? 'on' : ''}" data-pick="${esc(k)}">${face(p)}${esc(p.name)}</button>`).join('')}
-    <button class="face add" data-first="new"><span class="dot" style="background:var(--raised)">+</span>New profile</button></div>
+    ${facesRow(profiles, true)}
     ${profiles.length ? '' : '<p class="lead" style="margin-top:18px">No profiles on this account yet. Sign in to Vesper on a device once, or make one here.</p>'}`;
+}
+
+function facesRow(profiles, withNew) {
+  return `<div class="faces">${profiles.map(([k, p]) => `<button class="face ${k === picked ? 'on' : ''}" data-pick="${esc(k)}">${face(p)}${esc(p.name)}${p.kids ? '<small class="badge">Kids</small>' : ''}</button>`).join('')}
+    ${withNew ? '<button class="face add" data-first="new" data-page-to="wizard"><span class="dot" style="background:var(--raised)">+</span>New profile</button>' : ''}</div>`;
 }
 
 function keyCard(id, title, about, link, linkName, how) {
@@ -330,13 +369,13 @@ function stepTwo() {
 
 async function addonList(kind) {
   const p = profile();
-  const rows = [];
+  const out = [];
   for (const [k, a] of Object.entries(p?.addons || {}).sort((x, y) => (x[1].pos || 0) - (y[1].pos || 0))) {
     const m = await manifestOf(a.link);
     if (kind && !kinds(m).includes(kind)) continue;
-    rows.push(`<div class="addon">${m?.logo ? `<img src="${esc(m.logo)}" alt="">` : '<span class="ph"></span>'}<div class="nm"><b>${esc(m?.name || 'Addon')}</b><span>${esc(kinds(m).join(' · '))}${m ? '' : ' · did not answer'}</span></div><button class="x" title="Remove" data-remove="${esc(k)}" data-name="${esc(m?.name || 'an addon')}">×</button></div>`);
+    out.push(`<div class="addon">${logoOf(m)}<div class="nm"><b>${esc(m?.name || 'Addon')}</b><span>${esc(kinds(m).join(' · '))}${m ? '' : ' · did not answer'}</span></div><button class="x" title="Remove" data-remove="${esc(k)}" data-name="${esc(m?.name || 'an addon')}">×</button></div>`);
   }
-  return rows.length ? `<div class="addons">${rows.join('')}</div>` : '<p class="lead" style="margin-top:14px">None yet.</p>';
+  return out.length ? `<div class="addons">${out.join('')}</div>` : '<p class="lead" style="margin-top:14px">None yet.</p>';
 }
 
 async function stepThree() {
@@ -352,12 +391,12 @@ async function stepThree() {
       <a class="addon" href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener"><span class="ph"></span><div class="nm"><b>Torrentio</b><span>The classic, with any debrid service</span></div></a>
       <a class="addon" href="https://comet.elfhosted.com/configure" target="_blank" rel="noopener"><span class="ph"></span><div class="nm"><b>Comet</b><span>Fast, debrid only</span></div></a>
     </div>` : ''}
-    <h3 style="font:600 20px var(--serif);margin:26px 0 10px">Paste an addon link</h3>
+    <h3 class="h3">Paste an addon link</h3>
     <div class="row"><input class="t" id="addStream" placeholder="https://…/manifest.json"><button class="btn" data-add="addStream">Add</button></div>
-    <h3 style="font:600 20px var(--serif);margin:26px 0 0">Stream addons on this profile</h3>
+    <h3 class="h3">Stream addons on this profile</h3>
     ${await addonList('streams')}
-    <h3 style="font:600 20px var(--serif);margin:26px 0 10px">When you press Play</h3>
-    <select class="t" id="autoplay">${Object.entries(opts).map(([k, v]) => `<option value="${k}" ${k === auto ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+    <h3 class="h3">When you press Play</h3>
+    <select class="t" data-pref="watch.autoplay">${Object.entries(opts).map(([k, v]) => `<option value="${k}" ${k === auto ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
 }
 
 async function stepFour() {
@@ -367,11 +406,11 @@ async function stepFour() {
       <button class="choice" data-add-link="${VESPER_CATALOG}"><h3>Use Vesper's catalogs</h3><p>Trending, popular, streaming services and what is new, from TMDB. Nothing to set up.</p></button>
       <button class="choice teal" data-focus="addMeta"><h3>Use other sources</h3><p>Set up AIOMetadata, Bingecat, Cinemeta and others on their own sites, and paste the links back.</p></button>
     </div>
-    <h3 style="font:600 20px var(--serif);margin:26px 0 10px">Paste a catalog addon link</h3>
+    <h3 class="h3">Paste a catalog addon link</h3>
     <div class="row"><input class="t" id="addMeta" placeholder="https://…/manifest.json"><button class="btn" data-add="addMeta">Add</button></div>
-    <h3 style="font:600 20px var(--serif);margin:26px 0 0">Catalog addons on this profile</h3>
+    <h3 class="h3">Catalog addons on this profile</h3>
     ${await addonList('metadata')}
-    <div class="key" style="margin-top:22px"><div class="head"><b>Hide films not out yet</b><button class="btn ${soon ? '' : 'ghost'} small" data-soon="${soon ? '0' : '1'}">${soon ? 'On' : 'Off'}</button></div>
+    <div class="key" style="margin-top:22px"><div class="head"><b>Hide films not out yet</b>${toggle('watch.hide_soon', soon)}</div>
     <p>Films whose poster says Coming soon or Coming to cinemas leave Home.</p></div>
     <p class="lead">Rows are put in order and hidden on Home itself, with Customize, on a device.</p>`;
 }
@@ -379,18 +418,18 @@ async function stepFour() {
 function stepFive() {
   const p = profile();
   return `<h2>That's the setup done.</h2><p class="lead">Here's what was saved, and what to do next.</p>
-    <h3 style="font:600 20px var(--serif)">What the wizard did</h3>
+    <h3 class="h3">What the wizard did</h3>
     <div class="summary">${thisRun.length ? thisRun.map((w) => `<div><b>✓</b> ${esc(w)}</div>`).join('') : `<div>Nothing was saved to ${esc(p?.name || 'this profile')}: every step was skipped.</div>`}</div>
-    <h3 style="font:600 20px var(--serif)">Worth doing next</h3>
+    <h3 class="h3">Worth doing next</h3>
     <ul class="next">
       <li>Open <b>Vesper</b> on your device and sign in with this account in Settings, You, Account: everything loads at its next sync.</li>
-      <li>Open <b>${esc(p?.name || 'the profile')}</b> on the device, so its addons come in.</li>
-      <li>Arrange Home's rows with <b>Customize</b>, on Home itself.</li>
+      <li>Use <b>Sync desk</b> to copy this profile onto your other profiles instead of doing all this again.</li>
+      <li>See it all on <b>Home</b>, and fine-tune it on <b>Profile</b>.</li>
     </ul>`;
 }
 
 async function wizard() {
-  let body = '';
+  let body;
   if (step === 1) body = stepOne();
   else if (!profile()) {
     step = 1;
@@ -403,40 +442,281 @@ async function wizard() {
     ${stepsBar()}${whoBar()}<div class="cols"><section class="pane">${body}</section>${await sidePanel()}</div>`;
 }
 
-async function profilesPage() {
-  const list = Object.entries(data.profiles || {});
-  return `<div class="eyebrow">Profiles</div><h1>Everyone on this account.</h1><p class="lead">Profiles made here appear on every device at its next sync.</p>
-    <div class="cols"><section class="pane"><div class="faces">${list.map(([k, p]) => `<button class="face ${k === picked ? 'on' : ''}" data-pick="${esc(k)}">${face(p)}${esc(p.name)}${p.kids ? '<small class="badge">Kids</small>' : ''}</button>`).join('')}</div>
-    <h3 style="font:600 20px var(--serif);margin:28px 0 10px">Add a profile</h3>
-    <div class="row" style="max-width:520px"><input class="t" id="newName" maxlength="30" placeholder="Name"><button class="btn" data-act="create">Create</button></div></section>${await sidePanel()}</div>`;
+// ── Home: what each catalog addon shows ───────────────────────────
+
+const catalogs = new Map();
+async function catalogOf(link, c) {
+  const key = `${link}|${c.type}|${c.id}`;
+  if (!catalogs.has(key)) {
+    const u = new URL(link);
+    const url = `${u.origin}${u.pathname}/catalog/${encodeURIComponent(c.type)}/${encodeURIComponent(c.id)}.json${u.search}`;
+    catalogs.set(key, fetch(url).then((r) => (r.ok ? r.json() : null)).then((j) => (Array.isArray(j?.metas) ? j.metas.slice(0, 20) : [])).catch(() => []));
+  }
+  return catalogs.get(key);
 }
 
-async function addonsPage() {
-  if (!profile()) return `<div class="eyebrow">Addons</div><h1>Pick a profile first.</h1><p class="lead">Addons belong to one profile. <a href="#" data-page-link="profiles">Choose one</a>.</p>`;
-  return `<div class="eyebrow">Addons</div><h1>${esc(profile().name)}'s addons.</h1><p class="lead">Streams, catalogs and subtitles, in the order Vesper uses them.</p>
-    <div class="cols"><section class="pane"><div class="row"><input class="t" id="addAny" placeholder="Paste any addon link: https://…/manifest.json"><button class="btn" data-add="addAny">Add</button></div>
-    ${await addonList(null)}</section>${await sidePanel()}</div>`;
+async function homePage() {
+  const p = profile();
+  if (!p) return pickFirst('Home');
+  const lists = [];
+  for (const [, a] of Object.entries(p.addons || {}).sort((x, y) => (x[1].pos || 0) - (y[1].pos || 0))) {
+    if (a.enabled === 0) continue;
+    if (a.link === VESPER_CATALOG) {
+      lists.push({ name: 'Vesper Catalog', addon: 'Vesper', note: 'Trending, popular, streaming services and more: these rows are made inside the app, so they show there.' });
+      continue;
+    }
+    const m = await manifestOf(a.link);
+    for (const c of m?.catalogs || []) {
+      const required = (c.extra || []).some((e) => e.isRequired) || (c.extraRequired || []).length;
+      if (required) continue;
+      lists.push({ name: c.name || c.type, addon: m.name, link: a.link, c });
+      if (lists.length >= 14) break;
+    }
+  }
+  const strips = await Promise.all(lists.map(async (l) => {
+    if (!l.c) return `<div class="shelf"><div class="shelf-h"><b>${esc(l.name)}</b><span>${esc(l.addon)}</span></div><p class="lead">${esc(l.note)}</p></div>`;
+    const metas = await catalogOf(l.link, l.c);
+    if (!metas.length) return '';
+    return `<div class="shelf"><div class="shelf-h"><b>${esc(l.name)}</b><span>${esc(l.addon)}</span></div><div class="posters">${metas.map((m) => `<div class="poster"><div class="pimg" style="${m.poster ? `background-image:url('${esc(m.poster)}')` : ''}">${m.poster ? '' : esc(m.name)}</div><b>${esc(m.name)}</b><span>${esc(m.releaseInfo || m.year || '')}</span></div>`).join('')}</div></div>`;
+  }));
+  return `<div class="eyebrow">Home</div><h1>${esc(p.name)}'s Home.</h1><p class="lead">The lists ${esc(p.name)}'s addons give, as Home shows them. Arrange and hide them with Customize, on a device.</p>
+    <section class="pane wide"><div class="bar" style="margin-bottom:22px"><span class="who">${face(p, 'sm')}<b>${esc(p.name)}</b></span><button class="btn small" data-page-link="profile">Edit</button></div>
+    ${strips.join('') || '<p class="lead">No catalog addon on this profile yet. Add one on Profile, or in the setup wizard.</p>'}</section>`;
 }
 
-async function keysPage() {
+function pickFirst(what) {
+  const profiles = Object.entries(data.profiles || {});
+  return `<div class="eyebrow">${what}</div><h1>Pick a profile first.</h1><p class="lead">Choose whose ${what.toLowerCase()} to open.</p><section class="pane" style="min-height:0">${facesRow(profiles, false)}</section>`;
+}
+
+// ── Profile ────────────────────────────────────────────────────────
+
+function toggle(name, on, extra = '') {
+  return `<button class="sw ${on ? 'on' : ''}" data-pref="${name}" data-val="${on ? '0' : '1'}" ${extra} title="${on ? 'On' : 'Off'}"><i></i></button>`;
+}
+
+function pills(name, value, options) {
+  return `<div class="pills">${Object.entries(options).map(([k, v]) => `<button class="pill ${String(k) === String(value) ? 'on' : ''}" data-pref="${name}" data-val="${esc(k)}">${esc(v)}</button>`).join('')}</div>`;
+}
+
+function setRow(title, about, control) {
+  return `<div class="set"><div><b>${title}</b>${about ? `<span>${about}</span>` : ''}</div><div class="ctl">${control}</div></div>`;
+}
+
+function lookOf() {
+  try {
+    return JSON.parse(personPref('watch.look') || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function lookPills(field, value, options) {
+  return `<div class="pills">${Object.entries(options).map(([k, v]) => `<button class="pill ${String(k) === String(value) ? 'on' : ''}" data-look="${field}" data-val="${esc(k)}">${v}</button>`).join('')}</div>`;
+}
+
+function settingsTab() {
+  const look = lookOf();
+  const pp = (n) => personPref(n);
+  const tabs = { look: 'Appearance', play: 'Playback', sources: 'Sources' };
+  let body = '';
+  if (setTab === 'look') {
+    const accents = { white: '#f5f5f5', crimson: '#e53935', ocean: '#1e88e5', violet: '#8e24aa', emerald: '#43a047', amber: '#fb8c00', rose: '#d81b60' };
+    body = setRow('Accent', 'Play buttons, focus and the app tile', `<div class="pills">${Object.entries(accents).map(([k, c]) => `<button class="pill ${(look.accent || 'white') === k ? 'on' : ''}" data-look="accent" data-val="${k}"><i class="swatch" style="background:${c}"></i>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`)
+      + setRow('Pure black', 'Best on OLED screens', `<button class="sw ${look.black ? 'on' : ''}" data-look="black" data-val="${look.black ? 'false' : 'true'}"><i></i></button>`)
+      + setRow('Home banner', 'The big title at the top of Home', lookPills('banner', look.banner || 'changes', { changes: 'Changes', still: 'Still', off: 'Off' }))
+      + setRow('Poster size', '', lookPills('posters', look.posters || 'medium', { small: 'Small', medium: 'Medium', large: 'Large' }))
+      + setRow('Names under posters', '', `<button class="sw ${look.names !== false ? 'on' : ''}" data-look="names" data-val="${look.names !== false ? 'false' : 'true'}"><i></i></button>`)
+      + setRow('Corners', '', lookPills('corners', look.corners || 'round', { square: 'Square', soft: 'Soft', round: 'Round' }))
+      + setRow('Hide films not out yet', 'Films whose poster says Coming soon or Coming to cinemas leave Home', toggle('watch.hide_soon', pp('watch.hide_soon') === '1'));
+  } else if (setTab === 'play') {
+    body = setRow('Autoplay', 'What Play does', pills('watch.autoplay', pp('watch.autoplay') || 'first', { first: 'First addon in my list', best: 'Best ready stream', last: 'Same as last time', off: 'Off, I pick' }))
+      + setRow('Clicking a film', 'Open its page, or play it straight away', pills('watch.click', pp('watch.click') === 'play' ? 'play' : 'page', { page: 'Open its page', play: 'Play it' }))
+      + setRow('Best quality up to', 'Autoplay never picks sharper than this', pills('watch.auto.max', ['1080', '720'].includes(pp('watch.auto.max')) ? pp('watch.auto.max') : '2160', { 2160: '4K', 1080: '1080p', 720: '720p' }))
+      + setRow('Prefer audio language', 'Read from what each stream says about itself', pills('watch.auto.language', pp('watch.auto.language') || '', { '': 'Any', English: 'English', Spanish: 'Spanish', French: 'French', German: 'German', Italian: 'Italian', Portuguese: 'Portuguese', Japanese: 'Japanese' }))
+      + setRow('Prefer smaller files', 'Of the same quality, the smaller file first', toggle('watch.auto.smaller', pp('watch.auto.smaller') === '1'))
+      + setRow('Continue watching after', 'How far in a title goes on Continue watching', pills('watch.keep_from', pp('watch.keep_from') || '30', { 10: '10 s', 30: '30 s', 60: '1 min', 120: '2 min', 300: '5 min' }));
+  } else {
+    body = setRow('Most of each quality, per addon', 'Say 3 keeps three 4K, three 1080p and three 720p from each addon', pills('watch.trim.per', pp('watch.trim.per') || '0', { 0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10' }))
+      + setRow('Smallest file', 'Leaves out files under this size', pills('watch.trim.min', pp('watch.trim.min') || '0', { 0: 'No limit', 0.5: '0.5 GB', 1: '1 GB', 2: '2 GB' }))
+      + setRow('Biggest file', 'Leaves out files over this size', pills('watch.trim.max', pp('watch.trim.max') || '0', { 0: 'No limit', 5: '5 GB', 10: '10 GB', 20: '20 GB', 40: '40 GB' }))
+      + setRow('Skip CAM and screener copies', 'Copies filmed in a cinema, or sent out early', toggle('watch.auto.nocam', pp('watch.auto.nocam') !== '0'))
+      + setRow('Only ready streams', 'Cached on your debrid service, or direct links', toggle('watch.trim.cached', pp('watch.trim.cached') === '1'))
+      + setRow('Leave out HEVC (x265)', 'For screens or computers that stutter on it', toggle('watch.trim.hevc', pp('watch.trim.hevc') === '1'))
+      + setRow('Leave out Dolby Vision', 'Its colors look wrong on screens without it', toggle('watch.trim.dv', pp('watch.trim.dv') === '1'))
+      + setRow('Most subtitles of each language', 'Say 3 lists three Spanish, three English and so on', pills('watch.sub_most', pp('watch.sub_most') || '0', { 0: 'All', 1: '1', 2: '2', 3: '3', 5: '5', 10: '10' }));
+  }
+  return `<div class="subtabs">${Object.entries(tabs).map(([k, v]) => `<button class="${k === setTab ? 'on' : ''}" data-settab="${k}">${v}</button>`).join('')}</div>${body}`;
+}
+
+async function addonsTab() {
+  const p = profile();
+  const list = Object.entries(p.addons || {}).sort((x, y) => (x[1].pos || 0) - (y[1].pos || 0));
+  const out = [];
+  for (const [i, [k, a]] of list.entries()) {
+    const m = await manifestOf(a.link);
+    const configurable = a.link !== VESPER_CATALOG && (m?.behaviorHints?.configurable || m?.behaviorHints?.configurationRequired);
+    out.push(`<div class="addon" draggable="true" data-drag="${esc(k)}">
+      <span class="grip" title="Drag to reorder">⠿</span>
+      <button class="sw ${a.enabled === 0 ? '' : 'on'}" data-enable="${esc(k)}" title="${a.enabled === 0 ? 'Off' : 'On'}"><i></i></button>
+      ${logoOf(m)}<div class="nm"><b>${esc(m?.name || 'Addon')}</b><span>${esc(hostOf(a.link))}</span></div>
+      <button class="mv" data-move="${esc(k)}" data-by="-1" ${i === 0 ? 'disabled' : ''} title="Move up">↑</button>
+      <button class="mv" data-move="${esc(k)}" data-by="1" ${i === list.length - 1 ? 'disabled' : ''} title="Move down">↓</button>
+      ${configurable ? `<a class="btn ghost small" href="${esc(a.link.replace(/(\?.*)?$/, '/configure$1'))}" target="_blank" rel="noopener">Configure</a>` : ''}
+      <button class="x" title="Remove" data-remove="${esc(k)}" data-name="${esc(m?.name || 'an addon')}">×</button></div>`);
+  }
+  return `<div class="tab-h"><h3>Add-ons</h3><div class="row" style="flex:1;max-width:620px"><input class="t" id="addAny" placeholder="Paste an addon link: https://…/manifest.json"><button class="btn small" data-add="addAny">+ Add add-on</button></div></div>
+    ${out.length ? `<div class="addons">${out.join('')}</div>` : '<p class="lead">No addons on this profile yet, or it has not been opened on a device since signing in.</p>'}`;
+}
+
+function progressTab(finished) {
+  const p = profile();
+  const list = rows(p, 'watch_progress').filter(([, r]) => done(r) === finished).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  const title = finished ? 'Watched' : 'Watch progress';
+  const count = finished ? `${list.length} watched` : `${list.length} in progress`;
+  return `<div class="tab-h"><h3>${title}</h3><span class="quiet">${count}</span></div>
+    <div class="lines">${list.map(([k, r]) => {
+      const pct = r.len_ms ? Math.min(100, Math.round((r.pos_ms / r.len_ms) * 100)) : 0;
+      return `<div class="line"><div class="nm"><b>${esc(r.name)}</b>${r.label ? `<span>${esc(r.label)}</span>` : ''}</div>${finished ? `<span class="quiet">${esc(r.type)}</span>` : `<span class="track"><i style="width:${pct}%"></i></span><span class="quiet mono">${mins(r.pos_ms)} / ${mins(r.len_ms)} (${pct}%)</span>`}<button class="x" title="Remove" data-unrow="watch_progress" data-k="${esc(k)}" data-name="${esc(r.name)}">×</button></div>`;
+    }).join('') || '<p class="lead">Nothing here yet.</p>'}</div>`;
+}
+
+function libraryTab() {
+  const list = rows(profile(), 'watch_library').sort((a, b) => (b[1].added_at || 0) - (a[1].added_at || 0));
+  return `<div class="tab-h"><h3>Library</h3><span class="quiet">${list.length} saved</span></div>
+    <div class="lines">${list.map(([k, r]) => `<div class="line">${r.poster ? `<span class="thumb" style="background-image:url('${esc(r.poster)}')"></span>` : ''}<div class="nm"><b>${esc(r.name)}</b><span>${esc(r.release_info || '')}</span></div><span class="quiet">${esc(r.type)}</span><button class="x" title="Remove" data-unrow="watch_library" data-k="${esc(k)}" data-name="${esc(r.name)}">×</button></div>`).join('') || '<p class="lead">Nothing saved yet.</p>'}</div>`;
+}
+
+async function profilePage() {
+  const profiles = Object.entries(data.profiles || {});
+  const p = profile();
+  if (!p) return pickFirst('Profile');
+  const nAddons = Object.keys(p.addons || {}).length;
+  const prog = rows(p, 'watch_progress');
+  const nLib = rows(p, 'watch_library').length;
+  const tabs = { addons: 'Add-ons', settings: 'Settings', progress: 'Watch progress', watched: 'Watched', library: 'Library' };
+  const body = profTab === 'addons' ? await addonsTab() : profTab === 'settings' ? settingsTab() : profTab === 'progress' ? progressTab(false) : profTab === 'watched' ? progressTab(true) : libraryTab();
+  const a = typeof p.avatar === 'string' && p.avatar.startsWith('http') ? p.avatar : '';
+  return `<section class="pane hero3">
+      <div><div class="eyebrow">Profile</div><h2>Open one profile and edit it.</h2><p class="lead">Add-ons, settings, progress and Library. Changes save as you make them.</p></div>
+      <div class="pickcol"><div class="eyebrow">Choose a profile</div><label class="f">Account</label><select class="t" disabled><option>${esc(session.email)}</option></select><label class="f">Profile</label>${facesRow(profiles, false)}</div>
+      <div class="statcol"><div class="ring">${face(p, 'xl')}</div><div class="stats"><div><b>${nAddons}</b><span>Add-ons</span></div><div><b>${prog.length}</b><span>Watching</span></div><div><b>${nLib}</b><span>Library</span></div></div></div>
+    </section>
+    <section class="pane namebar"><div><label class="f">Profile name</label><input class="t" value="${esc(p.name)}" disabled title="Rename it on a device: Settings, You, Edit profile"></div>
+      <div><label class="f">Profile picture link</label><input class="t" id="picLink" placeholder="https://…" value="${esc(a)}"></div>
+      ${face(p, 'sm')}<button class="btn ghost small" data-act="pictures">Choose picture</button><button class="btn small" data-act="savepic">Save</button></section>
+    ${pickingPicture ? `<section class="pane" style="min-height:0"><div class="tab-h"><h3>Choose a picture</h3><button class="btn ghost small" data-act="nopic">Use the letter</button></div><div class="avatars">${AVATARS.map((n) => `<button class="av ${p.avatar === n ? 'on' : ''}" data-avatar="${n}" style="background-image:url('avatars/${n}.png')"></button>`).join('')}</div></section>` : ''}
+    <section class="pane ${wide ? 'full' : ''}"><div class="tabs2">${Object.entries(tabs).map(([k, v]) => `<button class="${k === profTab ? 'on' : ''}" data-proftab="${k}">${v}</button>`).join('')}<button class="exp" data-act="wide" title="Bigger">⤢</button></div>${body}</section>`;
+}
+
+// ── Sync desk ──────────────────────────────────────────────────────
+
+const WHAT = {
+  addons: ['Add-ons', (p) => Object.keys(p.addons || {}).length],
+  settings: ['Settings', (p) => rows(p, 'person_pref').length],
+  library: ['Library', (p) => rows(p, 'watch_library').length],
+  progress: ['Watch progress', (p) => rows(p, 'watch_progress').filter(([, r]) => !done(r)).length],
+  watched: ['Watched history', (p) => rows(p, 'watch_progress').filter(([, r]) => done(r)).length],
+};
+
+function deskPlan() {
+  const from = data.profiles[desk.from];
+  if (!from || !desk.to.size || !desk.what.size) return null;
+  const plan = [];
+  for (const k of desk.to) {
+    const to = data.profiles[k];
+    if (!to) continue;
+    const lines = [];
+    for (const w of desk.what) {
+      const n = WHAT[w][1](from);
+      const had = WHAT[w][1](to);
+      lines.push(`${WHAT[w][0]}: ${desk.mode === 'replace' ? `${had} replaced by ${n}` : `${n} copied in, ${had} already there`}`);
+    }
+    plan.push({ name: to.name, lines });
+  }
+  return plan;
+}
+
+function applyDesk(copy) {
+  const from = copy.profiles[desk.from];
+  for (const k of desk.to) {
+    if (!copy.profiles[k]) continue;
+    const to = ensureProfile(copy, k);
+    const tables = (src) => src?.tables || {};
+    const copyRows = (t, keep) => {
+      const src = Object.entries(tables(from)[t] || {}).filter(([, r]) => keep(r));
+      const dst = (to.tables[t] ||= {});
+      if (desk.mode === 'replace') for (const [rk, r] of Object.entries(dst)) if (keep(r)) delete dst[rk];
+      for (const [rk, r] of src) dst[rk] = JSON.parse(JSON.stringify(r));
+    };
+    if (desk.what.has('addons')) {
+      if (desk.mode === 'replace') to.addons = {};
+      for (const [ak, a] of Object.entries(from.addons || {})) to.addons[ak] = { ...a };
+    }
+    if (desk.what.has('settings')) copyRows('person_pref', () => true);
+    if (desk.what.has('library')) copyRows('watch_library', () => true);
+    if (desk.what.has('progress')) copyRows('watch_progress', (r) => !done(r));
+    if (desk.what.has('watched')) copyRows('watch_progress', (r) => done(r));
+  }
+}
+
+function deskPage() {
+  const profiles = Object.entries(data.profiles || {});
+  const from = data.profiles[desk.from];
+  const plan = desk.preview ? deskPlan() : null;
+  return `<div class="eyebrow">Sync desk</div><h1>Copy one profile's setup to others.</h1><p class="lead">Pick a profile to copy from, choose what to copy and where, and check the preview before anything is saved.</p>
+    <div class="desk"><div>
+      <section class="pane mini"><div class="num">1</div><div class="grow"><b>Choose source</b><span>${from ? `${esc(from.name)} · ${esc(session.email)}` : 'The profile to copy from'}</span></div></section>
+      <div class="faces tight">${profiles.map(([k, p]) => `<button class="face sm ${k === desk.from ? 'on' : ''}" data-from="${esc(k)}">${face(p, 'sm')}${esc(p.name)}</button>`).join('')}</div>
+      <section class="pane mini"><div class="num">2</div><div class="grow"><b>Choose recipients</b><span>${desk.to.size ? [...desk.to].map((k) => esc(data.profiles[k]?.name)).join(', ') : 'One or more profiles to receive it'}</span></div></section>
+      <div class="faces tight">${profiles.filter(([k]) => k !== desk.from).map(([k, p]) => `<button class="face sm ${desk.to.has(k) ? 'on' : ''}" data-to="${esc(k)}">${face(p, 'sm')}${esc(p.name)}</button>`).join('') || '<p class="lead">Make another profile first.</p>'}</div>
+      <section class="pane" style="min-height:0"><div class="tab-h"><h3><span class="num">3</span> What to carry over</h3></div>
+        ${Object.entries(WHAT).map(([k, [label, count]]) => `<label class="pick"><input type="checkbox" data-what="${k}" ${desk.what.has(k) ? 'checked' : ''}><b>${label}</b><span class="quiet mono">${from ? count(from) : 0} items</span></label>`).join('')}
+      </section></div>
+      <section class="pane review"><h3 class="h3" style="margin-top:0">Review summary</h3>
+        ${plan ? plan.map((x) => `<div class="key"><div class="head"><b>${esc(x.name)}</b></div>${x.lines.map((l) => `<p style="margin:4px 0">${esc(l)}</p>`).join('')}</div>`).join('') : '<div class="emptybox"><b>Choose recipients to see a change summary</b><span>Select one or more profiles to preview what will be copied before applying any changes.</span></div>'}
+        <div class="deskfoot"><b>Mode</b><select class="t" id="deskMode"><option value="merge" ${desk.mode === 'merge' ? 'selected' : ''}>Merge</option><option value="replace" ${desk.mode === 'replace' ? 'selected' : ''}>Replace</option></select>
+        <button class="btn ghost small" data-act="preview">Preview changes</button><button class="btn small" data-act="apply" ${desk.from && desk.to.size && desk.what.size ? '' : 'disabled'}>Apply to ${desk.to.size} profile${desk.to.size === 1 ? '' : 's'}</button></div>
+        <p class="quiet" style="font-size:13px;margin:8px 0 0">Merge adds to what is already there; where both have the same thing, the copied one wins. Replace clears those parts on the recipients first.</p>
+      </section></div>`;
+}
+
+// ── Other pages ────────────────────────────────────────────────────
+
+function keysPage() {
   return `<div class="eyebrow">API keys</div><h1>Keys for the whole account.</h1><p class="lead">Every device and profile on this account uses them.</p><section class="pane" style="max-width:860px">${stepTwo()}</section>`;
 }
 
 function accountPage() {
   return `<div class="eyebrow">Account</div><h1>Your Vesper account.</h1>
-    <section class="pane" style="max-width:640px;min-height:0"><div class="kv" style="display:flex;justify-content:space-between;padding:6px 0"><span style="color:var(--text2)">Status</span><b style="color:var(--gold)">Signed in</b></div>
-    <div class="kv" style="display:flex;justify-content:space-between;padding:6px 0"><span style="color:var(--text2)">Email</span><b>${esc(session.email)}</b></div>
+    <section class="pane" style="max-width:640px;min-height:0"><div class="kv2"><span>Status</span><b style="color:var(--gold)">Signed in</b></div>
+    <div class="kv2"><span>Email</span><b>${esc(session.email)}</b></div><div class="kv2"><span>Profiles</span><b>${Object.keys(data.profiles || {}).length}</b></div>
     <button class="btn wide" data-act="signout">Sign out</button></section>`;
 }
 
-const CRUMBS = { wizard: 'Setup wizard', profiles: 'Profiles', addons: 'Addons', keys: 'API keys', account: 'Account' };
+// ── The frame ──────────────────────────────────────────────────────
+
+const NAV = [
+  ['Workspace', [['wizard', 'Setup wizard', 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1'], ['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'], ['profile', 'Profile', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6']]],
+  ['Tools', [['desk', 'Sync desk', 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'], ['keys', 'API keys', 'M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 12l9-9M17 6l3 3M14 9l2 2']]],
+];
+const CRUMBS = { wizard: 'Setup wizard', home: 'Home', profile: 'Profile', desk: 'Sync desk', keys: 'API keys', account: 'Account' };
+
+function rail() {
+  const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  return `<div class="brandrow"><svg class="logo" viewBox="0 0 32 32"><use href="#mark"/></svg><span class="lbl brandname">Vesper <em>Setup</em></span></div>
+    ${NAV.map(([title, items]) => `<div class="navsec"><div class="lbl navtitle">${title}</div>${items.map(([id, label, d]) => `<button class="nav ${page === id ? 'on' : ''}" data-page="${id}" title="${label}">${icon(d)}<span class="lbl">${label}</span>${id === 'profile' && Object.keys(data?.profiles || {}).length ? `<span class="lbl count">${Object.keys(data.profiles).length}</span>` : ''}</button>`).join('')}</div>`).join('')}
+    <div class="grow"></div>
+    <button class="nav" data-act="rail" title="${narrowRail ? 'Show labels' : 'Hide labels'}">${icon(narrowRail ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6')}<span class="lbl">Collapse</span></button>
+    <button class="acct" data-page="account" title="Account"><span class="me">${esc((session.email || '?')[0].toUpperCase())}</span><span class="lbl"><b>${esc(session.email)}</b><small>Vesper account</small></span></button>`;
+}
 
 async function render() {
   if (!session || !data) return;
-  document.querySelectorAll('.rail [data-page]').forEach((b) => b.classList.toggle('on', b.dataset.page === page));
+  $('#app').classList.toggle('narrow', narrowRail);
+  $('#rail').innerHTML = rail();
   $('#crumb').textContent = CRUMBS[page];
-  $('#me').textContent = (session.email || '?')[0].toUpperCase();
-  const html = page === 'wizard' ? await wizard() : page === 'profiles' ? await profilesPage() : page === 'addons' ? await addonsPage() : page === 'keys' ? await keysPage() : accountPage();
+  const html = page === 'wizard' ? await wizard() : page === 'home' ? await homePage() : page === 'profile' ? await profilePage() : page === 'desk' ? deskPage() : page === 'keys' ? keysPage() : accountPage();
   $('#main').innerHTML = html;
 }
 
@@ -449,6 +729,8 @@ async function show() {
   try {
     data = await load();
     if (picked && !data.profiles[picked]) picked = null;
+    if (!picked && Object.keys(data.profiles).length === 1) picked = Object.keys(data.profiles)[0];
+    desk.from ||= picked;
     render();
   } catch (e) {
     $('#main').innerHTML = `<p class="note bad">${esc(e.message)}</p>`;
@@ -483,6 +765,25 @@ async function saveKey(id) {
   });
 }
 
+function setAvatar(v, what) {
+  change(what, (copy) => {
+    if (copy.profiles[picked]) copy.profiles[picked].avatar = v;
+  });
+}
+
+function reorder(key, toKey, by) {
+  change('Moved an addon', (copy) => {
+    const p = ensureProfile(copy, picked);
+    const list = Object.keys(p.addons).sort((a, b) => (p.addons[a].pos || 0) - (p.addons[b].pos || 0));
+    const from = list.indexOf(key);
+    if (from < 0) return;
+    list.splice(from, 1);
+    const at = toKey ? Math.max(0, list.indexOf(toKey)) : Math.min(list.length, Math.max(0, from + by));
+    list.splice(at, 0, key);
+    list.forEach((k, i) => (p.addons[k].pos = i + 1));
+  });
+}
+
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('button, a');
   if (!t) return;
@@ -496,10 +797,6 @@ document.addEventListener('click', async (e) => {
     page = d.pageLink;
     return render();
   }
-  if (t.id === 'me') {
-    page = 'account';
-    return render();
-  }
   if (d.step) {
     const n = Number(d.step);
     if (n === 1 || profile()) step = n;
@@ -507,11 +804,13 @@ document.addEventListener('click', async (e) => {
   }
   if (d.first) {
     firstChoice = d.first;
+    if (d.pageTo) page = d.pageTo;
     return render();
   }
   if (d.pick) {
     picked = d.pick;
     localStorage.setItem(PICKED, picked);
+    pickingPicture = false;
     return render();
   }
   if (d.go === 'back') step = Math.max(1, step - 1);
@@ -529,6 +828,13 @@ document.addEventListener('click', async (e) => {
   if (d.addLink) return addAddon(d.addLink);
   if (d.focus) return $(`#${d.focus}`)?.focus();
   if (d.remove) return removeAddon(d.remove, d.name);
+  if (d.enable) {
+    return change('Switched an addon', (copy) => {
+      const a = ensureProfile(copy, picked).addons[d.enable];
+      if (a) a.enabled = a.enabled === 0 ? 1 : 0;
+    });
+  }
+  if (d.move) return reorder(d.move, null, Number(d.by));
   if (d.key) return saveKey(d.key);
   if (d.unkey) {
     e.preventDefault();
@@ -536,27 +842,110 @@ document.addEventListener('click', async (e) => {
       delete copy.keys[d.unkey];
     });
   }
-  if (d.soon) return setPersonPref('watch.hide_soon', d.soon, d.soon === '1' ? 'Hiding films not out yet' : 'Showing films not out yet');
-  if (d.act === 'create') return createProfile();
-  if (d.act === 'exit') {
-    step = 1;
-    firstChoice = null;
+  if (d.pref && t.tagName === 'BUTTON') return setPersonPref(d.pref, d.val, `Changed ${t.closest('.set')?.querySelector('b')?.textContent || 'a setting'}`);
+  if (d.look) {
+    const look = lookOf();
+    look[d.look] = d.val === 'true' ? true : d.val === 'false' ? false : d.val;
+    return setPersonPref('watch.look', JSON.stringify(look), `Changed ${t.closest('.set')?.querySelector('b')?.textContent || 'the look'}`);
+  }
+  if (d.settab) {
+    setTab = d.settab;
     return render();
   }
-  if (d.act === 'finish') {
-    page = 'profiles';
-    step = 1;
-    toast('All set. Open Vesper on your devices.');
+  if (d.proftab) {
+    profTab = d.proftab;
     return render();
   }
-  if (d.act === 'signout') return signOut();
+  if (d.unrow) {
+    return change(`Removed ${d.name}`, (copy) => {
+      delete ensureProfile(copy, picked).tables[d.unrow]?.[d.k];
+    });
+  }
+  if (d.avatar) return setAvatar(d.avatar, 'Changed the picture');
+  if (d.from) {
+    desk.from = d.from;
+    desk.to.delete(d.from);
+    desk.preview = null;
+    return render();
+  }
+  if (d.to) {
+    desk.to.has(d.to) ? desk.to.delete(d.to) : desk.to.add(d.to);
+    desk.preview = null;
+    return render();
+  }
+  switch (d.act) {
+    case 'create':
+      return createProfile();
+    case 'exit':
+      step = 1;
+      firstChoice = null;
+      return render();
+    case 'finish':
+      page = 'home';
+      step = 1;
+      toast('All set. Open Vesper on your devices.');
+      return render();
+    case 'signout':
+      return signOut();
+    case 'rail':
+      narrowRail = !narrowRail;
+      localStorage.setItem('vesper.setup.rail', narrowRail ? 'narrow' : 'wide');
+      return render();
+    case 'wide':
+      wide = !wide;
+      return render();
+    case 'pictures':
+      pickingPicture = !pickingPicture;
+      return render();
+    case 'nopic':
+      return setAvatar(null, 'Back to the letter');
+    case 'savepic': {
+      const v = ($('#picLink')?.value || '').trim();
+      if (v && !/^https?:\/\//.test(v)) return toast('Paste a link that starts with https://', true);
+      return setAvatar(v || null, v ? 'Picture from a link' : 'Back to the letter');
+    }
+    case 'preview':
+      desk.preview = true;
+      if (!deskPlan()) toast('Choose a source, recipients and what to carry over.', true);
+      return render();
+    case 'apply': {
+      const names = [...desk.to].map((k) => data.profiles[k]?.name).join(', ');
+      if (!confirm(`Copy from ${data.profiles[desk.from]?.name} to ${names} (${desk.mode})?`)) return;
+      await change(`Copied ${data.profiles[desk.from]?.name} to ${names}`, applyDesk);
+      desk.preview = true;
+      return render();
+    }
+  }
 });
 
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'autoplay') {
-    const label = e.target.selectedOptions[0].textContent;
-    setPersonPref('watch.autoplay', e.target.value, `Play does: ${label}`);
+  const el = e.target;
+  if (el.matches('select[data-pref]')) setPersonPref(el.dataset.pref, el.value, `Play does: ${el.selectedOptions[0].textContent}`);
+  if (el.id === 'deskMode') {
+    desk.mode = el.value;
+    render();
   }
+  if (el.dataset.what) {
+    el.checked ? desk.what.add(el.dataset.what) : desk.what.delete(el.dataset.what);
+    render();
+  }
+});
+
+// Addons are put in order by dragging, too.
+let dragging = null;
+document.addEventListener('dragstart', (e) => {
+  dragging = e.target.closest?.('[data-drag]')?.dataset.drag || null;
+});
+document.addEventListener('dragover', (e) => {
+  if (dragging && e.target.closest?.('[data-drag]')) e.preventDefault();
+});
+document.addEventListener('drop', (e) => {
+  const over = e.target.closest?.('[data-drag]')?.dataset.drag;
+  if (dragging && over && over !== dragging) {
+    e.preventDefault();
+    reorder(dragging, over, 0);
+  }
+  dragging = null;
 });
 
 document.addEventListener('keydown', (e) => {
@@ -565,6 +954,7 @@ document.addEventListener('keydown', (e) => {
   if (id === 'newName') createProfile();
   else if (id.startsWith('key-')) saveKey(id.slice(4));
   else if (id === 'addStream' || id === 'addMeta' || id === 'addAny') addAddon(e.target.value, e.target);
+  else if (id === 'picLink') document.querySelector('[data-act="savepic"]')?.click();
 });
 
 // ── Signing in ─────────────────────────────────────────────────────

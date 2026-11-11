@@ -43,15 +43,7 @@
 
   <!-- Signed in -->
   <section id="app" class="app hidden">
-    <nav class="rail">
-      <svg class="logo" viewBox="0 0 32 32"><use href="#mark"/></svg>
-      <button data-page="wizard" title="Setup wizard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></button>
-      <button data-page="profiles" title="Profiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2 .4 3.4 1.9 4 4.5"/></svg></button>
-      <button data-page="addons" title="Addons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3h7z"/></svg></button>
-      <button data-page="keys" title="API keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></svg></button>
-      <div class="grow"></div>
-      <button class="me" id="me" title="Account">?</button>
-    </nav>
+    <nav class="rail" id="rail"></nav>
     <div>
       <div class="top">Vesper&nbsp;/&nbsp;<b id="crumb">Setup wizard</b></div>
       <main class="main" id="main"></main>
