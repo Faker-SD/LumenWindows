@@ -30,7 +30,9 @@ Map<String, Object?> _manifest(String id, String name, {bool meta = true, bool s
       'type': 'movie',
       'id': 'top',
       'name': 'Popular',
-      'extra': [if (search) {'name': 'search'}],
+      'extra': [
+        if (search) {'name': 'search'},
+      ],
     },
     {
       'type': 'movie',
@@ -90,7 +92,11 @@ void main() {
   }
 
   test('a series row says series, even where its addon says shows', () {
-    WatchRow row(String name, [String type = 'series']) => WatchRow(addonId: 1, addonName: 'A', catalog: AddonCatalog(type: type, id: 'x', name: name));
+    WatchRow row(String name, [String type = 'series']) => WatchRow(
+      addonId: 1,
+      addonName: 'A',
+      catalog: AddonCatalog(type: type, id: 'x', name: name),
+    );
     expect(row('Popular').title, 'Popular series');
     expect(row('Netflix shows').title, 'Netflix series');
     expect(row('Shows airing today').title, 'Series airing today');
@@ -133,6 +139,40 @@ void main() {
     expect(seen.last, '-+', reason: 'Beta is in while Alpha still waits');
     await done;
     expect(seen.last, '++');
+  });
+
+  test('the order is kept by add-on, not by this device, and collections take places among the rows', () async {
+    final alpha = await add('a.example.test', 'Alpha');
+    await add('b.example.test', 'Beta');
+    List<WatchRow> last = [];
+    await s.loadHomeRows((rows) => last = rows);
+    s.moveHomeRow(last.first.key, 1);
+    final saved = jsonDecode(s.watchPref(watchRowsPref)!) as Map;
+    expect(saved['order'], ['x.b.example.test movie top', 'x.a.example.test movie top']);
+    // As the Vesper Setup page writes it, with a collection between the rows.
+    s.setWatchPref(
+      watchRowsPref,
+      jsonEncode({
+        'order': ['x.a.example.test movie top', 'collection:genres', 'x.b.example.test movie top'],
+        'hidden': [],
+      }),
+    );
+    expect(s.homeOrder, ['$alpha movie top', 'collection:genres', '${alpha + 1} movie top']);
+    s.moveHomeRow('$alpha movie top', 1);
+    expect(s.homeOrder, ['collection:genres', '${alpha + 1} movie top', '$alpha movie top'], reason: 'the collection stays before the row it was before');
+    // Keys saved the old way still read, and are rewritten the shared way.
+    s.setWatchPref(
+      watchRowsPref,
+      jsonEncode({
+        'order': ['${alpha + 1} movie top'],
+        'hidden': ['$alpha movie top'],
+      }),
+    );
+    await s.loadHomeRows((rows) => last = rows);
+    expect(jsonDecode(s.watchPref(watchRowsPref)!), {
+      'order': ['x.b.example.test movie top'],
+      'hidden': ['x.a.example.test movie top'],
+    });
   });
 
   test('switched-off addons give no rows', () async {

@@ -306,32 +306,62 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
         padding: EdgeInsets.only(bottom: isTv ? 18 : 26),
         child: WatchContinueRow(key: const ValueKey('watch continue'), items: started, side: side, firstNode: isTv ? _firstCard : null, onFocusItem: isTv ? _focused : null),
       ),
-    // Collections: rows of big cards, each a folder of titles (2026-11-10).
-    for (final c in context.store.watchCollections)
-      if (!c.hidden && c.folders.any((f) => context.storeOnce.folderSources(f).isNotEmpty))
+    // Collections, rows of big cards each a folder of titles, sit among the
+    // rows in Home's one order; one never placed comes before the rows.
+    for (final e in _mixed(shown))
+      if (e case final WatchCollection c)
         Padding(
           padding: EdgeInsets.only(bottom: isTv ? 18 : 26),
           child: WatchCollectionRow(key: ValueKey('watch collection ${c.id}'), collection: c, side: side),
+        )
+      else if (e case (final int i, final WatchRow r))
+        Padding(
+          padding: EdgeInsets.only(bottom: isTv ? 18 : 26),
+          child: WatchRowView(
+            key: ValueKey(r.key),
+            row: r,
+            items: _items(r),
+            side: side,
+            onOpen: _open,
+            onMore: _moreFor(r),
+            onFocusItem: isTv ? _focused : null,
+            firstNode: isTv && r == lead ? _first : null,
+            onSeeAll: () => _seeAll(r),
+            onArrange: (m) => _arrange(r, m),
+            first: i == 0,
+            last: i == shown.length - 1,
+          ),
         ),
-    for (final (i, r) in shown.indexed)
-      Padding(
-        padding: EdgeInsets.only(bottom: isTv ? 18 : 26),
-        child: WatchRowView(
-          key: ValueKey(r.key),
-          row: r,
-          items: _items(r),
-          side: side,
-          onOpen: _open,
-          onMore: _moreFor(r),
-          onFocusItem: isTv ? _focused : null,
-          firstNode: isTv && r == lead ? _first : null,
-          onSeeAll: () => _seeAll(r),
-          onArrange: (m) => _arrange(r, m),
-          first: i == 0,
-          last: i == shown.length - 1,
-        ),
-      ),
   ];
+
+  List<Object> _mixed(List<WatchRow> shown) {
+    final s = context.store;
+    final cols = [
+      for (final c in s.watchCollections)
+        if (!c.hidden && c.folders.any((f) => context.storeOnce.folderSources(f).isNotEmpty)) c,
+    ];
+    final order = s.homeOrder;
+    final entries = <(double, Object)>[
+      for (final (i, c) in cols.indexed)
+        (
+          switch (order.indexOf(watchCollectionKey(c.id))) {
+            -1 => -1000.0 + i,
+            final at => at.toDouble(),
+          },
+          c,
+        ),
+      for (final (i, r) in shown.indexed)
+        (
+          switch (order.indexOf(r.key)) {
+            -1 => 100000.0 + i,
+            final at => at.toDouble(),
+          },
+          (i, r),
+        ),
+    ];
+    final sorted = [for (var i = 0; i < entries.length; i++) i]..sort((a, b) => entries[a].$1 == entries[b].$1 ? a - b : entries[a].$1.compareTo(entries[b].$1));
+    return [for (final i in sorted) entries[i].$2];
+  }
 
   void _seeAll(WatchRow r) {
     _hover.currentState?.shut();

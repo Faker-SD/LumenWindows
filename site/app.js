@@ -457,34 +457,7 @@ async function catalogOf(link, c) {
   return catalogs.get(key);
 }
 
-async function homePage() {
-  const p = profile();
-  if (!p) return pickFirst('Home');
-  const lists = [];
-  for (const [, a] of Object.entries(p.addons || {}).sort((x, y) => (x[1].pos || 0) - (y[1].pos || 0))) {
-    if (a.enabled === 0) continue;
-    if (a.link === VESPER_CATALOG) {
-      lists.push({ name: 'Vesper Catalog', addon: 'Vesper', note: 'Trending, popular, streaming services and more: these rows are made inside the app, so they show there.' });
-      continue;
-    }
-    const m = await manifestOf(a.link);
-    for (const c of m?.catalogs || []) {
-      const required = (c.extra || []).some((e) => e.isRequired) || (c.extraRequired || []).length;
-      if (required) continue;
-      lists.push({ name: c.name || c.type, addon: m.name, link: a.link, c });
-      if (lists.length >= 14) break;
-    }
-  }
-  const strips = await Promise.all(lists.map(async (l) => {
-    if (!l.c) return `<div class="shelf"><div class="shelf-h"><b>${esc(l.name)}</b><span>${esc(l.addon)}</span></div><p class="lead">${esc(l.note)}</p></div>`;
-    const metas = await catalogOf(l.link, l.c);
-    if (!metas.length) return '';
-    return `<div class="shelf"><div class="shelf-h"><b>${esc(l.name)}</b><span>${esc(l.addon)}</span></div><div class="posters">${metas.map((m) => `<div class="poster"><div class="pimg" style="${m.poster ? `background-image:url('${esc(m.poster)}')` : ''}">${m.poster ? '' : esc(m.name)}</div><b>${esc(m.name)}</b><span>${esc(m.releaseInfo || m.year || '')}</span></div>`).join('')}</div></div>`;
-  }));
-  return `<div class="eyebrow">Home</div><h1>${esc(p.name)}'s Home.</h1><p class="lead">The lists ${esc(p.name)}'s addons give, as Home shows them. Arrange and hide them with Customize, on a device.</p>
-    <section class="pane wide"><div class="bar" style="margin-bottom:22px"><span class="who">${face(p, 'sm')}<b>${esc(p.name)}</b></span><button class="btn small" data-page-link="profile">Edit</button></div>
-    ${strips.join('') || '<p class="lead">No catalog addon on this profile yet. Add one on Profile, or in the setup wizard.</p>'}</section>`;
-}
+// Home is in home.js: the profile's Home, edited in place.
 
 function pickFirst(what) {
   const profiles = Object.entries(data.profiles || {});
