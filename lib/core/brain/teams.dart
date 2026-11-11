@@ -231,7 +231,7 @@ const _leagueFlags = {
   'Argentine Primera': 'arg',
   'Brasileirao': 'bra',
 };
-const _leagueLogos = {'Champions League': 2, 'Europa League': 2310, 'Conference League': 20296};
+const _leagueLogos = {'Champions League': 2, 'Europa League': 2310, 'Conference League': 20296, 'Nations League': 2395};
 
 // Shorter names for the row of leagues, so more of them fit across.
 const _leagueShort = {
@@ -281,9 +281,14 @@ const _soccerLogos = {
 };
 const _usLogos = {'NFL': 'nfl', 'NBA': 'nba', 'WNBA': 'wnba', 'MLB': 'mlb', 'NHL': 'nhl'};
 
+/// Logos the score feed gave with a league's scoreboard, by league name, for
+/// competitions Vesper has no logo of its own for. Filled by the Store.
+final feedLeagueLogos = <String, String>{};
+
 /// A competition's own logo, or null when none is known. A failed one shows the sport's icon.
 String? leagueLogo(String league) {
   if (_soccerLogos[league] case final id?) return 'https://a.espncdn.com/i/leaguelogos/soccer/500/$id.png';
+  if (feedLeagueLogos[league] case final url?) return url;
   if (_usLogos[league] case final k?) return 'https://a.espncdn.com/i/teamlogos/leagues/500/$k.png';
   return null;
 }
@@ -299,6 +304,7 @@ String? leagueFlag(String league) => switch (_leagueFlags[league]) {
 String? leagueMark(String league) {
   final logo = _leagueLogos[league];
   if (logo != null) return 'https://a.espncdn.com/i/leaguelogos/soccer/500/$logo.png';
+  if (feedLeagueLogos[league] case final url?) return url;
   final flag = _leagueFlags[league];
   return flag == null ? null : 'https://a.espncdn.com/i/teamlogos/countries/500/$flag.png';
 }

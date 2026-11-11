@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -146,6 +147,7 @@ class Store extends ChangeNotifier {
 
   /// For Store extensions that finish after the screen has gone.
   bool get closed => _closed;
+
   /// Where recordings and exported files go. Settings can move it.
   String get recordingsDir => pref('recording.dir') ?? recordingsHome;
 
@@ -159,7 +161,7 @@ class Store extends ChangeNotifier {
     }
   }
 
-  bool get hasSource =>sql('SELECT 1 FROM source LIMIT 1').isNotEmpty;
+  bool get hasSource => sql('SELECT 1 FROM source LIMIT 1').isNotEmpty;
 
   Future<String?> _import(ImportJob job) async {
     lastError = null;
@@ -283,10 +285,7 @@ class Store extends ChangeNotifier {
     return sql('${channelSql(nowS())} WHERE ${where.join(' AND ')} ORDER BY $chanOrder LIMIT ? OFFSET ?', [...args, limit, offset]);
   }
 
-  int channelCount({int? category}) => sql(
-    "SELECT count(*) n FROM item i WHERE $liveVisible ${category == null ? '' : 'AND i.category_id = ?'}",
-    [?category],
-  ).first['n'] as int;
+  int channelCount({int? category}) => sql("SELECT count(*) n FROM item i WHERE $liveVisible ${category == null ? '' : 'AND i.category_id = ?'}", [?category]).first['n'] as int;
 
   Row0? channel(String id) => sql('${channelSql(nowS())} WHERE i.id = ?', [id]).firstOrNull;
 
@@ -304,10 +303,8 @@ class Store extends ChangeNotifier {
   }
 
   /// Programmes as they show on a channel. [shiftS] is its own guide time.
-  List<Row0> listings(String guideId, int from, int to, {int shiftS = 0}) => sql(
-    'SELECT start_at + ? AS start_at, end_at + ? AS end_at, title, kind FROM listing WHERE guide_id = ? AND end_at > ? AND start_at < ? ORDER BY start_at',
-    [shiftS, shiftS, guideId, from - shiftS, to - shiftS],
-  );
+  List<Row0> listings(String guideId, int from, int to, {int shiftS = 0}) =>
+      sql('SELECT start_at + ? AS start_at, end_at + ? AS end_at, title, kind FROM listing WHERE guide_id = ? AND end_at > ? AND start_at < ? ORDER BY start_at', [shiftS, shiftS, guideId, from - shiftS, to - shiftS]);
 
   List<Row0> media(String kind, {int? category, String filter = '', int limit = 200}) {
     final args = <Object?>[kind];
@@ -342,7 +339,13 @@ class Store extends ChangeNotifier {
           for (final e in (list as List).cast<Map>()) {
             final id = '${e['id']}';
             db.execute('INSERT OR REPLACE INTO episode (id, show_id, season, number, title, remote_id, ext) VALUES (?,?,?,?,?,?,?)', [
-              '$showId#$id', showId, int.tryParse('$season') ?? 1, int.tryParse('${e['episode_num']}') ?? 0, e['title'], id, e['container_extension'],
+              '$showId#$id',
+              showId,
+              int.tryParse('$season') ?? 1,
+              int.tryParse('${e['episode_num']}') ?? 0,
+              e['title'],
+              id,
+              e['container_extension'],
             ]);
           }
         });
@@ -502,8 +505,31 @@ class Store extends ChangeNotifier {
 
   List<League> _activeLeagues() {
     final now = nowS();
-    final names = {for (final r in sql("SELECT DISTINCT league FROM game WHERE state = 'in' OR (state = 'pre' AND start_at BETWEEN ? AND ?)", [now - 7200, now + 7200])) r['league']};
+    final names = {
+      for (final r in sql("SELECT DISTINCT league FROM game WHERE state = 'in' OR (state = 'pre' AND start_at BETWEEN ? AND ?)", [now - 7200, now + 7200])) r['league'],
+    };
     return leagueList.where((l) => names.contains(l.name)).toList();
+  }
+
+  // The scoreboard names its competition's logo before its games. Kept, so a
+  // competition Vesper has no logo for shows the feed's beside its name.
+  static final _feedLogo = RegExp(r'"logos"\s*:\s*\[\s*\{\s*"href"\s*:\s*"(https://a\.espncdn\.com/i/leaguelogos/[^"]+\.png)"');
+  bool _feedLogosRead = false;
+
+  void _noteLeagueLogo(String league, String body) {
+    if (!_feedLogosRead) {
+      _feedLogosRead = true;
+      try {
+        final j = jsonDecode(pref('sports.league_logos') ?? '{}');
+        if (j is Map) feedLeagueLogos.addAll({for (final e in j.entries) '${e.key}': '${e.value}'});
+      } on Object {
+        // A spoiled list is simply refilled.
+      }
+    }
+    final url = _feedLogo.firstMatch(body.length > 6000 ? body.substring(0, 6000) : body)?[1];
+    if (url == null || feedLeagueLogos[league] == url) return;
+    feedLeagueLogos[league] = url;
+    setPref('sports.league_logos', jsonEncode(feedLeagueLogos));
   }
 
   Future<void> _fetchDay(League l, String day) async {
@@ -511,6 +537,7 @@ class Store extends ChangeNotifier {
       final res = await espnScoreboard(l.path, l.sport, day);
       if (res.statusCode != 200) return vlog.now('scores', '${l.name} scores answered ${res.statusCode}');
       final body = res.body;
+      _noteLeagueLogo(l.name, body);
       final now = nowS();
       // A tournament reply is large enough to drop frames if it were read here.
       final rows = body.length < _parseAwayAt ? parseScoreboard(l, body, now) : await Isolate.run(() => parseScoreboard(l, body, now));
@@ -578,10 +605,8 @@ class Store extends ChangeNotifier {
     noticeGames(rows, was);
   }
 
-  List<Row0> games({String? league}) => sql(
-    "SELECT * FROM game WHERE start_at < ${nowS() + 129600} AND ${league == null ? '1 = 1' : 'league = ?'} ORDER BY CASE state WHEN 'in' THEN 0 WHEN 'pre' THEN 1 ELSE 2 END, start_at LIMIT 120",
-    [?league],
-  );
+  List<Row0> games({String? league}) =>
+      sql("SELECT * FROM game WHERE start_at < ${nowS() + 129600} AND ${league == null ? '1 = 1' : 'league = ?'} ORDER BY CASE state WHEN 'in' THEN 0 WHEN 'pre' THEN 1 ELSE 2 END, start_at LIMIT 120", [?league]);
 
   /// Channels carrying a game, by matching its networks to channel names.
   List<Row0> channelsForGame(Row0 g) {
