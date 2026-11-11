@@ -510,3 +510,31 @@ svg.mklogo { padding: 4px; }
 .mkempty .lead { max-width: 520px; margin: 8px auto 18px; }
 @media (max-width: 800px) { .mkmark { display: none; } .mkpaste { flex-wrap: wrap; } .mkpaste > div { flex-basis: 100%; } }
 .mkstaple .top { padding: 0; border: 0; margin: 0; background: none; position: static; height: auto; }
+
+/* Marketplace, denser, as the reference */
+.mk { max-width: 1720px; margin: 0 auto; }
+.mkhero h1 { font-size: 34px !important; margin-top: 6px !important; }
+.mkhero .lead { font-size: 14.5px; margin-bottom: 16px; }
+.mkmark { width: 120px; height: 120px; }
+.mktabs button { padding: 6px 14px; font-size: 13.5px; }
+.pane.mkpane { padding: 18px 22px; border-radius: 18px; }
+.mkh h2 { font-size: 21px !important; }
+.mkstaples { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.mkstaple { padding: 12px 14px; gap: 10px; }
+.mkstaple .nm b, .mkitem .nm b { font-size: 14px; }
+.mkstaple .nm span, .mkitem .nm span { font-size: 11.5px; }
+.mkstaple .btn.small, .mkitem .btn.small { padding: 5px 12px; font-size: 12.5px; border-radius: 8px; }
+.mkstaple .btn.grow1 { justify-content: flex-start; }
+.mklogo { width: 30px; height: 30px; border-radius: 8px; font-size: 13px; overflow: hidden; }
+.mklogo img { width: 20px; height: 20px; object-fit: contain; }
+.mkgrid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; }
+.mkitem { padding: 8px 10px; gap: 10px; }
+.mkitem .btn.small { flex: none; }
+.mkgh { padding: 11px 4px; }
+.mkfind { padding: 10px 14px !important; font-size: 14px; }
+.up { font-size: 11px; }
+.mkstaple .nm .up, .mkitem .nm .up { display: inline; font-size: 11px; }
+.mkpaste { padding: 8px 12px; }
+.mkpaste > div { flex: 0 0 auto; }
+.mkpaste > div span { display: none; }
+.mkpaste.on > div span { display: block; }

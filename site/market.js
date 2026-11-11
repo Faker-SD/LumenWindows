@@ -103,12 +103,23 @@ const MARKET_BADGES = [
   ]), show: [['Real-Debrid', '#6FD08C'], ['TorBox', '#B48CFF'], ['AllDebrid', '#FFCF5A'], ['Not cached', '#7D7D88'], ['4K']] },
 ];
 
+// The list itself lives in marketplace.json, beside this page, so it can be
+// changed without touching code; the one above is used if that file is missing.
+let mkData = null;
+function mkLoad() {
+  mkData ||= fetch('marketplace.json', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => (j?.streams && j?.catalogues ? j : MARKET_ADDONS))
+    .catch(() => MARKET_ADDONS);
+  return mkData;
+}
+
 // ── State ──────────────────────────────────────────────────────────
 
 let mkTab = 'streams';
 let mkFind = '';
 let mkPasteFor = null;
-const mkOpen = new Set(['0']);
+const mkOpen = new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
 const mkUp = new Map(); // site → 'up' | 'down' | Promise
 
 const mkHost = (x) => {
@@ -144,7 +155,14 @@ const mkStatus = (x) => {
   return `<span class="up ${v}" data-up="${esc(url || '')}">${v === 'up' ? 'Up' : v === 'down' ? 'No answer' : 'Checking'}</span>`;
 };
 
-const mkLetter = (x) => (x.mark ? '<svg class="mklogo" viewBox="0 0 32 32"><use href="#mark"/></svg>' : `<span class="mklogo">${esc(x.name[0])}</span>`);
+// The add-on's own logo if the list names one, else its site's icon, else its first letter.
+const mkLetter = (x) => {
+  if (x.mark) return '<svg class="mklogo" viewBox="0 0 32 32"><use href="#mark"/></svg>';
+  const host = mkHost(x.site || x.manifest || '');
+  const img = x.logo || (host && host !== 'built in' ? `https://icons.duckduckgo.com/ip3/${host}.ico` : null);
+  const letter = esc(x.name[0]);
+  return img ? `<span class="mklogo"><img src="${esc(img)}" alt="" onerror="this.replaceWith(document.createTextNode('${letter}'))"></span>` : `<span class="mklogo">${letter}</span>`;
+};
 
 async function mkHave() {
   const have = new Set();
@@ -162,7 +180,7 @@ function mkWho() {
 
 async function marketPage() {
   const tabs = [['streams', 'Streams'], ['catalogues', 'Catalogues'], ['plugins', 'Plugins'], ['collections', 'Collections'], ['badges', 'Badges']];
-  const body = mkTab === 'plugins' ? mkPlugins() : mkTab === 'collections' ? mkCollections() : mkTab === 'badges' ? mkBadges() : await mkAddons(MARKET_ADDONS[mkTab]);
+  const body = mkTab === 'plugins' ? mkPlugins() : mkTab === 'collections' ? mkCollections() : mkTab === 'badges' ? mkBadges() : await mkAddons((await mkLoad())[mkTab]);
   return `<div class="mk">
     <header class="mkhero"><div><div class="eyebrow">Marketplace</div><h1>Streams, catalogues, plugins, collections, badges.</h1>
     <p class="lead">Set add-ons up on their own sites, then paste the link they give you to add them to your profiles. Collections and badges install straight from here.</p>
@@ -178,7 +196,7 @@ function mkCard(x, have, small) {
     ? '<button class="btn ghost small" disabled>Added</button>'
     : `<button class="btn ghost small" ${x.manifest ? `data-add-link="${esc(x.manifest)}"` : `data-mkpaste="${esc(x.name)}"`}>Add</button>`;
   if (small) {
-    return `<div class="mkitem">${mkLetter(x)}<div class="nm"><b>${esc(x.name)}</b><span>${mkStatus(x)} ${esc(x.site ? mkHost(x.site) : mkHost(x.manifest))}</span></div>
+    return `<div class="mkitem">${mkLetter(x)}<div class="nm"><b>${esc(x.name)}</b><span>${mkStatus(x)} ${esc(x.site ? mkHost(x.site) : mkHost(x.manifest))}${x.about ? ` · ${esc(x.about)}` : ''}</span></div>
       ${x.site ? `<a class="btn ghost small" href="${esc(x.site)}" target="_blank" rel="noopener">Open</a>` : ''}${add}</div>`;
   }
   return `<div class="mkstaple"><div class="top">${mkLetter(x)}<div class="nm"><b>${esc(x.name)}</b><span>${esc(x.about)}</span></div>${mkStatus(x)}</div>
