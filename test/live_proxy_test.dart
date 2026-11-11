@@ -17,6 +17,7 @@ void main() {
   late ServerSocket socks;
   late ServerSocket httpProxy;
   final asked = <String>[];
+  var open = 0; // connections the SOCKS stand-in holds to the page
 
   Future<Socket> toPage(String host, int port) {
     asked.add('$host:$port');
@@ -26,9 +27,22 @@ void main() {
   setUp(() async {
     asked.clear();
     page = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    page.listen((r) {
+    page.listen((r) async {
+      if (r.uri.path == '/forever') {
+        // A live stream: it never ends on its own.
+        r.response.bufferOutput = false;
+        try {
+          while (true) {
+            r.response.add(List.filled(1880, 71));
+            await r.response.flush();
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+        } on Object {
+          return;
+        }
+      }
       r.response.write('channel list for ${r.uri.path}');
-      r.response.close();
+      await r.response.close();
     });
     socks = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     socks.listen((c) async {
@@ -63,8 +77,13 @@ void main() {
       final host = utf8.decode(await take(req[4]));
       final port = (await take(2)).fold<int>(0, (a, b) => a * 256 + b);
       final up = await toPage(host, port);
+      open++;
       c.add([5, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
       sub.onData(up.add);
+      sub.onDone(() {
+        open--;
+        up.destroy();
+      });
       if (buf.isNotEmpty) up.add(buf);
       up.listen(c.add, onDone: c.destroy);
     });
@@ -191,5 +210,34 @@ void main() {
     expect(liveRoute, isNull);
     expect(liveProxyState.value, 'Off');
     expect(s.liveProxySaved.host, '127.0.0.1', reason: 'off keeps the proxy saved');
+  });
+
+  test('when the player lets go of a live stream, the provider\'s end is closed too', () async {
+    final b = await LiveBridge.start(ProxySettings(kind: ProxyKind.socks5, host: '127.0.0.1', port: socks.port, user: 'me', password: 'secret'));
+    addTearDown(b.close);
+    for (var i = 0; i < 3; i++) {
+      final s = await Socket.connect(InternetAddress.loopbackIPv4, b.port);
+      s.add(ascii.encode('GET http://tv.example.test:8080/forever HTTP/1.1\r\nHost: tv.example.test:8080\r\n\r\n'));
+      var got = 0;
+      final enough = Completer<void>();
+      s.listen((d) {
+        got += d.length;
+        if (got > 20000 && !enough.isCompleted) enough.complete();
+      }, onError: (Object _) {});
+      await enough.future.timeout(const Duration(seconds: 5));
+      expect(open, 1, reason: 'one channel holds one connection');
+      s.destroy(); // a channel change
+      for (var t = 0; t < 50 && open > 0; t++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(open, 0, reason: 'the slot is free for the next channel');
+    }
+  });
+
+  test('a stream moved to a bare address of the provider goes through as well', () {
+    useLiveRoute(LiveRoute('127.0.0.1:1', {'tv.example.test'}));
+    expect(liveProxyFor(Uri.parse('http://45.12.33.4:8080/live/1.ts')), 'PROXY 127.0.0.1:1');
+    expect(liveProxyFor(Uri.parse('http://10.0.0.5/tuner')), 'DIRECT');
+    expect(liveProxyFor(Uri.parse('https://torrentio.strem.fun/x')), 'DIRECT');
   });
 }

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 
 import 'log.dart';
+import 'net/live_proxy.dart' show liveTvProxy;
 
 /// The last few minutes of a live channel, kept on disk in short pieces as the
 /// bytes arrive, so a moment just watched can be saved as a clip. Each piece
@@ -152,7 +153,9 @@ Future<void> sweepClipFolders({String? root, int? self}) async {
 /// the provider is used, as before. A channel that turns out to be HLS is sent
 /// straight to the provider instead, and has no clips.
 class ClipRelay {
-  ClipRelay(this.workDir, {HttpClient Function()? client}) : _client = client ?? HttpClient.new;
+  ClipRelay(this.workDir, {HttpClient Function()? client}) : _client = client ?? _liveClient;
+
+  static HttpClient _liveClient() => HttpClient()..findProxy = liveTvProxy;
 
   final String workDir;
   final HttpClient Function() _client;

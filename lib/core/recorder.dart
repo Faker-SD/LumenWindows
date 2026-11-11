@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'knobs.dart';
+import 'net/live_proxy.dart' show liveTvProxy;
 
 // The libmpv build we ship can play but has no muxers, so `stream-record` turns
 // itself off without an error. Saving the bytes the provider sends needs no
@@ -86,7 +87,9 @@ class StreamGrab {
   final Uri _url;
   final String path;
 
-  final _client = HttpClient()..userAgent = agentOr('libmpv');
+  final _client = HttpClient()
+    ..userAgent = agentOr('libmpv')
+    ..findProxy = liveTvProxy;
   IOSink? _sink;
   Future<void>? _running;
   final _started = Completer<bool>();

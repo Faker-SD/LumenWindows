@@ -302,8 +302,25 @@ class LiveBridge {
       } else {
         up.add(send);
       }
-      final a = up.addStream(r.rest()).then((_) => up?.close(), onError: (Object _) => up?.destroy());
-      final b = client.addStream(ur.rest()).then((_) => client.close(), onError: (Object _) => client.destroy());
+      // When the player lets go (a channel change), the provider's end is
+      // closed at once: a live stream never ends on its own, and a connection
+      // left open holds one of the account's few slots, so the next channel
+      // is refused (the owner's log, 2026-11-10: the first channel played,
+      // the next ones did not).
+      final link = up;
+      var over = false;
+      void end() {
+        if (over) return;
+        over = true;
+        link.destroy();
+        client.destroy();
+      }
+
+      final a = link.addStream(r.rest()).then((_) => end(), onError: (Object _) => end());
+      final b = client.addStream(ur.rest()).then((_) async {
+        await client.close();
+        end();
+      }, onError: (Object _) => end());
       await Future.wait([a, b]);
     } on Object catch (e) {
       if (target.isNotEmpty) onProblem?.call('Could not reach $target: ${e is ProxyFailure ? e.message : e.runtimeType}');
@@ -361,7 +378,18 @@ String liveProxyFor(Uri u) {
   if (r == null) return 'DIRECT';
   final h = u.host.toLowerCase();
   if (_local(h)) return 'DIRECT';
-  return r.everything || r.hosts.contains(h) ? 'PROXY ${r.address}' : 'DIRECT';
+  // A stream often moves to a bare address of the provider's; it goes the
+  // same way as the sign-in, so the provider sees one address throughout.
+  return r.everything || r.hosts.contains(h) || InternetAddress.tryParse(h) != null ? 'PROXY ${r.address}' : 'DIRECT';
+}
+
+/// For a client that only ever fetches Live TV (the clip relay, recordings):
+/// everything through the bridge while it is on, wherever a stream moves to,
+/// so the provider sees one address. A token tied to the address it was given
+/// to fails otherwise (HTTP 458, the owner's log, 2026-11-10).
+String liveTvProxy(Uri u) {
+  final r = _route;
+  return r == null || _local(u.host.toLowerCase()) ? 'DIRECT' : 'PROXY ${r.address}';
 }
 
 class _LiveOverrides extends HttpOverrides {
