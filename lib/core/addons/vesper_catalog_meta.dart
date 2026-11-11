@@ -180,11 +180,31 @@ Map<String, Object?> _episode(String imdb, Map e) {
   };
 }
 
+/// IMDb's episodes past the last TMDB has, in seasons TMDB has. Only the end
+/// of a season is filled: numbers differ throughout when a season is split
+/// differently, and then TMDB's stay as they are.
+List<Map<String, Object?>> _beyondTmdb(List<Map<String, Object?>> tmdb, List<Map<String, Object?>> imdb) {
+  final last = <int, int>{};
+  for (final e in tmdb) {
+    final s = e['season'] as int;
+    final n = e['episode'] as int;
+    if (n > (last[s] ?? 0)) last[s] = n;
+  }
+  return [
+    for (final e in imdb)
+      if (e['season'] case final int s when s > 0 && last[s] != null && (e['episode'] as int) > last[s]! && (e['episode'] as int) <= last[s]! + 3) e,
+  ];
+}
+
 /// A series' page, from its details sent with content ratings, external ids,
 /// aggregate credits, images and videos, and every season's own reply. For
 /// anime, [cinemeta] is Cinemeta's reply for the same show, whose season
 /// numbers the episodes take (see `vesper_catalog_anime.dart`).
-Map<String, Object?> seriesMeta(String imdb, Map d, List<Map> seasons, String region, {Object? cinemeta}) {
+///
+/// For any other show, [imdbOrder] is Cinemeta's reply too: where TMDB counts
+/// a season's last episodes as one (Friends' two-part wedding, 2026-11-11),
+/// the ones IMDb counts beyond TMDB's last are added, so their streams can be found.
+Map<String, Object?> seriesMeta(String imdb, Map d, List<Map> seasons, String region, {Object? cinemeta, Object? imdbOrder}) {
   final status = _str(d['status']);
   final ended = status == 'Ended' || status == 'Canceled';
   final start = _year(d['first_air_date']);
@@ -200,6 +220,7 @@ Map<String, Object?> seriesMeta(String imdb, Map d, List<Map> seasons, String re
         if (e['season_number'] is int && e['episode_number'] is int) _episode(imdb, e),
   ];
   final renumbered = cinemeta == null ? null : renumberAnime(episodes, cinemetaEpisodes(imdb, cinemeta));
+  if (renumbered == null && imdbOrder != null) episodes.addAll(_beyondTmdb(episodes, cinemetaEpisodes(imdb, imdbOrder)));
 
   return {
     ..._common(imdb, 'series', d),

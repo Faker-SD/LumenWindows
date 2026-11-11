@@ -21,16 +21,7 @@ String _day(int i) => DateTime.utc(2024, 1, 6 + 7 * i).toIso8601String().substri
 Map<String, Object?> _lumped() => {
   'season_number': 1,
   'episodes': [
-    for (var e = 1; e <= 5; e++)
-      {
-        'season_number': 1,
-        'episode_number': e,
-        if (e != 4) 'name': 'Tmdb $e',
-        'overview': 'Tmdb about $e.',
-        'still_path': '/still$e.jpg',
-        'air_date': _day(e - 1),
-        'runtime': 24,
-      },
+    for (var e = 1; e <= 5; e++) {'season_number': 1, 'episode_number': e, if (e != 4) 'name': 'Tmdb $e', 'overview': 'Tmdb about $e.', 'still_path': '/still$e.jpg', 'air_date': _day(e - 1), 'runtime': 24},
   ],
 };
 
@@ -82,7 +73,9 @@ List<Map<String, Object?>> _tmdbVideos(List<Map> seasons) => (seriesMeta(_imdb, 
 void main() {
   group('the merge', () {
     test('a lumped TMDB season takes Cinemeta split ids, with TMDB words and pictures', () {
-      final m = parseMeta({'meta': seriesMeta(_imdb, _details, [_specials(), _lumped()], 'US', cinemeta: _split())})!;
+      final m = parseMeta({
+        'meta': seriesMeta(_imdb, _details, [_specials(), _lumped()], 'US', cinemeta: _split()),
+      })!;
       final eps = m.videos.where((v) => (v.season ?? 0) > 0).toList();
       expect(eps.map((v) => v.id), ['$_imdb:1:1', '$_imdb:1:2', '$_imdb:1:3', '$_imdb:2:1', '$_imdb:2:2']);
       expect(eps[3].season, 2);
@@ -107,7 +100,9 @@ void main() {
     });
 
     test('Cinemeta specials replace TMDB ones', () {
-      final m = parseMeta({'meta': seriesMeta(_imdb, _details, [_specials(), _lumped()], 'US', cinemeta: _split(specials: true))})!;
+      final m = parseMeta({
+        'meta': seriesMeta(_imdb, _details, [_specials(), _lumped()], 'US', cinemeta: _split(specials: true)),
+      })!;
       final special = m.videos.where((v) => v.season == 0).single;
       expect(special.title, 'Cinemeta special');
       expect(special.id, '$_imdb:0:1');
@@ -169,8 +164,7 @@ void main() {
         'meta': {
           'id': _imdb,
           'videos': [
-            for (var i = 0; i < 7; i++)
-              {'season': i < 3 ? 1 : (i < 5 ? 2 : 3), 'episode': i < 3 ? i + 1 : (i < 5 ? i - 2 : i - 4), 'name': 'C$i', 'released': DateTime.utc(2024, 1, 6 + 7 * i).toIso8601String()},
+            for (var i = 0; i < 7; i++) {'season': i < 3 ? 1 : (i < 5 ? 2 : 3), 'episode': i < 3 ? i + 1 : (i < 5 ? i - 2 : i - 4), 'name': 'C$i', 'released': DateTime.utc(2024, 1, 6 + 7 * i).toIso8601String()},
           ],
         },
       };
@@ -181,14 +175,21 @@ void main() {
           {'season_number': 2, 'poster_path': '/sp2.jpg'},
         ],
       };
-      final m = parseMeta({'meta': seriesMeta(_imdb, details, [s1, s2], 'US', cinemeta: cinemeta)})!;
+      final m = parseMeta({
+        'meta': seriesMeta(_imdb, details, [s1, s2], 'US', cinemeta: cinemeta),
+      })!;
       expect(m.seasonPosters, {1: 'https://image.tmdb.org/t/p/w500/sp1.jpg'});
       expect(m.seasons, [1, 2, 3]);
     });
 
     test("Cinemeta's list for another title, or with no episodes, is not used", () {
       expect(cinemetaEpisodes(_imdb, _split(id: 'tt0000802')), isEmpty);
-      expect(cinemetaEpisodes(_imdb, {'meta': {'id': _imdb, 'videos': []}}), isEmpty);
+      expect(
+        cinemetaEpisodes(_imdb, {
+          'meta': {'id': _imdb, 'videos': []},
+        }),
+        isEmpty,
+      );
       expect(cinemetaEpisodes(_imdb, 'garbage'), isEmpty);
       final onlySpecials = cinemetaEpisodes(_imdb, {
         'meta': {
@@ -285,7 +286,12 @@ void main() {
       ('is down', (Uri _) async => http.Response('down', 503)),
       ('sends garbage', (Uri _) async => http.Response('<html>', 200)),
       ('cannot be reached', (Uri _) async => throw http.ClientException('offline')),
-      ('has no episodes', (Uri _) async => _json({'meta': {'id': _imdb, 'videos': []}})),
+      (
+        'has no episodes',
+        (Uri _) async => _json({
+          'meta': {'id': _imdb, 'videos': []},
+        }),
+      ),
     ]) {
       test('when Cinemeta $why, TMDB numbers stay as today', () async {
         cinemeta = reply;
@@ -296,15 +302,43 @@ void main() {
       });
     }
 
-    test('a series that is not anime never asks Cinemeta', () async {
+    test('a series that is not anime asks Cinemeta only for episodes TMDB folds, and keeps its numbers', () async {
       details = {
         ..._details,
         'original_language': 'en',
         'origin_country': ['US'],
       };
       final m = (await client().meta('series', _imdb))!;
-      expect(cinemetaAsks(), isEmpty);
+      // Asked since 2026-11-11 (the owner's ask: Friends' two-part wedding was one episode).
+      expect(cinemetaAsks(), hasLength(1));
       expect(m.seasons, [1, 0]);
     });
+  });
+
+  test("a show whose last two-part episode TMDB counts as one gets IMDb's last episode added", () {
+    Map ep(int s, int n, String name) => {'season_number': s, 'episode_number': n, 'name': name};
+    final tmdb = [
+      {
+        'episodes': [for (var n = 1; n <= 22; n++) ep(4, n, 'Episode $n'), ep(4, 23, "The One with Ross's Wedding")],
+      },
+    ];
+    final imdb = {
+      'meta': {
+        'id': _imdb,
+        'videos': [
+          for (var n = 1; n <= 22; n++) {'season': 4, 'episode': n, 'name': 'Episode $n'},
+          {'season': 4, 'episode': 23, 'name': "The One with Ross's Wedding (1)"},
+          {'season': 4, 'episode': 24, 'name': "The One with Ross's Wedding (2)"},
+          {'season': 9, 'episode': 1, 'name': 'A season TMDB does not have'},
+        ],
+      },
+    };
+    final m = parseMeta({'meta': seriesMeta(_imdb, _details, tmdb, 'US', imdbOrder: imdb)})!;
+    final s4 = m.videos.where((v) => v.season == 4).toList();
+    expect(s4.length, 24);
+    expect(s4[22].title, "The One with Ross's Wedding", reason: "TMDB's own words stay");
+    expect(s4.last.title, "The One with Ross's Wedding (2)");
+    expect(s4.last.id, '$_imdb:4:24');
+    expect(m.videos.any((v) => v.season == 9), isFalse);
   });
 }
