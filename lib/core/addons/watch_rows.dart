@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../data/addon_data.dart';
+import '../log.dart';
 import '../store.dart';
 import 'addon_client.dart';
 import 'stremio.dart';
@@ -169,8 +170,13 @@ extension WatchRows on Store {
           if (c.searchable) WatchRow(addonId: a.id, addonName: a.manifest.name, catalog: c, loading: true),
     ];
     onRows(List.of(rows));
+    final clock = Stopwatch()..start();
     // Results for the same words stay a while, so going back is instant.
     await _fill(rows, (r) => AddonClient.catalogPath(r.catalog.type, r.catalog.id, search: words), onRows, fresh: const Duration(minutes: 30));
+    // What each addon gave, by name only, never the words or its link.
+    for (final r in rows) {
+      vlog.info('search', '${r.addonName} ${r.catalog.type}: ${r.problem ?? '${r.items.length} found'} (${clock.elapsedMilliseconds} ms)');
+    }
   }
 
   Future<void> _fill(List<WatchRow> rows, String Function(WatchRow) path, void Function(List<WatchRow>) onRows, {Duration fresh = const Duration(hours: 6)}) async {

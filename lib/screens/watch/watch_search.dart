@@ -355,8 +355,39 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
             style: wt(18, w: FontWeight.w600, c: W0.text2),
           ),
         ),
+        if (watchSearchHidden(context.storeOnce).isNotEmpty)
+          _pad(
+            WPill(
+              'Show the lists hidden from Search',
+              icon: Icons.visibility_rounded,
+              onTap: () {
+                context.storeOnce.setWatchPref(watchSearchHiddenPref, '[]');
+                setState(() {});
+              },
+            ),
+          ),
       ];
     }
+    // Lists left out of Search, and the key to bring them back, right here.
+    final hidden = watchSearchHidden(context.storeOnce);
+    final unhide = hidden.isEmpty
+        ? null
+        : _pad(
+            Row(
+              children: [
+                Text('${hidden.length} ${hidden.length == 1 ? 'list is' : 'lists are'} hidden from Search', style: wt(14, c: W0.text3)),
+                const SizedBox(width: 12),
+                WPill(
+                  'Show all',
+                  icon: Icons.visibility_rounded,
+                  onTap: () {
+                    context.storeOnce.setWatchPref(watchSearchHiddenPref, '[]');
+                    setState(() {});
+                  },
+                ),
+              ],
+            ),
+          );
     return [
       for (final (r, items) in shown)
         WatchShelf(
@@ -371,9 +402,9 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
             final s = context.storeOnce;
             s.setWatchPref(watchSearchHiddenPref, jsonEncode([...watchSearchHidden(s), _key(r)]));
             setState(() {});
-            ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('${r.addonName} ${r.kindTitle} is hidden from Search. Bring it back in Settings, Media, Sources.')));
           },
         ),
+      ?unhide,
     ];
   }
 
