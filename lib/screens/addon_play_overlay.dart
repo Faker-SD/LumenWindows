@@ -9,6 +9,7 @@ import '../core/data/player_prefs.dart' show subtitleLanguagePref;
 import '../core/data/title_more_data.dart';
 import '../core/device.dart';
 import '../core/engine.dart';
+import '../core/log.dart' show vlog;
 import '../core/sources/skip_segments.dart';
 import '../core/sources/stremio.dart';
 import '../core/sources/tmdb_more.dart';
@@ -179,9 +180,24 @@ class _PlayOverlayState extends State<PlayOverlay> {
   // iTunes 4K) shows pink and green here: mpv names its color matrix
   // "dolbyvision". Such a copy gives way to the next source by itself
   // (seen 2026-11-10); its name rarely says so, so the filter misses it.
-  Future<void> _checkColors() async {
-    final m = await widget.engine.player.mpv?.getProperty('video-params/colormatrix');
-    if (!mounted || m == null || !m.toLowerCase().contains('dolbyvision')) return;
+  // It came back on 2026-11-11 with "Leave out Dolby Vision" on: with the
+  // graphics card decoding, the matrix can read as plain BT.2020, so the
+  // file's own Dolby Vision profile is asked too, and asked again a moment
+  // later when the picture's details were not in yet.
+  Future<void> _checkColors({int round = 0}) async {
+    final mpv = widget.engine.player.mpv;
+    if (mpv == null) return;
+    String? read(Object? v) => v?.toString().trim().toLowerCase();
+    final matrix = read(await mpv.getProperty('video-params/colormatrix'));
+    final profile = read(await mpv.getProperty('current-tracks/video/dolby-vision-profile'));
+    if (!mounted) return;
+    vlog.info('player', 'Picture colors: ${matrix ?? 'not known yet'}, Dolby Vision profile ${profile == null || profile.isEmpty ? 'none' : profile}');
+    if (matrix == null && round < 3) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (mounted) return _checkColors(round: round + 1);
+      return;
+    }
+    if (!isDolbyVisionOnly(matrix: matrix, profile: profile)) return;
     _say('This copy is Dolby Vision only, which shows wrong colors here. Trying another source.');
     _began = false;
     _picked = false;
@@ -703,3 +719,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
     );
   }
 }
+
+/// True for a picture that only plays right with Dolby Vision, which this
+/// player cannot show: mpv says so in the color matrix, or the file says
+/// profile 5 (no HDR10 or SDR picture underneath).
+bool isDolbyVisionOnly({String? matrix, String? profile}) => (matrix ?? '').contains('dolbyvision') || int.tryParse(profile ?? '') == 5;

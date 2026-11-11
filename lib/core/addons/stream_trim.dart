@@ -51,7 +51,7 @@ class StreamTrim {
   static final _dv = RegExp(r'\b(dv|dovi)\b|dolby ?vision', caseSensitive: false);
 
   bool _keeps(WatchStream s) {
-    final words = [s.label, ...s.lines].join(' ');
+    final words = [s.label, ...s.lines, ?s.filename].join(' ');
     final gb = (s.sizeBytes ?? 0) / (1 << 30);
     if (cachedOnly && !s.instant) return false;
     if (noHevc && _hevc.hasMatch(words)) return false;

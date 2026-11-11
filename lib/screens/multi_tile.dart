@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/engine.dart';
+import '../ui/level_bar.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
 
@@ -369,14 +370,7 @@ class _MultiTileViewState extends State<MultiTileView> {
       mainAxisSize: MainAxisSize.min,
       children: [
         key,
-        SizedBox(
-          width: 96,
-          height: 30,
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6), overlayShape: const RoundSliderOverlayShape(overlayRadius: 12)),
-            child: Slider(value: widget.level.clamp(0, 100), max: 100, onChanged: a.level),
-          ),
-        ),
+        LevelBar(value: widget.level, width: 96, onChanged: a.level),
       ],
     );
   }

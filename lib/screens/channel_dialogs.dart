@@ -16,6 +16,10 @@ void tellUndo(BuildContext context, String text, {VoidCallback? undo}) {
       backgroundColor: Ink0.raised,
       behavior: SnackBarBehavior.floating,
       width: 460,
+      // Gone after 3 s even with Undo on it (the owner's ask, 2026-11-11):
+      // Flutter keeps a note with an action until it is pressed, unless told.
+      duration: const Duration(seconds: 3),
+      persist: false,
       action: undo == null ? null : SnackBarAction(label: 'Undo', onPressed: undo),
     ),
   );

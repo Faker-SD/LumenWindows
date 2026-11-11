@@ -35,6 +35,9 @@ const previewEpisodeAt = 0.4;
 /// How long a preview plays before the picture comes back.
 const previewLength = Duration(seconds: 30);
 
+/// How long the Trailer window plays the film before its picture comes back.
+const trailerLength = Duration(minutes: 3);
+
 /// How long the addons get to name a ready stream. After this the card keeps
 /// its picture, with nothing said.
 const previewWaitMost = Duration(seconds: 5);

@@ -54,6 +54,15 @@ class WatchPreviews extends ChangeNotifier {
   bool playing(int turn) => turn != 0 && turn == _owner && _opened == turn && _deck != null;
   int _opened = 0;
 
+  /// True once [turn] looked and found no ready stream to play.
+  bool foundNothing(int turn) => turn != 0 && turn == _nothingFor;
+  int _nothingFor = 0;
+
+  /// The turn is the Trailer window's: it plays beside a pop-out, with sound,
+  /// for [trailerLength] (the owner, 2026-11-11: the window showed the
+  /// picture and nothing more while a channel played in the pop-out).
+  bool _trailer = false;
+
   /// The quality of [turn]'s stream, once one was found.
   int? qualityOf(int turn) => turn != 0 && turn == _owner ? _quality : null;
 
@@ -95,10 +104,11 @@ class WatchPreviews extends ChangeNotifier {
   /// card takes over the preview its poster started.
   /// [made] is the language the title was made in, which the preview plays
   /// in and looks for first, over the person's own audio settings.
-  int start(Store s, PreviewOf what, {String? show, String? title, Future<ContentLanguage?>? made}) {
-    if (_owner != 0 && what == _what) return _owner;
+  int start(Store s, PreviewOf what, {String? show, String? title, Future<ContentLanguage?>? made, bool trailer = false}) {
+    if (_owner != 0 && what == _what && trailer == _trailer) return _owner;
     _halt();
     _what = what;
+    _trailer = trailer;
     final turn = _owner = ++_turns;
     unawaited(_run(s, turn, what, show ?? what.id, title, made));
     _tell();
@@ -136,7 +146,8 @@ class WatchPreviews extends ChangeNotifier {
 
   // Never while the player is open or a stream plays in the small pop-out inside
   // Vesper. Beside the pop-out's own window, previews play, quiet.
-  bool _wanted(Store s, int turn) => _owner == turn && !playerOnTop && !popOut.active && !s.closed;
+  // The Trailer window plays beside the pop-out too.
+  bool _wanted(Store s, int turn) => _owner == turn && !playerOnTop && (_trailer || !popOut.active) && !s.closed;
 
   Future<void> _run(Store s, int turn, PreviewOf what, String show, String? title, Future<ContentLanguage?>? made) async {
     if (!_wanted(s, turn)) return;
@@ -147,7 +158,13 @@ class WatchPreviews extends ChangeNotifier {
     // audio file for an anime rather than an English dub.
     final prefs = original != null && watchLanguages.containsKey(original.name) ? StreamPrefs(maxQuality: mine.maxQuality, language: original.name, skipCam: mine.skipCam, smaller: mine.smaller) : mine;
     final stream = groups == null ? null : previewStream(groups, prefs, title: title);
-    if (groups == null || stream == null || !_wanted(s, turn)) return;
+    if (groups == null || stream == null || !_wanted(s, turn)) {
+      if (_owner == turn) {
+        _nothingFor = turn;
+        notifyListeners();
+      }
+      return;
+    }
     final d = _deck ??= makePreviewDeck()..showing.addListener(_picture);
     _opened = turn;
     // The card says the quality Play would start, which may be sharper than
@@ -156,10 +173,10 @@ class WatchPreviews extends ChangeNotifier {
     notifyListeners();
     // The full player opening over the page stops the preview.
     _check ??= Timer.periodic(const Duration(milliseconds: 500), (_) {
-      if (playerOnTop || popOut.active) stop(_owner);
+      if (playerOnTop || (!_trailer && popOut.active)) stop(_owner);
     });
     // Quiet beside the pop-out window, which plays its own sound.
-    await d.setSound(_sound && !popOut.windowed);
+    await d.setSound(_sound && (_trailer || !popOut.windowed));
     if (!_wanted(s, turn)) return;
     final language = original ?? previewLanguage(show: s.watchPref(showAudioPref(show)), global: s.pref(audioLanguagePref));
     await d.open(stream.url!, what.at, language: language);
@@ -194,7 +211,7 @@ class WatchPreviews extends ChangeNotifier {
     if (d == null || !d.showing.value || _owner == 0 || _shown) return;
     _shown = true;
     final turn = _owner;
-    _end = Timer(previewLength, () {
+    _end = Timer(_trailer ? trailerLength : previewLength, () {
       // The picture comes back, then the stream goes.
       _shown = false;
       notifyListeners();
@@ -214,6 +231,8 @@ class WatchPreviews extends ChangeNotifier {
     _shown = false;
     _quality = null;
     _opened = 0;
+    _nothingFor = 0;
+    _trailer = false;
     final d = _deck;
     if (d != null) unawaited(d.stop());
   }
@@ -262,7 +281,7 @@ void warmPreview(Store s, MetaPreview m) {
 
 /// Starts [m]'s preview, for a series the episode Play would start, while
 /// [still] holds. Its turn, or 0. Asking twice for one title keeps one turn.
-Future<int> askPreview(Store s, MetaPreview m, bool Function() still) async {
+Future<int> askPreview(Store s, MetaPreview m, bool Function() still, {bool trailer = false}) async {
   String? videoId;
   // The language it was made in comes from its details, asked alongside the streams.
   final details = watchMetaShared(s, m);
@@ -273,7 +292,7 @@ Future<int> askPreview(Store s, MetaPreview m, bool Function() still) async {
   }
   final what = previewOf(m, videoId: videoId);
   final made = details.then((full) => titleLanguage(full ?? m)).timeout(previewLanguageWait, onTimeout: () => titleLanguage(m));
-  return what == null || !still() ? 0 : watchPreviews.start(s, what, show: m.id, title: m.name, made: made);
+  return what == null || !still() ? 0 : watchPreviews.start(s, what, show: m.id, title: m.name, made: made, trailer: trailer);
 }
 
 /// A muted preview of [m] that fades in over whatever is beneath it once its
@@ -281,9 +300,16 @@ Future<int> askPreview(Store s, MetaPreview m, bool Function() still) async {
 /// and only on a device that can afford it, with motion allowed, while its page
 /// is the one in front. Leaving, or the full player opening, stops it.
 class WatchPreviewClip extends StatefulWidget {
-  const WatchPreviewClip(this.m, {super.key, this.after = previewAfter, this.onShowing, this.onQuality});
+  const WatchPreviewClip(this.m, {super.key, this.after = previewAfter, this.onShowing, this.onQuality, this.trailer = false, this.onNothing});
   final MetaPreview m;
   final Duration after;
+
+  /// The Trailer window's clip: asked for whatever the device or motion
+  /// settings say about previews, since the person pressed for it.
+  final bool trailer;
+
+  /// Hears that no ready stream was found to play.
+  final VoidCallback? onNothing;
 
   /// Hears when the picture comes and goes, for a sound key.
   final ValueChanged<bool>? onShowing;
@@ -313,7 +339,7 @@ class _WatchPreviewClipState extends State<WatchPreviewClip> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final live = budget.previewClips && !MediaQuery.disableAnimationsOf(context) && TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
+    final live = (widget.trailer || (budget.previewClips && !MediaQuery.disableAnimationsOf(context))) && TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
     if (live == _live) return;
     _live = live;
     if (!live) {
@@ -334,8 +360,9 @@ class _WatchPreviewClipState extends State<WatchPreviewClip> {
 
   Future<void> _ask() async {
     _asked = true;
-    final turn = await askPreview(context.storeOnce, widget.m, () => mounted && _live);
+    final turn = await askPreview(context.storeOnce, widget.m, () => mounted && _live, trailer: widget.trailer);
     if (!mounted) return;
+    if (turn == 0) widget.onNothing?.call();
     // A preview its poster started may already be showing.
     _turn = turn;
     _changed();
@@ -352,6 +379,7 @@ class _WatchPreviewClipState extends State<WatchPreviewClip> {
     if (!mounted) return;
     final on = watchPreviews.showing(_turn);
     final mine = watchPreviews.playing(_turn);
+    if (watchPreviews.foundNothing(_turn)) widget.onNothing?.call();
     final q = watchPreviews.qualityOf(_turn);
     if (q != null && q != _quality) widget.onQuality?.call(_quality = q);
     if (on == _was && mine == _mine) return;

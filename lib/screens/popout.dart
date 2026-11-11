@@ -12,6 +12,7 @@ import '../core/engine.dart';
 import '../core/recorder.dart';
 import '../core/store.dart';
 import '../ui/art.dart';
+import '../ui/level_bar.dart';
 import '../ui/look.dart';
 import 'popout_keys.dart';
 import 'player_languages.dart' show WatchingGame, watchingGame;
@@ -250,15 +251,7 @@ class PreviewVolume extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   key,
-                  SizedBox(
-                    width: 92,
-                    height: 32,
-                    child: SliderTheme(
-                      data: SliderTheme.of(context)
-                          .copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6), overlayShape: const RoundSliderOverlayShape(overlayRadius: 12)),
-                      child: Slider(value: v, max: 100, onChanged: (x) => setPreviewVolume(engine, x)),
-                    ),
-                  ),
+                  LevelBar(value: v, width: 92, onChanged: (x) => setPreviewVolume(engine, x)),
                   const SizedBox(width: 4),
                 ],
               ),
@@ -362,15 +355,7 @@ class _PopOutLayerState extends State<PopOutLayer> {
                   return Row(
                     children: [
                       PopOutKey(off ? Icons.volume_off_rounded : Icons.volume_up_rounded, off ? 'Turn sound on' : 'Mute', () => player.setVolume(off ? _popHeard : 0)),
-                      SizedBox(
-                        width: 80,
-                        height: 30,
-                        child: SliderTheme(
-                          data: SliderTheme.of(context)
-                              .copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6), overlayShape: const RoundSliderOverlayShape(overlayRadius: 12)),
-                          child: Slider(value: level, max: 100, semanticFormatterCallback: (x) => 'Volume ${x.round()}', onChanged: (x) => unawaited(player.setVolume(x))),
-                        ),
-                      ),
+                      LevelBar(value: level, onChanged: (x) => unawaited(player.setVolume(x))),
                     ],
                   );
                 },

@@ -10,6 +10,7 @@ import 'package:vesper/core/store.dart';
 import 'package:vesper/screens/multi_layout.dart';
 import 'package:vesper/screens/multi_tile.dart';
 import 'package:vesper/screens/multiview.dart';
+import 'package:vesper/ui/level_bar.dart';
 import 'package:vesper/ui/look.dart';
 import 'package:vesper/ui/tv.dart';
 
@@ -114,12 +115,12 @@ void main() {
       await _pump(t, _tile(seen));
       await _hover(t);
       expect(find.text('Sound off'), findsOneWidget);
-      expect(find.byType(Slider), findsNothing);
+      expect(find.byType(LevelBar), findsNothing);
 
       // The same tile, still under the mouse, as the sound arrives and is muted.
       await _pump(t, _tile(seen, loud: true));
       expect(find.text('Sound on'), findsOneWidget);
-      expect(find.byType(Slider), findsOneWidget);
+      expect(find.byType(LevelBar), findsOneWidget);
       await t.tap(find.byTooltip('Mute'));
       expect(seen.calls.last, 'mute');
 
@@ -133,7 +134,7 @@ void main() {
       await _pump(t, Draggable<int>(data: 0, feedback: const Text('dragging'), child: _tile(seen, loud: true)));
       final hover = await _hover(t);
       await hover.removePointer();
-      final g = await t.startGesture(t.getCenter(find.byType(Slider)), kind: PointerDeviceKind.mouse);
+      final g = await t.startGesture(t.getCenter(find.byType(LevelBar)), kind: PointerDeviceKind.mouse);
       await g.moveBy(const Offset(20, 0));
       await t.pump();
       await g.moveBy(const Offset(20, 0));
