@@ -24,6 +24,7 @@ import '../../ui/look.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
 import 'watch_collections_edit.dart';
+import 'watch_continue.dart' show watchContinueStylePref;
 import 'watch_addons.dart';
 import 'watch_ratings.dart' show MdbListKeyRow;
 import 'watch_sub_langs.dart' show arrangeSubLangs;
@@ -325,6 +326,15 @@ class _LookState extends State<_Look> {
         ),
       ),
       const _BannerFrom(),
+      _Row(
+        'Continue watching',
+        about: 'Wide pictures of where you stopped, or posters like the rows below',
+        child: _Choices<String>(
+          items: const {'wide': 'Wide', 'poster': 'Poster'},
+          value: s.watchPref(watchContinueStylePref) == 'poster' ? 'poster' : 'wide',
+          onPick: (v) => s.setWatchPref(watchContinueStylePref, v),
+        ),
+      ),
       _Row(
         'Poster size',
         child: _Choices<WPosterSize>(
