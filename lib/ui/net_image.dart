@@ -1,7 +1,3 @@
-// Http2Client is marked experimental; the version is pinned in pubspec.yaml,
-// and any failure of it falls back to dart:io's own client.
-// ignore_for_file: experimental_member_use
-
 import 'dart:async';
 import 'dart:convert' show utf8;
 import 'dart:io' show Directory, File, FileSystemException, HandshakeException, HttpClient, HttpException, HttpOverrides, HttpStatus, SocketException, TlsException;
@@ -10,8 +6,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:crypto/crypto.dart' show sha1;
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'package:http2/client.dart' show Http2Client;
 
 import '../core/log.dart';
 
@@ -52,40 +46,6 @@ String? artUrl(String? raw, {DateTime? now}) {
 // logo is fetched that way instead for the rest of the session. A logo carries
 // no login, and nothing but the picture comes back.
 final _plain = <String>{};
-
-// ── HTTP/2 ──────────────────────────────────────────────────────────────
-
-// Off in tests, which hand in their own HttpClient and never reach the network.
-bool get _h2Here => HttpOverrides.current == null;
-Http2Client? _h2;
-final _noH2 = <String>{};
-
-class _NoH2 implements Exception {
-  const _NoH2();
-}
-
-Future<Uint8List> _h2Get(Uri uri, {int hops = 0}) async {
-  final c = _h2 ??= Http2Client(settingsTimeout: const Duration(seconds: 8));
-  final http.Response res;
-  try {
-    res = await c.get(uri, headers: {'user-agent': _agent, 'accept': 'image/avif,image/webp,image/png,image/jpeg,*/*'}).timeout(_slowest);
-  } on StateError {
-    // The site does not speak HTTP/2.
-    throw const _NoH2();
-  } on HandshakeException {
-    throw const _NoH2();
-  }
-  final to = res.headers['location'];
-  if (res.statusCode >= 300 && res.statusCode < 400 && to != null && hops < 4) {
-    final next = uri.resolve(to);
-    if (next.scheme != 'https' || _noH2.contains(next.host)) throw const _NoH2();
-    return _h2Get(next, hops: hops + 1);
-  }
-  if (res.statusCode != 200) throw NetworkImageLoadException(statusCode: res.statusCode, uri: uri);
-  return res.bodyBytes;
-}
-
-const _agent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Vesper';
 
 // Sites that dropped connections this run, asked a couple at a time.
 final _strained = <String>{};
@@ -140,7 +100,7 @@ HttpClient get _http {
       ..connectionTimeout = const Duration(seconds: 25);
     try {
       _client!.idleTimeout = const Duration(seconds: 5);
-      _client!.userAgent = _agent;
+      _client!.userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Vesper';
     } on Object {
       // A test's stand-in client has no name to set.
     }
@@ -206,27 +166,6 @@ class _Picture extends ImageProvider<_Picture> {
       }
     }
     final host = Uri.tryParse(url)?.host ?? '';
-    // As a browser does: every picture from a site over one HTTP/2
-    // connection, so a site that draws them as asked (BingerAI's rating
-    // posters) is not swamped with connections. A site without HTTP/2 gets
-    // the usual ones (the owner's report, 2026-11-10).
-    if (_h2Here && url.startsWith('https://') && !_noH2.contains(host)) {
-      try {
-        final bytes = await _h2Get(Uri.parse(url));
-        try {
-          final codec = await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
-          if (kept != null) unawaited(kept.parent.create(recursive: true).then((_) => kept.writeAsBytes(bytes, flush: false)).then((_) {}, onError: (Object _) {}));
-          return codec;
-        } catch (_) {
-          throw _NotAPicture(String.fromCharCodes(bytes.take(400)).contains('<svg'));
-        }
-      } on _NoH2 {
-        _noH2.add(host);
-      } catch (_) {
-        scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(key));
-        rethrow;
-      }
-    }
     final gate = _strained.contains(host) ? (_gates[host] ??= _Gate(2)) : null;
     await gate?.enter();
     try {
