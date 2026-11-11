@@ -97,17 +97,15 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
   Widget build(BuildContext context) {
     final s = context.storeOnce;
     final all = s.homeRowChoices();
-    final shown = [
-      for (final r in all)
-        if (!r.hidden) r,
-    ];
+    // Every row in one list: a hidden one only dims where it is, and moves
+    // only when moved (the owner's ask, 2026-11-10).
+    final shown = all;
     final hidden = [
       for (final r in all)
         if (r.hidden) r,
     ];
-    // Only the rows on Home are put in order; hidden ones wait below.
     void put(List<HomeRowChoice> order) {
-      s.reorderHomeRows([for (final r in order) r.key, for (final r in hidden) r.key]);
+      s.reorderHomeRows([for (final r in order) r.key]);
       _done();
     }
 
@@ -178,7 +176,23 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                                 _done();
                               },
                             ),
-                            watchArrangeSection('On Home · ${shown.length}'),
+                            watchArrangeSection(
+                              'Lists · ${all.length - hidden.length} on Home',
+                              end: hidden.isEmpty
+                                  ? null
+                                  : TextButton(
+                                      onPressed: () {
+                                        for (final r in hidden) {
+                                          s.setHomeRowHidden(r.key, false);
+                                        }
+                                        _done();
+                                      },
+                                      child: Text(
+                                        'Show all',
+                                        style: wt(13, w: FontWeight.w700, c: W0.text2),
+                                      ),
+                                    ),
+                            ),
                             if (all.isEmpty) Text('Your addons have no lists yet.', style: wt(14, c: W0.text3)),
                           ],
                         ),
@@ -212,9 +226,9 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                               ),
                               title: r.title,
                               note: r.addon,
-                              on: true,
-                              onChanged: (_) {
-                                s.setHomeRowHidden(r.key, true);
+                              on: !r.hidden,
+                              onChanged: (v) {
+                                s.setHomeRowHidden(r.key, !v);
                                 _done();
                               },
                               more: Builder(
@@ -229,44 +243,7 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                           },
                         ),
                       ),
-                      if (hidden.isNotEmpty)
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                          sliver: SliverList.list(
-                            children: [
-                              watchArrangeSection(
-                                'Hidden · ${hidden.length}',
-                                end: TextButton(
-                                  onPressed: () {
-                                    for (final r in hidden) {
-                                      s.setHomeRowHidden(r.key, false);
-                                    }
-                                    _done();
-                                  },
-                                  child: Text(
-                                    'Show all',
-                                    style: wt(13, w: FontWeight.w700, c: W0.text2),
-                                  ),
-                                ),
-                              ),
-                              for (final r in hidden)
-                                watchArrangeCard(
-                                  key: ValueKey('hidden ${r.key}'),
-                                  lead: const Padding(
-                                    padding: EdgeInsets.all(6),
-                                    child: Icon(Icons.visibility_off_rounded, size: 18, color: W0.text3),
-                                  ),
-                                  title: r.title,
-                                  note: r.addon,
-                                  on: false,
-                                  onChanged: (_) {
-                                    s.setHomeRowHidden(r.key, false);
-                                    _done();
-                                  },
-                                ),
-                            ],
-                          ),
-                        ),
+                      const SliverToBoxAdapter(child: SizedBox(height: 28)),
                     ],
                   ),
                 ),
@@ -353,7 +330,7 @@ Widget watchArrangeCard({required Widget lead, required String title, String? no
           ),
           ?more,
           const SizedBox(width: 6),
-          WatchToggle(key: ValueKey('toggle $title'), on: on, label: title, onChanged: onChanged),
+          WatchEye(key: ValueKey('toggle $title'), on: on, label: title, onChanged: onChanged),
         ],
       ),
     ),
@@ -375,3 +352,18 @@ Widget watchArrangeSection(String t, {Widget? end}) => Padding(
     ],
   ),
 );
+
+/// The eye: open when the list shows, crossed out when it is hidden.
+class WatchEye extends StatelessWidget {
+  const WatchEye({super.key, required this.on, required this.label, required this.onChanged});
+  final bool on;
+  final String label;
+  final ValueChanged<bool> onChanged;
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: on ? 'Hide $label' : 'Show $label',
+    visualDensity: VisualDensity.compact,
+    onPressed: () => onChanged(!on),
+    icon: Icon(on ? Icons.visibility_rounded : Icons.visibility_off_rounded, size: 21, color: on ? W0.text : W0.text3),
+  );
+}

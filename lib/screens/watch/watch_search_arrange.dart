@@ -82,17 +82,15 @@ class _WatchSearchPanelState extends State<WatchSearchPanel> {
           if (c.searchable) _Choice(watchSearchKey(a.manifest.name, c), c.name.isEmpty ? _kind(c.type) : '${c.name} · ${_kind(c.type)}', a.manifest.name),
     ], (c) => c.key);
     final hidden = watchSearchHidden(s).toSet();
-    final shown = [
-      for (final c in all)
-        if (!hidden.contains(c.key)) c,
-    ];
+    // One list, as Customize Home: a hidden one dims where it is.
+    final shown = all;
     final off = [
       for (final c in all)
         if (hidden.contains(c.key)) c,
     ];
 
     void order(List<_Choice> o) {
-      s.setWatchPref(watchSearchOrderPref, jsonEncode([for (final c in o) c.key, for (final c in off) c.key]));
+      s.setWatchPref(watchSearchOrderPref, jsonEncode([for (final c in o) c.key]));
       _done();
     }
 
@@ -153,7 +151,21 @@ class _WatchSearchPanelState extends State<WatchSearchPanel> {
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         sliver: SliverList.list(
                           children: [
-                            watchArrangeSection('In results · ${shown.length}'),
+                            watchArrangeSection(
+                              'Lists · ${all.length - off.length} in results',
+                              end: off.isEmpty
+                                  ? null
+                                  : TextButton(
+                                      onPressed: () {
+                                        s.setWatchPref(watchSearchHiddenPref, '[]');
+                                        _done();
+                                      },
+                                      child: Text(
+                                        'Show all',
+                                        style: wt(13, w: FontWeight.w700, c: W0.text2),
+                                      ),
+                                    ),
+                            ),
                             if (all.isEmpty) Text('None of your addons can search yet.', style: wt(14, c: W0.text3)),
                           ],
                         ),
@@ -187,8 +199,8 @@ class _WatchSearchPanelState extends State<WatchSearchPanel> {
                               ),
                               title: c.title,
                               note: c.note,
-                              on: true,
-                              onChanged: (_) => hide(c.key, true),
+                              on: !hidden.contains(c.key),
+                              onChanged: (v) => hide(c.key, !v),
                               more: PopupMenuButton<int>(
                                 tooltip: 'Move ${c.title}',
                                 color: W0.card,
@@ -208,39 +220,7 @@ class _WatchSearchPanelState extends State<WatchSearchPanel> {
                           },
                         ),
                       ),
-                      if (off.isNotEmpty)
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                          sliver: SliverList.list(
-                            children: [
-                              watchArrangeSection(
-                                'Hidden · ${off.length}',
-                                end: TextButton(
-                                  onPressed: () {
-                                    s.setWatchPref(watchSearchHiddenPref, '[]');
-                                    _done();
-                                  },
-                                  child: Text(
-                                    'Show all',
-                                    style: wt(13, w: FontWeight.w700, c: W0.text2),
-                                  ),
-                                ),
-                              ),
-                              for (final c in off)
-                                watchArrangeCard(
-                                  key: ValueKey('hidden ${c.key}'),
-                                  lead: const Padding(
-                                    padding: EdgeInsets.all(6),
-                                    child: Icon(Icons.visibility_off_rounded, size: 18, color: W0.text3),
-                                  ),
-                                  title: c.title,
-                                  note: c.note,
-                                  on: false,
-                                  onChanged: (_) => hide(c.key, false),
-                                ),
-                            ],
-                          ),
-                        ),
+                      const SliverToBoxAdapter(child: SizedBox(height: 28)),
                     ],
                   ),
                 ),

@@ -80,7 +80,8 @@ void main() {
     await t.tap(find.byKey(const ValueKey('toggle Popular series')));
     await t.pump(const Duration(milliseconds: 300));
     expect(store.homeRowChoices().firstWhere((c) => c.title == 'Popular series').hidden, isTrue);
-    expect(find.text('HIDDEN · 1'), findsOneWidget);
+    expect(order(), ['Popular movies', 'Popular series'], reason: 'a hidden row stays where it was');
+    
     await t.tap(find.text('Show all'));
     await t.pump(const Duration(milliseconds: 300));
     expect(store.homeRowChoices().every((c) => !c.hidden), isTrue);
