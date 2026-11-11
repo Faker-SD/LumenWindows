@@ -306,6 +306,10 @@ extension WatchRows on Store {
         if (!done[i] && !late) return;
         if (answers[i] case final m?) {
           winner = askers[i];
+          if (type == 'series') {
+            final name = watchAddons().where((a) => a.id == askers[i]).firstOrNull?.manifest.name ?? 'an addon';
+            vlog.info('addons', 'A show\'s details came from $name: ${m.videos.length} episodes in ${m.seasons.length} seasons');
+          }
           won.complete(m);
           return;
         }
