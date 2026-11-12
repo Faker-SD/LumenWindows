@@ -8,6 +8,12 @@ $env:VESPER_TV = '1'; flutter run -d windows
 
 It builds and runs on Android TV and Google TV emulators, including a 285,000-item account on a 2 GB emulator. **It has not run on a real box yet, and video has not been seen on Android.** See [What has been checked](#what-has-been-checked).
 
+## The android folder, rebuilt 2026-11-11
+
+The first `android` folder never reached GitHub, so it was made again from these notes: Flutter's own template, then Vesper's TV manifest (Leanback launcher, banner, cleartext, landscape, the off-until-asked home entry), signing from `android/key.properties` with the debug key as a loud fallback, and the native side of the three channels Vesper calls: `MainActivity.kt` (`vesper/update`, `vesper/voice`, spoken searches and the search key), `Updates.kt`, `TvBox.kt` (`vesper/box`) and `WakeWatch.kt` (Start with the TV, with `BootWatch`). The banner, launcher icons and start-up mark are drawn from the logo's own curves, as `tool/brand/make-banner.ps1` draws them.
+
+**It was written where Android's build tools can't be downloaded, so it had not been compiled when it was committed.** The first `flutter build apk` on the owner's PC is its first compile; any Kotlin or Gradle error there is this folder's, not Vesper's Dart.
+
 ## Putting it on your box
 
 The two APKs are in `build\app\outputs\flutter-apk\`. For a Xiaomi box or a Walmart onn box, use `app-armeabi-v7a-release.apk`. These boxes often run a 32-bit system even on a 64-bit chip, and this one runs on both.

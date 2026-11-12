@@ -27,7 +27,7 @@ Mostly built: guide overlay in the player, stream stats, mini player, scheduled 
 
 ## Stage 3: TV
 
-Android TV, Google TV and Fire TV: remote navigation, focus handling, large-screen layouts, a performance pass on low-end devices. Built and tested by key on Windows. The APK has not been built, which needs the owner's OK to install Android tools. See [TV.md](TV.md).
+Android TV, Google TV and Fire TV: remote navigation, focus handling, large-screen layouts, a performance pass on low-end devices. Built and tested by key on Windows. The `android` folder was rebuilt on 2026-11-11 and has not been compiled yet. See [TV.md](TV.md).
 
 **Exit when:** the full flow works with only a remote on a real device.
 
