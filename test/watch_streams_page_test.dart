@@ -400,7 +400,8 @@ void main() {
     await t.sendKeyEvent(LogicalKeyboardKey.enter);
     await settle(t);
     expect(router.state.uri.path, '/watch/play');
-    expect(played!.stream.quality, 2160);
+    // A TV takes up to 1080p until another is chosen (the owner's Google TV, 2026-11-11).
+    expect(played!.stream.quality, 1080);
   });
 
   testWidgets('TV focus starts on Resume when there is a place to resume', (t) async {

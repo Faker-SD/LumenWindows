@@ -2,6 +2,8 @@
 // picks one. A stream's url is usually signed with the person's debrid key,
 // so it is never stored, logged or shown: only what the stream says about itself.
 
+import '../device.dart' show isTv;
+
 String? _str(Object? v) => v is String && v.trim().isNotEmpty ? v.trim() : null;
 
 final _quality = [
@@ -188,7 +190,9 @@ class StreamPrefs {
 
   /// From the profile's saved settings, read through [pref].
   factory StreamPrefs.read(String? Function(String name) pref) => StreamPrefs(
-    maxQuality: switch (int.tryParse(pref(maxKey) ?? '')) { final q? when q == 1080 || q == 720 => q, _ => 2160 },
+    // Until chosen, a TV takes up to 1080p: a box that plays 1080p smoothly
+    // stutters on 4K (the owner's Google TV, 2026-11-11).
+    maxQuality: switch (int.tryParse(pref(maxKey) ?? '')) { final q? when q == 1080 || q == 720 || q == 2160 => q, _ => isTv ? 1080 : 2160 },
     language: watchLanguages.containsKey(pref(languageKey)) ? pref(languageKey) : null,
     skipCam: pref(camKey) != '0',
     smaller: pref(smallerKey) == '1',

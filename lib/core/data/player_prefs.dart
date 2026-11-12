@@ -392,7 +392,15 @@ extension PlayerPrefData on Store {
 
   /// Where a player starts: the volume left last time when that is kept, else full.
   double get openingVolume => (keepVolume ? double.tryParse(pref(volumePref) ?? '') : null) ?? 100;
-  DecodeMode get decodeMode => DecodeMode.named(pref(decodePref));
+  // Until chosen, an Android box draws through Direct to screen: Auto decodes
+  // and then copies each frame back, which a TV box could not keep up with
+  // (the owner's Google TV, 2026-11-11: channels fell 1 to 6 s behind their
+  // sound, and Direct to screen played them right).
+  DecodeMode get decodeMode {
+    final saved = pref(decodePref);
+    if (saved == null && Platform.isAndroid) return DecodeMode.direct;
+    return DecodeMode.named(saved);
+  }
   bool get simpleRendering => _set(simplePref);
 
   void resetPlayback() {
