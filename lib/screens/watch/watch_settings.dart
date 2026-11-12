@@ -63,6 +63,31 @@ class WatchSettings extends StatefulWidget {
 
 class _WatchSettingsState extends State<WatchSettings> {
   late var _tab = widget.tab;
+  // On a TV the tabs and the page are two columns: OK on a tab goes into its
+  // page, and Left comes back to the tab (the owner's Google TV, 2026-11-11).
+  final _tabsPane = FocusScopeNode(debugLabel: 'watch settings tabs');
+  final _bodyPane = FocusScopeNode(debugLabel: 'watch settings page');
+
+  @override
+  void dispose() {
+    _tabsPane.dispose();
+    _bodyPane.dispose();
+    super.dispose();
+  }
+
+  void _intoBody() {
+    final hit = tvStartIn(_bodyPane);
+    if (hit != null) tvReveal(hit);
+  }
+
+  void _pick(WatchSettingsTab t) {
+    setState(() => _tab = t);
+    if (isTv) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _intoBody();
+      });
+    }
+  }
 
   static const _names = {
     WatchSettingsTab.you: ('You', Icons.person_rounded),
@@ -81,7 +106,7 @@ class _WatchSettingsState extends State<WatchSettings> {
     final narrow = MediaQuery.sizeOf(context).width < 900;
     final nav = [
       for (final t in WatchSettingsTab.values)
-        if (!isTv || t != WatchSettingsTab.downloads) _NavKey(_names[t]!.$1, icon: _names[t]!.$2, on: t == _tab, onTap: () => setState(() => _tab = t)),
+        if (!isTv || t != WatchSettingsTab.downloads) _NavKey(_names[t]!.$1, icon: _names[t]!.$2, on: t == _tab, onTap: () => _pick(t)),
     ];
     final body = switch (_tab) {
       WatchSettingsTab.look => const _Look(),
@@ -100,7 +125,7 @@ class _WatchSettingsState extends State<WatchSettings> {
           children: [
             TvStart(child: Wrap(spacing: 8, runSpacing: 8, children: nav)),
             const SizedBox(height: 18),
-            Expanded(child: body),
+            Expanded(child: isTv ? FocusScope(node: _bodyPane, child: body) : body),
           ],
         ),
       );
@@ -110,14 +135,18 @@ class _WatchSettingsState extends State<WatchSettings> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 200,
-            child: TvStart(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: nav),
+          TvPane(
+            node: _tabsPane,
+            onRight: _intoBody,
+            child: SizedBox(
+              width: 200,
+              child: TvStart(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: nav),
+              ),
             ),
           ),
           const SizedBox(width: 28),
-          Expanded(child: body),
+          Expanded(child: TvPane(node: _bodyPane, onLeft: _tabsPane.requestFocus, child: body)),
         ],
       ),
     );

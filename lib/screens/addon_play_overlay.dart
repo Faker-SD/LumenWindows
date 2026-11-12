@@ -428,12 +428,15 @@ class _PlayOverlayState extends State<PlayOverlay> {
     ),
   );
 
+  // On a TV the remote goes straight into a side panel as it opens.
   Widget _side(String title, Widget body) => Positioned(
     top: 0,
     bottom: 0,
     right: 0,
     width: 440,
-    child: Material(
+    child: FocusScope(
+      autofocus: isTv,
+      child: Material(
       color: Ink0.solid.withValues(alpha: 0.95),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -445,6 +448,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
           Expanded(child: body),
         ],
       ),
+    ),
     ),
   );
 
@@ -520,7 +524,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
             bottom: 0,
             right: 0,
             width: 640,
-            child: PlayerSources(item: m, type: _type, id: v?.id ?? m.id, subtitle: v == null ? '' : 'S${v.season} E${v.episode}', now: _stream, onPick: _switchTo, onClose: () => setState(() => _panel = null)),
+            child: FocusScope(autofocus: isTv, child: PlayerSources(item: m, type: _type, id: v?.id ?? m.id, subtitle: v == null ? '' : 'S${v.season} E${v.episode}', now: _stream, onPick: _switchTo, onClose: () => setState(() => _panel = null))),
           ),
       ],
     );

@@ -12,6 +12,7 @@ import '../../core/data/addon_data.dart' show AddonData;
 import '../../core/data/addon_watch.dart';
 import '../../core/data/player_prefs.dart';
 import '../../core/data/watch_progress_data.dart';
+import '../../core/device.dart' show isTv;
 import '../../core/engine.dart';
 import '../../core/data/our_addons.dart' show OurAddons;
 import '../../core/data/play_extras_data.dart';
@@ -148,9 +149,11 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
       vlog.info('player', 'A title began in ${_opened.elapsedMilliseconds} ms');
       // Once it plays, a film reads far ahead: about 1 GB, minutes of even a
       // 4K file, so a skip forward inside it needs no new wait (2026-11-09).
+      // A TV box has about 2 GB in all, and 1.3 GB of film in memory made it
+      // stutter (the owner's Google TV, 2026-11-11), so a TV reads 128 MB.
       final mpv = _e.player.mpv;
-      unawaited(mpv?.setProperty('demuxer-max-bytes', '${1024 * 1048576}'));
-      unawaited(mpv?.setProperty('demuxer-max-back-bytes', '${256 * 1048576}'));
+      unawaited(mpv?.setProperty('demuxer-max-bytes', '${(isTv ? 128 : 1024) * 1048576}'));
+      unawaited(mpv?.setProperty('demuxer-max-back-bytes', '${(isTv ? 32 : 256) * 1048576}'));
     }
     _last = (pos, len);
     if (DateTime.now().difference(_saved).inSeconds < 10) return;

@@ -867,16 +867,17 @@ void main() {
     });
   });
 
-  testWidgets('settings opens a section with Right, and its controls answer OK', (t) async {
+  testWidgets('settings: OK goes straight into a section, and its controls answer OK', (t) async {
     final a = await _boot(t, at: '/settings');
     expect(_focused(), contains('Overview'));
-    for (var i = 0; i < 9; i++) {
+    // By name: the list grew a section (VPN for Live TV) since this was written.
+    for (var i = 0; i < 16 && !_focused().contains('Playback'); i++) {
       await _press(t, K.arrowDown);
     }
     expect(_focused(), contains('Playback'));
-    await _press(t, K.select);
     final before = a.store.playerPrefs.autoNext;
-    await _press(t, K.arrowRight);
+    await _press(t, K.select);
+    expect(_focused(), isNot(contains('Playback')), reason: 'OK goes into the section, no Right needed');
     await _press(t, K.select);
     expect(a.store.playerPrefs.autoNext, !before);
     await _press(t, K.arrowLeft);
@@ -887,8 +888,12 @@ void main() {
   testWidgets('every settings section can be opened and left with the remote', (t) async {
     final a = await _boot(t, at: '/settings');
     for (var i = 0; i < 14; i++) {
+      final at = _focused();
       await _press(t, K.select);
       expect(_bare(), isFalse, reason: 'section $i');
+      // Back to the list with Left, where it left off, then on to the next.
+      await _press(t, K.arrowLeft);
+      expect(_focused(), at, reason: 'section $i');
       await _press(t, K.arrowDown);
     }
     await _press(t, K.goBack);
@@ -958,6 +963,22 @@ void main() {
     expect(_bare(), isFalse);
     expect(find.byTooltip('Browse for a file'), findsNothing);
     expect(find.text('Playlist file'), findsNothing, reason: 'a TV box has no folder to browse');
+    await _finish(a);
+  });
+
+  testWidgets('the first page signs in to a Vesper account, by remote', (t) async {
+    final a = await _boot(t, empty: true);
+    // Under the source box.
+    for (var i = 0; i < 12 && !_focused().contains('Sign in'); i++) {
+      await _press(t, K.arrowDown);
+    }
+    expect(_focused(), contains('Sign in'), reason: 'the owner, 2026-11-11');
+    await _press(t, K.select);
+    expect(find.text('Account'), findsWidgets);
+    expect(_bare(), isFalse);
+    expect(t.testTextInput.isVisible, isFalse, reason: 'its boxes wait for OK');
+    await _press(t, K.goBack);
+    expect(find.text('Welcome to Vesper'), findsOneWidget);
     await _finish(a);
   });
 

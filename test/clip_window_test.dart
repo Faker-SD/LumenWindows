@@ -12,7 +12,6 @@ import 'package:vesper/core/addons/streams.dart' show parseStreams;
 import 'package:vesper/core/addons/stremio.dart';
 import 'package:vesper/core/addons/watch_streams.dart' show clearStreamCache;
 import 'package:vesper/core/data/addon_data.dart';
-import 'package:vesper/core/store.dart';
 import 'package:vesper/screens/addon_play_overlay.dart' show isDolbyVisionOnly;
 import 'package:vesper/screens/channel_dialogs.dart' show tellUndo;
 import 'package:vesper/screens/watch/watch_clip_window.dart';

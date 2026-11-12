@@ -321,12 +321,16 @@ class _GameScreenState extends State<GameScreen> {
         // Room for three across: the preview, the score between, and what else is on.
         final trio = box.maxWidth >= 1400;
         final wide = box.maxWidth >= 1040;
-        final previewW = (room * 0.4).clamp(trio ? 520.0 : 360.0, trio ? 760.0 : 560.0);
+        // A TV's preview is smaller (the owner's Google TV, 2026-11-11), so the
+        // score and the feeds keep their room on the one fixed screen.
+        final previewW = isTv ? (room * 0.3).clamp(300.0, 380.0) : (room * 0.4).clamp(trio ? 520.0 : 360.0, trio ? 760.0 : 560.0);
         final previewH = previewW * 9 / 16;
+        // On a TV the preview's keys sit in a row under the picture (game_preview.dart).
+        final keysH = isTv && shown != null ? 46.0 : 0.0;
         // A set height, so the top row is measured without asking the video.
         Widget picture() => SizedBox(
           width: previewW,
-          height: previewH,
+          height: previewH + keysH,
           child: shown != null
               ? _player(s, g, shown)
               : feeds.isEmpty
@@ -378,6 +382,55 @@ class _GameScreenState extends State<GameScreen> {
               board,
               if (shown != null) ...[const SizedBox(height: 22), AspectRatio(aspectRatio: 16 / 9, child: _player(s, g, shown))],
             ],
+          );
+        }
+        // The feeds keep their own room under the smaller TV preview.
+        final feedsW = isTv ? (previewW < 440 ? 440.0 : previewW) : previewW;
+        final rest = <Widget>[
+          if (wide)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (shelf) ...[
+                  SizedBox(width: feedsW, child: _feedsPart(s, g, feeds, shown)),
+                  const SizedBox(width: 22),
+                  Expanded(child: centre),
+                ] else
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_feedsPart(s, g, feeds, shown), centre]),
+                  ),
+                if (side.isNotEmpty) ...[
+                  const SizedBox(width: 22),
+                  SizedBox(width: _sideW, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: side)),
+                ],
+              ],
+            )
+          else ...[
+            _feedsPart(s, g, feeds, shown),
+            centre,
+            ...side,
+          ],
+        ];
+        // On a TV the preview and the score stay put at the top, and only the
+        // feeds, stats and other games under them scroll as the remote goes
+        // down (the owner's Google TV, 2026-11-11). Back on the remote leaves.
+        if (isTv) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(28, 4, 28, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                top,
+                const SizedBox(height: 14),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.only(bottom: 36),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rest),
+                  ),
+                ),
+              ],
+            ),
           );
         }
         // A scroll view of one column, not a list: a list lets go of rows that

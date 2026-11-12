@@ -12,6 +12,7 @@ import 'add_source.dart';
 import 'for_you_setup.dart' show offerForYouSetup;
 import 'source_edit.dart' show showChooseGroups;
 import 'source_guide.dart' show showGuideSetup;
+import 'watch/watch_account.dart';
 
 /// First run: what HomeScreen shows while there are no sources.
 ///
@@ -29,6 +30,26 @@ class _WelcomeFlowState extends State<WelcomeFlow> {
     final nav = Navigator.of(context, rootNavigator: true);
     final id = context.storeOnce.sql('SELECT max(id) AS id FROM source').first['id'] as int;
     nav.push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => WelcomeLoading(sourceId: id, import: import), transitionDuration: Duration.zero));
+  }
+
+  // Sign in to a Vesper account from the first screen (the owner, 2026-11-11):
+  // a new TV then fetches the sources, profiles and addons the account keeps,
+  // and Home takes over by itself once a source has arrived.
+  void _account() {
+    final nav = Navigator.of(context, rootNavigator: true);
+    nav.push(
+      MaterialPageRoute<void>(
+        builder: (c) => Material(
+          color: Ink0.solid,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: Padding(padding: const EdgeInsets.fromLTRB(28, 36, 28, 0), child: WatchAccount(onBack: () => Navigator.of(c).maybePop())),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -78,6 +99,14 @@ class _WelcomeFlowState extends State<WelcomeFlow> {
                         AddSourceForm(onAdded: _loading),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(child: Text('Have a Vesper account? This device gets your sources, profiles and addons.', style: ts(14, c: Ink0.dim))),
+                      const SizedBox(width: 12),
+                      Action0('Sign in', icon: Icons.person_rounded, onTap: _account),
+                    ],
                   ),
                 ],
               ),

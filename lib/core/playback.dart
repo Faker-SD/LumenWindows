@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -100,10 +101,42 @@ class MpvPlayback implements Playback {
     // open or play has run, and loadfile skips both. Without this, a stream says
     // it is paused while it plays, and its end goes unheard, until the first pause.
     n.isPlayingStateChangeAllowed = true;
+    if (Platform.isAndroid && !_androidSound) {
+      _androidSound = true;
+      await androidSound(n);
+    }
     await n.command(['loadfile', url, 'replace']);
     await n.setProperty('pause', 'no');
     _open = true;
     _hear();
+    if (Platform.isAndroid) unawaited(_reportSound(n, ++_opens));
+  }
+
+  bool _androidSound = false;
+  int _opens = 0;
+
+  // What the sound is doing a few seconds into a stream, for the log: the
+  // owner's Google TV played pictures with no sound (2026-11-11), and this says
+  // where it stops. No link or name of the stream is in it (rule 3).
+  Future<void> _reportSound(NativePlayer n, int open) async {
+    await Future<void>.delayed(const Duration(seconds: 4));
+    if (open != _opens || !_open) return;
+    Future<String> read(String k) async {
+      try {
+        final v = await n.getProperty(k);
+        return v.isEmpty ? '-' : v;
+      } on Object {
+        return '?';
+      }
+    }
+
+    vlog.info(
+      'sound',
+      'output ${await read('current-ao')}, track ${await read('aid')}, codec ${await read('audio-codec-name')}, '
+          'format ${await read('audio-params/format')} ${await read('audio-params/samplerate')} Hz ${await read('audio-params/channel-count')} ch, '
+          'out ${await read('audio-out-params/format')} ${await read('audio-out-params/channel-count')} ch, '
+          'volume ${await read('volume')}, mute ${await read('mute')}, Vesper volume ${_volume.round()}',
+    );
   }
 
   @override
@@ -167,6 +200,20 @@ class _MpvViewState extends State<_MpvView> {
   @override
   Widget build(BuildContext context) =>
       Video(key: _video, controller: widget.controller, controls: NoVideoControls, fit: widget.fit, aspectRatio: widget.aspectRatio, fill: widget.fill, subtitleViewConfiguration: widget.subtitles);
+}
+
+/// Sound on an Android box, set once per player before its first stream.
+/// AudioTrack first, then OpenSL ES, and 16-bit samples rather than mpv's
+/// float, which some TV boxes take without a sound coming out. Stereo or 5.1
+/// as the box offers; passthrough stays off unless chosen in Playback.
+Future<void> androidSound(NativePlayer n) async {
+  try {
+    await n.setProperty('ao', 'audiotrack,opensles,');
+    await n.setProperty('audiotrack-pcm-float', 'no');
+    await n.setProperty('audio-channels', 'auto-safe');
+  } on Object catch (e) {
+    vlog.info('sound', 'Android sound settings were refused (${e.runtimeType})');
+  }
 }
 
 /// Smooth motion for a full player: mpv shows each frame at the screen's own

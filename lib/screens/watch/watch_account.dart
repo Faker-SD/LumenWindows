@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../core/sync/vesper_account.dart';
 import '../../core/sync/vesper_sync.dart';
+import '../../core/device.dart' show isTv;
 import '../../ui/look.dart';
+import '../../ui/tv.dart' show TvField;
 import '../../ui/watch_look.dart';
 import 'watch_edit_profile.dart' show watchCard, watchField, watchSubHead;
 
 // Settings, You, Account (the owner's ask, 2026-11-10): sign in to a Vesper
 // account, and every device signed in to it keeps the same profiles,
-// settings, addons, Library, Continue watching and Live TV sources.
+// settings, addons, Library, Continue watching and Live TV sources. Also
+// opened from the first screen (welcome.dart), so a new TV can start from it.
+
+/// A text box a remote passes over until OK, on a TV.
+Widget _box(TextField f) => isTv ? TvField(child: f) : f;
 
 class WatchAccount extends StatefulWidget {
   const WatchAccount({super.key, required this.onBack});
@@ -104,9 +110,9 @@ class _WatchAccountState extends State<WatchAccount> {
       title: 'Account server',
       about: 'Vesper accounts live on your own Supabase project. Paste its Project URL and its anon public key, from Project Settings, API. Every device needs the same two.',
       children: [
-        TextField(controller: _url, style: wt(15), decoration: watchField('https://xxxx.supabase.co')),
+        _box(TextField(controller: _url, style: wt(15), decoration: watchField('https://xxxx.supabase.co'))),
         const SizedBox(height: 10),
-        TextField(controller: _key, style: wt(15), decoration: watchField('anon public key')),
+        _box(TextField(controller: _key, style: wt(15), decoration: watchField('anon public key'))),
       ],
     ),
     _big('Save', () {
@@ -125,15 +131,17 @@ class _WatchAccountState extends State<WatchAccount> {
       title: 'Vesper account',
       about: 'Sign in on your computer, phone and TV, and each keeps the same profiles, settings, addons, Library, Continue watching and Live TV sources.',
       children: [
-        TextField(controller: _email, keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.email], style: wt(15), decoration: watchField('Email')),
+        _box(TextField(controller: _email, keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.email], style: wt(15), decoration: watchField('Email'))),
         const SizedBox(height: 10),
-        TextField(
-          controller: _password,
-          obscureText: true,
-          autofillHints: const [AutofillHints.password],
-          style: wt(15),
-          decoration: watchField('Password'),
-          onSubmitted: (_) => _go(() => context.storeOnce.signIn(_email.text, _password.text)),
+        _box(
+          TextField(
+            controller: _password,
+            obscureText: true,
+            autofillHints: const [AutofillHints.password],
+            style: wt(15),
+            decoration: watchField('Password'),
+            onSubmitted: (_) => _go(() => context.storeOnce.signIn(_email.text, _password.text)),
+          ),
         ),
       ],
     ),

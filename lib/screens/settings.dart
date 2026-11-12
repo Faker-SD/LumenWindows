@@ -59,6 +59,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _source = null;
   });
 
+  // On a TV (the owner's Google TV, 2026-11-11): OK goes straight into a
+  // section's settings, rather than waiting for Right.
+  void _enter(String section) {
+    _open(section);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final hit = tvStartIn(_bodyPane);
+      if (hit != null) tvReveal(hit);
+    });
+  }
+
   bool get _tight => MediaQuery.sizeOf(context).width < 880;
 
   Widget _rail() {
@@ -96,7 +107,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Padding(
                           padding: const EdgeInsets.only(bottom: 3),
                           child: Card0(
-                            onTap: () => _open(name),
+                            onTap: () => isTv ? _enter(name) : _open(name),
                             radius: 9,
                             color: name == _section && !searching ? Ink0.hover : Colors.transparent,
                             hoverColor: name == _section && !searching ? Ink0.hover : Ink0.panel,

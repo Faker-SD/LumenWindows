@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -50,7 +51,8 @@ void main() {
       addonHttp = null;
       tvMode = null;
     });
-    t.view.physicalSize = const Size(1600, 1400);
+    // A 1080p TV is wide: tabs down the left, the page beside them.
+    t.view.physicalSize = tv ? const Size(1920, 1080) : const Size(1600, 1400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(
@@ -162,6 +164,39 @@ void main() {
     await t.tap(down);
     await t.pump(const Duration(milliseconds: 300));
     expect(order(), ['Popular series', 'Popular movies']);
+  });
+
+  testWidgets('on TV, OK on a tab goes into its page, and Left comes back to the tab', (t) async {
+    await boot(t, tv: true);
+    String focused() {
+      final c = FocusManager.instance.primaryFocus?.context;
+      if (c == null) return '';
+      final w = <String>[];
+      void walk(Element e) {
+        if (e.widget is Text && (e.widget as Text).data != null) w.add((e.widget as Text).data!);
+        e.visitChildren(walk);
+      }
+      walk(c as Element);
+      return w.join(' ');
+    }
+
+    Future<void> press(LogicalKeyboardKey k) async {
+      await simulateKeyDownEvent(k);
+      await simulateKeyUpEvent(k);
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 60));
+      }
+    }
+
+    // Onto the Media tab, by name.
+    for (var i = 0; i < 8 && !focused().contains('Media'); i++) {
+      await press(LogicalKeyboardKey.arrowDown);
+    }
+    expect(focused(), contains('Media'));
+    await press(LogicalKeyboardKey.select);
+    expect(focused(), contains('Playback'), reason: 'OK lands on the first key of the Media page');
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(focused(), contains('Media'), reason: 'Left comes back to the tab');
   });
 
   testWidgets('Playback offers the autoplay choices in plain words', (t) async {

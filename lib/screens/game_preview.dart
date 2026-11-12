@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/brain/finder.dart';
+import '../core/device.dart' show isTv;
 import '../core/data/play_data.dart';
 import '../core/engine.dart';
 import '../core/store.dart';
@@ -24,6 +25,7 @@ class GamePreview extends StatefulWidget {
 
   /// Called when this feed does not play, to try the next one.
   final VoidCallback? onFailed;
+
   /// Given the stream already playing, for the full player to carry on with.
   final void Function(Engine? playing) onFull;
   final VoidCallback onClose;
@@ -36,7 +38,6 @@ class _GamePreviewState extends State<GamePreview> {
 
   /// The channel gave nothing to play.
   bool _dead = false;
-
 
   /// Kept for when the page closes, to hand a heard preview to the pop-out.
   Store? _store;
@@ -124,49 +125,65 @@ class _GamePreviewState extends State<GamePreview> {
       _open();
     }
 
+    final keys = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (e != null) ...[PreviewVolume(e), const SizedBox(width: 8)],
+        // A fresh start of the same feed, for a picture that froze, as the full player's Reload.
+        if (e?.current case final now?) ...[GlassKey(Icons.refresh_rounded, size: 32, tip: 'Reload this channel', onTap: () => e!.play(now, fresh: true)), const SizedBox(width: 8)],
+        GlassKey(Icons.fullscreen_rounded, size: 32, tip: 'Watch full screen', onTap: _full),
+        const SizedBox(width: 8),
+        GlassKey(Icons.close_rounded, size: 32, tip: 'Stop preview', onTap: widget.onClose),
+      ],
+    );
+    // On a TV the keys sit in a row under the picture: over it, a remote could
+    // never reach them, since they lie inside the picture's own place (the
+    // owner's Google TV, 2026-11-11). Down from the picture lands on them, and
+    // Left and Right move along them.
+    if (isTv) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: _picture(e, alongside)),
+          const SizedBox(height: 8),
+          Align(alignment: Alignment.centerLeft, child: keys),
+        ],
+      );
+    }
     // A press on the picture watches it full screen, with sound. On a TV the
     // picture takes focus, so OK does the same; its rim sits outside the clip.
     return Stack(
       fit: StackFit.expand,
       children: [
-        Press0(
-          onTap: e == null ? null : _full,
-          radius: 14,
-          child: Clip0(
-            radius: 14,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (e == null)
-                  ColoredBox(color: Ink0.panel, child: popOut.busy ? PreviewBesidePopOut(onChoose: alongside) : null)
-                else
-                  MouseRegion(cursor: SystemMouseCursors.click, child: GestureDetector(onTap: _full, child: e.player.view())),
-                if (e != null) PreviewWatch(e, dead: _dead, onFailed: widget.onFailed),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          right: 10,
-          top: 10,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (e != null) ...[PreviewVolume(e), const SizedBox(width: 8)],
-              // A fresh start of the same feed, for a picture that froze, as the full player's Reload.
-              if (e?.current case final now?) ...[
-                GlassKey(Icons.refresh_rounded, size: 32, tip: 'Reload this channel', onTap: () => e!.play(now, fresh: true)),
-                const SizedBox(width: 8),
-              ],
-              GlassKey(Icons.fullscreen_rounded, size: 32, tip: 'Watch full screen', onTap: _full),
-              const SizedBox(width: 8),
-              GlassKey(Icons.close_rounded, size: 32, tip: 'Stop preview', onTap: widget.onClose),
-            ],
-          ),
-        ),
+        _picture(e, alongside),
+        Positioned(right: 10, top: 10, child: keys),
       ],
     );
   }
+
+  Widget _picture(Engine? e, VoidCallback alongside) => Press0(
+    onTap: e == null ? null : _full,
+    radius: 14,
+    child: Clip0(
+      radius: 14,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (e == null)
+            ColoredBox(
+              color: Ink0.panel,
+              child: popOut.busy ? PreviewBesidePopOut(onChoose: alongside) : null,
+            )
+          else
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(onTap: _full, child: e.player.view()),
+            ),
+          if (e != null) PreviewWatch(e, dead: _dead, onFailed: widget.onFailed),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Where the preview plays, before Preview is pressed: the best feed and the way in.
@@ -183,7 +200,13 @@ class PreviewSlot extends StatelessWidget {
       children: [
         FlagLogo.of(context, Logo0(f.logo, f.title, size: 44), f.id),
         const SizedBox(height: 10),
-        Text(f.title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(15, w: FontWeight.w600)),
+        Text(
+          f.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: ts(15, w: FontWeight.w600),
+        ),
         const SizedBox(height: 14),
         Action0('Preview', icon: Icons.picture_in_picture_alt_rounded, onTap: onPreview),
       ],

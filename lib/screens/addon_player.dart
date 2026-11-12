@@ -6,6 +6,7 @@ import 'package:media_kit/media_kit.dart' show AudioTrack, Tracks;
 import 'package:window_manager/window_manager.dart';
 
 import '../core/data/player_prefs.dart';
+import '../core/device.dart' show hasWindow, isTv;
 import '../core/engine.dart';
 import '../core/knobs.dart' show playerOnTop;
 import '../core/sources/skip_segments.dart' show SkipPart;
@@ -13,6 +14,7 @@ import '../core/sources/stremio.dart';
 import '../core/sources/tmdb_more.dart';
 import '../core/store.dart';
 import '../ui/look.dart';
+import '../ui/tv.dart' show isBack, isOk;
 import 'addon_play_overlay.dart';
 import 'addon_player_bar.dart';
 import 'addon_player_sheets.dart';
@@ -68,6 +70,8 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
   final _panel = ValueNotifier<String?>(null);
   final _subs = <StreamSubscription<Object?>>[];
   final _focus = FocusNode();
+  // On a TV, where the remote lands when the controls come up.
+  final _playNode = FocusNode(debugLabel: 'play');
 
   bool _shown = true;
   Timer? _hide;
@@ -111,10 +115,13 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     _e.failed.addListener(_redraw);
     _e.status.addListener(_redraw);
     _wake();
-    unawaited(windowManager.isFullScreen().then((v) {
-      _wasFull = v;
-      if (mounted) setState(() => _full = v);
-    }));
+    // A TV has no window to make full screen (window_manager is desktop only).
+    if (hasWindow) {
+      unawaited(windowManager.isFullScreen().then((v) {
+        _wasFull = v;
+        if (mounted) setState(() => _full = v);
+      }));
+    }
   }
 
   void _redraw() {
@@ -132,8 +139,12 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
   void _wake() {
     _hide?.cancel();
     if (!_shown) setState(() => _shown = true);
-    _hide = Timer(const Duration(seconds: 3), () {
-      if (mounted && _playing && _sheet == null && _panel.value == null && _dragTo == null) setState(() => _shown = false);
+    _hide = Timer(Duration(seconds: isTv ? 5 : 3), () {
+      if (mounted && _playing && _sheet == null && _panel.value == null && _dragTo == null) {
+        setState(() => _shown = false);
+        // The remote goes back to the picture, where its arrows skip.
+        if (isTv && _inControls) _focus.requestFocus();
+      }
     });
   }
 
@@ -203,7 +214,73 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     }
   }
 
+  // Focus is on a key of the controls, not on the picture.
+  bool get _inControls {
+    final p = FocusManager.instance.primaryFocus;
+    return p != null && p != _focus && _focus.hasFocus;
+  }
+
+  void _showControls() {
+    _wake();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _playNode.requestFocus();
+    });
+  }
+
+  // The remote (the owner's Google TV, 2026-11-11: no way to reach pause, next
+  // episode, subtitles or sources). On the picture, Left and Right skip 10 s,
+  // and OK, Up or Down bring the controls up with Play lit. With the controls
+  // up, the arrows move between keys and OK presses one. Back closes a panel,
+  // then puts the controls away, then leaves.
+  KeyEventResult? _tvKey(KeyEvent k) {
+    final key = k.logicalKey;
+    if (isBack(key)) {
+      if (k is! KeyDownEvent) return KeyEventResult.handled;
+      if (_sheet != null || _panel.value != null) {
+        setState(() => _sheet = null);
+        _panel.value = null;
+        _showControls();
+      } else if (_shown && _inControls) {
+        _hide?.cancel();
+        setState(() => _shown = false);
+        _focus.requestFocus();
+      } else {
+        _close();
+      }
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.mediaPlayPause || key == LogicalKeyboardKey.mediaPlay || key == LogicalKeyboardKey.mediaPause) {
+      if (k is KeyDownEvent) unawaited(_toggle());
+      _wake();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.mediaFastForward || key == LogicalKeyboardKey.mediaRewind) {
+      _seekBy(key == LogicalKeyboardKey.mediaFastForward ? 30 : -10);
+      _wake();
+      return KeyEventResult.handled;
+    }
+    // A panel or sheet, or the controls, take the arrows and OK themselves.
+    if (_sheet != null || _panel.value != null || (_shown && _inControls)) {
+      _wake();
+      return KeyEventResult.ignored;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight) {
+      _seekBy(key == LogicalKeyboardKey.arrowLeft ? -10 : 10);
+      _wake();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowDown || isOk(key)) {
+      if (k is KeyDownEvent) _showControls();
+      return KeyEventResult.handled;
+    }
+    return null;
+  }
+
   KeyEventResult _key(FocusNode _, KeyEvent k) {
+    if (isTv) {
+      final r = _tvKey(k);
+      if (r != null) return r;
+    }
     if (k is! KeyDownEvent && k is! KeyRepeatEvent) return KeyEventResult.ignored;
     final key = k.logicalKey;
     if (key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.keyK) {
@@ -249,6 +326,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     _e.status.removeListener(_redraw);
     _panel.removeListener(_redraw);
     _focus.dispose();
+    _playNode.dispose();
     _panel.dispose();
     _parts.dispose();
     _toastEnd?.cancel();
@@ -259,7 +337,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
       final (store, volume) = (widget.store, _e.player.state.volume);
       Future.microtask(() => store.setPref(volumePref, '$volume'));
     }
-    if (_full && !_wasFull) unawaited(windowManager.setFullScreen(false));
+    if (hasWindow && _full && !_wasFull) unawaited(windowManager.setFullScreen(false));
     if (!(widget.keepEngine?.call() ?? false)) unawaited(_e.dispose());
     super.dispose();
   }
@@ -272,7 +350,8 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
 
   Widget _btn(IconData icon, String tip, VoidCallback onTap, {bool on = false}) => Tooltip(
     message: tip,
-    child: IconButton(onPressed: onTap, icon: Icon(icon, color: on ? gold : Colors.white, size: 26)),
+    // A clear ring on the key the remote is on.
+    child: IconButton(onPressed: onTap, focusColor: Colors.white30, icon: Icon(icon, color: on ? gold : Colors.white, size: 26)),
   );
 
   @override
@@ -375,7 +454,8 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                   ),
                 ),
               ),
-              if (_sheet != null) _sheetView(),
+              // On a TV the remote goes straight into a sheet as it opens.
+              if (_sheet != null) FocusScope(autofocus: isTv, child: _sheetView()),
               if (_toast case final t?)
                 Positioned(
                   top: 26,
@@ -413,7 +493,11 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
         // The part playing now on the left, the time on the right, as Nuvio.
         PartLine(parts: _parts, pos: pos, time: '${_clock(pos)} / ${_clock(dur)}'),
         const SizedBox(height: 4),
-        ScrubHover(
+        // On a TV, Left and Right on the picture skip instead: a slider in the
+        // way would trap the remote.
+        ExcludeFocus(
+          excluding: isTv,
+          child: ScrubHover(
           thumbs: _thumbs,
           total: total,
           clock: _clock,
@@ -445,6 +529,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
           ],
         ),
         ),
+        ),
         const SizedBox(height: 6),
         Row(
           children: [
@@ -453,6 +538,8 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
               shape: const CircleBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
+                focusNode: _playNode,
+                focusColor: Colors.white54,
                 onTap: _toggle,
                 child: SizedBox(width: 52, height: 52, child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.black, size: 32)),
               ),
@@ -510,7 +597,8 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
             ),
             const Spacer(),
             _btn(st.volume <= 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Sound', () => _e.player.setVolume(st.volume > 0 ? 0 : 100)),
-            SizedBox(
+            // The TV's own remote sets the volume; no slider to trap it.
+            if (!isTv) SizedBox(
               width: 160,
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(trackHeight: 4, overlayShape: SliderComponentShape.noOverlay, thumbColor: Colors.white, activeTrackColor: gold, inactiveTrackColor: Colors.white24),
@@ -518,8 +606,8 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
               ),
             ),
             const SizedBox(width: 6),
-            if (widget.onPopOut case final pip?) _btn(Icons.picture_in_picture_alt_rounded, 'Picture in picture', pip),
-            _btn(_full ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, _full ? 'Leave full screen' : 'Full screen', _toggleFull),
+            if (widget.onPopOut case final pip? when !isTv) _btn(Icons.picture_in_picture_alt_rounded, 'Picture in picture', pip),
+            if (hasWindow) _btn(_full ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, _full ? 'Leave full screen' : 'Full screen', _toggleFull),
           ],
         ),
       ],
