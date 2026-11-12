@@ -217,7 +217,7 @@ class _MpvViewState extends State<_MpvView> {
       Video(key: _video, controller: widget.controller, controls: NoVideoControls, fit: widget.fit, aspectRatio: widget.aspectRatio, fill: widget.fill, subtitleViewConfiguration: widget.subtitles);
 }
 
-/// Sound on an Android box, set once per player before its first stream.
+/// Sound and frame dropping on an Android box, set once per player before its first stream.
 /// AudioTrack first, then OpenSL ES, and 16-bit samples rather than mpv's
 /// float, which some TV boxes take without a sound coming out. Stereo or 5.1
 /// as the box offers; passthrough stays off unless chosen in Playback.
@@ -226,6 +226,11 @@ Future<void> androidSound(NativePlayer n) async {
     await n.setProperty('ao', 'audiotrack,opensles,');
     await n.setProperty('audiotrack-pcm-float', 'no');
     await n.setProperty('audio-channels', 'auto-safe');
+    // A box whose decoder copies each frame back (mediacodec-copy) fell behind
+    // the sound by 1 to 6 seconds, so channels looked slowed down (the owner's
+    // Google TV, 2026-11-11: 423 frames dropped in 15 s). Dropping at the
+    // decoder as well skips that copy for frames that would be late anyway.
+    await n.setProperty('framedrop', 'decoder+vo');
   } on Object catch (e) {
     vlog.info('sound', 'Android sound settings were refused (${e.runtimeType})');
   }
