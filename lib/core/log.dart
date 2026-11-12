@@ -86,7 +86,16 @@ class Vlog {
     if (detailed) _add(area, text);
   }
 
+  /// Areas also written to Android's own log, where `adb logcat -s flutter`
+  /// reads them from a PC: how a TV box plays sound and picture (2026-11-11).
+  /// Cleaned the same way, so no link or host is in them (rule 3).
+  static const _alsoAndroid = {'sound', 'picture'};
+
   void _add(String area, String text) {
+    if (Platform.isAndroid && _alsoAndroid.contains(area)) {
+      // ignore: avoid_print
+      print('vesper $area: ${clean(text).replaceAll(RegExp(r'[\r\n]+'), ' ')}');
+    }
     if (_dir == null) return;
     final line = clean(text).replaceAll(RegExp(r'[\r\n]+'), ' ');
     _waiting.add('${DateTime.now().toIso8601String()} $area: $line\n');
