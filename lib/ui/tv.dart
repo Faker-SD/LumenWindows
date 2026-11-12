@@ -148,7 +148,13 @@ void revealFocus(BuildContext context) {
       final lead = view.getOffsetToReveal(box, 0).offset - (down ? _padDown + inset : _padAcross);
       final trail = view.getOffsetToReveal(box, 1).offset + (down ? _padDown : _padAcross);
       var to = p.pixels;
-      if (lead < to) {
+      // Too tall to show with room on both sides: its top edge decides, every
+      // time. Otherwise one move scrolled up for the room above and the next
+      // back down for the room below, so a row of posters bobbed up and down as
+      // Left and Right went along it (the owner's Google TV, 2026-11-11).
+      if (trail - lead > p.viewportDimension + 0.5) {
+        to = lead;
+      } else if (lead < to) {
         to = lead;
       } else if (trail > to) {
         to = trail;
@@ -263,6 +269,17 @@ bool _inView(FocusNode n, double top, double bottom) {
 /// of a list stays put instead of jumping to the next pane. False at an edge.
 bool tvMove(FocusNode node, TraversalDirection d) {
   if (node is FocusScopeNode && node.traversalDescendants.isEmpty) return false;
+  // In settings rows, the very next row comes first, before anything else here.
+  if (node is! FocusScopeNode && (d == TraversalDirection.up || d == TraversalDirection.down) && node.context?.findAncestorWidgetOfExactType<TvRows>() != null) {
+    final next = _nextRow(node, d);
+    if (next != null) {
+      final scope = node.nearestScope;
+      final policy = node.context == null ? null : FocusTraversalGroup.maybeOf(node.context!);
+      if (scope != null && policy is DirectionalFocusTraversalPolicyMixin) policy.invalidateScopeData(scope);
+      tvReveal(next);
+      return true;
+    }
+  }
   if ((d == TraversalDirection.up || d == TraversalDirection.down) && node is! FocusScopeNode) {
     final column = _columnOf(node);
     final scope = node.nearestScope;
@@ -317,6 +334,63 @@ bool tvMove(FocusNode node, TraversalDirection d) {
     }
   }
   return node.focusInDirection(d);
+}
+
+/// Marks a page of settings rows, where Up and Down go row by row ([_nextRow])
+/// rather than Flutter's way. Everywhere else keeps Flutter's way.
+class TvRows extends StatelessWidget {
+  const TvRows({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// Up and Down go to the very next row, and on it to the nearest thing across.
+/// Flutter's own move favours what lies straight below, however far down, so
+/// in Settings a row whose switch sits further right was jumped over: Side
+/// menu in Appearance, and Down needed a trip to the right first (the owner's
+/// Google TV, 2026-11-11). Null leaves the move to Flutter.
+FocusNode? _nextRow(FocusNode node, TraversalDirection d) {
+  final scope = node.nearestScope;
+  final c = node.context;
+  if (scope == null || c == null || !c.mounted) return null;
+  final r = node.rect;
+  final down = d == TraversalDirection.down;
+  final found = <FocusNode>[];
+  for (final n in scope.traversalDescendants) {
+    if (n == node || n is FocusScopeNode || n.context == null) continue;
+    final o = n.rect;
+    if (o.isEmpty || !(down ? o.top >= r.bottom - 2 : o.bottom <= r.top + 2)) continue;
+    // A row further down the page counts, and the page scrolls to it; a tile
+    // scrolled off the end of a sideways list does not.
+    if (!_inViewAcross(n)) continue;
+    found.add(n);
+  }
+  if (found.isEmpty) return null;
+  double gap(FocusNode n) => down ? n.rect.top - r.bottom : r.top - n.rect.bottom;
+  final nearest = found.map(gap).reduce((a, b) => a < b ? a : b);
+  // The next row: everything starting within a few units of the nearest.
+  final row = found.where((n) => gap(n) <= nearest + 8).toList();
+  double across(FocusNode n) {
+    final o = n.rect;
+    if (o.left < r.right && o.right > r.left) return 0;
+    return o.left >= r.right ? o.left - r.right : r.left - o.right;
+  }
+
+  row.sort((a, b) => switch (across(a).compareTo(across(b))) { 0 => (a.rect.center.dx - r.center.dx).abs().compareTo((b.rect.center.dx - r.center.dx).abs()), final x => x });
+  return row.first;
+}
+
+// Whether a tile in a sideways list shows within that list, not scrolled off
+// its left or right end.
+bool _inViewAcross(FocusNode n) {
+  final c = n.context;
+  if (c == null || !c.mounted) return false;
+  final list = Scrollable.maybeOf(c, axis: Axis.horizontal);
+  final box = list?.context.findRenderObject();
+  if (list == null || box is! RenderBox || !box.attached) return true;
+  final from = box.localToGlobal(Offset.zero).dx;
+  return n.rect.right > from + 1 && n.rect.left < from + box.size.width - 1;
 }
 
 /// Puts the fixed canvas on any screen, and owns what the remote does before a

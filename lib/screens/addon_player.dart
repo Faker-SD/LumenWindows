@@ -115,6 +115,16 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     _e.failed.addListener(_redraw);
     _e.status.addListener(_redraw);
     _wake();
+    // On a TV the remote must reach the player whatever held focus before it
+    // opened (the owner's Google TV, 2026-11-11: no arrow brought the controls
+    // up). It takes focus as it opens, and hears the remote itself while focus
+    // is anywhere outside it.
+    if (isTv) {
+      HardwareKeyboard.instance.addHandler(_remote);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_focus.hasFocus) _focus.requestFocus();
+      });
+    }
     // A TV has no window to make full screen (window_manager is desktop only).
     if (hasWindow) {
       unawaited(windowManager.isFullScreen().then((v) {
@@ -212,6 +222,15 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     } on Object {
       // A player without mpv keeps normal speed.
     }
+  }
+
+  // The remote, heard before focus has a say, only while focus is outside the
+  // player; inside it, the player's own Focus below hears it.
+  bool _remote(KeyEvent k) {
+    if (!mounted || _focus.hasFocus) return false;
+    if (ModalRoute.of(context)?.isCurrent == false) return false;
+    _focus.requestFocus();
+    return _tvKey(k) == KeyEventResult.handled;
   }
 
   // Focus is on a key of the controls, not on the picture.
@@ -315,6 +334,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
 
   @override
   void dispose() {
+    if (isTv) HardwareKeyboard.instance.removeHandler(_remote);
     playerOnTop = false;
     Future.microtask(widget.store.caughtUp);
     _hide?.cancel();
@@ -454,8 +474,11 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                   ),
                 ),
               ),
-              // On a TV the remote goes straight into a sheet as it opens.
-              if (_sheet != null) FocusScope(autofocus: isTv, child: _sheetView()),
+              // On a TV the remote goes straight into a sheet as it opens. The
+              // sheets place themselves (Positioned), so they sit in a Stack of
+              // their own inside the scope: wrapped bare, they drew a white
+              // screen (the owner's Google TV, 2026-11-11).
+              if (_sheet != null) Positioned.fill(child: FocusScope(autofocus: isTv, child: Stack(fit: StackFit.expand, children: [_sheetView()]))),
               if (_toast case final t?)
                 Positioned(
                   top: 26,

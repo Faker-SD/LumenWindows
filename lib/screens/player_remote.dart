@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/data/channel_data.dart';
 import '../ui/look.dart';
+import '../ui/tv.dart' show tvMove;
 
 /// What a key on the remote means in the player.
 enum RemoteAct { channelUp, channelDown, rewind, forward, playPause, play, pause, stop, skipBack, skipAhead, guide, more, stats, lastChannel, subtitles, audio, record, shape }
@@ -57,7 +58,9 @@ RemoteAct? remoteAct(LogicalKeyboardKey k, {required bool controls, required boo
   if (controls || panel) return null;
   return switch (k) {
     LogicalKeyboardKey.arrowUp => live && !repeat ? RemoteAct.channelUp : null,
-    LogicalKeyboardKey.arrowDown => live && !repeat ? RemoteAct.channelDown : null,
+    // Down brings the controls up first (the owner, 2026-11-11); see
+    // _PlayerRemoteState._key for the second press.
+    LogicalKeyboardKey.arrowDown => null,
     LogicalKeyboardKey.arrowLeft => RemoteAct.rewind,
     LogicalKeyboardKey.arrowRight => RemoteAct.forward,
     _ => null,
@@ -107,6 +110,20 @@ class _PlayerRemoteState extends State<PlayerRemote> {
     final digit = remoteDigit(k);
     if (digit != null && !widget.panel && widget.live) {
       if (!repeat) widget.onDigit(digit);
+      return KeyEventResult.handled;
+    }
+    // Live, the first Down brings the controls up, and a Down with them up
+    // moves down through them, then changes to the channel below once there is
+    // nothing further down (the owner's Google TV, 2026-11-11).
+    if (widget.live && !widget.panel && k == LogicalKeyboardKey.arrowDown) {
+      if (repeat) return KeyEventResult.handled;
+      if (!widget.controls) {
+        widget.onOk();
+        return KeyEventResult.handled;
+      }
+      final at = FocusManager.instance.primaryFocus;
+      if (at != null && at != widget.focusNode && tvMove(at, TraversalDirection.down)) return KeyEventResult.handled;
+      widget.onAct(RemoteAct.channelDown, 0);
       return KeyEventResult.handled;
     }
     final act = remoteAct(k, controls: widget.controls, panel: widget.panel, live: widget.live, repeat: repeat);

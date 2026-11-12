@@ -73,11 +73,9 @@ enum RowMove { up, down, hide }
 
 class _WatchRowViewState extends State<WatchRowView> {
   ScrollController? _scroll;
-  late final _seeAll = FocusNode(debugLabel: 'watch see all ${widget.row.title}');
 
   @override
   void dispose() {
-    _seeAll.dispose();
     super.dispose();
   }
 
@@ -197,14 +195,9 @@ class _WatchRowViewState extends State<WatchRowView> {
               padding: EdgeInsets.symmetric(horizontal: widget.side),
               child: Row(
                 children: [
-                  Flexible(child: title),
-                  if (see != null) ...[
-                    const SizedBox(width: 12),
-                    TvMenu(
-                      onMenu: () => _menu(at),
-                      child: WRound(Icons.chevron_right_rounded, tip: 'See all ${row.title}', size: isTv ? 30 : 36, focusNode: _seeAll, onTap: see),
-                    ),
-                  ],
+                  // No round arrow beside the name any more (the owner, 2026-11-11):
+                  // on a computer the name itself opens See all.
+                  Flexible(child: watchSeeAllTitle(title, row.title, see)),
                 ],
               ),
             ),
@@ -216,6 +209,20 @@ class _WatchRowViewState extends State<WatchRowView> {
     );
   }
 }
+
+/// A row's name, which opens See all with a click on a computer. On a TV it
+/// is only a name, so the remote goes from row to row without stopping on it.
+Widget watchSeeAllTitle(Widget title, String name, VoidCallback? see) => see == null || isTv
+    ? title
+    : Semantics(
+        label: 'See all $name',
+        button: true,
+        excludeSemantics: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(onTap: see, child: title),
+        ),
+      );
 
 /// Opens Save to Library or Remove from Library under [at], for [m].
 Future<void> posterMenu(BuildContext at, MetaPreview m) async {

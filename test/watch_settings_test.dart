@@ -197,6 +197,9 @@ void main() {
     expect(focused(), contains('Playback'), reason: 'OK lands on the first key of the Media page');
     await press(LogicalKeyboardKey.arrowLeft);
     expect(focused(), contains('Media'), reason: 'Left comes back to the tab');
+    await press(LogicalKeyboardKey.select);
+    await press(LogicalKeyboardKey.escape);
+    expect(focused(), contains('Media'), reason: 'Back comes back to the tab too');
   });
 
   testWidgets('Playback offers the autoplay choices in plain words', (t) async {

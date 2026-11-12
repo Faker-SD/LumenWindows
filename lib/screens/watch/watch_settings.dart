@@ -68,8 +68,20 @@ class _WatchSettingsState extends State<WatchSettings> {
   final _tabsPane = FocusScopeNode(debugLabel: 'watch settings tabs');
   final _bodyPane = FocusScopeNode(debugLabel: 'watch settings page');
 
+  bool _inBody = false;
+  void _bodyFocus() {
+    if (_bodyPane.hasFocus != _inBody && mounted) setState(() => _inBody = _bodyPane.hasFocus);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _bodyPane.addListener(_bodyFocus);
+  }
+
   @override
   void dispose() {
+    _bodyPane.removeListener(_bodyFocus);
     _tabsPane.dispose();
     _bodyPane.dispose();
     super.dispose();
@@ -130,7 +142,11 @@ class _WatchSettingsState extends State<WatchSettings> {
         ),
       );
     }
-    return Padding(
+    // Back inside a page goes back to its tab first (the owner, 2026-11-11).
+    return TvBackScope(
+      active: isTv && _inBody,
+      onBack: _tabsPane.requestFocus,
+      child: Padding(
       padding: EdgeInsets.fromLTRB(side, top, side, 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,6 +154,7 @@ class _WatchSettingsState extends State<WatchSettings> {
           TvPane(
             node: _tabsPane,
             onRight: _intoBody,
+            onLeft: () => tvNav.toBar?.call(),
             child: SizedBox(
               width: 200,
               child: TvStart(
@@ -146,9 +163,10 @@ class _WatchSettingsState extends State<WatchSettings> {
             ),
           ),
           const SizedBox(width: 28),
-          Expanded(child: TvPane(node: _bodyPane, onLeft: _tabsPane.requestFocus, child: body)),
+          Expanded(child: TvPane(node: _bodyPane, onLeft: _tabsPane.requestFocus, child: TvRows(child: body))),
         ],
       ),
+    ),
     );
   }
 }

@@ -121,6 +121,12 @@ class MpvPlayback implements Playback {
   Future<void> _reportSound(NativePlayer n, int open) async {
     await Future<void>.delayed(const Duration(seconds: 4));
     if (open != _opens || !_open) return;
+    // Once more after 15 s, when the stream has settled.
+    unawaited(Future<void>.delayed(const Duration(seconds: 11), () async {
+      if (open == _opens && _open) {
+        vlog.info('picture', 'after 15 s: shown ${await n.getProperty('estimated-vf-fps')} fps, dropped ${await n.getProperty('frame-drop-count')} + ${await n.getProperty('decoder-frame-drop-count')}, a/v ${await n.getProperty('avsync')}');
+      }
+    }));
     Future<String> read(String k) async {
       try {
         final v = await n.getProperty(k);
@@ -136,6 +142,15 @@ class MpvPlayback implements Playback {
           'format ${await read('audio-params/format')} ${await read('audio-params/samplerate')} Hz ${await read('audio-params/channel-count')} ch, '
           'out ${await read('audio-out-params/format')} ${await read('audio-out-params/channel-count')} ch, '
           'volume ${await read('volume')}, mute ${await read('mute')}, Vesper volume ${_volume.round()}',
+    );
+    // Channels looked slowed down, about 0.75 speed, on the same TV: what the
+    // picture is doing, to tell a decoder that can't keep up from a wrong clock.
+    vlog.info(
+      'picture',
+      'decoder ${await read('hwdec-current')}, codec ${await read('video-codec')} ${await read('width')}x${await read('height')}, '
+          'file ${await read('container-fps')} fps, shown ${await read('estimated-vf-fps')} fps, screen ${await read('display-fps')} Hz, '
+          'dropped ${await read('frame-drop-count')} + ${await read('decoder-frame-drop-count')}, speed ${await read('speed')}, '
+          'sync ${await read('video-sync')}, sound speed fix ${await read('audio-speed-correction')}, a/v ${await read('avsync')}',
     );
   }
 

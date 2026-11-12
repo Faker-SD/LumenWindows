@@ -377,9 +377,10 @@ void main() {
     expect(loading, loaded, reason: 'nothing jumps when the posters arrive');
   });
 
-  testWidgets("a row header's round arrow opens See all for that list", (t) async {
+  testWidgets("a row's name opens See all for that list, with no arrow beside it", (t) async {
     final router = await boot(t);
-    await t.tap(find.bySemanticsLabel('See all Popular movies'));
+    expect(find.byTooltip('See all Popular movies'), findsNothing, reason: 'no round arrow by the name (the owner, 2026-11-11)');
+    await t.tap(find.text('Popular movies'));
     await t.pump(const Duration(milliseconds: 400));
     expect(router.state.uri.path, matches(RegExp(r'^/watch/all/\d+/movie/top$')));
   });
@@ -441,21 +442,14 @@ void main() {
     expect(store.inLibrary('movie', 'tt9000002'), isFalse);
   });
 
-  testWidgets('on TV the menu key opens the poster menu, and on the row arrow the row menu', (t) async {
+  testWidgets('on TV the menu key opens the poster menu', (t) async {
     await boot(t, tv: true);
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'watch first poster');
     await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.text('Save to Library'), findsOneWidget);
-    await t.sendKeyEvent(LogicalKeyboardKey.escape);
-    await t.pump(const Duration(milliseconds: 400));
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(FocusManager.instance.primaryFocus?.debugLabel, startsWith('watch see all'));
-    await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
-    await t.pump(const Duration(milliseconds: 400));
-    await t.pump(const Duration(milliseconds: 400));
-    expect(find.text('Hide row'), findsOneWidget);
+    // The round arrow by the row's name, and its row menu, are gone (the
+    // owner, 2026-11-11); rows are hidden and moved in Customize.
   });
 }

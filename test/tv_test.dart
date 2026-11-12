@@ -882,6 +882,25 @@ void main() {
     expect(a.store.playerPrefs.autoNext, !before);
     await _press(t, K.arrowLeft);
     expect(_focused(), contains('Playback'));
+    // Back from inside a section returns to the list, not out of Settings.
+    await _press(t, K.select);
+    await _press(t, K.goBack);
+    expect(_focused(), contains('Playback'), reason: 'the owner, 2026-11-11');
+    expect(_onTab('/settings'), isFalse, reason: 'still in Settings, not out on the menu');
+    await _finish(a);
+  });
+
+  testWidgets('in Appearance, Down alone reaches the Side menu switch', (t) async {
+    final a = await _boot(t, at: '/settings');
+    for (var i = 0; i < 16 && !_focused().contains('Appearance'); i++) {
+      await _press(t, K.arrowDown);
+    }
+    await _press(t, K.select);
+    bool onSwitch() => FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<Switch>()?.key == const Key('provider-vod');
+    for (var i = 0; i < 40 && !onSwitch(); i++) {
+      await _press(t, K.arrowDown);
+    }
+    expect(onSwitch(), isTrue, reason: 'it was jumped over (the owner, 2026-11-11)');
     await _finish(a);
   });
 
@@ -891,9 +910,12 @@ void main() {
       final at = _focused();
       await _press(t, K.select);
       expect(_bare(), isFalse, reason: 'section $i');
-      // Back to the list with Left, where it left off, then on to the next.
-      await _press(t, K.arrowLeft);
-      expect(_focused(), at, reason: 'section $i');
+      // Back to the list with Left, where it left off, then on to the next. A
+      // section with nothing to press keeps focus on the list.
+      if (_focused() != at) {
+        await _press(t, K.arrowLeft);
+        expect(_focused(), at, reason: 'section $i');
+      }
       await _press(t, K.arrowDown);
     }
     await _press(t, K.goBack);
@@ -1174,9 +1196,10 @@ void main() {
   group('player keys', () {
     RemoteAct? act(K k, {bool controls = false, bool panel = false, bool live = true, bool repeat = false}) => remoteAct(k, controls: controls, panel: panel, live: live, repeat: repeat);
 
-    test('Up and Down change channel on live, with the Channel keys doing the same', () {
+    test('Up changes channel on live, with the Channel keys doing the same; Down is the player\'s own', () {
       expect(act(K.arrowUp), RemoteAct.channelUp);
-      expect(act(K.arrowDown), RemoteAct.channelDown);
+      // Down shows the controls first, then changes channel (PlayerRemote, 2026-11-11).
+      expect(act(K.arrowDown), isNull);
       expect(act(K.channelUp), RemoteAct.channelUp);
       expect(act(K.channelDown), RemoteAct.channelDown);
       expect(act(K.arrowUp, repeat: true), isNull, reason: 'holding must not race through channels');
@@ -1226,6 +1249,7 @@ void main() {
       var oks = 0;
       var controls = false;
       var left = false;
+      late void Function(bool) setControls;
       final focus = FocusNode();
       addTearDown(focus.dispose);
       final root = GlobalKey<NavigatorState>();
@@ -1242,6 +1266,7 @@ void main() {
                     MaterialPageRoute<void>(
                       builder: (_) => StatefulBuilder(
                         builder: (c2, s) {
+                          setControls = (v) => s(() => controls = v);
                           return PopScope(
                             canPop: false,
                             onPopInvokedWithResult: (did, _) {
@@ -1285,6 +1310,18 @@ void main() {
         await _press(t, k);
       }
       expect(got, [RemoteAct.channelUp, RemoteAct.channelDown, RemoteAct.rewind, RemoteAct.playPause]);
+      // The first Down brings the controls up; with nothing below in them, the
+      // second changes to the channel below (the owner, 2026-11-11).
+      got.clear();
+      await _press(t, K.arrowDown);
+      expect(controls, isTrue);
+      expect(got, isEmpty);
+      await _press(t, K.arrowDown);
+      expect(got, [RemoteAct.channelDown]);
+      setControls(false);
+      await _settle(t);
+      got.clear();
+      oks = 0;
       await _press(t, K.digit4);
       await _press(t, K.digit2);
       expect(digits, [4, 2]);

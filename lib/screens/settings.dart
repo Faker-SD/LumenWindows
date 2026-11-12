@@ -25,9 +25,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _railPane = FocusScopeNode(debugLabel: 'settings rail');
   final _bodyPane = FocusScopeNode(debugLabel: 'settings body');
 
+  // Whether the remote is inside a section, where Back returns to the list.
+  bool _inBody = false;
+  void _bodyFocus() {
+    if (_bodyPane.hasFocus != _inBody && mounted) setState(() => _inBody = _bodyPane.hasFocus);
+  }
+
   @override
   void initState() {
     super.initState();
+    _bodyPane.addListener(_bodyFocus);
     settingsJump.addListener(_jump);
     WidgetsBinding.instance.addPostFrameCallback((_) => _jump());
   }
@@ -42,6 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     settingsJump.removeListener(_jump);
+    _bodyPane.removeListener(_bodyFocus);
     _railPane.dispose();
     _bodyPane.dispose();
     super.dispose();
@@ -143,9 +151,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   @override
+  // On a TV, Back inside a section goes back to the list of sections, and only
+  // from the list does it leave Settings (the owner's Google TV, 2026-11-11).
   Widget build(BuildContext context) => TvBackScope(
-    active: _source != null,
-    onBack: () => setState(() => _source = null),
+    active: _source != null || (isTv && _inBody),
+    onBack: () {
+      if (_source != null) {
+        setState(() => _source = null);
+      } else {
+        _railPane.requestFocus();
+      }
+    },
     child: CallbackShortcuts(
       // With a source open, Esc steps back to the list before it leaves Settings.
       bindings: {if (_source != null) const SingleActivator(LogicalKeyboardKey.escape): () => setState(() => _source = null)},
@@ -154,7 +170,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TvPane(node: _railPane, onRight: _intoBody, child: _rail()),
+          // Left from the list reaches the app's own menu.
+          TvPane(node: _railPane, onRight: _intoBody, onLeft: () => tvNav.toBar?.call(), child: _rail()),
           SizedBox(width: _tight ? 16 : 32),
           Expanded(
             child: Align(
@@ -165,7 +182,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   node: _bodyPane,
                   onLeft: _railPane.requestFocus,
                   child: _source == null
-                      ? SettingsSection(_section, onOpenSource: (id) => setState(() => _source = id), onOpenSection: _open)
+                      ? TvRows(child: SettingsSection(_section, onOpenSource: (id) => setState(() => _source = id), onOpenSection: _open))
                       : SourcePage(key: ValueKey(_source), id: _source!, onBack: () => setState(() => _source = null)),
                 ),
               ),

@@ -11,7 +11,7 @@ import '../../ui/art.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
-import 'watch_home_rows.dart' show WatchPoster, watchPosterSize;
+import 'watch_home_rows.dart' show WatchPoster, watchPosterSize, watchSeeAllTitle;
 
 // Room above and below a shelf's posters for their growth and focus ring.
 const _lift = 10.0;
@@ -96,15 +96,18 @@ class WatchShelf extends StatelessWidget {
             child: Row(
               children: [
                 Flexible(
-                  child: Text(
+                  child: watchSeeAllTitle(
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: wt(isTv ? 18 : 21, w: FontWeight.w700),
+                    ),
                     title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: wt(isTv ? 18 : 21, w: FontWeight.w700),
+                    see,
                   ),
                 ),
                 if (note != null) ...[const SizedBox(width: 10), Text(note!, maxLines: 1, style: wt(14, c: W0.text3))],
-                if (see != null) ...[const SizedBox(width: 12), WRound(Icons.chevron_right_rounded, tip: 'See all $title', size: isTv ? 30 : 36, onTap: see)],
               ],
             ),
           ),

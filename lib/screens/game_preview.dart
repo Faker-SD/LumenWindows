@@ -36,6 +36,11 @@ class GamePreview extends StatefulWidget {
 class _GamePreviewState extends State<GamePreview> {
   Engine? _e;
 
+  // On a TV the OK that pressed Preview also reached the picture as it took
+  // its place, and went full screen (the owner's Google TV, 2026-11-11). For a
+  // moment after it appears, the picture lets OK pass.
+  final _born = DateTime.now();
+
   /// The channel gave nothing to play.
   bool _dead = false;
 
@@ -84,6 +89,7 @@ class _GamePreviewState extends State<GamePreview> {
 
   // The stream goes to the full player once it is playing; this preview then holds nothing.
   void _full() {
+    if (isTv && DateTime.now().difference(_born) < const Duration(milliseconds: 900)) return;
     final e = _e?.current == null ? null : _e;
     if (e != null) _e = null;
     widget.onFull(e);

@@ -272,8 +272,11 @@ class PlayerPrefs {
     'demuxer-readahead-secs': '${bufferSeconds > 0 ? bufferSeconds : 1}',
     // A film or episode starts at once, whatever buffer is set for channels:
     // the owner asked for films to start as fast as they can (2026-11-09).
-    'cache-pause-initial': live ? 'yes' : 'no',
-    'cache-pause-wait': '${!live ? 1 : (bufferSeconds > 0 ? bufferSeconds : liveCushionS)}',
+    // A TV box fetches and decodes slower, and a film started at once stuttered
+    // until it caught up (the owner's Google TV, 2026-11-11), so on a TV it
+    // waits for about 3 seconds of film first.
+    'cache-pause-initial': live || isTv ? 'yes' : 'no',
+    'cache-pause-wait': '${!live ? (isTv ? 3 : 1) : (bufferSeconds > 0 ? bufferSeconds : liveCushionS)}',
     'stream-lavf-o': _resume,
     'deinterlace': deinterlace ? 'yes' : 'no',
     'audio-spdif': (live ? spdifLive : spdifFilms) ? _dtsAndDolby : '',
