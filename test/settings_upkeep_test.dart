@@ -207,7 +207,11 @@ void main() {
     testWidgets('settings export holds settings alone, and nothing tied to this PC', (t) async {
       s = await open(t);
       s.setPref('accent', 'Green');
-      s.setPref('recording.dir', r'C:\Somewhere');
+      // A real folder of this test's own: the export is saved there, and a
+      // literal "C:\Somewhere" made a folder Windows cannot check out.
+      final rec = Directory.systemTemp.createTempSync('vesper-rec');
+      addTearDown(() => rec.deleteSync(recursive: true));
+      s.setPref('recording.dir', rec.path);
       s.setPref('ui.last_screen', '/live');
       s.setPref('keys.map', '{}');
       s.db.execute("INSERT INTO follow (team, at) VALUES ('NBA:GS', 1)");

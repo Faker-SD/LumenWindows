@@ -52,3 +52,6 @@ test/failures/
 
 # Plan progress notes from the build helpers
 .superpowers/
+
+# Never commit a folder whose name Windows cannot hold.
+C:*
