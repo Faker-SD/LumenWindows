@@ -10,6 +10,7 @@ import 'settings.dart' show showAddSource;
 import 'settings_sections.dart';
 import 'source_page.dart' show SettingLine, tell;
 import 'update_prompt.dart' show CheckForUpdates;
+import 'whats_changed.dart' show changeNotes, showChanges;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 const seenVersionPref = 'about.seen';
@@ -236,6 +237,7 @@ class AboutSection extends StatelessWidget {
             const _UpdateLine(),
             SettingLine('Look for updates by itself', note: 'When Vesper opens, and every hour while it is open.', trailing: Switch(value: s.pref(updateCheckPref) != '0', onChanged: (v) => s.setPref(updateCheckPref, v ? '1' : '0'))),
             SettingLine('What\'s new', note: 'The highlights of this version, whenever you want them.', trailing: Action0('Show', onTap: () => showWhatsNew(context, vesperVersion))),
+            SettingLine('What changed lately', note: 'Each batch of changes, newest first.', trailing: Action0('Show', onTap: () => showChanges(context, changeNotes.keys.toList()))),
             SettingLine('Show what\'s new after updates', note: 'A short card the first time you open a bigger update.', trailing: Switch(value: s.pref(showNewPref) != '0', onChanged: (v) => s.setPref(showNewPref, v ? '1' : '0'))),
             SettingLine('Playback engine', note: engine ?? 'Shown once something has played.'),
             SettingLine('Open-source licenses', note: 'The software Vesper is built on, and the license each one comes with.', trailing: Action0('View', onTap: () => showDialog<void>(context: context, builder: (_) => const _Licenses()))),

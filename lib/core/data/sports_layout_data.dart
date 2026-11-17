@@ -26,6 +26,7 @@ const _layoutPref = 'sports.sections';
 const allOrderPref = 'sports.all_order';
 const leagueOrderPref = 'sports.league_order.';
 const foldedPref = 'sports.folded';
+const sportTabOrderPref = 'sports.tab_order';
 
 /// [defaults] in the order the user dragged them into on All. Anything not in
 /// [saved], such as a sport with its first games, goes after its usual neighbour.
@@ -90,6 +91,11 @@ extension SportsLayout on Store {
   /// The sections to show, in order.
   List<String> get sportsShown => [for (final s in sportsLayout()) if (s.on) s.id];
 
+  /// The sports bar's order, as the person dragged it (2026-11-17). Empty
+  /// until then, which leaves favorites first and the usual order.
+  List<String> get sportTabOrder => [for (final x in (pref(sportTabOrderPref) ?? '').split('\n')) if (x.isNotEmpty) x];
+  void setSportTabOrder(List<String> sports) => setPref(sportTabOrderPref, sports.join('\n'));
+
   void saveSportsLayout(List<SportsSection> list) => setPref(_layoutPref, list.map((s) => s.on ? s.id : '-${s.id}').join(','));
 
   void resetSportsLayout() {
@@ -97,6 +103,7 @@ extension SportsLayout on Store {
     setPref(_layoutPref, '');
     setPref(allOrderPref, '');
     setPref(foldedPref, '');
+    setPref(sportTabOrderPref, '');
   }
 
   /// Sections and leagues on Sports folded down to their title.

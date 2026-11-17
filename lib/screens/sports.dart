@@ -301,24 +301,54 @@ class _SportsScreenState extends State<SportsScreen> {
     final counts = s.sportCounts(all);
     final hidden = _p.hiddenSports;
     final liked = [for (final x in _p.liked) if (!hidden.contains(x)) x];
+    // Favorites lead and the rest keep the usual order, until the person drags
+    // a sport somewhere else (the owner, 2026-11-17); All always comes first.
+    final usual = [
+      ...liked,
+      for (final sport in sports)
+        if (!liked.contains(sport) && !hidden.contains(sport)) sport,
+      for (final sport in unscheduledSports)
+        if (!liked.contains(sport) && !hidden.contains(sport)) sport,
+    ];
+    final order = orderedLike(usual, s.sportTabOrder);
+    Widget tab(String sport) => _tab(sport, sports.contains(sport) ? counts[sport] : null, liked);
+    final pad = EdgeInsets.symmetric(horizontal: 28, vertical: tvListPad.top);
     return SizedBox(
       // Tall enough that a lit pill and its rim are not cut off.
       height: 36 + tvListPad.vertical,
       child: Strip0.list(
-        builder: (c) => ListView(
-          controller: c,
-          scrollDirection: Axis.horizontal,
-          clipBehavior: tvClip,
-          padding: EdgeInsets.symmetric(horizontal: 28, vertical: tvListPad.top),
-          children: [
-            _tab(_everything, all.all.length, liked),
-            for (final sport in liked) _tab(sport, counts[sport], liked),
-            for (final sport in sports)
-              if (!liked.contains(sport) && !hidden.contains(sport)) _tab(sport, counts[sport], liked),
-            for (final sport in unscheduledSports)
-              if (!liked.contains(sport) && !hidden.contains(sport)) _tab(sport, null, liked),
-          ],
-        ),
+        // A remote has nothing to drag with, so a TV keeps the plain bar.
+        builder: (c) => isTv
+            ? ListView(
+                controller: c,
+                scrollDirection: Axis.horizontal,
+                clipBehavior: tvClip,
+                padding: pad,
+                children: [_tab(_everything, all.all.length, liked), for (final sport in order) tab(sport)],
+              )
+            : ReorderableListView(
+                scrollController: c,
+                scrollDirection: Axis.horizontal,
+                clipBehavior: tvClip,
+                padding: pad,
+                buildDefaultDragHandles: false,
+                header: _tab(_everything, all.all.length, liked),
+                proxyDecorator: (child, _, _) => Material(type: MaterialType.transparency, child: child),
+                onReorderItem: (from, to) {
+                  final next = [...order];
+                  next.insert(to, next.removeAt(from));
+                  s.setSportTabOrder(next);
+                  setState(() {});
+                },
+                children: [
+                  // A press and a drag moves a sport along the bar; a click still picks it.
+                  for (var i = 0; i < order.length; i++)
+                    KeyedSubtree(
+                      key: ValueKey('sport tab ${order[i]}'),
+                      child: ReorderableDragStartListener(index: i, child: tab(order[i])),
+                    ),
+                ],
+              ),
       ),
     );
   }

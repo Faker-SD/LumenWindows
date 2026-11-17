@@ -46,6 +46,7 @@ import 'screens/player.dart';
 import 'screens/popout.dart';
 import 'screens/profiles.dart';
 import 'screens/settings.dart';
+import 'screens/whats_changed.dart';
 import 'screens/settings_about.dart';
 import 'screens/side_edit.dart';
 import 'screens/sports.dart';
@@ -163,10 +164,14 @@ Future<void> main(List<String> args) async {
     }
   }
   final news = versionToAnnounce(store);
-  if (news != null) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+  // What changed since last time (whats_changed.dart), after the version's own card if any.
+  final changes = changesToAnnounce(store);
+  if (news != null || changes.isNotEmpty) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final at = _rootKey.currentContext;
-      if (at != null) showWhatsNew(at, news);
+      if (at == null) return;
+      if (news != null) await showWhatsNew(at, news);
+      if (changes.isNotEmpty && at.mounted) await showChanges(at, changes);
     });
   }
   // An update shows as a line at the top the moment it is found, at launch or while Vesper is open.

@@ -19,6 +19,7 @@ import 'package:vesper/main.dart' show Shell;
 import 'package:vesper/screens/guide.dart';
 import 'package:vesper/screens/live.dart';
 import 'package:vesper/screens/settings.dart';
+import 'package:vesper/screens/whats_changed.dart';
 import 'package:vesper/screens/settings_about.dart';
 import 'package:vesper/screens/settings_sections.dart';
 import 'package:vesper/screens/shortcuts_sheet.dart';
@@ -270,6 +271,23 @@ void main() {
       s.setPref(seenVersionPref, '0.0.9');
       s.setPref(showNewPref, '0');
       expect(versionToAnnounce(s), isNull);
+      await close(t);
+    });
+
+    testWidgets('What changed shows each batch once: waits for a setup, then only what was not seen', (t) async {
+      s = await open(t);
+      final ids = changeNotes.keys.toList();
+      expect(ids, [...ids]..sort((a, b) => b.compareTo(a)), reason: 'newest first, ids that sort');
+      expect(changesToAnnounce(s), isEmpty, reason: 'nothing set up yet: the welcome comes first');
+      expect(s.pref(changesSeenPref), isNull, reason: 'and it waits, rather than taking note');
+      s.db.execute("INSERT INTO source (id, name, type) VALUES (1, 'T', 'm3u')");
+      expect(changesToAnnounce(s), [ids.first], reason: 'with a setup, the newest batch (the owner, 2026-11-17)');
+      expect(changesToAnnounce(s), isEmpty, reason: 'once');
+      s.setPref(changesSeenPref, ids.last);
+      expect(changesToAnnounce(s), ids.sublist(0, ids.length - 1), reason: 'every batch since the one last seen');
+      s.setPref(changesSeenPref, ids.last);
+      s.setPref(showNewPref, '0');
+      expect(changesToAnnounce(s), isEmpty, reason: 'Show what\'s new off');
       await close(t);
     });
 

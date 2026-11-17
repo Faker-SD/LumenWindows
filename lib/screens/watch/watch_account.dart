@@ -4,6 +4,9 @@ import '../../core/sync/vesper_account.dart';
 import '../../core/sync/vesper_sync.dart';
 import '../../core/device.dart' show isTv;
 import '../../ui/look.dart';
+import '../../core/data/upkeep_data.dart';
+import '../settings_device.dart' show closeAppNow;
+import '../source_page.dart' show askFirst;
 import '../../ui/tv.dart' show TvField;
 import '../../ui/watch_look.dart';
 import 'watch_edit_profile.dart' show watchCard, watchField, watchSubHead;
@@ -18,7 +21,11 @@ Widget _box(TextField f) => isTv ? TvField(child: f) : f;
 
 class WatchAccount extends StatefulWidget {
   const WatchAccount({super.key, required this.onBack});
-  final VoidCallback onBack;
+
+  /// Null inside Live TV's Settings (settings_sections.dart), whose own page
+  /// already carries the title and the way back: the account shows as a part
+  /// of that page rather than a page of its own.
+  final VoidCallback? onBack;
   @override
   State<WatchAccount> createState() => _WatchAccountState();
 }
@@ -175,28 +182,44 @@ class _WatchAccountState extends State<WatchAccount> {
         ],
       ),
     ),
-    _big(
-      'Sign out',
-      _busy
-          ? null
-          : () async {
-              setState(() => _busy = true);
-              await context.storeOnce.signOut();
-              if (mounted) setState(() => _busy = false);
-            },
-    ),
+    _big('Sign out', _busy ? null : _signOut),
     const SizedBox(height: 10),
-    Text('Signing out keeps everything on this device. It just stops keeping it in step.', style: wt(13, c: W0.text3)),
+    Text('Signing out clears this device, so Vesper starts as new. Everything stays in your account for the next sign-in.', style: wt(13, c: W0.text3)),
   ];
+
+  // Signing out leaves the device as a fresh install, at the welcome (the
+  // owner, 2026-11-17). What is here reaches the account first, then the
+  // sign-out, so the account never sees the empty device; then the same
+  // clearing as Privacy's Reset Vesper, which closes Vesper.
+  Future<void> _signOut() async {
+    final s = context.storeOnce;
+    final here = isTv ? 'device' : 'PC';
+    final go = await askFirst(
+      context,
+      'Sign out and clear this $here?',
+      'Vesper keeps your account up to date, signs out, and deletes your sources, profiles and settings on this $here. They all stay in your account and come back when you sign in. Recorded videos stay in their folder. Vesper closes; open it again to start as new.',
+      'Sign out and clear',
+    );
+    if (!go || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await VesperSync.running?.syncNow();
+    } on Object {
+      // Signing out still goes ahead; the account keeps its last copy.
+    }
+    await s.signOut();
+    if (!mounted) return;
+    showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const AlertDialog(content: Text('Signing out. Vesper will close.')));
+    await s.resetEverything();
+    await closeAppNow();
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.store;
     final a = s.accountNow;
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 48),
-      children: [
-        watchSubHead('Account', widget.onBack),
+    final back = widget.onBack;
+    final parts = <Widget>[
         if (!_read) const SizedBox.shrink() else if (!s.syncReady) ..._server() else if (a == null) ..._signIn() else ..._signedIn(a),
         if (_note != null)
           Padding(
@@ -208,7 +231,11 @@ class _WatchAccountState extends State<WatchAccount> {
             padding: const EdgeInsets.only(top: 18),
             child: TextButton(onPressed: () => setState(() => s.setSyncServer('', '')), child: const Text('Change the account server')),
           ),
-      ],
+    ];
+    if (back == null) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: parts);
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 48),
+      children: [watchSubHead('Account', back), ...parts],
     );
   }
 }

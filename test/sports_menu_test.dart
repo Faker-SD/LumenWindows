@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:vesper/core/brain/teams.dart';
 import 'package:vesper/core/data/sports_data.dart';
+import 'package:vesper/core/data/sports_layout_data.dart';
 import 'package:vesper/core/store.dart';
 import 'package:vesper/screens/sports.dart';
 import 'package:vesper/ui/look.dart';
@@ -62,6 +63,41 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     expect(store.favoriteSports, isEmpty);
+  });
+
+  testWidgets('a sport is dragged along the bar to a new place, and a click still picks it', (t) async {
+    tvMode = false;
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1500, 900);
+    addTearDown(t.view.reset);
+    final dir = Directory.systemTemp.createTempSync('vsporttabs');
+    final store = (await t.runAsync(() async => Store(p.join(dir.path, 'v.db'), dir.path, dir.path)))!;
+    addTearDown(() async {
+      await t.pumpWidget(const SizedBox());
+      await t.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        store.dispose();
+      });
+    });
+    await t.pumpWidget(StoreScope(store: store, child: MaterialApp(theme: buildTheme(accentFrom(null)), home: const Scaffold(body: SportsScreen()))));
+    await t.pump();
+    final first = sports[0], third = sports[2];
+    double x(String sport) => t.getCenter(find.text(sport).first).dx;
+    expect(x(first), lessThan(x(third)));
+    // Press the first sport and drag it past the third (the owner, 2026-11-17).
+    final g = await t.startGesture(t.getCenter(find.text(first).first), kind: PointerDeviceKind.mouse);
+    await t.pump();
+    for (var i = 0; i < 12; i++) {
+      await g.moveBy(Offset((x(third) - x(first) + 60) / 12, 0));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await t.pumpAndSettle();
+    expect(store.sportTabOrder.indexOf(first), greaterThan(store.sportTabOrder.indexOf(third)), reason: '${store.sportTabOrder}');
+    expect(x(first), greaterThan(x(third)), reason: 'the bar shows the new order');
+    await t.tap(find.text(third).first);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Add to favorites'), findsNothing);
   });
 
   testWidgets('a sport is hidden from its right-click menu and brought back from Hide sports', (t) async {

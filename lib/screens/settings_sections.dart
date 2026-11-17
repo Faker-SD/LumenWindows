@@ -16,9 +16,11 @@ import 'settings_playback.dart';
 import 'settings_watching.dart';
 import 'source_sections.dart';
 import 'titles.dart' show MovieDetailsSection;
+import 'watch/watch_account.dart' show WatchAccount;
 
 const settingsSections = <(String, IconData)>[
   ('Overview', Icons.space_dashboard_rounded),
+  ('Account', Icons.account_circle_rounded),
   ('Sources', Icons.dns_rounded),
   ('VPN for Live TV', Icons.vpn_lock_rounded),
   ('Channels', Icons.format_list_bulleted_rounded),
@@ -44,7 +46,10 @@ const settingsSections = <(String, IconData)>[
 
 /// The rail in runs, so a long list stays easy to scan. Null has no heading.
 const settingsGroups = <(String?, List<String>)>[
-  (null, ['Overview']),
+  // The same Vesper account as Movies & Shows' (the owner, 2026-11-17): one
+  // sign-in brings profiles, settings, addons and Live TV sources, with their
+  // usernames and passwords, to another device.
+  (null, ['Overview', 'Account']),
   ('Your library', ['Sources', 'VPN for Live TV', 'Channels', 'Guide', 'Profiles', 'Movie details']),
   ('Look and feel', ['Appearance', 'Interface', 'Keyboard and input']),
   ('Watching', ['Playback', 'Recording', 'Sports', 'For You', 'Highlights', 'Player photos']),
@@ -55,6 +60,7 @@ const settingsGroups = <(String?, List<String>)>[
 /// One line on what each section is for.
 const settingsBlurbs = {
   'Overview': 'Everything you can change, grouped the way you use it.',
+  'Account': 'Sign in to your Vesper account, and your sources, profiles and settings follow you to every device.',
   'Sources': 'Where your channels, movies and series come from.',
   'VPN for Live TV': 'Live TV through your VPN\'s proxy, Movies & Shows without.',
   'Channels': 'Which channels show, and in what order.',
@@ -81,6 +87,7 @@ const settingsBlurbs = {
 // What the search box can find. Each entry names something on that section's page.
 const _searchable = <String, Map<String, String>>{
   'Overview': {'Everything in Settings': 'start summary all'},
+  'Account': {'Sign in': 'vesper account login log in email password sync devices sign out'},
   'Sources': {'Add a source': 'account playlist m3u xtream server login phone qr code stalker portal mac antenna tuner hdhomerun file backup restore', 'Edit sign-in': 'server username password change link', 'Name and color': 'rename colour icon mark', 'Choose groups': 'hide show categories', 'Set up the guide': 'epg xmltv gz link file programmes refresh interval offset time', 'Rename, refresh and remove': 'interval stream limit expiry expires check connection sync next'},
   'VPN for Live TV': {'Use a proxy for Live TV': 'vpn nordvpn socks5 socks http https proxy split tunnel blocked provider surfshark', 'Test': 'check connection ip country'},
   'Channels': {'Hidden channels': 'restore review show', 'Clean up channels': 'hide country language kind show everything again', 'Group order': 'sort arrange move'},
@@ -134,6 +141,7 @@ class SettingsSection extends StatelessWidget {
 
   Widget _body(BuildContext context) => switch (name) {
     'Overview' => OverviewSection(onOpenSection: onOpenSection ?? (_) {}, onOpenSource: onOpenSource),
+    'Account' => const WatchAccount(onBack: null),
     'Sources' => SourcesSection(onOpenSource),
     'VPN for Live TV' => const LiveProxySection(),
     'Channels' => const ChannelsSection(),
