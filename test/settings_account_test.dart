@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:vesper/core/store.dart';
+import 'package:vesper/core/sync/vesper_account.dart' show rememberDevicePref;
 import 'package:vesper/screens/settings_sections.dart';
 import 'package:vesper/screens/watch/watch_account.dart';
 import 'package:vesper/ui/look.dart';
@@ -42,5 +44,30 @@ void main() {
     expect(find.byType(WatchAccount), findsOneWidget);
     expect(find.byIcon(Icons.arrow_back_rounded), findsNothing, reason: 'the page has its own way back; no second header');
     expect(t.takeException(), isNull);
+
+    // Tab from Email lands on Password, and Shift+Tab goes back (2026-11-17).
+    String? at() => FocusManager.instance.primaryFocus?.debugLabel;
+    await t.tap(find.widgetWithText(TextField, 'Email'));
+    await t.pump();
+    expect(at(), 'account email');
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    await t.pump();
+    expect(at(), 'account password');
+    await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await t.pump();
+    expect(at(), 'account email');
+
+    // Remember this device: on until turned off, and kept on this device.
+    expect(find.text('Remember this device'), findsOneWidget);
+    expect(store.pref(rememberDevicePref), isNull);
+    await t.tap(find.text('Remember this device'));
+    await t.pump();
+    expect(store.pref(rememberDevicePref), '0');
+    expect(find.textContaining('Signs out and clears this device'), findsOneWidget);
+    await t.tap(find.text('Remember this device'));
+    await t.pump();
+    expect(store.pref(rememberDevicePref), '1');
   });
 }

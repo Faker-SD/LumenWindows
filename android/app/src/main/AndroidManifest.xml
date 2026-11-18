@@ -71,6 +71,15 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Opens Vesper again from the start after signing out clears it:
+             a separate process, so it outlives the one it restarts. -->
+        <activity
+            android:name=".Reborn"
+            android:process=":reborn"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name=".WakeWatch"
             android:exported="false"

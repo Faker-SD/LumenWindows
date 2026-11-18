@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/sync/vesper_account.dart';
 import '../../core/sync/vesper_sync.dart';
 import '../../core/device.dart' show isTv;
 import '../../ui/look.dart';
 import '../../core/data/upkeep_data.dart';
-import '../settings_device.dart' show closeAppNow;
+import '../settings_device.dart' show reopenAppNow;
 import '../source_page.dart' show askFirst;
 import '../../ui/tv.dart' show TvField;
 import '../../ui/watch_look.dart';
@@ -33,6 +34,10 @@ class WatchAccount extends StatefulWidget {
 class _WatchAccountState extends State<WatchAccount> {
   final _email = TextEditingController();
   final _password = TextEditingController();
+  // Tab from Email lands on Password, and Shift+Tab goes back (the owner,
+  // 2026-11-17); Enter in Email moves on too.
+  final _emailNode = FocusNode(debugLabel: 'account email');
+  final _passwordNode = FocusNode(debugLabel: 'account password');
   final _url = TextEditingController();
   final _key = TextEditingController();
   bool _busy = false;
@@ -51,6 +56,8 @@ class _WatchAccountState extends State<WatchAccount> {
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _emailNode.dispose();
+    _passwordNode.dispose();
     _url.dispose();
     _key.dispose();
     super.dispose();
@@ -138,24 +145,82 @@ class _WatchAccountState extends State<WatchAccount> {
       title: 'Vesper account',
       about: 'Sign in on your computer, phone and TV, and each keeps the same profiles, settings, addons, Library, Continue watching and Live TV sources.',
       children: [
-        _box(TextField(controller: _email, keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.email], style: wt(15), decoration: watchField('Email'))),
+        CallbackShortcuts(
+          bindings: {const SingleActivator(LogicalKeyboardKey.tab): _passwordNode.requestFocus},
+          child: _box(
+            TextField(
+              controller: _email,
+              focusNode: _emailNode,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+              style: wt(15),
+              decoration: watchField('Email'),
+              onSubmitted: (_) => _passwordNode.requestFocus(),
+            ),
+          ),
+        ),
         const SizedBox(height: 10),
-        _box(
+        CallbackShortcuts(
+          bindings: {const SingleActivator(LogicalKeyboardKey.tab, shift: true): _emailNode.requestFocus},
+          child: _box(
           TextField(
             controller: _password,
+            focusNode: _passwordNode,
             obscureText: true,
             autofillHints: const [AutofillHints.password],
             style: wt(15),
             decoration: watchField('Password'),
             onSubmitted: (_) => _go(() => context.storeOnce.signIn(_email.text, _password.text)),
           ),
+          ),
         ),
+        const SizedBox(height: 12),
+        _rememberRow(),
       ],
     ),
     _big(_busy ? 'Signing in…' : 'Sign in', _busy ? null : () => _go(() => context.storeOnce.signIn(_email.text, _password.text))),
     const SizedBox(height: 10),
     _big('Create an account', _busy ? null : () => _go(() => context.storeOnce.signUp(_email.text, _password.text)), quiet: true),
   ];
+
+  // Remember this device (the owner, 2026-11-17), on unless turned off. Off,
+  // for a device that is not yours: the next time Vesper starts it signs out
+  // and clears the device, as Sign out does (main.dart, forgetThisDevice).
+  Widget _rememberRow() {
+    final s = context.store;
+    final on = s.pref(rememberDevicePref) != '0';
+    return Semantics(
+      checked: on,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => s.setPref(rememberDevicePref, on ? '0' : '1'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeFocus(child: Checkbox(value: on, onChanged: (v) => s.setPref(rememberDevicePref, v == false ? '0' : '1'))),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Remember this device', style: wt(15, w: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(
+                      on ? 'Stays signed in when Vesper closes.' : 'Signs out and clears this device the next time Vesper starts. For a device that is not yours.',
+                      style: wt(13, c: W0.text3),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   List<Widget> _signedIn(AccountSession a) => [
     ValueListenableBuilder<SyncState>(
@@ -190,14 +255,15 @@ class _WatchAccountState extends State<WatchAccount> {
   // Signing out leaves the device as a fresh install, at the welcome (the
   // owner, 2026-11-17). What is here reaches the account first, then the
   // sign-out, so the account never sees the empty device; then the same
-  // clearing as Privacy's Reset Vesper, which closes Vesper.
+  // clearing as Privacy's Reset Vesper, and Vesper opens again by itself at
+  // the welcome (closing for good was not wanted, 2026-11-17).
   Future<void> _signOut() async {
     final s = context.storeOnce;
     final here = isTv ? 'device' : 'PC';
     final go = await askFirst(
       context,
       'Sign out and clear this $here?',
-      'Vesper keeps your account up to date, signs out, and deletes your sources, profiles and settings on this $here. They all stay in your account and come back when you sign in. Recorded videos stay in their folder. Vesper closes; open it again to start as new.',
+      'Vesper keeps your account up to date, signs out, and deletes your sources, profiles and settings on this $here. They all stay in your account and come back when you sign in. Recorded videos stay in their folder. Vesper then opens again, as new.',
       'Sign out and clear',
     );
     if (!go || !mounted) return;
@@ -209,9 +275,9 @@ class _WatchAccountState extends State<WatchAccount> {
     }
     await s.signOut();
     if (!mounted) return;
-    showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const AlertDialog(content: Text('Signing out. Vesper will close.')));
+    showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const AlertDialog(content: Text('Signing out. Vesper opens again in a moment, as new.')));
     await s.resetEverything();
-    await closeAppNow();
+    await reopenAppNow();
   }
 
   @override

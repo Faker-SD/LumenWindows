@@ -50,6 +50,11 @@ class TvBox(private val a: Activity) : MethodChannel.MethodCallHandler {
             )
             "askForHome" -> result.success(go(Intent(Settings.ACTION_HOME_SETTINGS)))
             "openBoxSettings" -> result.success(go(Intent(Settings.ACTION_SETTINGS)))
+            // Opens Vesper again from the start, after signing out cleared it.
+            "restart" -> {
+                result.success(true)
+                Reborn.restart(a)
+            }
             "open" -> {
                 val p = call.arguments as? String
                 val i = p?.let { pm.getLeanbackLaunchIntentForPackage(it) ?: pm.getLaunchIntentForPackage(it) }

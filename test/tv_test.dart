@@ -990,9 +990,12 @@ void main() {
 
   testWidgets('the first page signs in to a Vesper account, by remote', (t) async {
     final a = await _boot(t, empty: true);
-    // Under the source box.
-    for (var i = 0; i < 12 && !_focused().contains('Sign in'); i++) {
-      await _press(t, K.arrowDown);
+    // First in the row of ways in, above the source box (the owner, 2026-11-17).
+    for (var i = 0; i < 4 && !_focused().contains('Sign in'); i++) {
+      await _press(t, K.arrowUp);
+    }
+    for (var i = 0; i < 8 && !_focused().contains('Sign in'); i++) {
+      await _press(t, K.arrowLeft);
     }
     expect(_focused(), contains('Sign in'), reason: 'the owner, 2026-11-11');
     await _press(t, K.select);
@@ -1010,13 +1013,18 @@ void main() {
     await _press(t, K.arrowUp);
     expect(_focused(), contains('Backup'), reason: 'the row of choices just above the box');
     expect(_bare(), isFalse);
-    // They wrap onto three rows on the first-run page, with Paste a link and QR code at the top.
-    await _press(t, K.arrowUp);
-    await _press(t, K.arrowUp);
-    expect(_focused(), contains('QR code'));
-    await _press(t, K.arrowLeft);
+    // They wrap onto rows on the first-run page, with Sign in, Paste a link and
+    // QR code at the top: found by name, as the wrap moves with the page's width.
+    for (var i = 0; i < 4 && !_focused().contains('Paste a link'); i++) {
+      await _press(t, K.arrowUp);
+    }
+    for (var i = 0; i < 4 && !_focused().contains('Paste a link'); i++) {
+      await _press(t, _focused().contains('Sign in') ? K.arrowRight : K.arrowLeft);
+    }
     expect(_focused(), contains('Paste a link'));
-    await _press(t, K.arrowDown);
+    for (var i = 0; i < 8 && !_focused().contains('Xtream login'); i++) {
+      await _press(t, i.isEven ? K.arrowDown : K.arrowRight);
+    }
     expect(_focused(), contains('Xtream login'));
     await _press(t, K.select);
     expect(find.text('Server'), findsOneWidget);

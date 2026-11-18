@@ -22,6 +22,10 @@ const builtInSyncUrl = String.fromEnvironment('VESPER_SYNC_URL', defaultValue: '
 const builtInSyncKey = String.fromEnvironment('VESPER_SYNC_KEY', defaultValue: 'sb_publishable_pFtDq5qTJAjeYvbfwnRIgA_hl7BPlnG');
 
 const syncUrlPref = 'sync.url';
+
+/// '0' when Remember this device was turned off at sign-in: the next start
+/// signs out and clears the device (main.dart). Kept on this device only.
+const rememberDevicePref = 'account.remember';
 const syncKeyPref = 'sync.key';
 const _sessionName = 'vesper-account';
 

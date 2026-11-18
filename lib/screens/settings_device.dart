@@ -1,7 +1,8 @@
-import 'dart:io' show Platform, exit;
+import 'dart:io' show Directory, File, Platform, Process, ProcessStartMode, exit, pid;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
 import 'package:window_manager/window_manager.dart';
 
 import '../core/data/backup_data.dart';
@@ -115,6 +116,53 @@ class _Point extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Opens Vesper again from the start, as after a fresh install: after signing
+/// out, which clears the device (the owner, 2026-11-17: closing for good was
+/// not wanted, nor a moment with no window at all). On Windows a new copy
+/// starts straight from Vesper's own file with [reopenFlag] and this copy's
+/// number; this window stays until the new one is on screen and says so with a
+/// small mark ([reopenMark]), then goes, so one window gives way to the other.
+/// (Through cmd, it showed a console and Windows' "cannot find", 2026-11-17.)
+/// On Android the box opens it again (TvBox `restart`). Anywhere else it
+/// closes, as [closeAppNow].
+Future<void> reopenAppNow() async {
+  if (Platform.isWindows) {
+    try {
+      final mark = reopenMark(pid);
+      if (mark.existsSync()) mark.deleteSync();
+      await Process.start(Platform.resolvedExecutable, ['$reopenFlag=$pid'], mode: ProcessStartMode.detached);
+      for (var i = 0; i < 60 && !mark.existsSync(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      if (mark.existsSync()) mark.deleteSync();
+    } on Object {
+      // Closes all the same; the person opens it.
+    }
+  } else if (Platform.isAndroid) {
+    try {
+      await const MethodChannel('vesper/box').invokeMethod<bool>('restart');
+    } on Object {
+      // Older box code: it closes, and the person opens it.
+    }
+  }
+  await closeAppNow();
+}
+
+/// Tells a Vesper started by [reopenAppNow] that it takes over from the copy
+/// whose number follows ('--reopened=1234').
+const reopenFlag = '--reopened';
+
+/// Left by the new copy once its window shows, for the copy [before] to go.
+File reopenMark(int before) => File(p.join(Directory.systemTemp.path, 'vesper-reopened-$before'));
+
+/// The copy a Vesper started with [reopenFlag] takes over from, if it was.
+int? reopenedFrom(List<String> args) {
+  for (final a in args) {
+    if (a.startsWith('$reopenFlag=')) return int.tryParse(a.substring(reopenFlag.length + 1));
+  }
+  return null;
 }
 
 /// Closes the app for good after a reset, with nothing left to go back to.

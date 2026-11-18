@@ -1,3 +1,4 @@
+import 'core/sync/vesper_account.dart';
 import 'core/sync/vesper_sync.dart';
 import 'dart:async' show Timer, unawaited;
 import 'dart:io' show Platform, exit;
@@ -30,6 +31,7 @@ import 'core/data/addon_data.dart' show AddonData;
 import 'core/tv_box.dart';
 import 'core/updates.dart';
 import 'core/voice.dart';
+import 'screens/settings_device.dart' show reopenMark, reopenedFrom;
 import 'screens/alerts.dart';
 import 'screens/ambient.dart';
 import 'screens/app_keys.dart';
@@ -69,6 +71,10 @@ Future<void> main(List<String> args) async {
   // Started by Vesper itself as the Movies & Shows pop-out window: playback alone, nothing else (ADR 0017).
   if (args.contains(popOutFlag)) return runPopOutWindow();
   addSubtitleFontLicenses();
+  // Opened again by Vesper itself after signing out cleared it: the copy before
+  // has let go of the data already and waits, on screen, for this window.
+  final takesOver = reopenedFrom(args);
+  if (takesOver != null) await Future<void>.delayed(const Duration(milliseconds: 300));
   // Started by Windows to record: no window, nothing to play, and it closes when done.
   final background = Platform.isWindows && args.contains(recordFlag);
   // Before anything opens the data folder: 0.1.1 to 0.1.10 kept it somewhere else.
@@ -93,7 +99,22 @@ Future<void> main(List<String> args) async {
     unawaited(trimNetImages());
   }
   await finishReset(support.path, home);
-  final store = Store(p.join(support.path, 'vesper.db'), support.path, home);
+  var store = Store(p.join(support.path, 'vesper.db'), support.path, home);
+  // Remember this device off (Account): this start signs out and clears the
+  // device, as Sign out does, and Vesper opens as new (the owner, 2026-11-17).
+  // Only with an account signed in: a box unticked and never signed in to
+  // keeps everything.
+  if (!background && store.pref(rememberDevicePref) == '0' && await store.accountSession() != null) {
+    try {
+      await store.signOut();
+    } on Object {
+      // Cleared all the same.
+    }
+    await store.resetEverything();
+    await finishReset(support.path, home);
+    vlog.open(p.join(support.path, 'logs'));
+    store = Store(p.join(support.path, 'vesper.db'), support.path, home);
+  }
   // Live TV through a VPN's proxy, when it is switched on (Settings, VPN for Live TV),
   // recordings made in the background included. The keystore can be slow on
   // Windows, so the window does not wait for it.
@@ -116,6 +137,14 @@ Future<void> main(List<String> args) async {
       () async {
         await windowManager.show();
         await windowManager.focus();
+        // The copy before can go now that this window is up (reopenAppNow).
+        if (takesOver != null) {
+          try {
+            reopenMark(takesOver).writeAsStringSync('up');
+          } on Object {
+            // It goes after a while all the same.
+          }
+        }
       },
     );
   }

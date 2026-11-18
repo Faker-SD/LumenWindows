@@ -96,18 +96,11 @@ class _WelcomeFlowState extends State<WelcomeFlow> {
                       children: [
                         Text('Add your source', style: ts(20, w: FontWeight.w600)),
                         const SizedBox(height: 14),
-                        AddSourceForm(onAdded: _loading),
+                        AddSourceForm(onAdded: _loading, onAccount: _account),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(child: Text('Have a Vesper account? This device gets your sources, profiles and addons.', style: ts(14, c: Ink0.dim))),
-                      const SizedBox(width: 12),
-                      Action0('Sign in', icon: Icons.person_rounded, onTap: _account),
-                    ],
-                  ),
+
                 ],
               ),
             ),

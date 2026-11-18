@@ -36,9 +36,13 @@ Future<void> showAddSource(BuildContext context, {AddWay way = AddWay.paste}) =>
 /// Every way of adding a source. Nothing is saved until it passes a check.
 /// `onAdded` gets the running import, which finishes in the background.
 class AddSourceForm extends StatefulWidget {
-  const AddSourceForm({super.key, required this.onAdded, this.onCancel, this.way = AddWay.paste, this.client});
+  const AddSourceForm({super.key, required this.onAdded, this.onCancel, this.way = AddWay.paste, this.client, this.onAccount});
   final void Function(Future<String?> import) onAdded;
   final VoidCallback? onCancel;
+
+  /// Sign in to a Vesper account, as the first way in, on the welcome (the
+  /// owner, 2026-11-17): the account brings the sources with it.
+  final VoidCallback? onAccount;
   final AddWay way;
 
   /// For tests, which never reach a server.
@@ -313,6 +317,7 @@ class _AddSourceFormState extends State<AddSourceForm> {
         spacing: 6,
         runSpacing: 6,
         children: [
+          if (widget.onAccount case final account?) Tag('Sign in', icon: Icons.person_rounded, onTap: account),
           for (final way in AddWay.values) ...[
             // A TV box has no folder of playlists to browse.
             if (way != AddWay.file || !isTv) Tag(_wayNames[way]!, on: _way == way, onTap: () => _pick(way)),
