@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'data/settings_data.dart';
+import 'sync/vesper_account.dart' show usernameProblem;
 
 export 'pair_page.dart';
 
@@ -177,9 +178,14 @@ Future<InternetAddress?> findPairAddress() async {
 
 /// What arrived from the phone, ready for `checkGuess` and `addChecked`.
 class PairForm {
-  const PairForm._(this.guess, this.guide);
+  const PairForm._(this.guess, this.guide) : account = null;
+  const PairForm._account(String name, String password) : guess = const SourceGuess(GuessKind.empty), guide = null, account = (name: name, password: password);
   final SourceGuess guess;
   final String? guide;
+
+  /// A Vesper account's username and password, from the sign-in page (the
+  /// owner's ask, 2026-11-24), instead of a source.
+  final ({String name, String password})? account;
   String get server => guess.hostName;
   String? get username => guess.username;
 
@@ -209,6 +215,12 @@ SourceGuess _guess(String text) {
 /// words in `fix` are fixed text and never quote the form.
 ({PairForm? form, String? fix}) readPairForm(Object? data) {
   if (data is! Map) return (form: null, fix: 'Vesper could not read that. Try again.');
+  if (_field(data, 'kind') == 'account') {
+    final name = _field(data, 'name').trim(), pass = _field(data, 'pass');
+    if (name.isEmpty || pass.isEmpty) return (form: null, fix: 'Enter your username and password.');
+    if (usernameProblem(name) != null) return (form: null, fix: 'A username is 3 to 30 letters or digits, and may have . _ or -.');
+    return (form: PairForm._account(name, pass), fix: null);
+  }
   final link = _field(data, 'link').trim();
   var g = _guess(link.isNotEmpty ? link : _field(data, 'server'));
   switch (g.kind) {

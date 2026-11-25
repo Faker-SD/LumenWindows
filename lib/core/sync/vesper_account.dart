@@ -27,6 +27,30 @@ const syncUrlPref = 'sync.url';
 /// signs out and clears the device (main.dart). Kept on this device only.
 const rememberDevicePref = 'account.remember';
 const syncKeyPref = 'sync.key';
+
+/// A username in place of an email (the owner's ask, 2026-11-24). The account
+/// server wants an address, so a name with no @ becomes one on a reserved
+/// domain that can never take mail. For these to sign up, the Supabase
+/// project has Confirm email turned off (docs/sync.md). An email still works.
+const usernameDomain = 'users.vesper.invalid';
+
+/// What the account server is given for what was typed in the first box.
+String accountLogin(String typed) {
+  final t = typed.trim();
+  return t.contains('@') ? t : '${t.toLowerCase()}@$usernameDomain';
+}
+
+/// How an account is shown: its username, or its email if it was made with one.
+String accountName(String email) => email.toLowerCase().endsWith('@$usernameDomain') ? email.substring(0, email.length - usernameDomain.length - 1) : email;
+
+/// Null when [typed] can be a username or is an email; otherwise why not.
+String? usernameProblem(String typed) {
+  final t = typed.trim();
+  if (t.isEmpty) return 'Type a username.';
+  if (t.contains('@')) return null;
+  if (!RegExp(r'^[A-Za-z0-9._-]{3,30}$').hasMatch(t)) return 'A username is 3 to 30 letters or digits, and may have . _ or -.';
+  return null;
+}
 const _sessionName = 'vesper-account';
 
 /// Tests hand in a fake web client here.
@@ -151,17 +175,21 @@ extension VesperAccount on Store {
     return j;
   }
 
+  // A username has no inbox, so the project must not ask to confirm one.
+  static const _confirmOff = 'The account server still asks to confirm by email, which a username cannot do. In Supabase, Authentication, turn off Confirm email, then try again.';
+
   static String _plain(String s) => switch (s) {
-    'Invalid login credentials' => 'That email and password do not match an account.',
+    'Invalid login credentials' => 'That username and password do not match an account.',
     'Email not confirmed' => 'Open the email the account server sent, confirm it, then sign in.',
-    'User already registered' => 'There is already an account with that email. Sign in instead.',
+    'User already registered' => 'There is already an account with that name. Sign in instead.',
+    _ when s.contains(usernameDomain) => _confirmOff,
     _ => s,
   };
 
   /// Null when signed in, or what went wrong in plain words.
   Future<String?> signIn(String email, String password) async {
     try {
-      final j = await _post('/auth/v1/token?grant_type=password', {'email': email.trim(), 'password': password});
+      final j = await _post('/auth/v1/token?grant_type=password', {'email': accountLogin(email), 'password': password});
       if (j is! Map) return 'The account server gave an answer Vesper does not read.';
       await _keep(AccountSession._read(j));
       vlog.info('account', 'Signed in');
@@ -173,13 +201,16 @@ extension VesperAccount on Store {
 
   /// Makes an account. Null when signed in straight away; otherwise what to do.
   Future<String?> signUp(String email, String password) async {
+    final bad = usernameProblem(email);
+    if (bad != null) return bad;
     if (password.length < 6) return 'Use at least 6 characters for the password.';
     try {
-      final j = await _post('/auth/v1/signup', {'email': email.trim(), 'password': password});
+      final j = await _post('/auth/v1/signup', {'email': accountLogin(email), 'password': password});
       if (j is Map && j['access_token'] != null) {
         await _keep(AccountSession._read(j));
         return null;
       }
+      if (!email.contains('@')) return _confirmOff;
       return 'Account made. Open the email the account server sent to confirm it, then sign in.';
     } on AccountFailure catch (e) {
       return e.message;

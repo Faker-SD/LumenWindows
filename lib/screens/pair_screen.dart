@@ -12,6 +12,8 @@ import 'package:window_manager/window_manager.dart';
 import '../core/data/settings_data.dart';
 import '../core/device.dart' show hasWindow, isTv;
 import '../core/pair.dart';
+import '../core/sync/vesper_account.dart';
+import '../core/sync/vesper_sync.dart';
 import '../ui/look.dart';
 
 /// Opens a [PairScreen] on top of everything. It reports through [onAdded] as
@@ -19,6 +21,16 @@ import '../ui/look.dart';
 /// run swaps its form out the moment a source exists.
 void showPairScreen(BuildContext context, {required void Function(Future<String?> import) onAdded}) {
   Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => PairScreen(onAdded: onAdded), transitionDuration: Duration.zero));
+}
+
+/// Sign in to the Vesper account from the phone (the owner's ask, 2026-11-24):
+/// the phone's page takes the username and password, and this device signs in
+/// with them as soon as they arrive, then syncs.
+void showAccountPairScreen(BuildContext context, {VoidCallback? onSignedIn}) {
+  Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => PairScreen(onAdded: (_) {}, account: true, onSignedIn: onSignedIn), transitionDuration: Duration.zero));
 }
 
 /// Seconds the code shows with no phone opening its page before the screen
@@ -35,8 +47,12 @@ Future<PairServer?> _openOnNetwork(String page) async {
 /// Shows the code, waits for the phone, then asks before anything is saved, so
 /// nobody else on the Wi-Fi can add a source without this screen's Add.
 class PairScreen extends StatefulWidget {
-  const PairScreen({super.key, required this.onAdded, this.open = _openOnNetwork, this.client});
+  const PairScreen({super.key, required this.onAdded, this.open = _openOnNetwork, this.client, this.account = false, this.onSignedIn});
   final void Function(Future<String?> import) onAdded;
+
+  /// Signs in to the Vesper account instead of adding a source.
+  final bool account;
+  final VoidCallback? onSignedIn;
 
   /// Null means this device has no network. Tests pass their own.
   final Future<PairServer?> Function(String page) open;
@@ -118,7 +134,7 @@ class _PairScreenState extends State<PairScreen> {
     _set(_Stage.starting);
     await _leaveFullScreen();
     if (!mounted || run != _run) return;
-    final page = pairPage(bg: hexOf(Ink0.bg), card: hexOf(Ink0.solid), field: hexOf(Ink0.solidRaised), text: hexOf(Ink0.text), dim: hexOf(Ink0.dim), bad: hexOf(Ink0.live));
+    final page = pairPage(bg: hexOf(Ink0.bg), card: hexOf(Ink0.solid), field: hexOf(Ink0.solidRaised), text: hexOf(Ink0.text), dim: hexOf(Ink0.dim), bad: hexOf(Ink0.live), account: widget.account);
     PairServer? server;
     String? problem;
     try {
@@ -148,6 +164,8 @@ class _PairScreenState extends State<PairScreen> {
     _server = null;
     _code = null;
     switch (r.end) {
+      case PairEnd.received when r.form?.account != null:
+        unawaited(_signIn(r.form!.account!));
       case PairEnd.received:
         _form = r.form;
         // Left alone on this screen, the password doesn't stay in memory.
@@ -180,6 +198,20 @@ class _PairScreenState extends State<PairScreen> {
     final import = s.addChecked(form.guess, check, guides: [?form.guide]);
     nav.pop();
     widget.onAdded(import);
+  }
+
+  // An account form is not a source: there is nothing to look over, so it signs
+  // in at once. A wrong password says so here, with a new code to try again.
+  Future<void> _signIn(({String name, String password}) login) async {
+    _set(_Stage.checking);
+    final said = await context.storeOnce.signIn(login.name, login.password);
+    if (!mounted) return;
+    if (said != null) return _set(_Stage.stopped, note: said);
+    final nav = Navigator.of(context);
+    await VesperSync.running?.syncNow();
+    if (!mounted) return;
+    nav.pop();
+    widget.onSignedIn?.call();
   }
 
   void _leave() => Navigator.of(context).maybePop();
@@ -215,9 +247,9 @@ class _PairScreenState extends State<PairScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _title('Add with your phone'),
+        _title(widget.account ? 'Sign in with your phone' : 'Add with your phone'),
         const SizedBox(height: 10),
-        _body('Scan this code with your phone, then enter your account there.'),
+        _body(widget.account ? 'Scan this code with your phone, then enter your Vesper username and password there.' : 'Scan this code with your phone, then enter your account there.'),
         const SizedBox(height: 10),
         _body('Your phone must be on the same Wi-Fi as this device.'),
         if (Platform.isWindows) ...[const SizedBox(height: 10), _body('If Windows asks about Vesper, tick both boxes and press Allow.')],
@@ -277,7 +309,7 @@ class _PairScreenState extends State<PairScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _title('Add with your phone'),
+        _title(widget.account ? 'Sign in with your phone' : 'Add with your phone'),
         const SizedBox(height: 10),
         _body(_note ?? ''),
         const SizedBox(height: 22),
@@ -301,6 +333,16 @@ class _PairScreenState extends State<PairScreen> {
           : Column(mainAxisSize: MainAxisSize.min, children: [plate, const SizedBox(height: 28), words]);
     }
     if ((_stage == _Stage.received || _stage == _Stage.checking) && form != null) return _received(form);
+    if (_stage == _Stage.checking && widget.account) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2, color: context.accent)),
+          const SizedBox(height: 18),
+          _body('Signing in…'),
+        ],
+      );
+    }
     if (_stage == _Stage.stopped) return _stopped();
     return Column(
       mainAxisSize: MainAxisSize.min,

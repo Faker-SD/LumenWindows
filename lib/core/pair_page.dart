@@ -114,12 +114,50 @@ const _pageScript = r'''
 })();
 ''';
 
+// The sign-in page's script: the same sealing, with a username and password.
+const _accountScript = r'''
+(function(){
+  var $=function(i){return document.getElementById(i)},msg=$('msg'),go=$('go'),form=$('form'),key=fromText(location.hash.slice(1));
+  function say(t){msg.textContent=t}
+  if(!key||key.length!==32||!window.crypto||!crypto.getRandomValues||!window.fetch||!window.TextEncoder){
+    go.disabled=true;
+    say('This page needs the whole address. Scan the code in Vesper again.');
+    return;
+  }
+  function send(e){
+    e.preventDefault();
+    var name=$('user').value.trim(),pass=$('pass').value;
+    if(!name||!pass)return say('Enter your username and password.');
+    var plain=new TextEncoder().encode(JSON.stringify({kind:'account',name:name,pass:pass}));
+    if(plain.length>12000)return say('That is too long for Vesper to read.');
+    go.disabled=true;
+    say('Sending');
+    fetch(location.pathname,{method:'POST',cache:'no-store',body:seal(key,crypto.getRandomValues(new Uint8Array(12)),pad(plain))}).then(function(r){
+      return r.ok?r.json():{ok:false,fix:'This code has stopped working. Show a new code in Vesper and scan it again.'};
+    }).then(function(a){
+      go.disabled=false;
+      if(!a.ok)return say(a.fix);
+      form.reset();
+      key.fill(0);
+      history.replaceState(null,'',location.pathname);
+      form.hidden=true;
+      $('done').hidden=false;
+    }).catch(function(){
+      go.disabled=false;
+      say('Vesper did not answer. Check that this phone is on the same Wi-Fi, then try again.');
+    });
+  }
+  form.addEventListener('submit',send);
+})();
+''';
+
 /// The page the phone opens. Colors come in from `look.dart`, because `core`
 /// can't import it. Nothing on the page loads from anywhere else.
-String pairPage({required String bg, required String card, required String field, required String text, required String dim, required String bad}) =>
+/// With [account], the page signs in to a Vesper account instead of adding a source.
+String pairPage({required String bg, required String card, required String field, required String text, required String dim, required String bad, bool account = false}) =>
     '''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer">
-<title>Add to Vesper</title><link rel="icon" href="data:,">
+<title>${account ? 'Sign in to Vesper' : 'Add to Vesper'}</title><link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -136,7 +174,23 @@ input{display:block;width:100%;margin-top:6px;padding:12px 14px;border:0;border-
 button{width:100%;padding:14px;border:0;border-radius:22px;background:$text;color:$bg;font:inherit;font-weight:600}
 button:disabled{opacity:.4}
 </style></head><body><main>
-<form id="form" autocomplete="off">
+${account ? _accountForm : _sourceForm}
+</main><script>$pairCryptoJs${account ? _accountScript : _pageScript}</script></body></html>
+''';
+
+const _accountForm = '''<form id="form" autocomplete="off">
+<h1>Sign in to Vesper</h1>
+<p>Your Vesper account's username and password. They are encrypted on this phone before they are sent.</p>
+<section>
+<label>Username<input id="user" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+<label>Password<input id="pass" type="password" autocomplete="off"></label>
+</section>
+<div id="msg" role="status"></div>
+<button id="go" type="submit">Sign in</button>
+</form>
+<div id="done" hidden><h1>Sent</h1><p>Look at Vesper: it signs in by itself.</p></div>''';
+
+const _sourceForm = '''<form id="form" autocomplete="off">
 <h1>Add your account to Vesper</h1>
 <p>What you enter is encrypted on this phone before it is sent.</p>
 <section><label>Playlist or account link<input id="link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label></section>
@@ -150,6 +204,4 @@ button:disabled{opacity:.4}
 <div id="msg" role="status"></div>
 <button id="go" type="submit">Send to Vesper</button>
 </form>
-<div id="done" hidden><h1>Sent</h1><p>Go back to Vesper and press Add to finish.</p></div>
-</main><script>$pairCryptoJs$_pageScript</script></body></html>
-''';
+<div id="done" hidden><h1>Sent</h1><p>Go back to Vesper and press Add to finish.</p></div>''';

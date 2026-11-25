@@ -27,7 +27,7 @@ class _YouState extends State<_You> {
       'You',
       'Your account, and the profile in use.',
       [
-        _Part('account', Icons.person_rounded, 'Account', a == null ? 'Sign in to keep every device the same' : 'Signed in as ${a.email}', onTap: (_) => setState(() => _sub = 'account')),
+        _Part('account', Icons.person_rounded, 'Account', a == null ? 'Sign in to keep every device the same' : 'Signed in as ${accountName(a.email)}', onTap: (_) => setState(() => _sub = 'account')),
         _Part('edit', Icons.edit_rounded, 'Edit profile', 'Name, picture and PIN lock for ${p.name}', onTap: (_) => setState(() => _sub = 'edit')),
         _Part('switch', Icons.people_alt_rounded, 'Switch profile', 'Change to a different profile, or add one', onTap: (c) => showWhoIsWatching(c)),
       ],
@@ -395,6 +395,8 @@ class _SystemState extends State<_System> {
       _looking = false;
       _update = u != null
           ? 'Vesper ${u.version} is ready. It is at the top of the screen.'
+          : updateFeed.isEmpty
+          ? 'This copy of Vesper does not update by itself. A new version comes as a new build.'
           : lastCheckReached
           ? 'Vesper $runningVersion is the newest version.'
           : 'The update page could not be reached. Check the internet connection and try again.';

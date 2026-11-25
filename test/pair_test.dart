@@ -13,7 +13,9 @@ import 'package:path/path.dart' as p;
 import 'package:qr/qr.dart';
 import 'package:vesper/core/data/settings_data.dart';
 import 'package:vesper/core/pair.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:vesper/core/store.dart';
+import 'package:vesper/core/sync/vesper_account.dart';
 import 'package:vesper/screens/pair_screen.dart';
 import 'package:vesper/ui/look.dart';
 
@@ -522,6 +524,20 @@ console.log(pad(new Uint8Array(0)).length,pad(new Uint8Array(511)).length,pad(ne
     await phone.close();
   });
 
+  test('the sign-in page sends a Vesper username and password, read as an account and not a source', () {
+    final page = pairPage(bg: '#000000', card: '#111111', field: '#222222', text: '#ffffff', dim: '#999999', bad: '#ff0000', account: true);
+    expect(page, contains('Sign in to Vesper'));
+    expect(page, contains("kind:'account'"));
+    expect(page, isNot(contains('Server address')));
+    expect(RegExp(r'https?:').hasMatch(page), isFalse);
+    expect(RegExp(r'<input[^>]*\bname=').hasMatch(page), isFalse);
+    final r = readPairForm({'kind': 'account', 'name': ' stefa ', 'pass': 'secret1'});
+    expect(r.form!.account, (name: 'stefa', password: 'secret1'));
+    expect(readPairForm({'kind': 'account', 'name': 'stefa', 'pass': ''}).fix, 'Enter your username and password.');
+    expect(readPairForm({'kind': 'account', 'name': 'a b', 'pass': 'x'}).form, isNull);
+    expect(readPairForm({'server': _server, 'user': 'a', 'pass': 'b'}).form!.account, isNull);
+  });
+
   test('the real page holds no outside address and no named input', () {
     final page = pairPage(bg: '#000000', card: '#111111', field: '#222222', text: '#ffffff', dim: '#999999', bad: '#ff0000');
     expect(RegExp(r'https?:').hasMatch(page), isFalse);
@@ -594,6 +610,55 @@ console.log(pad(new Uint8Array(0)).length,pad(new Uint8Array(511)).length,pad(ne
       await t.tap(find.text('Cancel'));
       await t.pumpAndSettle();
       expect(find.text('Received from your phone'), findsNothing);
+      await t.runAsync(phone.close);
+      await shut(t, s);
+    });
+
+    testWidgets('the account code signs in with what the phone sends, and a wrong password says so', (t) async {
+      t.view.physicalSize = const Size(1280, 720);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      FlutterSecureStorage.setMockInitialValues({});
+      forgetAccountSession();
+      final sent = <String>[];
+      accountHttp = MockClient((r) async {
+        final body = jsonDecode(r.body) as Map;
+        sent.add('${body['email']}');
+        if (body['password'] != 'secret1') return http.Response(jsonEncode({'error_description': 'Invalid login credentials'}), 400);
+        return http.Response(jsonEncode({'access_token': 'tok', 'refresh_token': 'ref', 'expires_in': 3600, 'user': {'id': 'u1', 'email': 'stefa@users.vesper.invalid'}}), 200);
+      });
+      addTearDown(() => accountHttp = null);
+      final d = Directory.systemTemp.createTempSync('vps');
+      final s = await open(t, d);
+      s.setSyncServer('https://x.supabase.co', 'k' * 40);
+      var signedIn = 0;
+      var phone = await phoneFor(t);
+      await t.pumpWidget(host(s, opener(PairScreen(onAdded: (_) {}, account: true, onSignedIn: () => signedIn++, open: (_) async => phone.s))));
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      await settle(t);
+      expect(find.text('Sign in with your phone'), findsOneWidget);
+
+      await t.runAsync(() => phone.post(phone.form({'kind': 'account', 'name': 'stefa', 'pass': 'wrong'})));
+      for (var i = 0; i < 4; i++) {
+        await settle(t);
+      }
+      expect(find.text('That username and password do not match an account.'), findsOneWidget);
+      expect(signedIn, 0);
+      await t.runAsync(phone.close);
+
+      phone = await phoneFor(t);
+      await t.tap(find.text('Show a new code'));
+      await settle(t);
+      await t.runAsync(() => phone.post(phone.form({'kind': 'account', 'name': 'Stefa', 'pass': 'secret1'})));
+      for (var i = 0; i < 4; i++) {
+        await settle(t);
+      }
+      await t.pumpAndSettle();
+      expect(signedIn, 1);
+      expect(find.text('Sign in with your phone'), findsNothing, reason: 'the screen closes once signed in');
+      expect(sent, ['stefa@users.vesper.invalid', 'stefa@users.vesper.invalid']);
+      expect(s.sourceList(), isEmpty, reason: 'an account form is never a source');
       await t.runAsync(phone.close);
       await shut(t, s);
     });

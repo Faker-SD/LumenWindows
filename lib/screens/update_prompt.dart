@@ -60,6 +60,8 @@ class _CheckForUpdatesState extends State<CheckForUpdates> {
     setState(() => _looking = false);
     final said = u != null
         ? 'Vesper ${u.version} is ready. It is at the top of the screen.'
+        : updateFeed.isEmpty
+        ? 'This copy of Vesper does not update by itself. A new version comes as a new build.'
         : lastCheckReached
         ? 'Vesper $runningVersion is the newest version.'
         : 'The update page could not be reached. Check the internet connection and try again.';

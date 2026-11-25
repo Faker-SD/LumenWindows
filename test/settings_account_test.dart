@@ -45,9 +45,9 @@ void main() {
     expect(find.byIcon(Icons.arrow_back_rounded), findsNothing, reason: 'the page has its own way back; no second header');
     expect(t.takeException(), isNull);
 
-    // Tab from Email lands on Password, and Shift+Tab goes back (2026-11-17).
+    // Tab from Username lands on Password, and Shift+Tab goes back (2026-11-17).
     String? at() => FocusManager.instance.primaryFocus?.debugLabel;
-    await t.tap(find.widgetWithText(TextField, 'Email'));
+    await t.tap(find.widgetWithText(TextField, 'Username'));
     await t.pump();
     expect(at(), 'account email');
     await t.sendKeyEvent(LogicalKeyboardKey.tab);

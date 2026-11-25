@@ -14,6 +14,11 @@ const changesSeenPref = 'about.changes_seen';
 /// Each batch of changes, newest first. An id is a date with a letter after it
 /// for a second batch that day, so ids sort in order.
 const changeNotes = <String, List<(String, String)>>{
+  '2026-11-24': [
+    ('Username and password', 'Your Vesper account signs in with a username and password, no email needed. An account made with an email still signs in with it.'),
+    ('Sign in with your phone', 'On the welcome, QR code now signs in to your Vesper account: scan it and type your username and password on the phone. Account has the same button.'),
+    ('No outside updates', 'Vesper no longer offers updates from somewhere else, so an Update can never replace your copy with another one.'),
+  ],
   '2026-11-17b': [
     ('Sign out opens as new', 'Signing out clears this device and Vesper opens again by itself at the welcome, instead of closing.'),
     ('Sign in comes first', 'On the welcome, Sign in sits first beside Paste a link, QR code and Xtream login.'),

@@ -321,7 +321,10 @@ class _AddSourceFormState extends State<AddSourceForm> {
           for (final way in AddWay.values) ...[
             // A TV box has no folder of playlists to browse.
             if (way != AddWay.file || !isTv) Tag(_wayNames[way]!, on: _way == way, onTap: () => _pick(way)),
-            if (way == AddWay.paste) Tag('QR code', icon: Icons.qr_code_2_rounded, onTap: () => showPairScreen(context, onAdded: widget.onAdded)),
+            // Where Sign in is offered (the welcome), the code signs in to the
+            // Vesper account from the phone (the owner's ask, 2026-11-24).
+            if (way == AddWay.paste)
+              Tag('QR code', icon: Icons.qr_code_2_rounded, onTap: () => widget.onAccount != null ? showAccountPairScreen(context) : showPairScreen(context, onAdded: widget.onAdded)),
           ],
         ],
       ),

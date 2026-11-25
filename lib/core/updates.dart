@@ -13,9 +13,9 @@ import 'data/settings_data.dart';
 import 'device.dart';
 import 'log.dart';
 
-/// Where every copy of Vesper looks for a newer one: the latest release of the
-/// public releases repo, which holds the builds and this file and no code.
-const updateFeed = 'https://github.com/Anarr9/vesper-releases/releases/latest/download/latest.json';
+/// Where every copy of Vesper looks for a newer one. Empty: this copy has no
+/// releases page of its own yet, so it never offers someone else's build.
+const updateFeed = '';
 
 /// Absent or anything but '0' means Vesper looks for updates by itself.
 const updateCheckPref = 'updates.check';
@@ -76,8 +76,9 @@ Update? updateFrom(Object? feed, {required String platform, required String curr
 bool lastCheckReached = false;
 
 Future<Update?> checkForUpdate({http.Client? client, String? current, String? platform}) async {
-  final c = client ?? http.Client();
   lastCheckReached = false;
+  if (updateFeed.isEmpty && client == null) return null;
+  final c = client ?? http.Client();
   try {
     final res = await c.get(Uri.parse(updateFeed)).timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {

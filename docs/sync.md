@@ -23,9 +23,10 @@ create policy "Each account reads and writes only its own copy"
   with check (auth.uid() = user_id);
 ```
 
-3. Authentication, Sign In / Providers, Email: to sign in straight after
-   making an account, turn off "Confirm email". Left on, the account server
-   emails a link first.
+3. Authentication, Sign In / Providers, Email: turn off "Confirm email".
+   Accounts are made with a username (2026-11-24), which Vesper turns into an
+   address on `users.vesper.invalid`, a domain that can never take mail, so
+   there is nothing to confirm. Left on, a username cannot sign up.
 4. Project Settings, API: copy the Project URL and the `anon` `public` key.
 
 ## Putting the server in Vesper

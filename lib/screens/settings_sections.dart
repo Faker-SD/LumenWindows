@@ -87,7 +87,7 @@ const settingsBlurbs = {
 // What the search box can find. Each entry names something on that section's page.
 const _searchable = <String, Map<String, String>>{
   'Overview': {'Everything in Settings': 'start summary all'},
-  'Account': {'Sign in': 'vesper account login log in email password sync devices sign out'},
+  'Account': {'Sign in': 'vesper account login log in username email password sync devices sign out'},
   'Sources': {'Add a source': 'account playlist m3u xtream server login phone qr code stalker portal mac antenna tuner hdhomerun file backup restore', 'Edit sign-in': 'server username password change link', 'Name and color': 'rename colour icon mark', 'Choose groups': 'hide show categories', 'Set up the guide': 'epg xmltv gz link file programmes refresh interval offset time', 'Rename, refresh and remove': 'interval stream limit expiry expires check connection sync next'},
   'VPN for Live TV': {'Use a proxy for Live TV': 'vpn nordvpn socks5 socks http https proxy split tunnel blocked provider surfshark', 'Test': 'check connection ip country'},
   'Channels': {'Hidden channels': 'restore review show', 'Clean up channels': 'hide country language kind show everything again', 'Group order': 'sort arrange move'},

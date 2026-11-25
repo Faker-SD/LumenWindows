@@ -11,6 +11,7 @@ import '../source_page.dart' show askFirst;
 import '../../ui/tv.dart' show TvField;
 import '../../ui/watch_look.dart';
 import 'watch_edit_profile.dart' show watchCard, watchField, watchSubHead;
+import '../pair_screen.dart' show showAccountPairScreen;
 
 // Settings, You, Account (the owner's ask, 2026-11-10): sign in to a Vesper
 // account, and every device signed in to it keeps the same profiles,
@@ -151,11 +152,11 @@ class _WatchAccountState extends State<WatchAccount> {
             TextField(
               controller: _email,
               focusNode: _emailNode,
-              keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.email],
+              autocorrect: false,
+              autofillHints: const [AutofillHints.username],
               style: wt(15),
-              decoration: watchField('Email'),
+              decoration: watchField('Username'),
               onSubmitted: (_) => _passwordNode.requestFocus(),
             ),
           ),
@@ -180,6 +181,8 @@ class _WatchAccountState extends State<WatchAccount> {
       ],
     ),
     _big(_busy ? 'Signing in…' : 'Sign in', _busy ? null : () => _go(() => context.storeOnce.signIn(_email.text, _password.text))),
+    const SizedBox(height: 10),
+    _big('Sign in with your phone', _busy ? null : () => showAccountPairScreen(context, onSignedIn: () => mounted ? setState(() {}) : null), quiet: true),
     const SizedBox(height: 10),
     _big('Create an account', _busy ? null : () => _go(() => context.storeOnce.signUp(_email.text, _password.text)), quiet: true),
   ];
@@ -235,7 +238,7 @@ class _WatchAccountState extends State<WatchAccount> {
               style: wt(15, w: FontWeight.w600, c: W0.accent),
             ),
           ),
-          _line('Email', Text(a.email, style: wt(15, w: FontWeight.w600))),
+          _line(a.email.contains('@$usernameDomain') ? 'Username' : 'Email', Text(accountName(a.email), style: wt(15, w: FontWeight.w600))),
           _line('Last synced', Text(st.busy ? 'Syncing…' : _when(st.at), style: wt(15, w: FontWeight.w600))),
           if (st.problem != null)
             Padding(
