@@ -217,11 +217,11 @@ BackupResult applyBackup(Database db, String text) {
   try {
     data = jsonDecode(text);
   } on FormatException {
-    return const BackupResult(error: 'That file is not a Vesper backup.');
+    return const BackupResult(error: 'That file is not a Lumen backup.');
   }
-  if (data is! Map || data['app'] != 'vesper') return const BackupResult(error: 'That file is not a Vesper backup.');
+  if (data is! Map || data['app'] != 'vesper') return const BackupResult(error: 'That file is not a Lumen backup.');
   final version = data['version'];
-  if (version is! int || version > backupVersion) return const BackupResult(error: 'This backup was made by a newer Vesper. Update Vesper, then import it.');
+  if (version is! int || version > backupVersion) return const BackupResult(error: 'This backup was made by a newer Lumen. Update Lumen, then import it.');
 
   final prefs = data['prefs'] is Map ? (data['prefs'] as Map).cast<Object?, Object?>() : const <Object?, Object?>{};
   final stars = _rows(data['stars']);
@@ -377,7 +377,7 @@ extension BackupData on Store {
   Future<BackupResult> importBackup(String path) async {
     try {
       final f = File(path);
-      if (await f.length() > _maxBackupBytes) return const BackupResult(error: 'That file is too large to be a Vesper backup.');
+      if (await f.length() > _maxBackupBytes) return const BackupResult(error: 'That file is too large to be a Lumen backup.');
       final text = await f.readAsString();
       // What this replaces goes first, so an import can always be undone.
       if (peekBackup(text) != null) await autoBackup(force: true).catchError((Object _) {});
@@ -399,7 +399,7 @@ extension BackupData on Store {
     } on FileSystemException {
       return const BackupResult(error: 'That file could not be read.');
     } on FormatException {
-      return const BackupResult(error: 'That file is not a Vesper backup.');
+      return const BackupResult(error: 'That file is not a Lumen backup.');
     }
   }
 }

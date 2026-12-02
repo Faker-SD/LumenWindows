@@ -81,7 +81,7 @@ const _pageScript = r'''
   function say(t){msg.textContent=t}
   if(!key||key.length!==32||!window.crypto||!crypto.getRandomValues||!window.fetch||!window.TextEncoder){
     go.disabled=true;
-    say('This page needs the whole address. Scan the code in Vesper again.');
+    say('This page needs the whole address. Scan the code in Lumen again.');
     return;
   }
   function value(i){return $(i).value}
@@ -91,12 +91,12 @@ const _pageScript = r'''
     if(!link&&!server)return say('Paste a link, or enter your server, username and password.');
     if(!link&&(!user||!pass))return say('Enter your username and password.');
     var plain=new TextEncoder().encode(JSON.stringify({link:link,server:server,user:user,pass:pass,guide:value('guide').trim()}));
-    if(plain.length>12000)return say('That is too long for Vesper to read.');
+    if(plain.length>12000)return say('That is too long for Lumen to read.');
     go.disabled=true;
     say('Sending');
     // Padded, so the length on the wire doesn't give away the password's length.
     fetch(location.pathname,{method:'POST',cache:'no-store',body:seal(key,crypto.getRandomValues(new Uint8Array(12)),pad(plain))}).then(function(r){
-      return r.ok?r.json():{ok:false,fix:'This code has stopped working. Show a new code in Vesper and scan it again.'};
+      return r.ok?r.json():{ok:false,fix:'This code has stopped working. Show a new code in Lumen and scan it again.'};
     }).then(function(a){
       go.disabled=false;
       if(!a.ok)return say(a.fix);
@@ -107,7 +107,7 @@ const _pageScript = r'''
       $('done').hidden=false;
     }).catch(function(){
       go.disabled=false;
-      say('Vesper did not answer. Check that this phone is on the same Wi-Fi, then try again.');
+      say('Lumen did not answer. Check that this phone is on the same Wi-Fi, then try again.');
     });
   }
   form.addEventListener('submit',send);
@@ -121,7 +121,7 @@ const _accountScript = r'''
   function say(t){msg.textContent=t}
   if(!key||key.length!==32||!window.crypto||!crypto.getRandomValues||!window.fetch||!window.TextEncoder){
     go.disabled=true;
-    say('This page needs the whole address. Scan the code in Vesper again.');
+    say('This page needs the whole address. Scan the code in Lumen again.');
     return;
   }
   function send(e){
@@ -129,11 +129,11 @@ const _accountScript = r'''
     var name=$('user').value.trim(),pass=$('pass').value;
     if(!name||!pass)return say('Enter your username and password.');
     var plain=new TextEncoder().encode(JSON.stringify({kind:'account',name:name,pass:pass}));
-    if(plain.length>12000)return say('That is too long for Vesper to read.');
+    if(plain.length>12000)return say('That is too long for Lumen to read.');
     go.disabled=true;
     say('Sending');
     fetch(location.pathname,{method:'POST',cache:'no-store',body:seal(key,crypto.getRandomValues(new Uint8Array(12)),pad(plain))}).then(function(r){
-      return r.ok?r.json():{ok:false,fix:'This code has stopped working. Show a new code in Vesper and scan it again.'};
+      return r.ok?r.json():{ok:false,fix:'This code has stopped working. Show a new code in Lumen and scan it again.'};
     }).then(function(a){
       go.disabled=false;
       if(!a.ok)return say(a.fix);
@@ -144,7 +144,7 @@ const _accountScript = r'''
       $('done').hidden=false;
     }).catch(function(){
       go.disabled=false;
-      say('Vesper did not answer. Check that this phone is on the same Wi-Fi, then try again.');
+      say('Lumen did not answer. Check that this phone is on the same Wi-Fi, then try again.');
     });
   }
   form.addEventListener('submit',send);
@@ -157,7 +157,7 @@ const _accountScript = r'''
 String pairPage({required String bg, required String card, required String field, required String text, required String dim, required String bad, bool account = false}) =>
     '''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer">
-<title>${account ? 'Sign in to Vesper' : 'Add to Vesper'}</title><link rel="icon" href="data:,">
+<title>${account ? 'Sign in to Lumen' : 'Add to Lumen'}</title><link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}

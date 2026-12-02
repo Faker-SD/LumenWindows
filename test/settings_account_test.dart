@@ -14,7 +14,7 @@ import 'package:vesper/ui/look.dart';
 // Live TV's Settings carry the same Vesper account as Movies & Shows' (the
 // owner, 2026-11-17): one sign-in brings the sources, with their sign-ins.
 void main() {
-  testWidgets('Live TV Settings has Account, showing the Vesper account in the page', (t) async {
+  testWidgets('Live TV Settings has Account, showing the Lumen account in the page', (t) async {
     FlutterSecureStorage.setMockInitialValues({});
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(1400, 1000);

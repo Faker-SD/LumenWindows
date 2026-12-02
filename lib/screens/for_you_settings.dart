@@ -29,7 +29,7 @@ class ForYouSection extends StatelessWidget {
               'Start over',
               note: 'Clears what you added, removed and moved in For You. Where you live, sports and teams stay.',
               trailing: Action0('Start over', onTap: () async {
-                if (await askFirst(context, 'Start For You over?', 'What you added, removed and moved goes back to how Vesper made it.', 'Start over')) s.startForYouOver();
+                if (await askFirst(context, 'Start For You over?', 'What you added, removed and moved goes back to how Lumen made it.', 'Start over')) s.startForYouOver();
               }),
             ),
           ],

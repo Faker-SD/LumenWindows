@@ -258,7 +258,7 @@ void main() {
     await _finish(a);
   });
 
-  testWidgets('Apps joins the rail only while Vesper is the home screen', (t) async {
+  testWidgets('Apps joins the rail only while Lumen is the home screen', (t) async {
     final a = await _boot(t, at: '/movies');
     expect(find.byIcon(Icons.apps_rounded), findsNothing, reason: 'the box\'s own screen still has the apps');
     tvBox.state.value = const BoxState(home: true, homeGoes: HomeGoes.vesper, kind: BoxKind.googleTv, startWithTv: false, canOpenItself: false);
@@ -313,10 +313,10 @@ void main() {
     await _press(t, K.goBack);
     expect(_focused(), contains('Home'));
     await _press(t, K.goBack);
-    expect(find.text('Leave Vesper?'), findsOneWidget);
+    expect(find.text('Leave Lumen?'), findsOneWidget);
     expect(_bare(), isFalse);
     await _press(t, K.goBack);
-    expect(find.text('Leave Vesper?'), findsNothing);
+    expect(find.text('Leave Lumen?'), findsNothing);
     expect(_focused(), contains('Home'), reason: 'focus goes back where it was');
     await _finish(a);
   });
@@ -339,10 +339,10 @@ void main() {
     await _settle(t);
     await t.binding.handlePopRoute();
     await _settle(t);
-    expect(find.text('Leave Vesper?'), findsOneWidget);
+    expect(find.text('Leave Lumen?'), findsOneWidget);
     await t.binding.handlePopRoute();
     await _settle(t);
-    expect(find.text('Leave Vesper?'), findsNothing);
+    expect(find.text('Leave Lumen?'), findsNothing);
     await _finish(a);
   });
 
@@ -769,7 +769,7 @@ void main() {
   testWidgets('the remote can leave the loading page once channels arrive', (t) async {
     final a = await _boot(t, empty: true);
     final path = (await t.runAsync(() => a.store.demoPlaylist()))!;
-    final nav = Navigator.of(t.element(find.text('Welcome to Vesper')), rootNavigator: true);
+    final nav = Navigator.of(t.element(find.text('Welcome to Lumen')), rootNavigator: true);
     final import = a.store.addPlaylist(path);
     final id = a.store.sql('SELECT max(id) AS id FROM source').first['id'] as int;
     unawaited(nav.push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => WelcomeLoading(sourceId: id, import: import), transitionDuration: Duration.zero)));
@@ -974,7 +974,7 @@ void main() {
 
   testWidgets('the first run works from the remote alone', (t) async {
     final a = await _boot(t, empty: true);
-    expect(find.text('Welcome to Vesper'), findsOneWidget);
+    expect(find.text('Welcome to Lumen'), findsOneWidget);
     expect(_focused(), contains('[field]'), reason: 'starts on the box that takes a source');
     expect(t.testTextInput.isVisible, isFalse);
     await _press(t, K.select);
@@ -988,7 +988,7 @@ void main() {
     await _finish(a);
   });
 
-  testWidgets('the first page signs in to a Vesper account, by remote', (t) async {
+  testWidgets('the first page signs in to a Lumen account, by remote', (t) async {
     final a = await _boot(t, empty: true);
     // First in the row of ways in, above the source box (the owner, 2026-11-17).
     for (var i = 0; i < 4 && !_focused().contains('Sign in'); i++) {
@@ -1003,7 +1003,7 @@ void main() {
     expect(_bare(), isFalse);
     expect(t.testTextInput.isVisible, isFalse, reason: 'its boxes wait for OK');
     await _press(t, K.goBack);
-    expect(find.text('Welcome to Vesper'), findsOneWidget);
+    expect(find.text('Welcome to Lumen'), findsOneWidget);
     await _finish(a);
   });
 
@@ -1037,7 +1037,7 @@ void main() {
     expect(find.text('Who is watching?'), findsOneWidget);
     expect(_bare(), isFalse);
     await _press(t, K.goBack);
-    expect(find.text('Leave Vesper?'), findsOneWidget);
+    expect(find.text('Leave Lumen?'), findsOneWidget);
     await _press(t, K.goBack);
     await _press(t, K.select);
     expect(find.text('Who is watching?'), findsNothing);

@@ -46,7 +46,7 @@ void main() {
     return got;
   }
 
-  testWidgets('left on White, progress takes Vesper\'s own color', (t) async {
+  testWidgets('left on White, progress takes Lumen\'s own color', (t) async {
     expect(await tint(t), const Color(0xFF2F6BD8));
   });
 

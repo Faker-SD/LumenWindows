@@ -182,7 +182,7 @@ void main() {
   });
 
   group('trailer pictures', () {
-    test('Vesper Catalog sends the other backdrops, textless first, at w780, never the main one', () {
+    test('Lumen Catalog sends the other backdrops, textless first, at w780, never the main one', () {
       final d = {
         'title': 'Salt Bridge',
         'backdrop_path': '/main.jpg',

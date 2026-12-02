@@ -28,7 +28,7 @@ class ChannelsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store;
-    if (s.kidsMode) return Text('Ask the owner of this Vesper to change these.', style: ts(15, c: Ink0.dim));
+    if (s.kidsMode) return Text('Ask the owner of this Lumen to change these.', style: ts(15, c: Ink0.dim));
     final channels = s.hiddenChannelCount();
     final groups = s.hiddenGroups().length;
     final hidden = channels + groups > 0;

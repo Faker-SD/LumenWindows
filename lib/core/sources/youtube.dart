@@ -41,7 +41,7 @@ class YoutubeClient {
     if (res.statusCode == 403) throw const YoutubeFailure("This key can't search YouTube yet, or it has used today's searches. Check that YouTube Data API v3 is turned on for it.");
     if (res.statusCode != 200) throw YoutubeFailure('YouTube answered with an error (${res.statusCode}).');
     final body = jsonDecode(res.body);
-    if (body is! Map) throw const YoutubeFailure('YouTube sent a reply Vesper could not read.');
+    if (body is! Map) throw const YoutubeFailure('YouTube sent a reply Lumen could not read.');
     return body;
   }
 

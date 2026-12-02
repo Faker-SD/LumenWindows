@@ -112,7 +112,7 @@ void main() {
       expect(await link(503), contains('down or overloaded'));
     });
 
-    test('everything Vesper words survives being saved and read back', () {
+    test('everything Lumen words survives being saved and read back', () {
       for (final text in [replyProblem(403), replyProblem(403, headers: {'cf-ray': 'a'}), replyProblem(521), replyProblem(404, login: false), wrongLogin, vpnBlocked, accountStateText('paused'), notFoundText, portClosedText]) {
         expect(plainErrorText(text), text);
       }

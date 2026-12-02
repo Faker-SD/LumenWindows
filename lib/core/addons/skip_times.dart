@@ -107,7 +107,7 @@ Future<SkipTimes?> skipTimesFor(String videoId, {bool movie = false}) async {
     }
     final got = parseSkipTimes(jsonDecode(utf8.decode(r.bodyBytes)));
     if (got == null) {
-      vlog.info('skip', '$skipTimesHost sent a reply Vesper cannot read');
+      vlog.info('skip', '$skipTimesHost sent a reply Lumen cannot read');
       return null;
     }
     return _known[key] = got;

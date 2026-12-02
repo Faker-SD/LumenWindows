@@ -28,7 +28,7 @@ const releaseNotes = <String, List<(String, String)>>{
     ('Movies and Series start hidden', 'Your TV source\'s own Movies and Series are out of the way at first. Turn them on in Settings, Appearance.'),
   ],
   '0.1.16': [
-    ('For You', 'A new group at the top of Live: your local stations first, then your sports channels, the big national channels, and stations from nearby cities. Tell Vesper where you live and it does the rest, from your own channels.'),
+    ('For You', 'A new group at the top of Live: your local stations first, then your sports channels, the big national channels, and stations from nearby cities. Tell Lumen where you live and it does the rest, from your own channels.'),
     ('Your sports and teams', 'A short setup asks where you live, the sports you follow and your teams. Run it again any time from Settings, For You.'),
     ('Add anything to For You', 'Add one channel from its menu, ticked channels from Edit channels, a whole group from its menu, or search from the Add channels button in For You.'),
     ('A clearer channel menu', 'The menu on a channel is now solid, so it is easy to read.'),
@@ -42,14 +42,14 @@ const releaseNotes = <String, List<(String, String)>>{
   ],
   '0.1.14': [
     ('Preview a game\'s feeds', 'A game\'s page opens with its preview at the top, beside the score and what else is on. Press Preview on any feed to see it playing there. Full screen, sound and close sit in its corner.'),
-    ('Closes at once', 'Vesper leaves the screen the moment you close it, instead of lingering while streams wind down.'),
+    ('Closes at once', 'Lumen leaves the screen the moment you close it, instead of lingering while streams wind down.'),
   ],
   '0.1.13': [
-    ('Sound on any preview', 'Previews on Live, the Guide and a game page have a sound key in the corner. Turn it on once and the next previews keep it, until Vesper closes.'),
+    ('Sound on any preview', 'Previews on Live, the Guide and a game page have a sound key in the corner. Turn it on once and the next previews keep it, until Lumen closes.'),
     ('Logos on Live', 'The preview on Live shows the channel\'s logo beside its name.'),
   ],
   '0.1.11': [
-    ('Your setup, where you left it', 'Since 0.1.1, an update could open Vesper on an empty setup. Vesper now opens on the setup you first made, with its accounts, settings, teams and history.'),
+    ('Your setup, where you left it', 'Since 0.1.1, an update could open Lumen on an empty setup. Lumen now opens on the setup you first made, with its accounts, settings, teams and history.'),
   ],
   '0.1.10': [
     ('Clip what you just watched', 'On a live channel, press the scissors to keep the last 30 seconds, minute or five minutes. Clips sit under Recordings, in Clips.'),
@@ -57,7 +57,7 @@ const releaseNotes = <String, List<(String, String)>>{
     ('Controls clear sooner', 'The player\'s controls now step out of the way a little faster.'),
   ],
   '0.1.8': [
-    ('Recordings, even with Vesper closed', 'Schedule a show from the Guide and close Vesper. On a PC that is on or asleep, it starts by itself, out of sight, records the show and closes again.'),
+    ('Recordings, even with Lumen closed', 'Schedule a show from the Guide and close Lumen. On a PC that is on or asleep, it starts by itself, out of sight, records the show and closes again.'),
     ('Clips are now Recordings', 'Shows and games you record live under Recordings.'),
   ],
   '0.1.7': [
@@ -66,23 +66,23 @@ const releaseNotes = <String, List<(String, String)>>{
   ],
   '0.1.6': [
     ('Check for updates', 'In Settings, right where it opens. If an update is out, the line at the top comes back, ready to install.'),
-    ('Your setup is safe in every update', 'Just before an update installs, Vesper saves a whole copy of your sources, settings and profiles. If it cannot, it does not update.'),
+    ('Your setup is safe in every update', 'Just before an update installs, Lumen saves a whole copy of your sources, settings and profiles. If it cannot, it does not update.'),
   ],
   '0.1.4': [
     ('Updates wait at the top', 'A new version shows as a slim line at the top instead of a window in your way. Update now installs it there and then.'),
   ],
   '0.1.3': [
-    ('Vesper\'s own colors', 'Gold on a warm evening black, from the logo. The old looks are still under Appearance.'),
+    ('Lumen\'s own colors', 'Gold on a warm evening black, from the logo. The old looks are still under Appearance.'),
     ('Adding a source fits on one screen', 'Every way in, from a link to a login, shows all its boxes at once, with nothing to scroll on a TV or a PC.'),
   ],
   '0.1.1': [
-    ('Updates come to you', 'Vesper tells you the moment a new version is out. On a PC or an Android TV box, one press installs it, and everything you set up stays.'),
+    ('Updates come to you', 'Lumen tells you the moment a new version is out. On a PC or an Android TV box, one press installs it, and everything you set up stays.'),
     ('A logo of its own', 'The evening star, on the app, its icon and the TV home screen.'),
   ],
   '0.1.0': [
     ('Settings grew up', 'Themes, interface size, keys you can change, and a far deeper Playback page. Search finds all of it.'),
     ('Scores that wait for your stream', 'Delay scores under Sports, so nothing spoils a game before you see it.'),
-    ('Daily backups', 'Vesper keeps a week of copies under Advanced, so you can go back after a mistake.'),
+    ('Daily backups', 'Lumen keeps a week of copies under Advanced, so you can go back after a mistake.'),
   ],
 };
 
@@ -102,7 +102,7 @@ String? versionToAnnounce(Store s) {
 Future<void> showWhatsNew(BuildContext context, String version) => showDialog<void>(
   context: context,
   builder: (d) => AlertDialog(
-    title: Text('New in Vesper $version', style: ts(21, w: FontWeight.w600)),
+    title: Text('New in Lumen $version', style: ts(21, w: FontWeight.w600)),
     content: SizedBox(
       width: 440,
       child: Column(
@@ -169,7 +169,7 @@ class _LicensesState extends State<_Licenses> {
             ? SingleChildScrollView(child: SelectableText(all[open]!.expand((l) => l.paragraphs).map((p) => p.text).join('\n\n'), style: ts(13, c: Ink0.dim)))
             : ListView(
                 children: [
-                  Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('Video plays through libmpv and FFmpeg, under the LGPL, bundled by media_kit. Everything else Vesper is built on is listed here.', style: ts(14, c: Ink0.dim))),
+                  Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('Video plays through libmpv and FFmpeg, under the LGPL, bundled by media_kit. Everything else Lumen is built on is listed here.', style: ts(14, c: Ink0.dim))),
                   for (final name in all.keys)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 2),
@@ -202,12 +202,12 @@ class _UpdateLineState extends State<_UpdateLine> {
     builder: (context, _) {
       final u = updateAvailable.value;
       final note = u == null
-          ? (_said ?? 'Vesper checks for a newer version when it opens and every hour.')
+          ? (_said ?? 'Lumen checks for a newer version when it opens and every hour.')
           : !u.installable
-          ? 'Vesper ${u.version} is out. Update this TV from a computer.'
+          ? 'Lumen ${u.version} is out. Update this TV from a computer.'
           : updateRun.busy
-          ? 'Updating to Vesper ${u.version}. Its progress shows at the top.'
-          : 'Vesper ${u.version} is ready.';
+          ? 'Updating to Lumen ${u.version}. Its progress shows at the top.'
+          : 'Lumen ${u.version} is ready.';
       return SettingLine(
         'Updates',
         note: note,
@@ -233,19 +233,19 @@ class AboutSection extends StatelessWidget {
       children: [
         Group0(
           children: [
-            SettingLine('Version', note: 'The version of Vesper on this device.', trailing: Text(vesperVersion, style: ts(14.5).copyWith(fontFeatures: tabular))),
+            SettingLine('Version', note: 'The version of Lumen on this device.', trailing: Text(vesperVersion, style: ts(14.5).copyWith(fontFeatures: tabular))),
             const _UpdateLine(),
-            SettingLine('Look for updates by itself', note: 'When Vesper opens, and every hour while it is open.', trailing: Switch(value: s.pref(updateCheckPref) != '0', onChanged: (v) => s.setPref(updateCheckPref, v ? '1' : '0'))),
+            SettingLine('Look for updates by itself', note: 'When Lumen opens, and every hour while it is open.', trailing: Switch(value: s.pref(updateCheckPref) != '0', onChanged: (v) => s.setPref(updateCheckPref, v ? '1' : '0'))),
             SettingLine('What\'s new', note: 'The highlights of this version, whenever you want them.', trailing: Action0('Show', onTap: () => showWhatsNew(context, vesperVersion))),
             SettingLine('What changed lately', note: 'Each batch of changes, newest first.', trailing: Action0('Show', onTap: () => showChanges(context, changeNotes.keys.toList()))),
             SettingLine('Show what\'s new after updates', note: 'A short card the first time you open a bigger update.', trailing: Switch(value: s.pref(showNewPref) != '0', onChanged: (v) => s.setPref(showNewPref, v ? '1' : '0'))),
             SettingLine('Playback engine', note: engine ?? 'Shown once something has played.'),
-            SettingLine('Open-source licenses', note: 'The software Vesper is built on, and the license each one comes with.', trailing: Action0('View', onTap: () => showDialog<void>(context: context, builder: (_) => const _Licenses()))),
-            SettingLine('Privacy', note: 'What Vesper keeps, what it sends and to whom.', trailing: Action0('Open', onTap: () => onOpenSection?.call('Privacy'))),
+            SettingLine('Open-source licenses', note: 'The software Lumen is built on, and the license each one comes with.', trailing: Action0('View', onTap: () => showDialog<void>(context: context, builder: (_) => const _Licenses()))),
+            SettingLine('Privacy', note: 'What Lumen keeps, what it sends and to whom.', trailing: Action0('Open', onTap: () => onOpenSection?.call('Privacy'))),
           ],
         ),
         const SizedBox(height: 18),
-        Text('Vesper is a media player. It includes no channels or content. Add only sources you have the right to use.', style: ts(14.5, c: Ink0.dim)),
+        Text('Lumen is a media player. It includes no channels or content. Add only sources you have the right to use.', style: ts(14.5, c: Ink0.dim)),
         const SizedBox(height: 8),
         Text(tmdbCredit, style: ts(13.5, c: Ink0.faint)),
       ],
@@ -324,10 +324,10 @@ class OverviewSection extends StatelessWidget {
         Center(
           child: TextButton(
             onPressed: () async {
-              await Clipboard.setData(const ClipboardData(text: 'Vesper $vesperVersion'));
+              await Clipboard.setData(const ClipboardData(text: 'Lumen $vesperVersion'));
               if (context.mounted) tell(context, 'Copied.');
             },
-            child: Text('Vesper $vesperVersion. Click to copy', style: ts(13, c: Ink0.faint)),
+            child: Text('Lumen $vesperVersion. Click to copy', style: ts(13, c: Ink0.faint)),
           ),
         ),
       ],

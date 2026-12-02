@@ -94,7 +94,7 @@ class _PhotosSectionState extends State<PhotosSection> {
       ],
       if (_note != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_note!, style: ts(14.5, c: _bad ? Ink0.live : Ink0.good))),
       const SizedBox(height: 22),
-      Text('A free key allows 100 requests a day. Vesper asks twice per team, keeps each squad for a week, and stops at 90 a day.', style: ts(13.5, c: Ink0.faint)),
+      Text('A free key allows 100 requests a day. Lumen asks twice per team, keeps each squad for a week, and stops at 90 a day.', style: ts(13.5, c: Ink0.faint)),
     ],
   );
 }

@@ -1,5 +1,5 @@
 import 'core/sync/vesper_account.dart';
-import 'core/sync/vesper_sync.dart';
+import 'core/sync/lumen_sync.dart';
 import 'dart:async' show Timer, unawaited;
 import 'dart:io' show Platform, exit;
 
@@ -91,7 +91,7 @@ Future<void> main(List<String> args) async {
   final support = await getApplicationSupportDirectory();
   // Android has no Documents to write to, so recordings stay in the app's own storage.
   final saves = hasWindow ? await getApplicationDocumentsDirectory() : (await getExternalStorageDirectory() ?? support);
-  final home = p.join(saves.path, 'Vesper');
+  final home = p.join(saves.path, 'Lumen');
   vlog.open(p.join(support.path, 'logs'));
   // Posters kept on disk between runs, on a PC (lib/ui/net_image.dart).
   if (hasWindow && !isTv && !background) {
@@ -133,7 +133,7 @@ Future<void> main(List<String> args) async {
     await windowManager.setPreventClose(true);
     windowManager.addListener(_Closing(store));
     await windowManager.waitUntilReadyToShow(
-      const WindowOptions(size: Size(1500, 900), minimumSize: Size(800, 600), center: true, title: 'Vesper', titleBarStyle: TitleBarStyle.hidden, backgroundColor: Ink0.bg),
+      const WindowOptions(size: Size(1500, 900), minimumSize: Size(800, 600), center: true, title: 'Lumen', titleBarStyle: TitleBarStyle.hidden, backgroundColor: Ink0.bg),
       () async {
         await windowManager.show();
         await windowManager.focus();
@@ -208,7 +208,7 @@ Future<void> main(List<String> args) async {
   updateRun.beforeInstall = (u) => store.copyBeforeUpdate(u.version);
   watchForUpdates(() => store.pref(updateCheckPref) != '0');
   // A signed-in Vesper account keeps this device in step with the others.
-  VesperSync.start(store);
+  LumenSync.start(store);
   // Home sits underneath, so leaving the player or a channel that fails has somewhere to land.
   // The launch picker comes first, so nothing plays for the wrong person.
   final last = store.needsProfilePick ? null : store.startChannel();
@@ -395,7 +395,7 @@ class _VesperAppState extends State<VesperApp> {
     rowScale = store.density.rows;
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      title: 'Vesper',
+      title: 'Lumen',
       theme: _themeFor(store),
       routerConfig: _router,
       builder: (_, child) {

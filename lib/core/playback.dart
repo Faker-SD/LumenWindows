@@ -55,7 +55,7 @@ abstract class Playback {
 class MpvPlayback implements Playback {
   MpvPlayback({required bool muted, required bool tile, required int forwardBytes})
     : _player = Player(
-        configuration: PlayerConfiguration(title: 'Vesper', bufferSize: forwardBytes, muted: muted, logLevel: vlog.detailed ? MPVLogLevel.info : MPVLogLevel.error),
+        configuration: PlayerConfiguration(title: 'Lumen', bufferSize: forwardBytes, muted: muted, logLevel: vlog.detailed ? MPVLogLevel.info : MPVLogLevel.error),
       ) {
     _video = VideoController(
       _player,
@@ -141,7 +141,7 @@ class MpvPlayback implements Playback {
       'output ${await read('current-ao')}, track ${await read('aid')}, codec ${await read('audio-codec-name')}, '
           'format ${await read('audio-params/format')} ${await read('audio-params/samplerate')} Hz ${await read('audio-params/channel-count')} ch, '
           'out ${await read('audio-out-params/format')} ${await read('audio-out-params/channel-count')} ch, '
-          'volume ${await read('volume')}, mute ${await read('mute')}, Vesper volume ${_volume.round()}',
+          'volume ${await read('volume')}, mute ${await read('mute')}, Lumen volume ${_volume.round()}',
     );
     // Channels looked slowed down, about 0.75 speed, on the same TV: what the
     // picture is doing, to tell a decoder that can't keep up from a wrong clock.

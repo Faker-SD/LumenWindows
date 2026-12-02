@@ -238,7 +238,7 @@ void main() {
     });
   });
 
-  group('without Vesper Catalog', () {
+  group('without Lumen Catalog', () {
     testWidgets('there is no Service menu, and each genre picked is a list of its own', (t) async {
       final r = FilterRig(t);
       await r.boot(catalog: false, other: true);

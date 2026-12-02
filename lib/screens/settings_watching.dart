@@ -103,7 +103,7 @@ class RecordingSection extends StatelessWidget {
     final picked = await pickFolder(context, s.recordingsDir);
     if (picked == null) return;
     final ok = await s.setRecordingsDir(picked);
-    if (context.mounted) tell(context, ok ? 'New recordings go to that folder. Older ones stay where they are.' : 'Vesper can\'t save to that folder. Choose another.');
+    if (context.mounted) tell(context, ok ? 'New recordings go to that folder. Older ones stay where they are.' : 'Lumen can\'t save to that folder. Choose another.');
   }
 
   Widget _pad(Store s, String title, String note, String pref, int now) => SettingLine(
@@ -243,7 +243,7 @@ class SportsSection extends StatelessWidget {
             SettingLine('Preview games automatically', note: 'Two seconds after you open a game that is on, or starts within 15 minutes, its best feed plays muted on the game page.', trailing: Switch(value: s.autoPreview, onChanged: (v) => s.setPref(autoPreviewPref, v ? '1' : '0'))),
             SettingLine(
               'Scores and schedules',
-              note: 'Fetches public game data for the Sports screen and team search. Turn it off and Vesper sends no score requests.',
+              note: 'Fetches public game data for the Sports screen and team search. Turn it off and Lumen sends no score requests.',
               trailing: Switch(value: s.sportsEnabled, onChanged: (on) => s.setPref(sportsEnabledPref, on ? '1' : '0')),
               below: Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => onOpenSection?.call('Privacy'), child: Text('What leaves this ${isTv ? 'device' : 'PC'}', style: ts(14, c: context.accent)))),
             ),
@@ -292,7 +292,7 @@ class HistorySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('History stays on this ${isTv ? 'device' : 'PC'}. Channel history also helps Vesper rank feeds for your teams.', style: ts(14.5, c: Ink0.dim)),
+        Text('History stays on this ${isTv ? 'device' : 'PC'}. Channel history also helps Lumen rank feeds for your teams.', style: ts(14.5, c: Ink0.dim)),
         const SizedBox(height: 14),
         Group0(
           children: [

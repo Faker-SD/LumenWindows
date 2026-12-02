@@ -192,7 +192,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
     final linked = done.where((d) => d.next != null).length;
     final off = done.length - linked;
     final words = done.isEmpty
-        ? 'Everything Vesper is sure of is already matched.'
+        ? 'Everything Lumen is sure of is already matched.'
         : 'Matched ${manyText(linked)} ${linked == 1 ? 'channel' : 'channels'}${off == 0 ? '' : ', and took ${manyText(off)} wrong ${off == 1 ? 'guess' : 'guesses'} off'}.';
     _offer(words, () => s.undoSuggestions(done));
   }

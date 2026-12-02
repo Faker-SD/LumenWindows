@@ -237,7 +237,7 @@ void main() {
     final a = await _boot(t, state: 'post');
     expect(find.byType(HighlightsCard), findsOneWidget);
     // This runs on Windows, where the card plays; elsewhere it says highlights play on a PC.
-    expect(find.text(highlightsPlayHere ? 'Official highlights' : 'Highlights play in Vesper on a Windows PC. They are not available on this TV.'), findsOneWidget);
+    expect(find.text(highlightsPlayHere ? 'Official highlights' : 'Highlights play in Lumen on a Windows PC. They are not available on this TV.'), findsOneWidget);
     if (highlightsPlayHere) {
       // The card asks the keystore in the background; let that answer land.
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));

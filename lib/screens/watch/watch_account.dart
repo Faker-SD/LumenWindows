@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/sync/vesper_account.dart';
+import '../../core/sync/lumen_sync.dart';
 import '../../core/sync/vesper_sync.dart';
 import '../../core/device.dart' show isTv;
 import '../../ui/look.dart';
@@ -41,6 +42,9 @@ class _WatchAccountState extends State<WatchAccount> {
   final _passwordNode = FocusNode(debugLabel: 'account password');
   final _url = TextEditingController();
   final _key = TextEditingController();
+  // The sync code that locks the Live TV lists on the account, as on the TV and the phone.
+  final _code = TextEditingController();
+  bool _hasCode = false;
   bool _busy = false;
   bool _read = false;
   String? _note;
@@ -50,6 +54,9 @@ class _WatchAccountState extends State<WatchAccount> {
     super.initState();
     context.storeOnce.accountSession().then((_) {
       if (mounted) setState(() => _read = true);
+    });
+    context.storeOnce.readSecret(lumenCodeSecret).then((c) {
+      if (mounted) setState(() => _hasCode = (c ?? '').trim().length >= 6);
     });
   }
 
@@ -61,6 +68,7 @@ class _WatchAccountState extends State<WatchAccount> {
     _passwordNode.dispose();
     _url.dispose();
     _key.dispose();
+    _code.dispose();
     super.dispose();
   }
 
@@ -78,7 +86,7 @@ class _WatchAccountState extends State<WatchAccount> {
     if (said == null) {
       _password.clear();
       // Everything here goes up, and what the account has comes down.
-      await VesperSync.running?.syncNow();
+      await LumenSync.running?.syncNow();
     }
   }
 
@@ -123,7 +131,7 @@ class _WatchAccountState extends State<WatchAccount> {
   List<Widget> _server() => [
     watchCard(
       title: 'Account server',
-      about: 'Vesper accounts live on your own Supabase project. Paste its Project URL and its anon public key, from Project Settings, API. Every device needs the same two.',
+      about: 'Lumen accounts live on your own Supabase project. Paste its Project URL and its anon public key, from Project Settings, API. Every device needs the same two.',
       children: [
         _box(TextField(controller: _url, style: wt(15), decoration: watchField('https://xxxx.supabase.co'))),
         const SizedBox(height: 10),
@@ -143,7 +151,7 @@ class _WatchAccountState extends State<WatchAccount> {
 
   List<Widget> _signIn() => [
     watchCard(
-      title: 'Vesper account',
+      title: 'Lumen account',
       about: 'Sign in on your computer, phone and TV, and each keeps the same profiles, settings, addons, Library, Continue watching and Live TV sources.',
       children: [
         CallbackShortcuts(
@@ -212,7 +220,7 @@ class _WatchAccountState extends State<WatchAccount> {
                     Text('Remember this device', style: wt(15, w: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text(
-                      on ? 'Stays signed in when Vesper closes.' : 'Signs out and clears this device the next time Vesper starts. For a device that is not yours.',
+                      on ? 'Stays signed in when Lumen closes.' : 'Signs out and clears this device the next time Lumen starts. For a device that is not yours.',
                       style: wt(13, c: W0.text3),
                     ),
                   ],
@@ -246,13 +254,39 @@ class _WatchAccountState extends State<WatchAccount> {
               child: Text(st.problem!, style: wt(13.5, c: W0.text2)),
             ),
           const SizedBox(height: 14),
-          WPill(st.busy ? 'Syncing' : 'Sync now', icon: Icons.sync_rounded, onTap: st.busy ? null : () => VesperSync.running?.syncNow()),
+          WPill(st.busy ? 'Syncing' : 'Sync now', icon: Icons.sync_rounded, onTap: st.busy ? null : () => LumenSync.running?.syncNow()),
         ],
       ),
     ),
+    watchCard(
+      title: 'Sync code',
+      about: _hasCode
+          ? 'Set. Your Live TV lists come locked with it from your TV and phone, and go back the same way.'
+          : 'Your Live TV lists travel locked with the sync code you chose on your TV or phone. Type the same code here to bring them.',
+      children: [
+        _box(TextField(controller: _code, obscureText: true, style: wt(15), decoration: watchField(_hasCode ? 'A new sync code' : 'Sync code'))),
+        const SizedBox(height: 10),
+        WPill('Save code', icon: Icons.lock_rounded, onTap: () async {
+          final c = _code.text.trim();
+          if (c.length < 6) {
+            setState(() => _note = 'The sync code has at least 6 characters, as on your TV or phone.');
+            return;
+          }
+          await context.storeOnce.writeSecret(lumenCodeSecret, c);
+          _code.clear();
+          if (!mounted) return;
+          setState(() {
+            _hasCode = true;
+            _note = null;
+          });
+          await LumenSync.running?.syncNow();
+        }),
+      ],
+    ),
+    const SizedBox(height: 10),
     _big('Sign out', _busy ? null : _signOut),
     const SizedBox(height: 10),
-    Text('Signing out clears this device, so Vesper starts as new. Everything stays in your account for the next sign-in.', style: wt(13, c: W0.text3)),
+    Text('Signing out clears this device, so Lumen starts as new. Everything stays in your account for the next sign-in.', style: wt(13, c: W0.text3)),
   ];
 
   // Signing out leaves the device as a fresh install, at the welcome (the
@@ -266,19 +300,19 @@ class _WatchAccountState extends State<WatchAccount> {
     final go = await askFirst(
       context,
       'Sign out and clear this $here?',
-      'Vesper keeps your account up to date, signs out, and deletes your sources, profiles and settings on this $here. They all stay in your account and come back when you sign in. Recorded videos stay in their folder. Vesper then opens again, as new.',
+      'Lumen keeps your account up to date, signs out, and deletes your sources, profiles and settings on this $here. They all stay in your account and come back when you sign in. Recorded videos stay in their folder. Lumen then opens again, as new.',
       'Sign out and clear',
     );
     if (!go || !mounted) return;
     setState(() => _busy = true);
     try {
-      await VesperSync.running?.syncNow();
+      await LumenSync.running?.syncNow();
     } on Object {
       // Signing out still goes ahead; the account keeps its last copy.
     }
     await s.signOut();
     if (!mounted) return;
-    showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const AlertDialog(content: Text('Signing out. Vesper opens again in a moment, as new.')));
+    showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const AlertDialog(content: Text('Signing out. Lumen opens again in a moment, as new.')));
     await s.resetEverything();
     await reopenAppNow();
   }

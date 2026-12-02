@@ -91,11 +91,11 @@ class InterfaceSection extends StatelessWidget {
           below: Strip0(wheel: false, child: Picker0<Density>(items: {for (final d in Density.values) d: d.label}, value: s.density, onPick: (d) => s.setPref(densityPref, d.name))),
         ),
         SettingLine(
-          'Open Vesper on',
+          'Open Lumen on',
           note: 'The screen you land on at launch. Last screen picks up where you left off.',
           below: Strip0(wheel: false, child: Picker0<String>(items: openOnChoices, value: s.openOn, onPick: (v) => s.setPref(openOnPref, v))),
         ),
-        SettingLine('Clock', note: 'How times read everywhere in Vesper.', trailing: Picker0<bool>(items: const {false: '3:05 PM', true: '15:05'}, value: s.clock24, onPick: (v) => s.setPref(clockPref, v ? '24' : '12'))),
+        SettingLine('Clock', note: 'How times read everywhere in Lumen.', trailing: Picker0<bool>(items: const {false: '3:05 PM', true: '15:05'}, value: s.clock24, onPick: (v) => s.setPref(clockPref, v ? '24' : '12'))),
         SettingLine('Guide layout', note: 'Grid shows the schedule across time. List shows one row per channel with what is on now and next.', trailing: Picker0<bool>(items: const {false: 'Grid', true: 'List'}, value: s.pref('guide.view') == 'list', onPick: (v) => s.setPref('guide.view', v ? 'list' : 'grid'))),
         SettingLine('Guide rows', note: 'How tall each channel is in the grid.', trailing: Picker0<String>(items: {for (final n in guideSizes.keys) n: n}, value: size, onPick: (v) => s.setPref('guide.size', v))),
         SettingLine(
@@ -228,7 +228,7 @@ class AppearanceSection extends StatelessWidget {
         Wrap(spacing: 10, runSpacing: 10, children: [for (final e in tones.entries) _ToneCard(e.value, on: e.key == on, onTap: () => s.setPref(themePref, e.key))]),
         const SizedBox(height: 16),
         const SettingLine('Accent color', note: 'Used for highlights, links, progress bars and the sidebar. Pick a preset or the rainbow for any color. Save colors you make to keep them here, and hold one to remove it.', below: AccentPicker()),
-        if (!isTv) SettingLine('Menu labels', note: 'Show names beside the icons in the side menu. Off leaves only the icons, and Vesper remembers.', trailing: Switch(value: s.sideLabels, onChanged: (v) => s.setPref(sideLabelsPref, v ? '1' : '0'))),
+        if (!isTv) SettingLine('Menu labels', note: 'Show names beside the icons in the side menu. Off leaves only the icons, and Lumen remembers.', trailing: Switch(value: s.sideLabels, onChanged: (v) => s.setPref(sideLabelsPref, v ? '1' : '0'))),
         const SettingHead('Side menu'),
         SettingLine(
           'Movies and Series',

@@ -67,11 +67,11 @@ class _StorageSectionState extends State<StorageSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(r == null ? 'Adding up what Vesper keeps here.' : '${sizeText(r.total)} saved on this ${isTv ? 'device' : 'PC'} in all.', style: ts(15)),
+        Text(r == null ? 'Adding up what Lumen keeps here.' : '${sizeText(r.total)} saved on this ${isTv ? 'device' : 'PC'} in all.', style: ts(15)),
         const SizedBox(height: 12),
         Group0(
           children: [
-            _line('Image and poster cache', 'Logos and posters held in memory. Vesper keeps none on disk, so this empties when it closes, and they download again as you browse.', images.currentSizeBytes, () {
+            _line('Image and poster cache', 'Logos and posters held in memory. Lumen keeps none on disk, so this empties when it closes, and they download again as you browse.', images.currentSizeBytes, () {
               images.clear();
               images.clearLiveImages();
               setState(() {});
@@ -80,7 +80,7 @@ class _StorageSectionState extends State<StorageSection> {
               if (await askFirst(context, 'Clear guide data?', 'Programme listings are deleted and the database is compacted. Sources, stars and history stay. The guide returns on the next refresh.', 'Clear guide')) _run(s.clearGuideData);
             }),
             _line('Score schedule', 'Games and scores saved from the public feed. They come back straight away unless score requests are off.', r?.schedule, () => _run(s.clearSchedule)),
-            _line('Log files', 'What Vesper wrote down while running, for a problem report.', r?.logs, () => _run(vlog.clear)),
+            _line('Log files', 'What Lumen wrote down while running, for a problem report.', r?.logs, () => _run(vlog.clear)),
           ],
         ),
         const SizedBox(height: 12),
@@ -183,12 +183,12 @@ class PrivacySection extends StatelessWidget {
     final here = isTv ? 'device' : 'PC';
     final go = await askFirst(
       context,
-      'Reset Vesper?',
-      'This deletes everything Vesper keeps on this $here: sources and their sign-ins, profiles, stars, history, settings, backups and logs. Recorded videos stay in their folder. Vesper closes when it is done. This cannot be undone.',
+      'Reset Lumen?',
+      'This deletes everything Lumen keeps on this $here: sources and their sign-ins, profiles, stars, history, settings, backups and logs. Recorded videos stay in their folder. Lumen closes when it is done. This cannot be undone.',
       'Delete everything',
     );
     if (!go || !context.mounted) return;
-    showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const AlertDialog(content: Text('Deleting. Vesper will close.')));
+    showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const AlertDialog(content: Text('Deleting. Lumen will close.')));
     await s.resetEverything();
     await closeAppNow();
   }
@@ -205,16 +205,16 @@ class PrivacySection extends StatelessWidget {
           pad: const EdgeInsets.fromLTRB(20, 20, 20, 4),
           child: Column(
             children: [
-              const _Point(Icons.dns_rounded, 'Your own provider', 'Vesper signs in, loads your lists, fetches any guide links you added and plays streams from the sources you added. Your provider sees your internet address and what you play, as with any player.'),
-              const _Point(Icons.emoji_events_rounded, 'Public sports scores', 'Vesper asks ESPN\'s public scoreboard for game data by league and date, and loads team logos and player flags from it. Your teams, history and account are not part of the request. If a stream fails, the "why won\'t it play" check also opens a brief connection to that server to test your internet, and sends nothing over it.'),
+              const _Point(Icons.dns_rounded, 'Your own provider', 'Lumen signs in, loads your lists, fetches any guide links you added and plays streams from the sources you added. Your provider sees your internet address and what you play, as with any player.'),
+              const _Point(Icons.emoji_events_rounded, 'Public sports scores', 'Lumen asks ESPN\'s public scoreboard for game data by league and date, and loads team logos and player flags from it. Your teams, history and account are not part of the request. If a stream fails, the "why won\'t it play" check also opens a brief connection to that server to test your internet, and sends nothing over it.'),
               const _Point(Icons.image_rounded, 'Channel and poster images', 'Logos and posters load from the addresses your provider lists. Those servers see your internet address.'),
-              const _Point(Icons.movie_filter_rounded, 'Movie and series details', 'Movies & Shows asks themoviedb.org for its lists, a title\'s details and pictures, the words you search, who is in the episode or film you play, and when a new film comes to streaming, with a TMDB key built into Vesper or your own. For your provider\'s movies and series, only with your own key, Vesper sends the title and year of the one you open. For an anime series, Movies & Shows also asks Cinemeta, Stremio\'s free public catalog, for its episode list by the show\'s IMDb id, so its seasons are numbered the usual way. Nothing about you or your provider goes with any of these.'),
+              const _Point(Icons.movie_filter_rounded, 'Movie and series details', 'Movies & Shows asks themoviedb.org for its lists, a title\'s details and pictures, the words you search, who is in the episode or film you play, and when a new film comes to streaming, with a TMDB key built into Lumen or your own. For your provider\'s movies and series, only with your own key, Lumen sends the title and year of the one you open. For an anime series, Movies & Shows also asks Cinemeta, Stremio\'s free public catalog, for its episode list by the show\'s IMDb id, so its seasons are numbered the usual way. Nothing about you or your provider goes with any of these.'),
               const _Point(Icons.label_outline_rounded, 'Filler episodes', 'When you open an anime series, Movies & Shows asks animefillerlist.com which of its episodes are filler. Only the show goes with it.'),
-              const _Point(Icons.system_update_rounded, 'Updates', 'Vesper reads a small file from GitHub that names the newest version, when it opens and every hour while it is open, and downloads an update only when you press Update. Nothing about you goes with it. You can turn this off under About.'),
+              const _Point(Icons.system_update_rounded, 'Updates', 'Lumen reads a small file from GitHub that names the newest version, when it opens and every hour while it is open, and downloads an update only when you press Update. Nothing about you goes with it. You can turn this off under About.'),
               if (Platform.isWindows)
-                const _Point(Icons.smart_display_rounded, 'Game highlights', 'Only when you press Official highlights on a finished game. With your own YouTube key, Vesper sends the two teams\' names and the competition to YouTube\'s search with your key, then plays the first video in YouTube\'s own player, ads included, which YouTube treats like any visit to its site. Without a key, your browser opens the search instead.'),
+                const _Point(Icons.smart_display_rounded, 'Game highlights', 'Only when you press Official highlights on a finished game. With your own YouTube key, Lumen sends the two teams\' names and the competition to YouTube\'s search with your key, then plays the first video in YouTube\'s own player, ads included, which YouTube treats like any visit to its site. Without a key, your browser opens the search instead.'),
               if (Platform.isWindows)
-                const _Point(Icons.schedule_rounded, 'Recordings while closed', 'When you schedule a recording, Vesper sets one Windows task, "Vesper recordings", that starts it hidden in time to record, even from sleep, while you are signed in. It sends nothing anywhere, and goes when nothing is left to record or when Vesper is uninstalled.'),
+                const _Point(Icons.schedule_rounded, 'Recordings while closed', 'When you schedule a recording, Lumen sets one Windows task, "Lumen recordings", that starts it hidden in time to record, even from sleep, while you are signed in. It sends nothing anywhere, and goes when nothing is left to record or when Lumen is uninstalled.'),
               const _Point(Icons.block_rounded, 'Nothing else', 'No telemetry, analytics, crash reports or accounts. Your watch history, stars and team choices stay here.'),
             ],
           ),
@@ -224,7 +224,7 @@ class PrivacySection extends StatelessWidget {
         const SettingLine('Passwords and keys', note: 'Passwords, portal MAC addresses and keys are kept in your system keystore. Never in the database, logs, backups or exports.'),
         SettingLine('Report a problem', note: 'Saves a report you can read first, with sign-ins and addresses taken out. Nothing is sent.', trailing: Action0('Open Support', onTap: () => onOpenSection?.call('Support'))),
         const SettingHead('Delete your data'),
-        SettingLine('Reset Vesper', note: 'Deletes everything Vesper keeps on this ${isTv ? 'device' : 'PC'}, including sources and sign-ins. Recorded videos stay in their folder.', trailing: Action0('Reset', onTap: () => _reset(context))),
+        SettingLine('Reset Lumen', note: 'Deletes everything Lumen keeps on this ${isTv ? 'device' : 'PC'}, including sources and sign-ins. Recorded videos stay in their folder.', trailing: Action0('Reset', onTap: () => _reset(context))),
       ],
     );
   }
@@ -269,7 +269,7 @@ class _AdvancedSectionState extends State<AdvancedSection> {
     final s = context.storeOnce;
     final peek = await s.peekBackupFile(path);
     if (!mounted) return;
-    if (peek == null) return _say('That file is not a Vesper backup.', bad: true);
+    if (peek == null) return _say('That file is not a Lumen backup.', bad: true);
     final when = peek.madeAt == null ? '' : ' Made ${dayText(peek.madeAt!.millisecondsSinceEpoch ~/ 1000)}.';
     if (!await askFirst(context, 'Restore this file?', 'It holds ${peek.summary}$when Preferences in the file replace the current ones, and stars and teams join what is here. A copy of what you have now is kept first.', 'Restore')) return;
     final r = await s.importBackup(path);
@@ -285,7 +285,7 @@ class _AdvancedSectionState extends State<AdvancedSection> {
     final s = context.storeOnce;
     final list = await s.autoBackups();
     if (!mounted) return;
-    if (list.isEmpty) return _say('There is no daily backup yet. The first is made a few minutes after Vesper opens.');
+    if (list.isEmpty) return _say('There is no daily backup yet. The first is made a few minutes after Lumen opens.');
     final pick = await showDialog<AutoBackup>(
       context: context,
       builder: (d) => AlertDialog(
@@ -338,10 +338,10 @@ class _AdvancedSectionState extends State<AdvancedSection> {
             SettingLine('Log files', note: '${vlog.folder ?? 'Not open.'}\nPasswords, stream links and provider addresses are taken out before anything is written. Stays on this ${isTv ? 'device' : 'PC'}.', trailing: canRevealFiles && vlog.folder != null ? Action0('Open folder', onTap: () => openFolder(vlog.folder!)) : null),
             SettingLine(
               'Default user agent',
-              note: 'The name Vesper gives your provider for sign-ins, lists, guides and playback. Leave it empty for Vesper\'s usual names.',
+              note: 'The name Lumen gives your provider for sign-ins, lists, guides and playback. Leave it empty for Lumen\'s usual names.',
               below: Row(
                 children: [
-                  Expanded(child: TvField(child: TextField(controller: _agent, style: ts(15), decoration: const InputDecoration(isDense: true, hintText: 'Vesper\'s usual names')))),
+                  Expanded(child: TvField(child: TextField(controller: _agent, style: ts(15), decoration: const InputDecoration(isDense: true, hintText: 'Lumen\'s usual names')))),
                   const SizedBox(width: 8),
                   Action0('Save', onTap: () {
                     final text = _agent.text.trim();

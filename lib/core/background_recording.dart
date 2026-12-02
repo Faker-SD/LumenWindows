@@ -13,7 +13,7 @@ import 'store.dart';
 const recordFlag = '--record';
 
 /// The one Windows task, always set for the next recording.
-const wakeTaskName = 'Vesper recordings';
+const wakeTaskName = 'Lumen recordings';
 
 /// Seconds before a recording opens that Windows starts Vesper, to load and connect.
 const wakeLeadS = 90;
@@ -97,7 +97,7 @@ Future<void> syncWakeTask(int? opensAt, {int Function()? clock, String name = wa
     await file.writeAsBytes(_utf16(xml));
     try {
       final r = await Process.run('schtasks', ['/Create', '/TN', name, '/XML', file.path, '/F']);
-      vlog.info('recording', r.exitCode == 0 ? 'Windows will start Vesper for the next recording' : 'Windows did not take the task for the next recording (code ${r.exitCode})');
+      vlog.info('recording', r.exitCode == 0 ? 'Windows will start Lumen for the next recording' : 'Windows did not take the task for the next recording (code ${r.exitCode})');
     } finally {
       await file.delete().catchError((Object _) => file);
     }

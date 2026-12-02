@@ -162,7 +162,7 @@ void main() {
       expect(row(id)['end_at'], 2000);
     });
 
-    test('only one copy of Vesper records, and the other takes over when it closes', () async {
+    test('only one copy of Lumen records, and the other takes over when it closes', () async {
       final id = scheduleCapture(s, 's1:la', 'Show', 1000, 2000, padS: 0);
       final other = CaptureScheduler(s, clock: () => now, recorder: (_) => FakeRecorder());
       now = 1000;

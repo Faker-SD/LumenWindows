@@ -264,7 +264,7 @@ void main() {
     expect(d.gone, isTrue, reason: 'the window opens the stream itself, so this one stops');
     expect(sets.last, isFalse, reason: 'popping out leaves full screen');
     expect(watchWindow.active, isTrue);
-    expect(popOut.active, isFalse, reason: 'nothing in the small window inside Vesper');
+    expect(popOut.active, isFalse, reason: 'nothing in the small window inside Lumen');
     expect(popOut.windowed, isTrue, reason: 'so previews start quiet');
     expect(store.watchProgress('series', 'tt9100001', videoId: _ep1Id)!.posMs, const Duration(minutes: 10).inMilliseconds);
   });
@@ -414,7 +414,7 @@ void main() {
     expect(store.pref(volumePref), '70.0', reason: 'muted for live TV is not the volume to keep');
   });
 
-  testWidgets('Vesper closing closes the window, which says where it got to', (t) async {
+  testWidgets('Lumen closing closes the window, which says where it got to', (t) async {
     await boot(t);
     win.closesAt = const Duration(minutes: 13);
     await popOutAt(t, const Duration(minutes: 10));
@@ -475,7 +475,7 @@ void main() {
     expect(watchWindow.active, isTrue);
   });
 
-  testWidgets('if the window cannot start, the small window inside Vesper takes over', (t) async {
+  testWidgets('if the window cannot start, the small window inside Lumen takes over', (t) async {
     startPopOutWindow = () async => throw const ProcessException('vesper.exe', ['--popout']);
     await boot(t);
     final d = await popOutAt(t, const Duration(minutes: 10));

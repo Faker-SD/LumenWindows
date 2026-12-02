@@ -12,8 +12,8 @@ import 'package:window_manager/window_manager.dart';
 import '../core/data/settings_data.dart';
 import '../core/device.dart' show hasWindow, isTv;
 import '../core/pair.dart';
+import '../core/sync/lumen_sync.dart';
 import '../core/sync/vesper_account.dart';
-import '../core/sync/vesper_sync.dart';
 import '../ui/look.dart';
 
 /// Opens a [PairScreen] on top of everything. It reports through [onAdded] as
@@ -139,9 +139,9 @@ class _PairScreenState extends State<PairScreen> {
     String? problem;
     try {
       server = await widget.open(page);
-      problem = server == null ? 'Vesper can\'t find a network on this device. Connect to the same Wi-Fi as your phone, then try again.' : null;
+      problem = server == null ? 'Lumen can\'t find a network on this device. Connect to the same Wi-Fi as your phone, then try again.' : null;
     } catch (_) {
-      problem = 'Vesper could not open its page for your phone. Try again.';
+      problem = 'Lumen could not open its page for your phone. Try again.';
     }
     if (!mounted || run != _run) return unawaited(server?.close());
     if (server == null) return _set(_Stage.stopped, note: problem);
@@ -171,13 +171,13 @@ class _PairScreenState extends State<PairScreen> {
         // Left alone on this screen, the password doesn't stay in memory.
         _forget = Timer(pairLife, () {
           _form = null;
-          _set(_Stage.stopped, note: 'That took a while, so Vesper let go of what your phone sent.');
+          _set(_Stage.stopped, note: 'That took a while, so Lumen let go of what your phone sent.');
         });
         _set(_Stage.received);
       case PairEnd.expired:
         _set(_Stage.stopped, note: 'This code has expired.');
       case PairEnd.tooManyTries:
-        _set(_Stage.stopped, note: 'Vesper stopped listening after too many failed tries.');
+        _set(_Stage.stopped, note: 'Lumen stopped listening after too many failed tries.');
       case PairEnd.closed:
         break;
     }
@@ -187,7 +187,7 @@ class _PairScreenState extends State<PairScreen> {
     final form = _form;
     if (form == null) return;
     final s = context.storeOnce;
-    if (s.sameSource(form.guess) != null) return _set(_Stage.received, note: 'This source is already in Vesper.');
+    if (s.sameSource(form.guess) != null) return _set(_Stage.received, note: 'This source is already in Lumen.');
     _set(_Stage.checking);
     final check = await checkGuess(form.guess, client: widget.client);
     if (!mounted || _form != form) return;
@@ -208,7 +208,7 @@ class _PairScreenState extends State<PairScreen> {
     if (!mounted) return;
     if (said != null) return _set(_Stage.stopped, note: said);
     final nav = Navigator.of(context);
-    await VesperSync.running?.syncNow();
+    await LumenSync.running?.syncNow();
     if (!mounted) return;
     nav.pop();
     widget.onSignedIn?.call();
@@ -249,10 +249,10 @@ class _PairScreenState extends State<PairScreen> {
       children: [
         _title(widget.account ? 'Sign in with your phone' : 'Add with your phone'),
         const SizedBox(height: 10),
-        _body(widget.account ? 'Scan this code with your phone, then enter your Vesper username and password there.' : 'Scan this code with your phone, then enter your account there.'),
+        _body(widget.account ? 'Scan this code with your phone, then enter your Lumen username and password there.' : 'Scan this code with your phone, then enter your account there.'),
         const SizedBox(height: 10),
         _body('Your phone must be on the same Wi-Fi as this device.'),
-        if (Platform.isWindows) ...[const SizedBox(height: 10), _body('If Windows asks about Vesper, tick both boxes and press Allow.')],
+        if (Platform.isWindows) ...[const SizedBox(height: 10), _body('If Windows asks about Lumen, tick both boxes and press Allow.')],
         const SizedBox(height: 22),
         Text('Can\'t scan it? Type this into your phone\'s browser:', style: ts(14, c: Ink0.faint)),
         const SizedBox(height: 4),
@@ -263,7 +263,7 @@ class _PairScreenState extends State<PairScreen> {
           const SizedBox(height: 4),
           Text(
             Platform.isWindows
-                ? 'Check the phone is on this Wi-Fi, not mobile data or a guest network. Windows may also be blocking Vesper: open Windows Security, then Firewall & network protection, then Allow an app through firewall, and tick both boxes next to Vesper.'
+                ? 'Check the phone is on this Wi-Fi, not mobile data or a guest network. Windows may also be blocking Lumen: open Windows Security, then Firewall & network protection, then Allow an app through firewall, and tick both boxes next to Lumen.'
                 : 'Check the phone is on this Wi-Fi, not mobile data or a guest network.',
             style: ts(14, c: Ink0.dim),
           ),

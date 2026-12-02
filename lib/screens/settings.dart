@@ -144,7 +144,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
           ),
-          Padding(padding: const EdgeInsets.only(top: 6, left: 10), child: Text('Vesper $vesperVersion', style: ts(12, c: Ink0.faint))),
+          Padding(padding: const EdgeInsets.only(top: 6, left: 10), child: Text('Lumen $vesperVersion', style: ts(12, c: Ink0.faint))),
         ],
       ),
     );

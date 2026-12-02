@@ -186,7 +186,7 @@ class _WatchAddonsState extends State<WatchAddons> {
               children: [
                 Text('Addons', style: wt(34, w: FontWeight.w800, spacing: -0.8)),
                 const SizedBox(height: 6),
-                Text('Addons bring the lists, details and streams. Vesper asks each one straight from this device.', style: wt(15, c: W0.text2)),
+                Text('Addons bring the lists, details and streams. Lumen asks each one straight from this device.', style: wt(15, c: W0.text2)),
                 const SizedBox(height: 22),
                 _installCard(),
                 const SizedBox(height: 28),
@@ -309,7 +309,7 @@ class _WatchAddonsState extends State<WatchAddons> {
         _key(a, 'refresh', checking ? Icons.hourglass_top_rounded : Icons.refresh_rounded, 'Refresh', () => _check(a)),
         // Settings open in the browser, which only the PC has.
         // Two ways, the owner's ask (2026-11-10): inside Vesper, or in the browser as before.
-        if (m.configurable && highlightsPlayHere) _key(a, 'configure', Icons.tune_rounded, 'Configure in Vesper', () => _configureHere(a)),
+        if (m.configurable && highlightsPlayHere) _key(a, 'configure', Icons.tune_rounded, 'Configure in Lumen', () => _configureHere(a)),
         if (m.configurable && highlightsPlayHere) _key(a, 'configure-web', Icons.open_in_browser_rounded, 'Configure in browser', () => _configure(a)),
         _key(a, 'remove', Icons.delete_outline_rounded, 'Remove', () => _remove(a)),
       ],

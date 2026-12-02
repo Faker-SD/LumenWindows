@@ -5,7 +5,7 @@ import 'package:vesper/core/addons/vesper_catalog.dart' show discoverQuery;
 import 'package:vesper/core/addons/watch_collections.dart';
 
 void main() {
-  test('a Nuvio collections export reads as Vesper collections', () {
+  test('a Nuvio collections export reads as Lumen collections', () {
     final j = jsonDecode('''{"collections": [{"id": "c1", "title": "Discovery", "folders": [
       {"id": "f1", "title": "Latest horror", "tileShape": "poster", "coverImageUrl": "https://x.test/c.jpg", "hideTitle": true,
        "sources": [{"type": "series", "genre": "Horror", "addonId": "aio-metadata", "provider": "addon", "catalogId": "mdblist.128046"}]}]}]}''');
@@ -18,7 +18,7 @@ void main() {
     expect(f.sources.single.toJson(), {'addon': 'aio-metadata', 'type': 'series', 'catalog': 'mdblist.128046', 'genre': 'Horror'});
   });
 
-  test('Nuvio TMDB lists and AIOMetadata service lists become Vesper Catalog discover lists', () {
+  test('Nuvio TMDB lists and AIOMetadata service lists become Lumen Catalog discover lists', () {
     final tmdb = CollectionSource.fromJson({
       'provider': 'tmdb',
       'tmdbSourceType': 'DISCOVER',

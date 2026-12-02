@@ -160,7 +160,7 @@ class _WatchEditProfileState extends State<WatchEditProfile> {
     if (s.deleteProfile(p.id)) {
       widget.onBack();
     } else {
-      _say(s.profiles().length < 2 ? 'Vesper needs at least one profile.' : 'Keep at least one profile that is not Kids.');
+      _say(s.profiles().length < 2 ? 'Lumen needs at least one profile.' : 'Keep at least one profile that is not Kids.');
     }
   }
 

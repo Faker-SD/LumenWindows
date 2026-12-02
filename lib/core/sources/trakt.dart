@@ -38,7 +38,7 @@ class TraktClient {
     'Content-Type': 'application/json',
     'trakt-api-version': '2',
     'trakt-api-key': app.id,
-    'User-Agent': 'Vesper',
+    'User-Agent': 'Lumen',
     if (token != null) 'Authorization': 'Bearer $token',
   };
 
@@ -62,7 +62,7 @@ class TraktClient {
         401 => 'Trakt refused the sign-in.',
         403 => 'Trakt refused this app. Check its client id.',
         420 => 'Your Trakt account has reached its list limit.',
-        429 => 'Trakt asked Vesper to slow down.',
+        429 => 'Trakt asked Lumen to slow down.',
         _ => 'Trakt answered ${res.statusCode}.',
       };
       throw TraktFailure(why, status: res.statusCode);

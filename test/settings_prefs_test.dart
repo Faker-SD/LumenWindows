@@ -153,7 +153,7 @@ void main() {
   });
 
   group('look', () {
-    test('where Vesper opens', () {
+    test('where Lumen opens', () {
       expect(s.startPath(), '/home');
       s.db.execute("INSERT INTO source (id, name, type) VALUES (1, 'A', 'm3u')");
       expect(s.startPath(), '/home');
@@ -166,7 +166,7 @@ void main() {
       expect(s.startPath(), '/sports', reason: 'one game may be gone by the next launch');
     });
 
-    test('Movies & Shows can be where Vesper opens, and where it left off', () {
+    test('Movies & Shows can be where Lumen opens, and where it left off', () {
       expect(s.openOn, 'last', reason: 'with no TV source yet, Movies & Shows is the one place with anything');
       s.db.execute("INSERT INTO source (id, name, type) VALUES (1, 'A', 'm3u')");
       // On a PC with a TV source, Home (IPTV) is where it opens unless chosen (owner, 2026-11-09).
@@ -192,7 +192,7 @@ void main() {
       expect(s.startPath(), '/home');
     });
 
-    test('with addons and no TV source, Vesper opens on Movies & Shows and keeps its place there', () {
+    test('with addons and no TV source, Lumen opens on Movies & Shows and keeps its place there', () {
       s.db.execute('INSERT INTO addon (addon_key, manifest, pos, enabled, added_at) VALUES (?, ?, 1, 1, 0)', ['k', jsonEncode(fakeManifest)]);
       addTearDown(() => s.db.execute('DELETE FROM addon'));
       expect(s.startPath(), '/watch', reason: 'nothing remembered yet, and Movies & Shows is the one place with anything');

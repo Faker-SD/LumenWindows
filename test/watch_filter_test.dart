@@ -17,7 +17,7 @@ void main() {
   final vc = WatchFilterPlan.of([(7, AddonManifest.parse(catalogManifest())!)]);
   String paths(WatchFilterPlan plan, WatchFilter f) => [for (final s in plan.sources(f)) s.path(0)].join(' ');
 
-  test('with Vesper Catalog every menu shows, services in its own order', () {
+  test('with Lumen Catalog every menu shows, services in its own order', () {
     expect(vc.shown, isTrue);
     expect(vc.hasServices, isTrue);
     expect(vc.kinds, WatchKind.values);
@@ -113,7 +113,7 @@ void main() {
     expect(vc.matches(const MetaPreview(id: 'tt2', type: 'movie', name: 'B'), ['Comedy']), isFalse, reason: 'no genres known');
   });
 
-  test('without Vesper Catalog, Type and Genre come from lists that offer a genre, one list a genre', () {
+  test('without Lumen Catalog, Type and Genre come from lists that offer a genre, one list a genre', () {
     final plan = WatchFilterPlan.of([(3, AddonManifest.parse(fakeManifest)!)]);
     expect(plan.shown, isTrue);
     expect(plan.hasServices, isFalse);
@@ -131,7 +131,7 @@ void main() {
     expect(WatchFilterPlan.of(const []).shown, isFalse);
   });
 
-  group('Vesper Catalog asks TMDB', () {
+  group('Lumen Catalog asks TMDB', () {
     late List<Uri> asked;
     late VesperCatalogClient client;
     http.Response json(Object o) => http.Response(jsonEncode(o), 200, headers: {'content-type': 'application/json'});

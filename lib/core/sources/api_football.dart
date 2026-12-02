@@ -47,7 +47,7 @@ class ApiFootballClient {
     if (res.statusCode == 429) throw const ApiFootballFailure("This key has used today's requests. It starts again tomorrow.");
     if (res.statusCode != 200) throw ApiFootballFailure('API-Football answered with an error (${res.statusCode}).');
     final body = jsonDecode(res.body);
-    if (body is! Map) throw const ApiFootballFailure('API-Football sent a reply Vesper could not read.');
+    if (body is! Map) throw const ApiFootballFailure('API-Football sent a reply Lumen could not read.');
     // It reports a bad key or a used-up day inside a 200 reply.
     final errors = body['errors'];
     if (errors is Map && errors.isNotEmpty) {

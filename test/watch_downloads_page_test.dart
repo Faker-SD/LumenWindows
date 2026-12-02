@@ -75,7 +75,7 @@ void main() {
       routes: [
         ShellRoute(
           builder: (_, s, child) => Shell(path: s.uri.path, child: child),
-          routes: [GoRoute(path: '/home', pageBuilder: (_, s) => shellPage(s, const Text('Vesper home')))],
+          routes: [GoRoute(path: '/home', pageBuilder: (_, s) => shellPage(s, const Text('Lumen home')))],
         ),
         watchRoutes,
         GoRoute(
@@ -106,7 +106,7 @@ void main() {
     expect(find.text('Keep movies and episodes on this PC'), findsOneWidget);
     expect(find.text('Downloads'), findsWidgets, reason: 'the page, and its place in the side panel');
     await t.tap(find.text('Open folder'));
-    expect(shown.single, endsWith(p.join('Videos', 'Vesper')));
+    expect(shown.single, endsWith(p.join('Videos', 'Lumen')));
   });
 
   testWidgets('on its way first, then series, then movies, with sizes and free space', (t) async {

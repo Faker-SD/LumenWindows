@@ -437,14 +437,14 @@ void main() {
     });
 
     test('recordings kept inside it survive, with their parents', () async {
-      final inner = Directory(p.join(d.path, 'Vesper', 'rec'))..createSync(recursive: true);
+      final inner = Directory(p.join(d.path, 'Lumen', 'rec'))..createSync(recursive: true);
       final video = File(p.join(inner.path, 'a.ts'))..writeAsStringSync('v');
-      File(p.join(d.path, 'Vesper', 'stray.db')).writeAsStringSync('x');
+      File(p.join(d.path, 'Lumen', 'stray.db')).writeAsStringSync('x');
       File(p.join(d.path, 'vesper.db')).writeAsStringSync('x');
       Directory(p.join(d.path, 'profiles')).createSync();
       expect(await wipeAppData(d.path, keep: inner.path), isTrue);
       expect(video.existsSync(), isTrue);
-      expect(File(p.join(d.path, 'Vesper', 'stray.db')).existsSync(), isFalse);
+      expect(File(p.join(d.path, 'Lumen', 'stray.db')).existsSync(), isFalse);
       expect(File(p.join(d.path, 'vesper.db')).existsSync(), isFalse);
       expect(Directory(p.join(d.path, 'profiles')).existsSync(), isFalse);
     });

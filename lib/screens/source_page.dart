@@ -125,7 +125,7 @@ class _FilePickState extends State<_FilePick> {
       if (mounted) {
         setState(() {
           _rows = const [];
-          _error = 'Vesper cannot open this folder.';
+          _error = 'Lumen cannot open this folder.';
         });
       }
     }
@@ -284,7 +284,7 @@ class _SourcePageState extends State<SourcePage> {
 
   Future<void> _remove(Row0 r) async {
     final s = context.storeOnce;
-    final ok = await askFirst(context, 'Remove ${r['name']}?', 'Its channels, movies, series, stars and watch history leave Vesper, and its password is deleted from this PC. You can add the source again later.', 'Remove source');
+    final ok = await askFirst(context, 'Remove ${r['name']}?', 'Its channels, movies, series, stars and watch history leave Lumen, and its password is deleted from this PC. You can add the source again later.', 'Remove source');
     if (!ok) return;
     await s.forgetSource(widget.id);
     widget.onBack();
@@ -342,7 +342,7 @@ class _SourcePageState extends State<SourcePage> {
   Widget build(BuildContext context) {
     final s = context.store;
     final r = s.sourceRow(widget.id);
-    if (r == null) return const Blank('Source removed', 'This source is no longer in Vesper.');
+    if (r == null) return const Blank('Source removed', 'This source is no longer in Lumen.');
     final expires = r['expires_at'] as int?;
     final limit = r['stream_limit'] as int?;
     final icon = sourceIcons[r['icon']];
@@ -373,7 +373,7 @@ class _SourcePageState extends State<SourcePage> {
                 const Section('Sync and limits'),
                 SettingLine(
                   'Refresh every',
-                  note: 'Vesper reloads channels, movies and the guide on this schedule.',
+                  note: 'Lumen reloads channels, movies and the guide on this schedule.',
                   below: Wrap(
                     spacing: 6,
                     runSpacing: 6,

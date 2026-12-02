@@ -46,7 +46,7 @@ void main() {
           routes: [
             GoRoute(
               path: '/home',
-              pageBuilder: (_, s) => shellPage(s, TextButton(onPressed: () {}, child: const Text('Vesper home'))),
+              pageBuilder: (_, s) => shellPage(s, TextButton(onPressed: () {}, child: const Text('Lumen home'))),
             ),
           ],
         ),
@@ -119,18 +119,18 @@ void main() {
     expect(router.state.uri.path, '/watch');
     expect(find.byType(WatchShell), findsOneWidget);
     expect(find.byType(Shell), findsNothing);
-    for (final key in ['Home', 'Search', 'Settings', 'Back to Vesper']) {
+    for (final key in ['Home', 'Search', 'Settings', 'Back to Lumen']) {
       expect(find.bySemanticsLabel(key), findsOneWidget, reason: key);
     }
     await t.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('Back to Vesper goes back', (t) async {
+  testWidgets('Back to Lumen goes back', (t) async {
     final router = await boot(t, at: '/watch');
-    await t.tap(find.bySemanticsLabel('Back to Vesper'));
+    await t.tap(find.bySemanticsLabel('Back to Lumen'));
     await t.pump(const Duration(milliseconds: 400));
     expect(router.state.uri.path, '/home');
-    expect(find.text('Vesper home'), findsOneWidget);
+    expect(find.text('Lumen home'), findsOneWidget);
   });
 
   testWidgets('the panel moves between pages, and marks the one you are on', (t) async {
@@ -173,7 +173,7 @@ void main() {
     expect(t.getSize(panel).width, inExclusiveRange(WatchPanel.narrow, WatchPanel.wide), reason: 'it slides open');
     await t.pump(const Duration(milliseconds: 300));
     expect(t.getSize(panel).width, WatchPanel.wide);
-    for (final words in ['Movies & Shows', 'Home', 'Search', 'Settings', 'Back to Vesper']) {
+    for (final words in ['Movies & Shows', 'Home', 'Search', 'Settings', 'Back to Lumen']) {
       expect(inPanel(words), findsOneWidget, reason: words);
     }
     expect(t.getTopLeft(page).dx, WatchPanel.narrow, reason: 'it slides over the page, which does not move');
@@ -185,7 +185,7 @@ void main() {
     expect(inPanel('Home'), findsNothing);
   });
 
-  testWidgets('the app icon is Vesper gold until an accent is picked', (t) async {
+  testWidgets('the app icon is Lumen gold until an accent is picked', (t) async {
     await boot(t, at: '/watch');
     WatchMark mark() => t.widget<CustomPaint>(find.descendant(of: find.byType(WatchAppIcon), matching: find.byType(CustomPaint)).first).painter! as WatchMark;
     expect(store.watchLook.accent, WAccent.white);
@@ -266,7 +266,7 @@ void main() {
       expect(find.text('Who is watching?'), findsOneWidget);
       expect(find.text('Bea'), findsOneWidget);
       expect(find.byKey(const ValueKey('watch rail')), findsNothing, reason: 'nothing else to reach before a pick');
-      expect(find.bySemanticsLabel('Back to Vesper'), findsNothing);
+      expect(find.bySemanticsLabel('Back to Lumen'), findsNothing);
       expect(find.byKey(const ValueKey('watch panel')), findsNothing);
       // A Kids pick lands outside Movies & Shows.
       store.switchProfile(bea);
@@ -288,7 +288,7 @@ void main() {
           s.db.execute('INSERT INTO addon (addon_key, manifest, pos, enabled, added_at) VALUES (?, ?, 1, 1, 0)', ['k', jsonEncode(fakeManifest)]);
         },
       );
-      expect(find.text('Welcome to Vesper'), findsOneWidget);
+      expect(find.text('Welcome to Lumen'), findsOneWidget);
       await t.tap(find.text('Go to Movies & Shows'));
       await t.pump(const Duration(milliseconds: 400));
       expect(router.state.uri.path, '/watch');
@@ -297,7 +297,7 @@ void main() {
 
   testWidgets('with no addons the welcome does not offer Movies & Shows', (t) async {
     await boot(t, at: '/welcome');
-    expect(find.text('Welcome to Vesper'), findsOneWidget);
+    expect(find.text('Welcome to Lumen'), findsOneWidget);
     expect(find.text('Go to Movies & Shows'), findsNothing);
   });
 }

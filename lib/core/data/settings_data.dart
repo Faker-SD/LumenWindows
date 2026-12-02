@@ -85,7 +85,7 @@ SourceGuess guessSource(String raw) {
   final hasScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://').hasMatch(text);
   final u = Uri.tryParse(hasScheme ? text : 'http://$text');
   if (u == null) return notALink;
-  if (u.scheme != 'http' && u.scheme != 'https') return const SourceGuess(GuessKind.unknown, problem: 'Vesper needs a link that starts with http or https.');
+  if (u.scheme != 'http' && u.scheme != 'https') return const SourceGuess(GuessKind.unknown, problem: 'Lumen needs a link that starts with http or https.');
   final realHost = u.host == 'localhost' || u.host.contains('.') || u.host.contains(':') || u.hasPort;
   if (!realHost) return notALink;
 
@@ -327,7 +327,7 @@ extension SettingsData on Store {
     if (type == 'tuner') return checkTuner(r['host'] as String, client: client);
     if (type == 'm3u' || type == 'file') return type == 'file' ? checkFile(r['url'] as String) : checkPlaylist(r['url'] as String, client: client);
     final secret = password ?? await const FlutterSecureStorage().read(key: 'source-$id');
-    if (secret == null || secret.isEmpty) return SourceCheck(false, type == 'portal' ? 'Vesper no longer has the MAC address for this portal. Use Edit sign-in to enter it again.' : 'Vesper no longer has the password for this account. Use Edit sign-in to enter it again.');
+    if (secret == null || secret.isEmpty) return SourceCheck(false, type == 'portal' ? 'Lumen no longer has the MAC address for this portal. Use Edit sign-in to enter it again.' : 'Lumen no longer has the password for this account. Use Edit sign-in to enter it again.');
     final c = type == 'portal' ? await checkPortal(r['host'] as String, secret, client: client) : await checkAccount(r['host'] as String, r['username'] as String, secret, client: client);
     if (c.expiresAt != null || c.maxStreams != null) {
       db.execute('UPDATE source SET expires_at = COALESCE(?, expires_at), stream_limit = COALESCE(stream_limit, ?) WHERE id = ?', [c.expiresAt, c.maxStreams, id]);
@@ -476,7 +476,7 @@ const shortcutGroups = <(String, List<KeyHelp>)>[
     KeyHelp('Ctrl =, Ctrl Shift =', 'Larger interface', 'equal numpadAdd', cmd: Cmd.sizeUp),
     KeyHelp('Ctrl -, Ctrl Num -', 'Smaller interface', 'minus numpadSubtract', cmd: Cmd.sizeDown),
     KeyHelp('Ctrl 0, Ctrl Numpad 0', 'Reset interface size', 'digit0 numpad0', cmd: Cmd.sizeReset),
-    KeyHelp('No key', 'Close Vesper', '', cmd: Cmd.quit),
+    KeyHelp('No key', 'Close Lumen', '', cmd: Cmd.quit),
   ]),
   ('On the Live screen', [
     KeyHelp('0 to 9', 'Type a channel number', 'digit0 numpad0'),

@@ -1,5 +1,5 @@
 name: vesper
-description: "A new Flutter project."
+description: "Lumen for Windows, built on Vesper."
 publish_to: 'none'
 version: 1.0.3+21
 
@@ -9,6 +9,8 @@ environment:
 
 dependencies:
   crypto: ^3.0.8
+  # AES-GCM and PBKDF2 for the Live TV lists on the Lumen account (ADR 0020), as Lumen's phone app.
+  cryptography: ^2.7.0
   flutter:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
@@ -38,6 +40,7 @@ flutter:
   uses-material-design: true
   # Subtitle fonts, each free under the SIL Open Font License, whose text ships beside it.
   assets:
+    - assets/lumen_mark.png
     - assets/avatars/
     - assets/fonts/OFL-AtkinsonHyperlegible.txt
     - assets/fonts/OFL-Inter.txt

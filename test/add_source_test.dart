@@ -101,7 +101,7 @@ void main() {
     expect(s.sourceList().single['name'], 'Living room');
   });
 
-  testWidgets('no name keeps the name Vesper works out', (t) async {
+  testWidgets('no name keeps the name Lumen works out', (t) async {
     await boot(t, AddSourceForm(way: AddWay.signIn, onAdded: (_) {}, client: MockClient((_) async => http.Response(jsonEncode({'user_info': {'auth': 1, 'status': 'Active'}}), 200))));
     await t.enterText(find.ancestor(of: find.text('Server'), matching: find.byType(TextField)), 'fixture.test');
     await t.enterText(find.ancestor(of: find.text('Username'), matching: find.byType(TextField)), 'viewer');

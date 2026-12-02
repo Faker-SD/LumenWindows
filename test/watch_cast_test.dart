@@ -194,8 +194,8 @@ void main() {
       dir.deleteSync(recursive: true);
     });
 
-    test('asked once, then from memory; nothing without Vesper Catalog', () async {
-      expect(await s.watchCast(film: false, videoId: 'tt9100001:2:5'), isEmpty, reason: 'Vesper Catalog is not added');
+    test('asked once, then from memory; nothing without Lumen Catalog', () async {
+      expect(await s.watchCast(film: false, videoId: 'tt9100001:2:5'), isEmpty, reason: 'Lumen Catalog is not added');
       expect(asked, isEmpty);
       await s.addAddon(vesperCatalogLink);
       final first = await s.watchCast(film: false, videoId: 'tt9100001:2:5');

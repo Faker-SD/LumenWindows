@@ -29,7 +29,7 @@ class ForYouList extends StatelessWidget {
     final tail = maybe.isEmpty ? 0 : maybe.length;
     if (total == 0 && maybe.isEmpty) {
       return Blank(
-        noPlace ? 'Tell Vesper where you live' : 'Nothing for you yet',
+        noPlace ? 'Tell Lumen where you live' : 'Nothing for you yet',
         noPlace ? 'Your local stations, sports channels and the big national ones gather here.' : 'None of your sources carry the channels For You looks for. Add any channels you like.',
         action: noPlace ? Action0('Set up For You', main: true, onTap: () => showForYouSetup(context)) : Action0('Add channels', main: true, icon: Icons.add_rounded, onTap: () => showAddToForYou(context)),
       );
@@ -59,9 +59,9 @@ class ForYouList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (i == total) const _Heading('Maybe for you', note: 'Vesper is not sure about these. Keep the ones that are yours.'),
+            if (i == total) const _Heading('Maybe for you', note: 'Lumen is not sure about these. Keep the ones that are yours.'),
             tile(m, guess: true),
-            _Guess(id: m['id'] as String, why: why[m['id']] ?? 'Vesper could not tell where this station is from.'),
+            _Guess(id: m['id'] as String, why: why[m['id']] ?? 'Lumen could not tell where this station is from.'),
           ],
         );
       },
@@ -115,7 +115,7 @@ class _PlacePrompt extends StatelessWidget {
         children: [
           Icon(Icons.near_me_rounded, size: 18, color: context.accent),
           const SizedBox(width: 10),
-          Expanded(child: Text('Tell Vesper where you live, and your local stations come first.', style: ts(13.5, c: Ink0.dim))),
+          Expanded(child: Text('Tell Lumen where you live, and your local stations come first.', style: ts(13.5, c: Ink0.dim))),
           const SizedBox(width: 10),
           Tag('Set up', onTap: () => showForYouSetup(context)),
         ],

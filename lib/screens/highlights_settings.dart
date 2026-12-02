@@ -42,7 +42,7 @@ class _HighlightsSectionState extends State<HighlightsSection> {
     setState(() {
       _busy = false;
       _bad = problem != null;
-      _note = problem ?? 'Key saved. Official highlights now play inside Vesper.';
+      _note = problem ?? 'Key saved. Official highlights now play inside Lumen.';
       if (problem == null) {
         _set = true;
         _key.clear();
@@ -71,7 +71,7 @@ class _HighlightsSectionState extends State<HighlightsSection> {
   Widget _elsewhere() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Official highlights play in Vesper on a Windows PC, with a YouTube key added there. They are not available on this TV.', style: ts(14.5, c: Ink0.dim)),
+      Text('Official highlights play in Lumen on a Windows PC, with a YouTube key added there. They are not available on this TV.', style: ts(14.5, c: Ink0.dim)),
       if (_set == true) ...[
         const SizedBox(height: 14),
         SettingLine('YouTube key', note: 'Saved in your system keystore.', trailing: Action0('Remove', onTap: _remove)),
@@ -85,7 +85,7 @@ class _HighlightsSectionState extends State<HighlightsSection> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        'Add your own free YouTube Data API v3 key from Google Cloud and Official highlights on a finished game play inside Vesper: the first video YouTube finds for the two teams. Without a key, the button opens the search in your browser.',
+        'Add your own free YouTube Data API v3 key from Google Cloud and Official highlights on a finished game play inside Lumen: the first video YouTube finds for the two teams. Without a key, the button opens the search in your browser.',
         style: ts(14.5, c: Ink0.dim),
       ),
       const SizedBox(height: 14),
@@ -108,7 +108,7 @@ class _HighlightsSectionState extends State<HighlightsSection> {
       ],
       if (_note != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_note!, style: ts(14.5, c: _bad ? Ink0.live : Ink0.good))),
       const SizedBox(height: 22),
-      Text('Each search uses a little of the key\'s free daily allowance. Vesper searches once per game while it is open.', style: ts(13.5, c: Ink0.faint)),
+      Text('Each search uses a little of the key\'s free daily allowance. Lumen searches once per game while it is open.', style: ts(13.5, c: Ink0.faint)),
     ],
   );
 }

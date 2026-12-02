@@ -73,7 +73,7 @@ void main() {
       routes: [
         ShellRoute(
           builder: (_, s, child) => Shell(path: s.uri.path, child: child),
-          routes: [GoRoute(path: '/home', pageBuilder: (_, s) => shellPage(s, const Text('Vesper home')))],
+          routes: [GoRoute(path: '/home', pageBuilder: (_, s) => shellPage(s, const Text('Lumen home')))],
         ),
         watchRoutes,
       ],
@@ -173,7 +173,7 @@ void main() {
 
   testWidgets('a collection shows its folders as cards, and a card opens its titles from every list', (t) async {
     final router = await boot(t);
-    expect(find.text('Discover'), findsNothing, reason: 'the starting collections read Vesper Catalog, which is not here');
+    expect(find.text('Discover'), findsNothing, reason: 'the starting collections read Lumen Catalog, which is not here');
     store.setWatchCollections(const [
       WatchCollection(
         id: 'mine',

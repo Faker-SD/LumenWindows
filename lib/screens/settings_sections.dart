@@ -60,7 +60,7 @@ const settingsGroups = <(String?, List<String>)>[
 /// One line on what each section is for.
 const settingsBlurbs = {
   'Overview': 'Everything you can change, grouped the way you use it.',
-  'Account': 'Sign in to your Vesper account, and your sources, profiles and settings follow you to every device.',
+  'Account': 'Sign in to your Lumen account, and your sources, profiles and settings follow you to every device.',
   'Sources': 'Where your channels, movies and series come from.',
   'VPN for Live TV': 'Live TV through your VPN\'s proxy, Movies & Shows without.',
   'Channels': 'Which channels show, and in what order.',
@@ -68,17 +68,17 @@ const settingsBlurbs = {
   'Profiles': 'Separate stars and history for each person, and Kids mode.',
   'Movie details': 'Overviews, cast and backdrops, with your own key.',
   'Appearance': 'Theme, accent color and the side menu.',
-  'Interface': 'How big things are, where Vesper opens and how times read.',
+  'Interface': 'How big things are, where Lumen opens and how times read.',
   'Keyboard and input': 'Shortcuts, and changing any key.',
   'Playback': 'Episodes, buffering, picture, sound and subtitles.',
   'Recording': 'Where recordings go, and their extra time.',
   'Sports': 'How games and scores appear, and which feed comes first.',
   'For You': 'Where you live, and what gathers in For You.',
-  'Highlights': 'Game highlights inside Vesper, with your own YouTube key.',
+  'Highlights': 'Game highlights inside Lumen, with your own YouTube key.',
   'Player photos': 'Photos of the players ESPN has none of, with your own API-Football key.',
-  'Watch history': 'What Vesper remembers about what you watch.',
+  'Watch history': 'What Lumen remembers about what you watch.',
   'Privacy': 'Exactly what leaves this device, and deleting your data.',
-  'Storage': 'What Vesper keeps here, how much room it takes, and clearing it.',
+  'Storage': 'What Lumen keeps here, how much room it takes, and clearing it.',
   'Advanced': 'Backups, settings files, logs and the user agent.',
   'Support': 'Save a problem report you can read first.',
   'About': 'Version, what is new and licenses.',
@@ -92,7 +92,7 @@ const _searchable = <String, Map<String, String>>{
   'VPN for Live TV': {'Use a proxy for Live TV': 'vpn nordvpn socks5 socks http https proxy split tunnel blocked provider surfshark', 'Test': 'check connection ip country'},
   'Channels': {'Hidden channels': 'restore review show', 'Clean up channels': 'hide country language kind show everything again', 'Group order': 'sort arrange move'},
   'Appearance': {'Theme': 'dark black oled look nightfall harbor moss hearth plum', 'Accent color': 'theme colour look', 'Menu labels': 'sidebar side menu collapse icons only narrow', 'Side menu': 'menu items hide reorder order move reset', 'Movies and Series': 'movies series vod films shows library provider source menu home'},
-  'Interface': {'Interface size': 'zoom scale bigger smaller larger ctrl wheel percent', 'Density': 'compact comfortable large rows spacing room', 'Open Vesper on': 'start launch startup first screen last', 'Clock': '12 24 hour time am pm format', 'Guide layout': 'grid list', 'Guide rows': 'size compact standard large height', 'Guide style': 'channel numbers logos time left mark sports', 'Movies sort order': 'recently added title year rating', 'Series sort order': 'recently added title year rating', 'Home sections': 'customize reset rows layout', 'Clean up channel names': 'prefix country vip tags raw provider', 'Group channel copies': 'variants uhd fhd hd sd duplicates one row', 'Start Vesper with the TV': 'tv box boot power on wake startup launch automatically', 'Use Vesper as the home screen': 'home button launcher default apps tv box'},
+  'Interface': {'Interface size': 'zoom scale bigger smaller larger ctrl wheel percent', 'Density': 'compact comfortable large rows spacing room', 'Open Lumen on': 'start launch startup first screen last', 'Clock': '12 24 hour time am pm format', 'Guide layout': 'grid list', 'Guide rows': 'size compact standard large height', 'Guide style': 'channel numbers logos time left mark sports', 'Movies sort order': 'recently added title year rating', 'Series sort order': 'recently added title year rating', 'Home sections': 'customize reset rows layout', 'Clean up channel names': 'prefix country vip tags raw provider', 'Group channel copies': 'variants uhd fhd hd sd duplicates one row', 'Start Lumen with the TV': 'tv box boot power on wake startup launch automatically', 'Use Lumen as the home screen': 'home button launcher default apps tv box'},
   'Keyboard and input': {'Shortcuts': 'keys hotkeys f1 help list', 'Change a key': 'remap rebind assign custom', 'Reset all keys': 'default restore'},
   'Playback': {'Auto-play next episode': 'autoplay series binge', 'Next episode button': 'skip credits card', 'Open to last channel': 'instant start launch startup', 'Keep playing when I leave the player': 'pop out mini player picture in picture floating window', 'Buffer': 'cache seconds delay behind live interruptions', 'Live rewind buffer': 'memory timeshift rewind', 'Channel switching delay': 'zap zapping pause ms', 'Offer to switch freezing streams': 'stall buffering feed fallback', 'Check feeds before offering': 'spare stream background', 'Lower quality to stop buffering': 'resolution adaptive', 'Hide the controls after': 'timeout overlay never seconds', 'Show stream details': 'codec bitrate readout info', 'Resume': 'continue position', 'Deinterlace': 'combing interlaced picture', 'Picture shape': 'aspect ratio fit fill stretch 16:9 4:3', 'Zoom': 'crop picture', 'Preferred audio language': 'track sound dub', 'Previews start with sound': 'mute muted', 'Remember volume': 'level sound', 'Audio delay': 'sync lips lag', 'Volume boost': 'louder gain quiet', 'Dolby and DTS passthrough': 'surround receiver soundbar hdmi spdif optical', 'Preferred subtitle language': 'captions cc', 'Turn subtitles on automatically': 'captions cc', 'Subtitle size': 'captions text font', 'Subtitle color': 'captions text white yellow green cyan pink orange', 'Subtitle outline color': 'captions edge border black navy', 'Subtitle outline thickness': 'captions edge border stroke', 'Subtitle background box': 'captions shade opacity dark', 'Subtitle position': 'captions height', 'Video decoding': 'hardware software safe mode gpu green black broken', 'Simple rendering': 'flicker glitches graphics', 'Decoding threads': 'software cpu', 'Reset playback settings': 'default restore'},
   'Recording': {'Recordings folder': 'clips capture save choose open location', 'Start early': 'padding before', 'End late': 'padding after extra time'},
@@ -105,14 +105,14 @@ const _searchable = <String, Map<String, String>>{
   'Movie details': {'TMDB key': 'themoviedb api overview cast trailer rating backdrop'},
   'Highlights': {'YouTube key': 'google api video goals recap official highlights'},
   'Player photos': {'API-Football key': 'api sports lineup faces headshots pictures squad'},
-  'Privacy': {'What leaves this PC': 'telemetry tracking data network provider tmdb', 'Reset Vesper': 'delete everything erase wipe start over factory', 'Passwords and keys': 'keystore secrets'},
+  'Privacy': {'What leaves this PC': 'telemetry tracking data network provider tmdb', 'Reset Lumen': 'delete everything erase wipe start over factory', 'Passwords and keys': 'keystore secrets'},
   'Advanced': {'Back up': 'export save json preferences stars teams matches', 'Restore from a file': 'import load json', 'Daily backups': 'automatic seven restore go back', 'Export settings': 'move another pc json', 'Import settings': 'load', 'Detailed logging': 'debug verbose', 'Log files': 'open folder rotation', 'Default user agent': 'provider name sign in', 'Copy diagnostics': 'clipboard logs'},
   'Support': {'Report a problem': 'bug help logs diagnostics file'},
   'About': {'Version': 'legal build', 'What\'s new': 'changes release notes', 'Playback engine': 'mpv ffmpeg', 'Open-source licenses': 'license licence legal'},
 };
 
 /// Entries that only a TV shows.
-const _tvOnly = {'Start Vesper with the TV', 'Use Vesper as the home screen'};
+const _tvOnly = {'Start Lumen with the TV', 'Use Lumen as the home screen'};
 
 /// A section's name on screen. On a TV the shortcuts are a remote's.
 String sectionLabel(String name) => isTv && name == 'Keyboard and input' ? 'Remote' : name;

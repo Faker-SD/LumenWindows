@@ -78,8 +78,8 @@ void main() {
 
   testWidgets('with no box behind it, both switches show but cannot be turned on', (t) async {
     await _show(t, BoxSettings(box: TvBox(const MethodChannel('vesper/nobody'))));
-    expect(find.text('Start Vesper with the TV'), findsOneWidget);
-    expect(find.text('Use Vesper as the home screen'), findsOneWidget);
+    expect(find.text('Start Lumen with the TV'), findsOneWidget);
+    expect(find.text('Use Lumen as the home screen'), findsOneWidget);
     expect(find.textContaining('Works on an Android TV box'), findsNWidgets(2));
     expect(t.widget<Switch>(find.byKey(const Key('box-start'))).onChanged, isNull);
     expect(t.widget<Switch>(find.byKey(const Key('box-home'))).onChanged, isNull);
@@ -103,7 +103,7 @@ void main() {
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pumpAndSettle();
     expect(find.text('Allow'), findsNothing);
-    expect(find.text('Vesper opens when the box starts or the TV wakes from sleep.'), findsOneWidget);
+    expect(find.text('Lumen opens when the box starts or the TV wakes from sleep.'), findsOneWidget);
   });
 
   testWidgets('a box that hides that setting says so', (t) async {
@@ -128,7 +128,7 @@ void main() {
   testWidgets('a box that asks which home screen offers Choose', (t) async {
     _Box(t, _googleTv(home: true, goes: 'ask'));
     await _show(t, BoxSettings(box: TvBox(_Box.channel)));
-    expect(find.text('Press Home and pick Vesper, then Always.'), findsOneWidget);
+    expect(find.text('Press Home and pick Lumen, then Always.'), findsOneWidget);
     expect(find.text('Choose'), findsOneWidget);
   });
 

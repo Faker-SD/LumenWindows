@@ -156,7 +156,7 @@ class _TvShellState extends State<TvShell> {
   Future<void> _askToLeave() async {
     if (_asking) return;
     _asking = true;
-    final leave = await askFirst(context, 'Leave Vesper?', 'Anything recording stops when Vesper closes.', 'Leave');
+    final leave = await askFirst(context, 'Leave Lumen?', 'Anything recording stops when Lumen closes.', 'Leave');
     _asking = false;
     if (!leave) return;
     if (hasWindow) {

@@ -68,7 +68,7 @@ class _WelcomeFlowState extends State<WelcomeFlow> {
                 children: [
                   const VesperLogo(height: 40, words: false),
                   const SizedBox(height: 16),
-                  Text('Welcome to Vesper', style: ts(32, w: FontWeight.w700)),
+                  Text('Welcome to Lumen', style: ts(32, w: FontWeight.w700)),
                   const SizedBox(height: 10),
                   Text('A player for the IPTV service you already have. It has no channels of its own.', style: ts(16, c: Ink0.dim)),
                   const SizedBox(height: 26),

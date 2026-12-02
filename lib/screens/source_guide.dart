@@ -110,7 +110,7 @@ class _GuideEditorState extends State<_GuideEditor> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('An XMLTV link or file, plain or gzipped. Vesper checks it first.', style: ts(14.5, c: Ink0.dim)),
+          Text('An XMLTV link or file, plain or gzipped. Lumen checks it first.', style: ts(14.5, c: Ink0.dim)),
           const SizedBox(height: 14),
           TvField(
             open: true,
@@ -179,7 +179,7 @@ class GuidePanel extends StatelessWidget {
           TextButton(onPressed: () => showGuideEditor(context, sourceId, row: g), child: Text('Change', style: ts(14, w: FontWeight.w500, c: context.accent))),
           TextButton(
             onPressed: () async {
-              final ok = await askFirst(context, 'Remove this guide?', 'Vesper stops loading it. What it already brought stays in the guide until those programmes end.', 'Remove guide');
+              final ok = await askFirst(context, 'Remove this guide?', 'Lumen stops loading it. What it already brought stays in the guide until those programmes end.', 'Remove guide');
               if (ok) s.removeGuide(g['id'] as int);
             },
             child: Text('Remove', style: ts(14, w: FontWeight.w500, c: context.accent)),

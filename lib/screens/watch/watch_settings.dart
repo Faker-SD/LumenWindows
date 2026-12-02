@@ -675,7 +675,7 @@ class _BadgesState extends State<_Badges> {
           ),
           if (s.badgesOn) ...[
             const SizedBox(height: 14),
-            Text(own ? 'Your own badges are in use, before Vesper\'s.' : 'Your own badges: a JSON file\'s path, a web address to one, or the JSON itself.', style: wt(13, c: W0.text2)),
+            Text(own ? 'Your own badges are in use, before Lumen\'s.' : 'Your own badges: a JSON file\'s path, a web address to one, or the JSON itself.', style: wt(13, c: W0.text2)),
             const SizedBox(height: 4),
             Text('[{"pattern": "remux", "label": "REMUX", "color": "#D4A84A"}]   ·   {"builtIn": false, "badges": [...]} uses only yours', style: wt(12, c: W0.text3)),
             const SizedBox(height: 10),
@@ -705,7 +705,7 @@ class _BadgesState extends State<_Badges> {
                     'Remove mine',
                     onTap: () => setState(() {
                       s.clearBadges();
-                      _note = 'Back to Vesper\'s badges.';
+                      _note = 'Back to Lumen\'s badges.';
                     }),
                   ),
                 ],

@@ -22,6 +22,6 @@ void main() {
     }
     await t.pumpWidget(MaterialApp(theme: buildTheme(accentFrom(null)), home: const Scaffold(body: VesperLogo(words: false))));
     expect(find.text('VESPER'), findsNothing);
-    expect(find.bySemanticsLabel('Vesper'), findsOneWidget);
+    expect(find.bySemanticsLabel('Lumen'), findsOneWidget);
   });
 }

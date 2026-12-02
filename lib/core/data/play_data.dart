@@ -176,7 +176,7 @@ class StreamStats {
   /// row that somehow reads like an address is dropped, so neither a stream's
   /// URL nor a host or password can travel with it.
   String report() => [
-    'Vesper stream stats',
+    'Lumen stream stats',
     for (final (name, value) in rows())
       if (!_addressy.hasMatch(value)) '$name: $value',
   ].join('\n');

@@ -17,7 +17,7 @@ void main() {
     'version': version,
     'notes': 'Updates in the app.',
     'windows': {'url': 'https://github.com/Anarr9/vesper-releases/releases/download/v$version/Vesper-Setup.exe', 'sha256': sha ?? apkSha, 'size': apk.length},
-    'android': {'url': 'https://github.com/Anarr9/vesper-releases/releases/download/v$version/Vesper.apk', 'sha256': sha ?? apkSha, 'size': apk.length},
+    'android': {'url': 'https://github.com/Anarr9/vesper-releases/releases/download/v$version/Lumen.apk', 'sha256': sha ?? apkSha, 'size': apk.length},
   };
 
   test('versions compare by number, not by text', () {
@@ -59,7 +59,7 @@ void main() {
     var hidden = false;
     Future<void> show(Update u) => t.pumpWidget(MaterialApp(theme: buildTheme(accentFrom(null)), home: Scaffold(body: Align(alignment: Alignment.topCenter, child: UpdateLine(update: u, onHide: () => hidden = true)))));
     await show(updateFrom(feed(), platform: 'windows', current: '0.1.0')!);
-    expect(find.text('Vesper 0.2.0 is ready'), findsOneWidget);
+    expect(find.text('Lumen 0.2.0 is ready'), findsOneWidget);
     expect(find.text('Update now'), findsOneWidget);
     expect(find.byType(Dialog), findsNothing, reason: 'a line, not a pop-up');
     await t.tap(find.bySemanticsLabel('Not now'));

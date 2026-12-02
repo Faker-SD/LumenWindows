@@ -36,7 +36,7 @@ void main() {
     expect(videoExtension(null), '.mkv');
   });
 
-  test('the folder starts in Videos, Vesper', () {
-    expect(defaultDownloadRoot(), endsWith(path(['Videos', 'Vesper'])));
+  test('the folder starts in Videos, Lumen', () {
+    expect(defaultDownloadRoot(), endsWith(path(['Videos', 'Lumen'])));
   });
 }

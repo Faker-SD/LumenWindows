@@ -20,7 +20,7 @@ void main() {
     expect(recognize('Doctor Who Channel', null), isNull);
   });
 
-  test('a network and a city Vesper has no station for is still local and sure', () {
+  test('a network and a city Lumen has no station for is still local and sure', () {
     final m = recognize('CBS Valdosta', null)!;
     expect((m.kind, m.network, m.sure), ('local', 'cbs', true));
     expect(m.key, 'cbs@Valdosta,GA');

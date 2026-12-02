@@ -51,22 +51,22 @@ class _BoxSettingsState extends State<BoxSettings> {
   }
 
   String _startNote(BoxState? b) {
-    if (b == null) return 'Opens Vesper when the TV turns on. Works on an Android TV box.';
-    if (!b.startWithTv) return 'Opens Vesper when the box starts or the TV wakes from sleep, in place of the box\'s own home screen.';
-    if (!b.canOpenItself) return 'One more step: let Vesper open over other apps, so it can come up by itself.';
-    return 'Vesper opens when the box starts or the TV wakes from sleep.';
+    if (b == null) return 'Opens Lumen when the TV turns on. Works on an Android TV box.';
+    if (!b.startWithTv) return 'Opens Lumen when the box starts or the TV wakes from sleep, in place of the box\'s own home screen.';
+    if (!b.canOpenItself) return 'One more step: let Lumen open over other apps, so it can come up by itself.';
+    return 'Lumen opens when the box starts or the TV wakes from sleep.';
   }
 
   String _homeNote(BoxState? b) {
-    if (b == null) return 'Lets the Home button bring you to Vesper. Works on an Android TV box.';
-    if (!b.home) return 'Lets the Home button bring you to Vesper. An Apps page joins the menu, so your other apps are still a press away.';
+    if (b == null) return 'Lets the Home button bring you to Lumen. Works on an Android TV box.';
+    if (!b.home) return 'Lets the Home button bring you to Lumen. An Apps page joins the menu, so your other apps are still a press away.';
     return switch (b.homeGoes) {
-      HomeGoes.vesper => 'The Home button opens Vesper. Your other apps are on the Apps page.',
-      HomeGoes.ask => 'Press Home and pick Vesper, then Always.',
+      HomeGoes.vesper => 'The Home button opens Lumen. Your other apps are on the Apps page.',
+      HomeGoes.ask => 'Press Home and pick Lumen, then Always.',
       HomeGoes.box => switch (b.kind) {
-        BoxKind.fire => 'Fire TV keeps the Home button for its own screen, and Amazon does not let apps change that. Start Vesper with the TV may still help.',
-        BoxKind.googleTv || BoxKind.androidTv => 'This box keeps the Home button for its own screen. To change that, install Button Mapper from the box\'s Play Store and set the Home button to open Vesper.',
-        BoxKind.other => 'This box keeps the Home button for its own screen. Its settings may let you choose Vesper instead.',
+        BoxKind.fire => 'Fire TV keeps the Home button for its own screen, and Amazon does not let apps change that. Start Lumen with the TV may still help.',
+        BoxKind.googleTv || BoxKind.androidTv => 'This box keeps the Home button for its own screen. To change that, install Button Mapper from the box\'s Play Store and set the Home button to open Lumen.',
+        BoxKind.other => 'This box keeps the Home button for its own screen. Its settings may let you choose Lumen instead.',
       },
     };
   }
@@ -81,7 +81,7 @@ class _BoxSettingsState extends State<BoxSettings> {
 
       children: [
         SettingLine(
-          'Start Vesper with the TV',
+          'Start Lumen with the TV',
           note: _startNote(b),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -92,7 +92,7 @@ class _BoxSettingsState extends State<BoxSettings> {
           ),
         ),
         SettingLine(
-          'Use Vesper as the home screen',
+          'Use Lumen as the home screen',
           note: _homeNote(b),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,

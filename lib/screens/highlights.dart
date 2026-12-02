@@ -155,7 +155,7 @@ class _HighlightsCardState extends State<HighlightsCard> {
                   const SizedBox(height: 10),
                   Text(
                     !here
-                        ? 'Highlights play in Vesper on a Windows PC. They are not available on this TV.'
+                        ? 'Highlights play in Lumen on a Windows PC. They are not available on this TV.'
                         : ask
                         ? 'Play highlights here with your own free YouTube key.'
                         : (_none ? 'The highlights of this match are not on YouTube yet. Try again a little later.' : 'From YouTube'),

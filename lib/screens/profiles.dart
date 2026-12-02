@@ -212,7 +212,7 @@ Future<void> _delete(BuildContext context, Profile p) async {
   if (!await _unlocked(context) || !context.mounted) return;
   final ok = await askFirst(context, 'Delete ${p.name}?', 'Their saved titles, watch history, resume points and followed teams go too. This cannot be undone. Sources and everything else stay.', 'Delete');
   if (!ok || !context.mounted) return;
-  if (!s.deleteProfile(p.id)) tell(context, s.profiles().length < 2 ? 'Vesper needs at least one profile.' : _keepOneOrdinary);
+  if (!s.deleteProfile(p.id)) tell(context, s.profiles().length < 2 ? 'Lumen needs at least one profile.' : _keepOneOrdinary);
 }
 
 /// Moves to [p], asking for the PIN when a Kids profile is being left.

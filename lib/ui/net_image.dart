@@ -100,7 +100,7 @@ HttpClient get _http {
       ..connectionTimeout = const Duration(seconds: 25);
     try {
       _client!.idleTimeout = const Duration(seconds: 5);
-      _client!.userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Vesper';
+      _client!.userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Lumen';
     } on Object {
       // A test's stand-in client has no name to set.
     }
@@ -313,7 +313,7 @@ class _NetImageState extends State<NetImage> {
     if (_hostsTold.add(host)) vlog.info('image', 'A picture from $host did not load (${error is NetworkImageLoadException ? 'it answered ${error.statusCode}' : error.runtimeType})');
     if (error is _NotAPicture && !_told) {
       _told = true;
-      vlog.info('image', error.svg ? 'A logo is an SVG drawing, which Vesper cannot show' : 'A logo address gave back something that is not a picture');
+      vlog.info('image', error.svg ? 'A logo is an SVG drawing, which Lumen cannot show' : 'A logo address gave back something that is not a picture');
     }
     if (!gone && _tries < _retries && !(_timer?.isActive ?? false)) {
       vlog.info('image', 'A logo did not load (${error.runtimeType}); trying again');

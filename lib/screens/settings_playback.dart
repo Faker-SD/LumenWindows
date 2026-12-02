@@ -55,7 +55,7 @@ class PlaybackSection extends StatelessWidget {
           children: [
             SettingLine(
               'Open to last channel',
-              note: 'Vesper starts in the player on the channel you watched last. If that channel can\'t open, you land on Home.',
+              note: 'Lumen starts in the player on the channel you watched last. If that channel can\'t open, you land on Home.',
               trailing: Switch(value: s.openLast, onChanged: (v) => s.setPref(openLastPref, v ? '1' : '0')),
             ),
             // A floating window needs a mouse, and a second picture is too much for a TV box.
@@ -83,7 +83,7 @@ class PlaybackSection extends StatelessWidget {
                 onUp: p.zapDelayMs >= zapMostMs ? null : () => s.setPref(zapDelayPref, '${p.zapDelayMs + zapStepMs}'),
               ),
             ),
-            _flip(s, 'Offer to switch freezing streams', 'When a stream keeps freezing, Vesper offers another feed of the same channel.', offerSwitchPref),
+            _flip(s, 'Offer to switch freezing streams', 'When a stream keeps freezing, Lumen offers another feed of the same channel.', offerSwitchPref),
             _flip(s, 'Check feeds before offering', 'Briefly asks up to three other feeds which ones answer. Only when your account has a spare stream.', checkFeedsPref),
             _flip(s, 'Smooth motion', 'Times each frame to your screen and blends between them, so a film made at 24 frames runs more evenly on a 60 Hz screen. On some computers the sound drifts behind the picture with it: then leave it off. Applies to the next stream.', smoothPref, on: false),
             _flip(s, 'Lower quality to stop buffering', 'When no other feed helps, drops to a lower quality of the same stream until you change channel.', lowerQualityPref),
@@ -91,7 +91,7 @@ class PlaybackSection extends StatelessWidget {
               _flip(
                 s,
                 'Keep the last few minutes for clips',
-                'Live channels play through Vesper on this ${isTv ? 'device' : 'PC'}, which keeps about five minutes on disk so Clip can save what you just watched. Still one connection to your provider. Turn off if a channel plays worse with it.',
+                'Live channels play through Lumen on this ${isTv ? 'device' : 'PC'}, which keeps about five minutes on disk so Clip can save what you just watched. Still one connection to your provider. Turn off if a channel plays worse with it.',
                 clipBufferPref,
               ),
             SettingLine(

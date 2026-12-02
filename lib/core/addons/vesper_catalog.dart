@@ -327,8 +327,8 @@ class VesperCatalogClient extends AddonClient {
     return {
       'id': 'vesper.catalog',
       'version': '1.0.0',
-      'name': 'Vesper Catalog',
-      'description': 'Lists, details and pictures from TMDB, built into Vesper.',
+      'name': 'Lumen Catalog',
+      'description': 'Lists, details and pictures from TMDB, built into Lumen.',
       'types': ['movie', 'series'],
       'idPrefixes': ['tt'],
       'resources': ['catalog', 'meta'],
@@ -444,7 +444,7 @@ class VesperCatalogClient extends AddonClient {
       'append_to_response': media == 'movie' ? 'credits,images,videos,release_dates' : 'content_ratings,external_ids,aggregate_credits,images,videos',
       'include_image_language': 'en,null',
     }, soon: true);
-    if (d is! Map) throw const TmdbFailure('TMDB sent a reply Vesper could not read.');
+    if (d is! Map) throw const TmdbFailure('TMDB sent a reply Lumen could not read.');
     if (media == 'movie') return {'meta': movieMeta(imdb, d, region)};
     final numbers = [
       for (final s in d['seasons'] is List ? d['seasons'] as List : const [])

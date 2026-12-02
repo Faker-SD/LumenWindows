@@ -231,10 +231,10 @@ void main() {
     });
 
     test('refuses other files with a plain message and changes nothing', () {
-      expect(applyBackup(db, 'not json').error, contains('not a Vesper backup'));
-      expect(applyBackup(db, '{"app":"other","version":1}').error, contains('not a Vesper backup'));
-      expect(applyBackup(db, '[1,2]').error, contains('not a Vesper backup'));
-      expect(applyBackup(db, '{"app":"vesper","version":99}').error, contains('newer Vesper'));
+      expect(applyBackup(db, 'not json').error, contains('not a Lumen backup'));
+      expect(applyBackup(db, '{"app":"other","version":1}').error, contains('not a Lumen backup'));
+      expect(applyBackup(db, '[1,2]').error, contains('not a Lumen backup'));
+      expect(applyBackup(db, '{"app":"vesper","version":99}').error, contains('newer Lumen'));
       expect(q(db, 'SELECT * FROM pref'), isEmpty);
     });
   });

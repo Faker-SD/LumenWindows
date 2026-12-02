@@ -134,7 +134,7 @@ String? _pickTrailer(List<Map<String, Object?>> videos) {
 /// Reads one details reply, sent with credits, videos and recommendations.
 TmdbDetails parseDetails(String body) {
   final j = jsonDecode(body);
-  if (j is! Map || j['id'] is! int) throw const TmdbFailure('TMDB sent a reply Vesper could not read.');
+  if (j is! Map || j['id'] is! int) throw const TmdbFailure('TMDB sent a reply Lumen could not read.');
   final votes = (j['vote_count'] as num?) ?? 0;
   final score = j['vote_average'];
   final path = j['backdrop_path'];
@@ -167,7 +167,7 @@ class TmdbClient {
       return await _client.get(uri, headers: {'Accept': 'application/json', if (_isToken) 'Authorization': 'Bearer $key'}).timeout(_wait);
     } catch (_) {
       // The error would quote the address, and the address holds the key.
-      throw const TmdbFailure('Vesper could not reach TMDB.', unreachable: true);
+      throw const TmdbFailure('Lumen could not reach TMDB.', unreachable: true);
     }
   }
 
@@ -187,7 +187,7 @@ class TmdbClient {
       // hold up the screen while read.
       return body.length > _readAwayAt ? await Isolate.run(() => jsonDecode(body)) : jsonDecode(body);
     } catch (_) {
-      throw const TmdbFailure('TMDB sent a reply Vesper could not read.');
+      throw const TmdbFailure('TMDB sent a reply Lumen could not read.');
     }
   }
 
@@ -220,7 +220,7 @@ class TmdbClient {
     } on TmdbFailure {
       rethrow;
     } catch (_) {
-      throw const TmdbFailure('TMDB sent a reply Vesper could not read.');
+      throw const TmdbFailure('TMDB sent a reply Lumen could not read.');
     }
   }
 

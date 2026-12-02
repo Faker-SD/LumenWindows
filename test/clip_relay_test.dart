@@ -109,7 +109,7 @@ void main() {
     String channel() => 'http://127.0.0.1:${provider.port}/live/viewer/secret-pass/123.ts';
 
     Future<HttpClientResponse> get(String url) async {
-      final c = HttpClient()..userAgent = 'VesperTest/1';
+      final c = HttpClient()..userAgent = 'LumenTest/1';
       final req = await c.getUrl(Uri.parse(url))..followRedirects = false;
       return req.close();
     }
@@ -121,7 +121,7 @@ void main() {
       final res = await get(local);
       final got = await res.fold<List<int>>([], (a, b) => a..addAll(b));
       expect(got, body);
-      expect(agents.single, 'VesperTest/1', reason: 'the provider sees what the player would have sent');
+      expect(agents.single, 'LumenTest/1', reason: 'the provider sees what the player would have sent');
       expect(relay.clippable, isTrue);
       final out = p.join(dir.path, 'c.ts');
       expect(await relay.buffer!.save(0, DateTime.now().millisecondsSinceEpoch + 1000, out), isTrue);

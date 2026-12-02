@@ -152,7 +152,7 @@ class _AddSourceFormState extends State<AddSourceForm> {
       _error = why;
     });
     if (await s.sameSourceNow(g) != null) {
-      if (mounted) stop('This source is already in Vesper.');
+      if (mounted) stop('This source is already in Lumen.');
       return;
     }
     final check = await checkGuess(g, client: widget.client);
@@ -171,7 +171,7 @@ class _AddSourceFormState extends State<AddSourceForm> {
 
   String? _hint() => switch (_guess.kind) {
     GuessKind.account => 'Account link: ${_guess.username} on ${_guess.hostName}. The password goes to your system keystore, and the link is not kept.',
-    GuessKind.playlist => 'Playlist link. Vesper will check it before saving.',
+    GuessKind.playlist => 'Playlist link. Lumen will check it before saving.',
     GuessKind.server => 'Server address. Enter your login to continue.',
     GuessKind.file => 'Playlist file on this PC.',
     GuessKind.unknown => _guess.problem,
@@ -220,7 +220,7 @@ class _AddSourceFormState extends State<AddSourceForm> {
     final text = switch (_way) {
       AddWay.paste => _hint(),
       AddWay.portal => 'The portal address from your provider, and the MAC address it was set up for.',
-      AddWay.tuner => 'An HDHomeRun style antenna tuner on your network. Vesper asks only the address you enter.',
+      AddWay.tuner => 'An HDHomeRun style antenna tuner on your network. Lumen asks only the address you enter.',
       AddWay.backup => 'A backup brings back your settings and followed teams. It holds no sign-ins, so add your source too, then restore again for stars and matches.',
       _ => null,
     };

@@ -68,7 +68,7 @@ class _WatchCollectionsPageState extends State<WatchCollectionsPage> {
         }),
       ),
     );
-    _say('Copied ${_plural(_list.length, 'collection')}. Paste them into another profile or the Vesper Setup page.');
+    _say('Copied ${_plural(_list.length, 'collection')}. Paste them into another profile or the Lumen Setup page.');
   }
 
   Future<void> _paste() async {
@@ -80,7 +80,7 @@ class _WatchCollectionsPageState extends State<WatchCollectionsPage> {
     } on Object {
       got = [];
     }
-    if (got.isEmpty) return _say('The clipboard holds no collections. Copy them first, here or on the Vesper Setup page.');
+    if (got.isEmpty) return _say('The clipboard holds no collections. Copy them first, here or on the Lumen Setup page.');
     if (!mounted || !await _sure('Paste ${_plural(got.length, 'collection')}?', 'Collections with the same ID are replaced; the others are added at the end.', 'Paste')) return;
     final l = [..._list];
     for (final c in got) {
@@ -94,7 +94,7 @@ class _WatchCollectionsPageState extends State<WatchCollectionsPage> {
   Future<void> _reset() async {
     if (!await _sure('Start over?', 'Your collections go, and Discover, Platform Streaming and Genres come back.', 'Start over')) return;
     _save(defaultCollections);
-    _say('Back to the collections Vesper starts with.');
+    _say('Back to the collections Lumen starts with.');
   }
 
   void _new() => setState(() {
@@ -150,7 +150,7 @@ class _WatchCollectionsPageState extends State<WatchCollectionsPage> {
           style: wt(12.5, w: FontWeight.w700, c: W0.text3, spacing: 1.6),
         ),
         const SizedBox(height: 10),
-        if (l.isEmpty) Text('None yet. Make one, or start over to get Vesper\'s.', style: wt(14, c: W0.text3)),
+        if (l.isEmpty) Text('None yet. Make one, or start over to get Lumen\'s.', style: wt(14, c: W0.text3)),
         for (final (i, c) in l.indexed)
           _ListCard(
             key: ValueKey('collection ${c.id}'),

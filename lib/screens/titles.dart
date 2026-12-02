@@ -447,7 +447,7 @@ class _MovieDetailsSectionState extends State<MovieDetailsSection> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Add your own free key from themoviedb.org and title pages gain an overview, rating, cast, a trailer and more like this. Without a key, Vesper sends nothing there and title pages stay as they are.', style: ts(14.5, c: Ink0.dim)),
+      Text('Add your own free key from themoviedb.org and title pages gain an overview, rating, cast, a trailer and more like this. Without a key, Lumen sends nothing there and title pages stay as they are.', style: ts(14.5, c: Ink0.dim)),
       const SizedBox(height: 14),
       if (_set == true)
         SettingLine('TMDB key', note: 'Saved in your system keystore.', trailing: Action0('Remove', onTap: _remove))

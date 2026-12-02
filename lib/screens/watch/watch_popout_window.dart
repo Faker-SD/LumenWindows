@@ -48,7 +48,7 @@ Future<void> runPopOutWindow() async {
     WindowOptions(
       size: place == null ? _startSize : Size(place[2], place[3]),
       minimumSize: _leastSize,
-      title: 'Vesper',
+      title: 'Lumen',
       titleBarStyle: TitleBarStyle.hidden,
       backgroundColor: Colors.black,
       alwaysOnTop: true,
@@ -72,7 +72,7 @@ Future<void> runPopOutWindow() async {
   runApp(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Vesper',
+      title: 'Lumen',
       // The main window's progress color, so the timeline matches it.
       theme: buildTheme(first.tint == null ? accentFrom(null) : Color(first.tint!)),
       home: _PopWindow(inbox: inbox, first: first),

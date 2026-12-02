@@ -76,7 +76,7 @@ class ScrubThumbs {
   final shown = ValueNotifier<bool>(false);
 
   Future<void> _open(Duration at) async {
-    final p = _p = Player(configuration: const PlayerConfiguration(muted: true, bufferSize: 4 * 1048576, title: 'Vesper bar'));
+    final p = _p = Player(configuration: const PlayerConfiguration(muted: true, bufferSize: 4 * 1048576, title: 'Lumen bar'));
     _c = VideoController(p, configuration: const VideoControllerConfiguration(width: 320, height: 180, hwdec: 'auto-safe'));
     final mpv = p.platform as NativePlayer?;
     for (final (k, v) in [('aid', 'no'), ('sid', 'no'), ('hr-seek', 'no'), ('vd-lavc-skiploopfilter', 'all'), ('vd-lavc-fast', 'yes'), ('demuxer-readahead-secs', '1'), ('cache-secs', '2')]) {

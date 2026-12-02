@@ -71,9 +71,9 @@ String buildReport({required String version, required String system, required Ma
   final had = sources.entries.map((e) => '${e.value} ${e.key}').join(', ');
   final items = library.entries.map((e) => '${e.value} ${e.key}').join(', ');
   return [
-    'Vesper problem report',
+    'Lumen problem report',
     'Made ${(now ?? DateTime.now()).toIso8601String()}',
-    'Vesper $version on $system',
+    'Lumen $version on $system',
     'Sources: ${had.isEmpty ? 'none' : had}',
     'Library: ${items.isEmpty ? 'empty' : items}',
     '',

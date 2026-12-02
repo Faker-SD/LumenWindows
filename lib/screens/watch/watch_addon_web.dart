@@ -77,7 +77,7 @@ class _AddonWebState extends State<_AddonWeb> {
       await _web.loadUrl(widget.page);
       if (mounted) setState(() => _ready = true);
     } catch (_) {
-      if (mounted) setState(() => _problem = 'This page could not open inside Vesper. Use Configure in browser instead.');
+      if (mounted) setState(() => _problem = 'This page could not open inside Lumen. Use Configure in browser instead.');
     }
   }
 
@@ -111,7 +111,7 @@ class _AddonWebState extends State<_AddonWeb> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Configure ${widget.name}', style: ts(20, w: FontWeight.w700)),
-                        Text('Change what you like, then press the page\'s own Install or Save: Vesper updates the addon by itself.', style: ts(13, c: Ink0.dim)),
+                        Text('Change what you like, then press the page\'s own Install or Save: Lumen updates the addon by itself.', style: ts(13, c: Ink0.dim)),
                       ],
                     ),
                   ),

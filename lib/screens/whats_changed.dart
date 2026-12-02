@@ -15,20 +15,20 @@ const changesSeenPref = 'about.changes_seen';
 /// for a second batch that day, so ids sort in order.
 const changeNotes = <String, List<(String, String)>>{
   '2026-11-24': [
-    ('Username and password', 'Your Vesper account signs in with a username and password, no email needed. An account made with an email still signs in with it.'),
-    ('Sign in with your phone', 'On the welcome, QR code now signs in to your Vesper account: scan it and type your username and password on the phone. Account has the same button.'),
-    ('No outside updates', 'Vesper no longer offers updates from somewhere else, so an Update can never replace your copy with another one.'),
+    ('Username and password', 'Your Lumen account signs in with a username and password, no email needed. An account made with an email still signs in with it.'),
+    ('Sign in with your phone', 'On the welcome, QR code now signs in to your Lumen account: scan it and type your username and password on the phone. Account has the same button.'),
+    ('No outside updates', 'Lumen no longer offers updates from somewhere else, so an Update can never replace your copy with another one.'),
   ],
   '2026-11-17b': [
-    ('Sign out opens as new', 'Signing out clears this device and Vesper opens again by itself at the welcome, instead of closing.'),
+    ('Sign out opens as new', 'Signing out clears this device and Lumen opens again by itself at the welcome, instead of closing.'),
     ('Sign in comes first', 'On the welcome, Sign in sits first beside Paste a link, QR code and Xtream login.'),
-    ('Remember this device', 'Untick it when signing in on a device that is not yours: the next time Vesper starts, it signs out and clears it.'),
+    ('Remember this device', 'Untick it when signing in on a device that is not yours: the next time Lumen starts, it signs out and clears it.'),
     ('Tab to Password', 'In Account, Tab goes from Email to Password, and Enter moves on too.'),
   ],
   '2026-11-17': [
     ('Arrange the sports bar', 'On Sports, press a sport (Fighting, Basketball…) and drag it left or right. All stays first.'),
-    ('Account in Live TV', 'Settings now has Account: the same Vesper account as Movies & Shows. Sign in, and your sources, with their sign-ins, follow you to every device.'),
-    ('Sign out starts over', 'Signing out of your Vesper account clears this device, so Vesper opens as new. Everything stays in your account for the next sign-in.'),
+    ('Account in Live TV', 'Settings now has Account: the same Lumen account as Movies & Shows. Sign in, and your sources, with their sign-ins, follow you to every device.'),
+    ('Sign out starts over', 'Signing out of your Lumen account clears this device, so Lumen opens as new. Everything stays in your account for the next sign-in.'),
     ('What changed', 'This card, after each batch of changes. See it again in Settings, About.'),
   ],
   '2026-11-11b': [

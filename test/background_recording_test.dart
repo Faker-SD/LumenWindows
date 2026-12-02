@@ -9,14 +9,14 @@ void main() {
     expect(shouldStayToRecord(running: 0, next: null, now: 0), isFalse);
   });
 
-  test('the Windows task starts Vesper hidden to record, wakes the PC, and runs late after a power cut', () {
-    final xml = wakeTaskXml(at: DateTime(2026, 11, 3, 20, 58, 30), exe: r'C:\Users\a & b\AppData\Local\Programs\Vesper\vesper.exe', user: r'PC\a');
+  test('the Windows task starts Lumen hidden to record, wakes the PC, and runs late after a power cut', () {
+    final xml = wakeTaskXml(at: DateTime(2026, 11, 3, 20, 58, 30), exe: r'C:\Users\a & b\AppData\Local\Programs\Lumen\vesper.exe', user: r'PC\a');
     expect(xml, contains('<StartBoundary>2026-11-03T20:58:30</StartBoundary>'));
     expect(xml, contains('<Arguments>--record</Arguments>'));
     expect(xml, contains('<WakeToRun>true</WakeToRun>'));
     expect(xml, contains('<StartWhenAvailable>true</StartWhenAvailable>'));
     expect(xml, contains('<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>'));
     expect(xml, contains('<RunLevel>LeastPrivilege</RunLevel>'), reason: 'never as an administrator');
-    expect(xml, contains(r'<Command>C:\Users\a &amp; b\AppData\Local\Programs\Vesper\vesper.exe</Command>'), reason: 'a path with & in it stays valid XML');
+    expect(xml, contains(r'<Command>C:\Users\a &amp; b\AppData\Local\Programs\Lumen\vesper.exe</Command>'), reason: 'a path with & in it stays valid XML');
   });
 }

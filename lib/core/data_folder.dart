@@ -6,11 +6,12 @@ import 'package:path/path.dart' as p;
 /// %APPDATA%\<CompanyName>\<ProductName>, read from the exe's details in
 /// windows/runner/Runner.rc. Changing either name moves everyone to an empty
 /// folder, so they never change.
-const dataCompany = 'com.vesperplayer';
-const dataProduct = 'vesper';
+const dataCompany = 'com.lumentv';
+const dataProduct = 'Lumen';
 
 /// 0.1.1 to 0.1.10 shipped with both names as "Vesper", which moved the folder here.
-const strayDataParts = ['Vesper', 'Vesper'];
+// Lumen's own build (2026-12-01) never had a stray folder: a path that is never there.
+const strayDataParts = ['com.lumentv', 'Lumen', 'never'];
 
 /// Brings back data that 0.1.1 to 0.1.10 kept in the wrong folder. A copy that
 /// only ever used that folder has it moved into place, passwords with it.

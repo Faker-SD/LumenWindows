@@ -86,7 +86,7 @@ void main() {
       navigatorKey: root,
       initialLocation: '/watch/addons',
       routes: [
-        GoRoute(path: '/home', builder: (_, _) => const Text('Vesper home')),
+        GoRoute(path: '/home', builder: (_, _) => const Text('Lumen home')),
         ShellRoute(
           builder: (_, s, child) => WatchShell(path: s.uri.path, child: child),
           routes: [

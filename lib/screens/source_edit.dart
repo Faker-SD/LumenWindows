@@ -112,7 +112,7 @@ class _EditSignInState extends State<_EditSignIn> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(padding: const EdgeInsets.only(bottom: 14), child: Text('Vesper checks the new details first. Your channels and stars stay.', style: ts(14.5, c: Ink0.dim))),
+            Padding(padding: const EdgeInsets.only(bottom: 14), child: Text('Lumen checks the new details first. Your channels and stars stay.', style: ts(14.5, c: Ink0.dim))),
             ..._fields(),
             if (_error != null) Text(_error!, style: ts(14, c: Ink0.live)),
           ],

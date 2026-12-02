@@ -209,7 +209,7 @@ class UpdateRun extends ChangeNotifier {
         await beforeInstall?.call(u);
       } catch (_) {
         vlog.info('update', 'the copy before updating failed, so the update stopped');
-        throw const UpdateFailed('Vesper could not save a copy of your settings first, so it did not update. Nothing changed.');
+        throw const UpdateFailed('Lumen could not save a copy of your settings first, so it did not update. Nothing changed.');
       }
       // Windows closes Vesper here. Android shows its own screen to confirm on.
       final r = await installUpdate(file);

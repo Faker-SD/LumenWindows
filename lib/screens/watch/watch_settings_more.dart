@@ -60,7 +60,7 @@ class _YouState extends State<_You> {
 class _Services extends StatelessWidget {
   const _Services();
   @override
-  Widget build(BuildContext context) => const _Folds('Services', 'Other sites Vesper can use with your own keys.', [
+  Widget build(BuildContext context) => const _Folds('Services', 'Other sites Lumen can use with your own keys.', [
     _Part('integrations', Icons.link_rounded, 'Integrations', 'Ratings from MDBList, and your TMDB key', rows: _integrationRows),
     _Part('tracking', Icons.sync_rounded, 'Tracking', 'Link Trakt, so what you watch here is marked there', rows: _trackingRows),
   ]);
@@ -70,7 +70,7 @@ List<Widget> _integrationRows(BuildContext context) => [
   _Section('Ratings', first: true),
   _Row('Ratings from more sites', about: 'IMDb, TMDB, Rotten Tomatoes, Metacritic, Letterboxd and Trakt on each title. Needs a free key from mdblist.com', child: const MdbListKeyRow()),
   _Section('TMDB'),
-  _Row('TMDB key', about: 'For Vesper Catalog and title details, when your own key is wanted. Free from themoviedb.org', child: const _TmdbKey()),
+  _Row('TMDB key', about: 'For Lumen Catalog and title details, when your own key is wanted. Free from themoviedb.org', child: const _TmdbKey()),
 ];
 
 List<Widget> _trackingRows(BuildContext context) => [const _Trakt()];
@@ -394,11 +394,11 @@ class _SystemState extends State<_System> {
     setState(() {
       _looking = false;
       _update = u != null
-          ? 'Vesper ${u.version} is ready. It is at the top of the screen.'
+          ? 'Lumen ${u.version} is ready. It is at the top of the screen.'
           : updateFeed.isEmpty
-          ? 'This copy of Vesper does not update by itself. A new version comes as a new build.'
+          ? 'This copy of Lumen does not update by itself. A new version comes as a new build.'
           : lastCheckReached
-          ? 'Vesper $runningVersion is the newest version.'
+          ? 'Lumen $runningVersion is the newest version.'
           : 'The update page could not be reached. Check the internet connection and try again.';
     });
   }
@@ -443,7 +443,7 @@ class _SystemState extends State<_System> {
   @override
   Widget build(BuildContext context) {
     final s = context.store;
-    return _page('System', 'For this computer: how Vesper starts, what it keeps, and updates.', [
+    return _page('System', 'For this computer: how Lumen starts, what it keeps, and updates.', [
       _Section('Startup', first: true),
       _Row(
         'Remember last profile',
@@ -465,7 +465,7 @@ class _SystemState extends State<_System> {
       _Section('Updates'),
       _Row(
         'Check for updates',
-        about: _update ?? 'Vesper $runningVersion',
+        about: _update ?? 'Lumen $runningVersion',
         child: WPill(_looking ? 'Checking' : 'Check for updates', icon: Icons.system_update_rounded, onTap: _looking ? null : _check),
       ),
     ]);

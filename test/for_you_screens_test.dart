@@ -91,7 +91,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('For You'));
     await t.pumpAndSettle();
-    expect(find.text('Tell Vesper where you live, and your local stations come first.'), findsOneWidget);
+    expect(find.text('Tell Lumen where you live, and your local stations come first.'), findsOneWidget);
     await t.tap(find.text('Set up'));
     await t.pumpAndSettle();
     expect(find.text('Where do you live?'), findsOneWidget);

@@ -48,5 +48,5 @@ String downloadStem(String root, {required String type, required String name, St
 /// The folder Vesper downloads into when the person chose none: Videos\Vesper.
 String defaultDownloadRoot() {
   final home = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? Directory.systemTemp.path;
-  return [home, 'Videos', 'Vesper'].join(Platform.pathSeparator);
+  return [home, 'Videos', 'Lumen'].join(Platform.pathSeparator);
 }

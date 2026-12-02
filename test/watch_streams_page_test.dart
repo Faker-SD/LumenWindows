@@ -128,7 +128,7 @@ void main() {
       routes: [
         ShellRoute(
           builder: (_, s, child) => Shell(path: s.uri.path, child: child),
-          routes: [GoRoute(path: '/home', pageBuilder: (_, s) => shellPage(s, const Text('Vesper home')))],
+          routes: [GoRoute(path: '/home', pageBuilder: (_, s) => shellPage(s, const Text('Lumen home')))],
         ),
         watchRoutes,
         // A stand-in for the player, which hears what the page hands it.

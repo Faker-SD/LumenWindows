@@ -129,7 +129,7 @@ class KeyboardSection extends StatelessWidget {
         Group0(
           children: [
             SettingLine('Shortcuts', note: 'F1 or ? shows the list anywhere.', trailing: Action0('Show shortcuts', onTap: () => showShortcutSheet(context))),
-            const SettingLine('Change a key', note: 'Click any command below and press its new key. Vesper says when a key is taken.'),
+            const SettingLine('Change a key', note: 'Click any command below and press its new key. Lumen says when a key is taken.'),
             SettingLine('Reset all keys', note: 'Puts every key back the way it came.', trailing: Action0('Reset all', onTap: keys.isDefault ? null : () async {
               if (!await askFirst(context, 'Reset all keys?', 'Every key goes back the way it came.', 'Reset all')) return;
               s.resetKeys();

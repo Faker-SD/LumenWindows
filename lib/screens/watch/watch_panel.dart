@@ -107,7 +107,7 @@ class _WatchPanelState extends State<WatchPanel> with SingleTickerProviderStateM
                     behavior: HitTestBehavior.opaque,
                     onTap: widget.onLeave,
                     child: Tooltip(
-                      message: 'Back to Vesper',
+                      message: 'Back to Lumen',
                       child: Row(
                         children: [
                           const SizedBox(width: 52, height: 44, child: Center(child: WatchAppIcon(size: 40))),
@@ -138,7 +138,7 @@ class _WatchPanelState extends State<WatchPanel> with SingleTickerProviderStateM
               const SizedBox(width: WatchPanel.narrow, child: ProfileButton(compact: true)),
             _Item(
               key: const ValueKey('watch panel back'),
-              label: 'Back to Vesper',
+              label: 'Back to Lumen',
               icon: const VesperLogo(height: 26, words: false),
               on: false,
               accent: accent,

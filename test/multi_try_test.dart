@@ -117,7 +117,7 @@ void main() {
     });
   });
 
-  test('the tile wording is one Vesper words itself', () {
+  test('the tile wording is one Lumen words itself', () {
     expect(isWordedFailure(tileLimitText), isTrue);
     expect(tileLimitText, isNot(contains('—')));
   });

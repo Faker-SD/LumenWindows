@@ -91,13 +91,13 @@ BEGIN
         BEGIN
             // CompanyName and ProductName name the folder holding everyone's data and
             // saved passwords. Never change them (lib/core/data_folder.dart).
-            VALUE "CompanyName", "com.vesperplayer" "\0"
-            VALUE "FileDescription", "Vesper" "\0"
+            VALUE "CompanyName", "com.lumentv" "\0"
+            VALUE "FileDescription", "Lumen" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "vesper" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 Vesper. All rights reserved." "\0"
-            VALUE "OriginalFilename", "vesper.exe" "\0"
-            VALUE "ProductName", "vesper" "\0"
+            VALUE "InternalName", "lumen" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Lumen." "\0"
+            VALUE "OriginalFilename", "lumen.exe" "\0"
+            VALUE "ProductName", "Lumen" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

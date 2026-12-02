@@ -58,7 +58,7 @@ void main() {
       expect(languageName('fre'), 'French');
       expect(languageName('pob'), 'Portuguese');
       expect(languageName('jpn'), 'Japanese');
-      expect(languageName('tha'), 'THA', reason: 'one Vesper has no name for');
+      expect(languageName('tha'), 'THA', reason: 'one Lumen has no name for');
     });
   });
 

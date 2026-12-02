@@ -87,7 +87,7 @@ class TmdbMore {
     try {
       res = await _http.get(uri, headers: {'Accept': 'application/json', if (_isToken) 'Authorization': 'Bearer $key'}).timeout(_wait);
     } catch (_) {
-      throw const TmdbFailure('Vesper could not reach TMDB.');
+      throw const TmdbFailure('Lumen could not reach TMDB.');
     }
     if (res.statusCode == 401) throw const TmdbFailure('TMDB did not accept this key.');
     if (res.statusCode == 404) return null;
@@ -95,7 +95,7 @@ class TmdbMore {
     try {
       return jsonDecode(utf8.decode(res.bodyBytes));
     } on FormatException {
-      throw const TmdbFailure('TMDB sent a reply Vesper could not read.');
+      throw const TmdbFailure('TMDB sent a reply Lumen could not read.');
     }
   }
 

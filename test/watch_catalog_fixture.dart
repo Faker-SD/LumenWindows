@@ -9,7 +9,7 @@ Map<String, Object?> catalogManifest({
 }) => {
   'id': 'vesper.catalog',
   'version': '1.0.0',
-  'name': 'Vesper Catalog',
+  'name': 'Lumen Catalog',
   'description': 'Made-up lists for tests.',
   'types': ['movie', 'series'],
   'idPrefixes': ['tt'],

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vesper/core/data/stream_badges.dart';
 
 void main() {
-  test('Nuvio badge sets read with their pictures, in place of Vesper\'s own', () {
+  test('Nuvio badge sets read with their pictures, in place of Lumen\'s own', () {
     final j = '''{"filters": [
       {"id": "r-4k", "groupId": "gr", "name": "4K", "pattern": "(?i)^(?=.*(?:2160[pi]?|4k|uhd))(?!.*(?:1080[pi]?|720[pi]?))", "imageURL": "https://x.test/4k.png", "tagColor": "#00000000", "textColor": "#FFFFFF", "borderColor": "#FF858283", "isEnabled": true},
       {"id": "off", "name": "Off", "pattern": "x", "isEnabled": false},

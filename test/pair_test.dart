@@ -130,7 +130,7 @@ void main() {
     test('a fixed message opens, one written by node when this was made', () {
       // Generated with node's own chacha20 and hmac, not with the code in pair.dart.
       final message = _hex(_nodeVector);
-      expect(utf8.decode(openPairMessage(_bytes(32), message)!), 'Vesper pairing vector: pässword');
+      expect(utf8.decode(openPairMessage(_bytes(32), message)!), 'Lumen pairing vector: pässword');
     });
 
     test('anything altered is refused, wherever the change is', () {
@@ -524,9 +524,9 @@ console.log(pad(new Uint8Array(0)).length,pad(new Uint8Array(511)).length,pad(ne
     await phone.close();
   });
 
-  test('the sign-in page sends a Vesper username and password, read as an account and not a source', () {
+  test('the sign-in page sends a Lumen username and password, read as an account and not a source', () {
     final page = pairPage(bg: '#000000', card: '#111111', field: '#222222', text: '#ffffff', dim: '#999999', bad: '#ff0000', account: true);
-    expect(page, contains('Sign in to Vesper'));
+    expect(page, contains('Sign in to Lumen'));
     expect(page, contains("kind:'account'"));
     expect(page, isNot(contains('Server address')));
     expect(RegExp(r'https?:').hasMatch(page), isFalse);
@@ -625,7 +625,7 @@ console.log(pad(new Uint8Array(0)).length,pad(new Uint8Array(511)).length,pad(ne
         final body = jsonDecode(r.body) as Map;
         sent.add('${body['email']}');
         if (body['password'] != 'secret1') return http.Response(jsonEncode({'error_description': 'Invalid login credentials'}), 400);
-        return http.Response(jsonEncode({'access_token': 'tok', 'refresh_token': 'ref', 'expires_in': 3600, 'user': {'id': 'u1', 'email': 'stefa@users.vesper.invalid'}}), 200);
+        return http.Response(jsonEncode({'access_token': 'tok', 'refresh_token': 'ref', 'expires_in': 3600, 'user': {'id': 'u1', 'email': 'stefa@users.lumentv.app'}}), 200);
       });
       addTearDown(() => accountHttp = null);
       final d = Directory.systemTemp.createTempSync('vps');
@@ -657,7 +657,7 @@ console.log(pad(new Uint8Array(0)).length,pad(new Uint8Array(511)).length,pad(ne
       await t.pumpAndSettle();
       expect(signedIn, 1);
       expect(find.text('Sign in with your phone'), findsNothing, reason: 'the screen closes once signed in');
-      expect(sent, ['stefa@users.vesper.invalid', 'stefa@users.vesper.invalid']);
+      expect(sent, ['stefa@users.lumentv.app', 'stefa@users.lumentv.app']);
       expect(s.sourceList(), isEmpty, reason: 'an account form is never a source');
       await t.runAsync(phone.close);
       await shut(t, s);
@@ -723,7 +723,7 @@ console.log(pad(new Uint8Array(0)).length,pad(new Uint8Array(511)).length,pad(ne
       await shut(t, s);
     });
 
-    testWidgets('on Windows it says to allow Vesper on both kinds of network', (t) async {
+    testWidgets('on Windows it says to allow Lumen on both kinds of network', (t) async {
       final d = Directory.systemTemp.createTempSync('vps');
       final s = await open(t, d);
       final phone = await phoneFor(t);

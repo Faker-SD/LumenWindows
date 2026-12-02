@@ -10,7 +10,7 @@ class SourceFailure implements Exception {
 const portalNotFound = 'That address did not answer like a portal. Check it with your provider.';
 const portalRefused = 'The portal refused this MAC address. Check it with your provider.';
 const portalBlocked = 'The portal says this device is blocked. Check with your provider.';
-const portalLogin = 'This portal also asks for a login, which Vesper cannot enter yet.';
+const portalLogin = 'This portal also asks for a login, which Lumen cannot enter yet.';
 const portalLost = 'The portal stopped answering properly. Try again in a moment.';
 const tunerNotFound = 'Something answered at that address, but it is not an antenna tuner.';
 const tunerEmpty = 'This tuner has no channels yet. Run a channel scan on it first.';
@@ -26,7 +26,7 @@ const vpnBlocked = 'This server does not accept connections from a VPN or proxy.
 const regionBlocked = 'This server does not accept connections from your country or region. If your provider told you to use a VPN, connect it and try again.';
 const ispBlocked = 'This server is blocking your internet provider. Ask your IPTV provider about it, or connect a VPN if they told you to use one.';
 const addressBlocked = 'This server has blocked your internet address, often after too many failed tries. Wait a while, or ask your provider to unblock it.';
-const agentBlocked = 'This server turned away the player name Vesper sends. Try a different user agent in Settings, under Advanced.';
+const agentBlocked = 'This server turned away the player name Lumen sends. Try a different user agent in Settings, under Advanced.';
 const accountExpired = 'The provider says this account has expired. Renew it with them, then try again.';
 const accountOff = 'The provider has turned this account off. Contact them to find out why.';
 const accountBanned = 'The provider has banned this account. Contact them to find out why.';
@@ -107,12 +107,12 @@ String replyProblem(int status, {String body = '', Map<String, String> headers =
   return text.replaceAll('error N', 'error $status');
 }
 
-const notFoundText = 'Vesper could not find that server name. Check the address for typos. If this server needs a VPN, connect it first.';
+const notFoundText = 'Lumen could not find that server name. Check the address for typos. If this server needs a VPN, connect it first.';
 const tooLongText = 'The server took too long to answer. If it needs a VPN, connect it first. Otherwise try again in a moment.';
-const notReachedText = 'Vesper could not reach that server. Check the address and your internet connection.';
+const notReachedText = 'Lumen could not reach that server. Check the address and your internet connection.';
 const noRouteText = 'This device has no route to that server. Check your internet connection and any VPN you use.';
 const portClosedText = 'The server is there, but it turned the connection away on this port. Check the port number in the address.';
-const cutOffText = 'The server cut the connection as soon as Vesper connected. It may be blocking your network, or the address may need http rather than https.';
+const cutOffText = 'The server cut the connection as soon as Lumen connected. It may be blocking your network, or the address may need http rather than https.';
 const secureText = 'The secure connection to that server failed. If your provider gave you an http address, use http rather than https.';
 const missingFileText = 'That file could not be opened. It may have moved.';
 /// mpv's words when it can't open a video output, while sound carries on.
@@ -121,13 +121,13 @@ bool isNoVideoOutput(String line) => line.contains('initializing the VO') || lin
 const noVideoOutputText = 'This device could not start its video output, so there is sound but no picture. Try Video decoding in Settings, Playback.';
 
 const noSpeechText = 'This device has no speech service, so voice search is off. Type instead, or check for updates to the Google app.';
-const noOverlayScreenText = 'This box hides the setting that lets Vesper open by itself, so it cannot start with the TV here.';
+const noOverlayScreenText = 'This box hides the setting that lets Lumen open by itself, so it cannot start with the TV here.';
 const noHomeScreenText = 'This box has no screen for choosing a home app.';
 const appWontOpenText = 'That app would not open. It may have been removed from this box.';
-const micRefusedText ='Vesper needs the microphone for voice search. Allow it in your device settings, under Apps.';
+const micRefusedText ='Lumen needs the microphone for voice search. Allow it in your device settings, under Apps.';
 const noMicText = 'No microphone answered. Check that your remote is paired, and hold its mic button if it has one.';
 const notHeardText = "Nothing came through. Try again, a little closer to the remote.";
-const unexpectedText = 'Vesper hit a problem it did not expect while talking to your provider. Try again. If it keeps happening, save a report from Settings, under Support.';
+const unexpectedText = 'Lumen hit a problem it did not expect while talking to your provider. Try again. If it keeps happening, save a report from Settings, under Support.';
 
 /// What a network error means. Its own text can quote a link holding a password,
 /// so it is only ever read, and never comes back out.
@@ -183,10 +183,10 @@ String addonFailure(AddonProblem p) => switch (p) {
   AddonProblem.unreachable => "This addon couldn't be reached. Check the internet connection, or try again later.",
   AddonProblem.timeout => 'This addon took too long to answer. Try again in a moment.',
   AddonProblem.notAddon => "That link didn't open an addon. Copy the addon's install link again and paste it here.",
-  AddonProblem.refused => 'This addon turned Vesper away. Open its settings page and check your setup there.',
-  AddonProblem.badReply => 'This addon sent something Vesper could not read. Try again later.',
+  AddonProblem.refused => 'This addon turned Lumen away. Open its settings page and check your setup there.',
+  AddonProblem.badReply => 'This addon sent something Lumen could not read. Try again later.',
   AddonProblem.needsSetup => "This addon needs setting up first. Open its settings page, finish there, then paste the link it gives you.",
-  AddonProblem.noCatalogKey => 'Vesper Catalog needs a TMDB key, and this copy of Vesper has none. Add your own under Settings, Movie details, then try again.',
+  AddonProblem.noCatalogKey => 'Lumen Catalog needs a TMDB key, and this copy of Lumen has none. Add your own under Settings, Movie details, then try again.',
 };
 
 /// One quiet line under a grid of titles when its next page didn't come, with
@@ -194,7 +194,7 @@ String addonFailure(AddonProblem p) => switch (p) {
 String addonMoreFailure(AddonProblem p) => switch (p) {
   AddonProblem.unreachable => "More titles couldn't load. Check the internet connection.",
   AddonProblem.timeout => 'More titles took too long to come.',
-  AddonProblem.refused => 'This addon turned Vesper away before more titles came.',
+  AddonProblem.refused => 'This addon turned Lumen away before more titles came.',
   _ => "More titles couldn't load from this addon.",
 };
 
@@ -215,4 +215,4 @@ const downloadNotReady = 'This stream is not ready on your debrid service yet, s
 const downloadNoSpace = 'There is not enough free space on that drive. Free some up, or choose another folder in Movies & Shows settings.';
 const downloadDropped = 'The connection kept dropping. Press Retry to carry on from where it stopped.';
 const downloadRefused = 'Your debrid service stopped giving this file. Press Retry to find it again.';
-const downloadCantWrite = 'Vesper could not write to the download folder. Check it still exists, or choose another in Movies & Shows settings.';
+const downloadCantWrite = 'Lumen could not write to the download folder. Check it still exists, or choose another in Movies & Shows settings.';

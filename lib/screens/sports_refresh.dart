@@ -32,7 +32,7 @@ class _RefreshScoresKeyState extends State<RefreshScoresKey> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (espnResting) messenger?.showSnackBar(const SnackBar(content: Text('ESPN is not answering right now. Vesper tries again in a minute.'), width: 460));
+    if (espnResting) messenger?.showSnackBar(const SnackBar(content: Text('ESPN is not answering right now. Lumen tries again in a minute.'), width: 460));
   }
 
   // It stays pressable while it spins, since a key that turns itself off drops

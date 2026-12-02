@@ -18,8 +18,10 @@ import '../store.dart';
 /// publishable one, meant to ship inside apps: each account's row is kept to
 /// itself by row-level security (docs/sync.md). A build can point elsewhere
 /// with --dart-define.
-const builtInSyncUrl = String.fromEnvironment('VESPER_SYNC_URL', defaultValue: 'https://xafevntlmbnbzbawpcyl.supabase.co');
-const builtInSyncKey = String.fromEnvironment('VESPER_SYNC_KEY', defaultValue: 'sb_publishable_pFtDq5qTJAjeYvbfwnRIgA_hl7BPlnG');
+// Lumen's own account (the owner's ask, 2026-12-01): the same project as Lumen
+// on the TV, the phone and the iPad, with its publishable key.
+const builtInSyncUrl = String.fromEnvironment('LUMEN_SYNC_URL', defaultValue: 'https://npykamabzkusungzcsbr.supabase.co');
+const builtInSyncKey = String.fromEnvironment('LUMEN_SYNC_KEY', defaultValue: 'sb_publishable_gACX6Pq2vMChACXQleOkkg_6F54ty5u');
 
 const syncUrlPref = 'sync.url';
 
@@ -32,7 +34,8 @@ const syncKeyPref = 'sync.key';
 /// server wants an address, so a name with no @ becomes one on a reserved
 /// domain that can never take mail. For these to sign up, the Supabase
 /// project has Confirm email turned off (docs/sync.md). An email still works.
-const usernameDomain = 'users.vesper.invalid';
+// Lumen's: a username "faker" is faker@users.lumentv.app inside, as the TV and the phone sign in.
+const usernameDomain = 'users.lumentv.app';
 
 /// What the account server is given for what was typed in the first box.
 String accountLogin(String typed) {
@@ -51,7 +54,7 @@ String? usernameProblem(String typed) {
   if (!RegExp(r'^[A-Za-z0-9._-]{3,30}$').hasMatch(t)) return 'A username is 3 to 30 letters or digits, and may have . _ or -.';
   return null;
 }
-const _sessionName = 'vesper-account';
+const _sessionName = 'lumen-account';
 
 /// Tests hand in a fake web client here.
 http.Client? accountHttp;
@@ -190,7 +193,7 @@ extension VesperAccount on Store {
   Future<String?> signIn(String email, String password) async {
     try {
       final j = await _post('/auth/v1/token?grant_type=password', {'email': accountLogin(email), 'password': password});
-      if (j is! Map) return 'The account server gave an answer Vesper does not read.';
+      if (j is! Map) return 'The account server gave an answer Lumen does not read.';
       await _keep(AccountSession._read(j));
       vlog.info('account', 'Signed in');
       return null;

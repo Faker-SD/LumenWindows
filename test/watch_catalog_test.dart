@@ -254,7 +254,7 @@ void main() {
 
     test('its manifest offers lists and details with TMDB genres', () async {
       final m = await client().manifest();
-      expect(m.name, 'Vesper Catalog');
+      expect(m.name, 'Lumen Catalog');
       expect(m.serves('meta', 'movie', 'tt0000501'), isTrue);
       expect(m.serves('catalog', 'series', 'tt1'), isTrue);
       expect(m.serves('stream', 'movie', 'tt1'), isFalse);
@@ -453,7 +453,7 @@ void main() {
 
     test('it is added from its link and fills Home rows', () async {
       final id = await s.addAddon(vesperCatalogLink);
-      expect(s.watchAddons().single.manifest.name, 'Vesper Catalog');
+      expect(s.watchAddons().single.manifest.name, 'Lumen Catalog');
       expect(await s.addonClient(id), isA<VesperCatalogClient>());
       var rows = <WatchRow>[];
       await s.loadHomeRows((r) => rows = r);
@@ -475,7 +475,7 @@ void main() {
       expect(s.watchRegion, 'GB');
     });
 
-    test('a new profile starts with Vesper Catalog first and no Cinemeta', () async {
+    test('a new profile starts with Lumen Catalog first and no Cinemeta', () async {
       addonHttp = MockClient((r) async {
         if (r.url.host == 'opensubtitles-v3.strem.io') return _json({'id': 'org.subs', 'name': 'OpenSubtitles v3', 'types': ['movie'], 'resources': ['subtitles']});
         if (r.url.host == 'v3-cinemeta.strem.io') return _json({'id': 'com.linvo.cinemeta', 'name': 'Cinemeta', 'types': ['movie'], 'resources': ['catalog', 'meta']});
@@ -483,10 +483,10 @@ void main() {
       });
       watchStartersOn = true;
       await s.addStarterAddons();
-      expect(s.watchAddons().map((a) => a.manifest.name), ['Vesper Catalog', 'OpenSubtitles v3']);
+      expect(s.watchAddons().map((a) => a.manifest.name), ['Lumen Catalog', 'OpenSubtitles v3']);
     });
 
-    test('a profile that has Cinemeta keeps it, with Vesper Catalog put first', () async {
+    test('a profile that has Cinemeta keeps it, with Lumen Catalog put first', () async {
       addonHttp = MockClient((r) async {
         if (r.url.host == 'opensubtitles-v3.strem.io') return _json({'id': 'org.subs', 'name': 'OpenSubtitles v3', 'types': ['movie'], 'resources': ['subtitles']});
         if (r.url.host == 'v3-cinemeta.strem.io') return _json({'id': 'com.linvo.cinemeta', 'name': 'Cinemeta', 'types': ['movie'], 'resources': ['catalog', 'meta']});
@@ -498,7 +498,7 @@ void main() {
       expect(s.watchAddons().map((a) => a.manifest.name), ['Cinemeta', 'OpenSubtitles v3']);
       await s.writeSecret('tmdb-key', _key);
       await s.addStarterAddons();
-      expect(s.watchAddons().map((a) => a.manifest.name), ['Vesper Catalog', 'Cinemeta', 'OpenSubtitles v3']);
+      expect(s.watchAddons().map((a) => a.manifest.name), ['Lumen Catalog', 'Cinemeta', 'OpenSubtitles v3']);
     });
 
     test('remembered ids are capped by age and count', () {

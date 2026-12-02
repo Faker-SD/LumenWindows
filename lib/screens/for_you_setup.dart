@@ -151,7 +151,7 @@ class _SetupState extends State<_Setup> {
           ],
           if (_state != null && typed.isNotEmpty && _place == null && options.isEmpty) ...[
             const SizedBox(height: 8),
-            Text('Vesper does not know that city yet. Try the nearest larger one.', style: ts(13, c: Ink0.dim)),
+            Text('Lumen does not know that city yet. Try the nearest larger one.', style: ts(13, c: Ink0.dim)),
           ],
           if (p?.place != null) ...[
             const SizedBox(height: 14),
@@ -241,7 +241,7 @@ class _SetupState extends State<_Setup> {
   Widget build(BuildContext context) {
     const titles = ['Where do you live?', 'Sports you follow', 'Your teams'];
     const notes = [
-      'Vesper puts your local channels first. This stays on this device.',
+      'Lumen puts your local channels first. This stays on this device.',
       'Pick any. You can change this later in Settings.',
       'Teams near you come first. Their games lead on Sports and Home.',
     ];

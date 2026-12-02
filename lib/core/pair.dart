@@ -199,7 +199,7 @@ String _field(Map<dynamic, dynamic> data, String name) {
   return v is String ? v : '';
 }
 
-const _fileFromPhone = 'Vesper needs a link that starts with http or https.';
+const _fileFromPhone = 'Lumen needs a link that starts with http or https.';
 
 // A bad percent sign in a login throws, and that error would quote the text.
 SourceGuess _guess(String text) {
@@ -214,7 +214,7 @@ SourceGuess _guess(String text) {
 /// is refused: the phone has no business pointing at this device's files. The
 /// words in `fix` are fixed text and never quote the form.
 ({PairForm? form, String? fix}) readPairForm(Object? data) {
-  if (data is! Map) return (form: null, fix: 'Vesper could not read that. Try again.');
+  if (data is! Map) return (form: null, fix: 'Lumen could not read that. Try again.');
   if (_field(data, 'kind') == 'account') {
     final name = _field(data, 'name').trim(), pass = _field(data, 'pass');
     if (name.isEmpty || pass.isEmpty) return (form: null, fix: 'Enter your username and password.');

@@ -226,14 +226,14 @@ Mark? recognize(String name, String? group) {
   final unknown = [for (final w in rest) if (!_number.hasMatch(w) && !_localExtra.contains(w) && !calls.contains(w)) w];
   final label = networkNames[network] ?? network;
   if (unknown.isEmpty && calls.isNotEmpty) {
-    return Mark('local', calls.first.toUpperCase(), network: network, sure: false, why: 'A $label station Vesper does not know yet, so where it is from is unclear.');
+    return Mark('local', calls.first.toUpperCase(), network: network, sure: false, why: 'A $label station Lumen does not know yet, so where it is from is unclear.');
   }
   if (unknown.isEmpty && numbers.isNotEmpty) {
     return Mark('local', '$network ${numbers.first}', network: network, sure: false, why: 'Names $label and a channel number, but no city.');
   }
   if (unknown.isEmpty) return Mark('feed', network, network: network, side: side);
   if (numbers.isNotEmpty && unknown.length <= 2) {
-    return Mark('local', '$network ${numbers.first} ${unknown.join(' ')}', network: network, sure: false, why: 'Names $label and a number, but not a city Vesper knows.');
+    return Mark('local', '$network ${numbers.first} ${unknown.join(' ')}', network: network, sure: false, why: 'Names $label and a number, but not a city Lumen knows.');
   }
   return null;
 }

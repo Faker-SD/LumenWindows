@@ -112,7 +112,7 @@ Future<String?> Function() pickFolder = () async {
       '-NoProfile',
       '-STA',
       '-Command',
-      r"Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose where Vesper saves downloads'; $d.ShowNewFolderButton = $true; $o = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; if ($d.ShowDialog($o) -eq 'OK') { $d.SelectedPath }",
+      r"Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose where Lumen saves downloads'; $d.ShowNewFolderButton = $true; $o = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; if ($d.ShowDialog($o) -eq 'OK') { $d.SelectedPath }",
     ]);
     final path = '${r.stdout}'.trim();
     return path.isEmpty ? null : path;

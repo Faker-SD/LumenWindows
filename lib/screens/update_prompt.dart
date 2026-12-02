@@ -59,11 +59,11 @@ class _CheckForUpdatesState extends State<CheckForUpdates> {
     if (!mounted) return;
     setState(() => _looking = false);
     final said = u != null
-        ? 'Vesper ${u.version} is ready. It is at the top of the screen.'
+        ? 'Lumen ${u.version} is ready. It is at the top of the screen.'
         : updateFeed.isEmpty
-        ? 'This copy of Vesper does not update by itself. A new version comes as a new build.'
+        ? 'This copy of Lumen does not update by itself. A new version comes as a new build.'
         : lastCheckReached
-        ? 'Vesper $runningVersion is the newest version.'
+        ? 'Lumen $runningVersion is the newest version.'
         : 'The update page could not be reached. Check the internet connection and try again.';
     if (widget.onResult != null) return widget.onResult!(said);
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(said)));
@@ -84,13 +84,13 @@ class UpdateLine extends StatelessWidget {
 
   String _says(UpdateStage stage) {
     final v = update.version;
-    if (!update.installable) return 'Vesper $v is out. Update this TV from a computer.';
+    if (!update.installable) return 'Lumen $v is out. Update this TV from a computer.';
     return switch (stage) {
-      UpdateStage.ready => 'Vesper $v is ready',
-      UpdateStage.downloading => updateRun.done == null ? 'Downloading Vesper $v' : 'Downloading Vesper $v, ${(updateRun.done! * 100).round()}%',
-      UpdateStage.installing => Platform.isWindows ? 'Installing. Vesper closes and opens again.' : 'Installing Vesper $v',
+      UpdateStage.ready => 'Lumen $v is ready',
+      UpdateStage.downloading => updateRun.done == null ? 'Downloading Lumen $v' : 'Downloading Lumen $v, ${(updateRun.done! * 100).round()}%',
+      UpdateStage.installing => Platform.isWindows ? 'Installing. Lumen closes and opens again.' : 'Installing Lumen $v',
       UpdateStage.confirm => 'Confirm the update on the screen that opened',
-      UpdateStage.allow => 'Allow Vesper to install apps, then press Update now again',
+      UpdateStage.allow => 'Allow Lumen to install apps, then press Update now again',
       UpdateStage.failed => updateRun.problem ?? 'The update did not finish.',
     };
   }

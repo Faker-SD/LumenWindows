@@ -162,9 +162,9 @@ void main() {
 
   group('a username instead of an email (2026-11-24)', () {
     test('a name becomes an address that cannot take mail; an email stays as it is', () {
-      expect(accountLogin(' Stefa '), 'stefa@users.vesper.invalid');
+      expect(accountLogin(' Stefa '), 'stefa@users.lumentv.app');
       expect(accountLogin('me@mail.com'), 'me@mail.com');
-      expect(accountName('stefa@users.vesper.invalid'), 'stefa');
+      expect(accountName('stefa@users.lumentv.app'), 'stefa');
       expect(accountName('me@mail.com'), 'me@mail.com');
       expect(usernameProblem('stefa'), isNull);
       expect(usernameProblem('me@mail.com'), isNull);
@@ -185,7 +185,7 @@ void main() {
           'access_token': 'tok',
           'refresh_token': 'ref',
           'expires_in': 3600,
-          'user': {'id': 'u1', 'email': 'stefa@users.vesper.invalid'},
+          'user': {'id': 'u1', 'email': 'stefa@users.lumentv.app'},
         };
         if (r.url.path == '/auth/v1/signup') return http.Response(jsonEncode(confirm ? {'id': 'u1'} : ok), 200);
         return http.Response(jsonEncode(ok), 200);
@@ -197,7 +197,7 @@ void main() {
         confirm = false;
         expect(await s.signUp('Stefa', 'secret1'), isNull);
         expect(await s.signIn('stefa', 'secret1'), isNull);
-        expect(sent, everyElement(endsWith('stefa@users.vesper.invalid')));
+        expect(sent, everyElement(endsWith('stefa@users.lumentv.app')));
         expect(accountName((await s.accountSession())!.email), 'stefa');
         expect(await s.signUp('a b', 'secret1'), isNotNull, reason: 'not a username, and nothing is sent');
         expect(sent, hasLength(3));

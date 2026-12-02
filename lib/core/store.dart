@@ -63,7 +63,7 @@ class Store extends ChangeNotifier {
     syncKnobs();
     _hideSourcesFromLog();
     scheduleMicrotask(_dropSample);
-    vlog.info('app', 'Vesper $vesperVersion started on ${Platform.operatingSystem}');
+    vlog.info('app', 'Lumen $vesperVersion started on ${Platform.operatingSystem}');
     _timer = Timer.periodic(const Duration(seconds: 30), (t) {
       _nudge();
       if (t.tick % 2 == 0) refreshScores(onlyActive: true);

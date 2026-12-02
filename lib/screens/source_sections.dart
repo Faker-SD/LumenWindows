@@ -28,7 +28,7 @@ class SourcesSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (rows.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('No sources yet. Vesper has no channels of its own.', style: ts(15, c: Ink0.dim))),
+        if (rows.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('No sources yet. Lumen has no channels of its own.', style: ts(15, c: Ink0.dim))),
         for (final r in rows)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),

@@ -76,7 +76,7 @@ enum Cmd {
   sizeUp('Larger interface', KeyScope.anywhere, [Bind(LogicalKeyboardKey.equal, ctrl: true), Bind(LogicalKeyboardKey.equal, ctrl: true, shift: true), Bind(LogicalKeyboardKey.numpadAdd, ctrl: true)]),
   sizeDown('Smaller interface', KeyScope.anywhere, [Bind(LogicalKeyboardKey.minus, ctrl: true), Bind(LogicalKeyboardKey.numpadSubtract, ctrl: true)]),
   sizeReset('Reset interface size', KeyScope.anywhere, [Bind(LogicalKeyboardKey.digit0, ctrl: true), Bind(LogicalKeyboardKey.numpad0, ctrl: true)]),
-  quit('Close Vesper', KeyScope.anywhere, []),
+  quit('Close Lumen', KeyScope.anywhere, []),
 
   playPause('Play or pause', KeyScope.player, [Bind(LogicalKeyboardKey.space)]),
   channelUp('Previous channel in the list', KeyScope.player, [Bind(LogicalKeyboardKey.arrowUp), Bind(LogicalKeyboardKey.pageUp)]),
