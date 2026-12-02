@@ -11,7 +11,7 @@ const dataProduct = 'Lumen';
 
 /// 0.1.1 to 0.1.10 shipped with both names as "Vesper", which moved the folder here.
 // Lumen's own build (2026-12-01) never had a stray folder: a path that is never there.
-const strayDataParts = ['com.lumentv', 'Lumen', 'never'];
+const strayDataParts = ['lumen-none', 'never'];
 
 /// Brings back data that 0.1.1 to 0.1.10 kept in the wrong folder. A copy that
 /// only ever used that folder has it moved into place, passwords with it.

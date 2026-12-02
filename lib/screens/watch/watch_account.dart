@@ -57,6 +57,8 @@ class _WatchAccountState extends State<WatchAccount> {
     });
     context.storeOnce.readSecret(lumenCodeSecret).then((c) {
       if (mounted) setState(() => _hasCode = (c ?? '').trim().length >= 6);
+    }, onError: (Object _) {
+      // no keystore (tests): no code yet
     });
   }
 

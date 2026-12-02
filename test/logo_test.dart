@@ -18,10 +18,10 @@ void main() {
       await t.pumpWidget(MaterialApp(theme: buildTheme(accentFrom(null), tone: tone), home: const Scaffold(body: VesperLogo())));
       // A new theme fades in, so the look changes once that settles.
       await t.pumpAndSettle();
-      expect(t.widget<Text>(find.text('VESPER')).style!.color, ink, reason: tone.name);
+      expect(t.widget<Text>(find.text('LUMEN')).style!.color, ink, reason: tone.name);
     }
     await t.pumpWidget(MaterialApp(theme: buildTheme(accentFrom(null)), home: const Scaffold(body: VesperLogo(words: false))));
-    expect(find.text('VESPER'), findsNothing);
+    expect(find.text('LUMEN'), findsNothing);
     expect(find.bySemanticsLabel('Lumen'), findsOneWidget);
   });
 }

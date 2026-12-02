@@ -130,7 +130,7 @@ void main() {
     test('a fixed message opens, one written by node when this was made', () {
       // Generated with node's own chacha20 and hmac, not with the code in pair.dart.
       final message = _hex(_nodeVector);
-      expect(utf8.decode(openPairMessage(_bytes(32), message)!), 'Lumen pairing vector: pässword');
+      expect(utf8.decode(openPairMessage(_bytes(32), message)!), 'Vesper pairing vector: pässword');
     });
 
     test('anything altered is refused, wherever the change is', () {
