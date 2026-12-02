@@ -309,7 +309,7 @@ String? leagueMark(String league) {
   return flag == null ? null : 'https://a.espncdn.com/i/teamlogos/countries/500/$flag.png';
 }
 
-const leagueList = [
+const _mainLeagues = [
   League('football/nfl', 'NFL', 'Football'),
   League('football/college-football', 'NCAAF', 'Football'),
   League('football/ufl', 'UFL', 'Football'),
@@ -395,6 +395,52 @@ const leagueList = [
   League('australian-football/afl', 'AFL', 'Aussie rules'),
   League('field-hockey/womens-college-field-hockey', 'NCAA Field Hockey', 'Field hockey'),
 ];
+
+/// More competitions, as Lumen's phone has them: off until chosen in Sports, Customize,
+/// Choose competitions, so the score feed is not asked about them for nothing (the owner's ask, 2026-12-02).
+const extraLeagues = [
+  League('soccer/fifa.cwc', 'Club World Cup', 'Soccer'),
+  League('soccer/esp.2', 'LaLiga 2', 'Soccer'),
+  League('soccer/ita.2', 'Serie B', 'Soccer'),
+  League('soccer/ger.2', '2. Bundesliga', 'Soccer'),
+  League('soccer/fra.2', 'Ligue 2', 'Soccer'),
+  League('soccer/eng.3', 'League One', 'Soccer'),
+  League('soccer/mex.2', 'Liga de Expansión MX', 'Soccer'),
+  League('soccer/mex.copa_mx', 'Copa MX', 'Soccer'),
+  League('soccer/usa.usl.1', 'USL Championship', 'Soccer'),
+  League('soccer/usa.open', 'U.S. Open Cup', 'Soccer'),
+  League('soccer/ger.dfb_pokal', 'DFB-Pokal', 'Soccer'),
+  League('soccer/ita.coppa_italia', 'Coppa Italia', 'Soccer'),
+  League('soccer/fra.coupe_de_france', 'Coupe de France', 'Soccer'),
+  League('soccer/conmebol.sudamericana', 'Sudamericana', 'Soccer'),
+  League('soccer/concacaf.champions', 'Concacaf Champions Cup', 'Soccer'),
+  League('soccer/concacaf.leagues.cup', 'Leagues Cup', 'Soccer'),
+  League('soccer/bra.copa_do_brazil', 'Copa do Brasil', 'Soccer'),
+  League('soccer/col.1', 'Liga BetPlay', 'Soccer'),
+  League('soccer/chi.1', 'Primera División de Chile', 'Soccer'),
+  League('soccer/per.1', 'Liga 1 Perú', 'Soccer'),
+  League('soccer/uru.1', 'Primera División de Uruguay', 'Soccer'),
+  League('soccer/ecu.1', 'LigaPro Ecuador', 'Soccer'),
+  League('soccer/par.1', 'Primera División de Paraguay', 'Soccer'),
+  League('soccer/crc.1', 'Primera División de Costa Rica', 'Soccer'),
+  League('soccer/hon.1', 'Liga Nacional de Honduras', 'Soccer'),
+  League('soccer/gua.1', 'Liga Nacional de Guatemala', 'Soccer'),
+  League('soccer/slv.1', 'Primera División de El Salvador', 'Soccer'),
+  League('soccer/bel.1', 'Belgian Pro League', 'Soccer'),
+  League('soccer/gre.1', 'Greek Super League', 'Soccer'),
+  League('soccer/aut.1', 'Austrian Bundesliga', 'Soccer'),
+  League('soccer/sui.1', 'Swiss Super League', 'Soccer'),
+  League('soccer/den.1', 'Danish Superliga', 'Soccer'),
+  League('soccer/nor.1', 'Eliteserien', 'Soccer'),
+  League('soccer/swe.1', 'Allsvenskan', 'Soccer'),
+  League('soccer/jpn.1', 'J1 League', 'Soccer'),
+  League('soccer/aus.1', 'A-League', 'Soccer'),
+  League('soccer/kor.1', 'K League 1', 'Soccer'),
+  League('soccer/club.friendly', 'Club Friendlies', 'Soccer'),
+];
+
+/// Every competition this app knows, the usual ones first.
+const leagueList = [..._mainLeagues, ...extraLeagues];
 
 /// Words a person types for a sport, and that channels and listings use for it.
 /// Leagues with their own name, like UFC, are found through their league.

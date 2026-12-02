@@ -114,7 +114,7 @@ const settingsBlurbs = {
 const _searchable = <String, Map<String, String>>{
   'Overview': {'Everything in Settings': 'start summary all'},
   'Addons': {'Add an addon': 'stremio addon install manifest link torrentio catalog remove order'},
-  'Movies playback': {'Starting': 'autoplay next episode resume from start', 'Picking a stream': 'source quality resolution 4k size limit leave out', 'Skip intro': 'recap outro credits introdb', 'Subtitles': 'captions language', 'Continue watching': 'resume progress'},
+  'Movies playback': {'Starting': 'autoplay next episode resume from start', 'Picking a stream': 'stream quality resolution 4k size limit leave out', 'Skip intro': 'recap outro credits introdb', 'Subtitles': 'captions language', 'Continue watching': 'resume progress'},
   'Movies look': {'Accent': 'colour color', 'Continue watching style': 'posters wide cards', 'Collections': 'folders home rows', 'Home rows': 'catalogs order hide'},
   'Services': {'Integrations': 'mdblist tmdb ratings imdb rotten tomatoes', 'Tracking': 'trakt scrobble watched'},
   'Downloads': {'Download folder': 'offline save quality'},

@@ -6,6 +6,7 @@ import '../core/data/sports_layout_data.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'game_card.dart' show sportIcon;
+import 'sports_competitions.dart';
 import 'sports_leagues.dart';
 
 /// Show, hide and reorder the Sports page's sections. Rows can be dragged, and
@@ -175,6 +176,13 @@ class _CustomizeState extends State<_Customize> {
                   child: Text('Reset', style: ts(14.5, c: Ink0.dim)),
                 ),
                 const Spacer(),
+                // More competitions, sport by sport (the owner's ask, 2026-12-02).
+                TextButton.icon(
+                  onPressed: () => showChooseCompetitions(context),
+                  icon: const Icon(Icons.playlist_add_check_rounded, size: 18),
+                  label: Text('Choose competitions', style: ts(14.5, w: FontWeight.w500)),
+                ),
+                const SizedBox(width: 6),
                 TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Done', style: ts(14.5, w: FontWeight.w500, c: context.accent))),
               ],
             ),

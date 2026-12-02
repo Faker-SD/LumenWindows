@@ -41,7 +41,8 @@ class _Leagues extends StatefulWidget {
 }
 
 class _LeaguesState extends State<_Leagues> {
-  List<String> get _usual => [for (final l in leagueList) if (l.sport == widget.sport) l.name];
+  // An extra competition shows here once it is chosen (Choose competitions).
+  List<String> get _usual => [for (final l in leagueList) if (l.sport == widget.sport && (!extraLeagues.contains(l) || context.storeOnce.leagueChosen(l.name))) l.name];
   late List<String> _list = context.storeOnce.leagueOrder(widget.sport, _usual);
 
   void _move(int from, int to) {

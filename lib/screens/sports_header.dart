@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'page_search.dart';
+import 'sports_competitions.dart';
 import 'sports_refresh.dart';
 
 // Below these widths the header gives up words, then the search box itself.
@@ -66,6 +67,7 @@ class _SportsHeaderState extends State<SportsHeader> {
   );
 
   List<PopupMenuItem<VoidCallback>> get _customize => [
+    _item('Choose competitions', Icons.playlist_add_check_rounded, () => showChooseCompetitions(context)),
     _item('Favorite teams', Icons.star_outline_rounded, widget.onFavorites),
     _item(_hiddenLabel, Icons.visibility_off_outlined, widget.onHideSports, on: widget.hidden > 0),
     _item('Arrange sections', Icons.swap_vert_rounded, widget.onArrange),

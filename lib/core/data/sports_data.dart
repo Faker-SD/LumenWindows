@@ -17,6 +17,10 @@ const homeAreaPref = 'sports.home_area';
 const hiddenSportsPref = 'sports.hidden';
 const hiddenLeaguesPref = 'sports.hidden_leagues';
 
+/// The extra competitions turned on (teams.dart's extraLeagues), one a line.
+const leaguesOnPref = 'sports.leagues_on';
+final _extraNames = {for (final l in extraLeagues) l.name};
+
 const scoreDelays = {0: 'Off', 30: '30 s', 60: '1 min', 120: '2 min', 300: '5 min'};
 const liveEvery = {15: '15 s', 30: '30 s', 60: '1 min', 120: '2 min', 300: '5 min', 600: '10 min', 1800: '30 min'};
 const liveEveryUsual = 60;
@@ -260,8 +264,20 @@ extension SportsData on Store {
   List<League> wantedLeagues(List<League> leagues) {
     final sports = hiddenSports.toSet();
     final names = hiddenLeagues.toSet();
-    if (sports.isEmpty && names.isEmpty) return leagues;
-    return [for (final l in leagues) if (!sports.contains(l.sport) && !names.contains(l.name)) l];
+    final on = _list(leaguesOnPref).toSet();
+    return [for (final l in leagues) if (!sports.contains(l.sport) && !names.contains(l.name) && (!_extraNames.contains(l.name) || on.contains(l.name))) l];
+  }
+
+  /// Whether a competition is chosen: the usual ones until hidden, the extra ones once turned on.
+  bool leagueChosen(String league) => _extraNames.contains(league) ? _list(leaguesOnPref).contains(league) : !hiddenLeagues.contains(league);
+
+  void setLeagueChosen(String league, bool on) {
+    if (_extraNames.contains(league)) {
+      _setIn(leaguesOnPref, league, on);
+      if (on) refreshScores().ignore();
+    } else {
+      setLeagueHidden(league, !on);
+    }
   }
   void setLeagueHidden(String league, bool hide) {
     _setIn(hiddenLeaguesPref, league, hide);
