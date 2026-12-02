@@ -43,6 +43,7 @@ import 'screens/home.dart';
 import 'screens/live.dart';
 import 'screens/matches.dart';
 import 'screens/multiview.dart';
+import 'screens/bottom_menu.dart';
 import 'screens/nav.dart';
 import 'screens/player.dart';
 import 'screens/popout.dart';
@@ -464,6 +465,8 @@ class Shell extends StatelessWidget {
     final roomy = MediaQuery.sizeOf(context).width >= _sideFoldsAt;
     final labels = store.sideLabels && roomy;
     final side = labels ? _sideW : _sideNarrow;
+    // the phone's menu, floating at the foot, in place of the side one (Settings, Appearance)
+    final bottom = store.bottomMenu;
     return ValueListenableBuilder(
       valueListenable: multiAlone,
       builder: (_, alone, _) => Focus(
@@ -478,7 +481,7 @@ class Shell extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 right: 0,
-                left: pick || alone ? 0 : side + _sideGap,
+                left: pick || alone || bottom ? 0 : side + _sideGap,
                 child: Column(
                   children: [
                     if (!alone)
@@ -499,11 +502,19 @@ class Shell extends StatelessWidget {
                           ],
                         ),
                       ),
-                    Expanded(child: pick ? const ProfileGate() : child),
+                    Expanded(
+                      child: pick
+                          ? const ProfileGate()
+                          : bottom && !alone
+                          ? Padding(padding: const EdgeInsets.only(bottom: bottomMenuRoom), child: child)
+                          : child,
+                    ),
                   ],
                 ),
               ),
-              if (!pick && !alone)
+              if (!pick && !alone && bottom)
+                Positioned(left: 0, right: 0, bottom: 0, child: Center(child: BottomMenu(path: path, kids: store.kidsMode))),
+              if (!pick && !alone && !bottom)
                 AnimatedPositioned(
                   duration: motion(context, glide),
                   curve: ease,

@@ -15,6 +15,9 @@ const clockPref = 'ui.clock';
 const densityPref = 'ui.density';
 const themePref = 'ui.theme';
 const sideLabelsPref = 'ui.side_labels';
+
+/// Lumen's: the menu floating at the foot of the window, as on the phone, in place of the side menu.
+const bottomMenuPref = 'ui.bottom_menu';
 const menuHiddenPref = 'ui.menu_hidden';
 const menuOrderPref = 'ui.menu_order';
 
@@ -124,6 +127,7 @@ extension LookData on Store {
   bool get clock24 => pref(clockPref) == '24';
   Density get density => Density.named(pref(densityPref));
   bool get sideLabels => pref(sideLabelsPref) != '0';
+  bool get bottomMenu => !isTv && pref(bottomMenuPref) == '1';
 
   Set<String> get menuHidden => (pref(menuHiddenPref) ?? '').split(',').where((s) => s.isNotEmpty).toSet();
   List<String> get menuOrder => (pref(menuOrderPref) ?? '').split(',').where((s) => s.isNotEmpty).toList();
