@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. win-v0.1); empty: build only"
+        description: "Release tag (win-v1.1, win-v1.2…; the version is what follows win-v); empty: build only"
         required: false
         default: ""
   push:
@@ -37,21 +37,56 @@ jobs:
         with:
           flutter-version: 3.47.9
           channel: stable
+      - name: Version
+        shell: pwsh
+        run: |
+          $tag = "${{ inputs.tag }}"
+          $v = if ($tag -like "win-v*") { $tag.Substring(5) } else { "1.0.3" }
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
       - run: flutter pub get
-      - run: flutter build windows --release --no-tree-shake-icons
+      - run: flutter build windows --release --no-tree-shake-icons --dart-define=LUMEN_VERSION=${{ env.VERSION }}
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath Lumen-Windows.zip
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" windows/installer/lumen.iss
+          if ($LASTEXITCODE -ne 0) { throw "installer failed" }
+          $f = "build/installer/Lumen-Setup.exe"
+          $sha = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item $f).Length
+          $feed = @{ version = $env:VERSION; notes = "Lumen $env:VERSION"; windows = @{ url = "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe"; sha256 = $sha; size = $size } }
+          $feed | ConvertTo-Json -Depth 4 | Out-File -Encoding utf8NoBOM lumen-windows.json
+          Copy-Item $f Lumen-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
           name: Lumen-Windows
-          path: Lumen-Windows.zip
-      - name: Release
+          path: |
+            Lumen-Windows.zip
+            Lumen-Setup.exe
+            lumen-windows.json
+      - name: Release here
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag }}
           name: Lumen for Windows ${{ inputs.tag }}
           target_commitish: ${{ github.sha }}
-          files: Lumen-Windows.zip
-          body: "Lumen for Windows. Unzip it anywhere and open lumen.exe. Windows may say it protected your PC: More info, then Run anyway."
+          files: |
+            Lumen-Windows.zip
+            Lumen-Setup.exe
+          body: "Lumen for Windows ${{ env.VERSION }}. Run Lumen-Setup.exe once; after that Lumen updates itself."
+      # Lumen's public page, where every copy looks for updates. Needs the secret LUMEN_TV_TOKEN: a token
+      # that may write to Faker-SD/lumen-tv's contents.
+      - name: Release on Lumen's page
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.LUMEN_TV_TOKEN }}
+        run: |
+          if (-not $env:GH_TOKEN) { Write-Host "No LUMEN_TV_TOKEN: Lumen's page not updated"; exit 0 }
+          gh release view windows -R Faker-SD/lumen-tv *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create windows -R Faker-SD/lumen-tv --prerelease --title "Lumen for Windows" --notes "Lumen for Windows. Download Lumen-Setup.exe and run it once; after that Lumen updates itself." }
+          gh release upload windows Lumen-Setup.exe lumen-windows.json --clobber -R Faker-SD/lumen-tv

@@ -15,7 +15,9 @@ import 'log.dart';
 
 /// Where every copy of Vesper looks for a newer one. Empty: this copy has no
 /// releases page of its own yet, so it never offers someone else's build.
-const updateFeed = '';
+/// Lumen for Windows' own (the owner's ask, 2026-12-02): the installer and this
+/// file live on Lumen's public releases page, in its "windows" release.
+const updateFeed = 'https://github.com/Faker-SD/lumen-tv/releases/download/windows/lumen-windows.json';
 
 /// Absent or anything but '0' means Vesper looks for updates by itself.
 const updateCheckPref = 'updates.check';

@@ -21,7 +21,8 @@ import 'key_data.dart';
 export '../sources/private_address.dart' show looksPrivateAddress, privateAddressHelp;
 
 /// Keep in step with `version` in pubspec.yaml. A test checks it.
-const vesperVersion = '1.0.3';
+// A release build is given its own with --dart-define=LUMEN_VERSION=1.1 (the Windows workflow, from its tag).
+const vesperVersion = String.fromEnvironment('LUMEN_VERSION', defaultValue: '1.0.3');
 
 /// Absent or anything but '0' means score requests stay on.
 const sportsEnabledPref = 'sports_enabled';
