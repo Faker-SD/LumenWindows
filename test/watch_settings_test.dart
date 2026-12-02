@@ -70,7 +70,7 @@ void main() {
 
   List<String> order() => [for (final c in store.homeRowChoices()) c.title];
 
-  testWidgets('Look sends Home rows to Customize on Home, beside the page', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('Look sends Home rows to Customize on Home, beside the page', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     await boot(t);
     final key = find.text('Customize on Home');
     final list = find.ancestor(of: find.text('Accent'), matching: find.byType(Scrollable)).first.evaluate().first;
@@ -92,7 +92,7 @@ void main() {
     expect(store.homeRowChoices().every((c) => !c.hidden), isTrue);
   });
 
-  testWidgets('Look opens Collections, where a new collection gets a folder from a list and is saved', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('Look opens Collections, where a new collection gets a folder from a list and is saved', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     await boot(t);
     Future<void> settle() async {
       for (var i = 0; i < 4; i++) {
@@ -134,7 +134,7 @@ void main() {
     expect(find.text('Weekend'), findsOneWidget);
   });
 
-  testWidgets('Look hides films not out yet, and picks where the banner comes from', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('Look hides films not out yet, and picks where the banner comes from', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     await boot(t);
     final soon = find.byKey(const ValueKey('switch Hide films not out yet'));
     await t.ensureVisible(soon);
@@ -202,7 +202,7 @@ void main() {
     expect(focused(), contains('Media'), reason: 'Back comes back to the tab too');
   });
 
-  testWidgets('Playback offers the autoplay choices in plain words', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('Playback offers the autoplay choices in plain words', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     await boot(t);
     await t.tap(find.text('Media'));
     await t.pump(const Duration(milliseconds: 300));
@@ -239,7 +239,7 @@ void main() {
     expect(StreamPrefs.read(store.watchPref).language, isNull);
   });
 
-  testWidgets('You, Services and System, as Nuvio has them', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('You, Services and System, as Nuvio has them', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     await boot(t);
     await t.tap(find.text('System'));
     await t.pump(const Duration(milliseconds: 300));

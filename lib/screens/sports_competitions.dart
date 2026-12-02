@@ -23,7 +23,7 @@ class _Competitions extends StatefulWidget {
 }
 
 class _CompetitionsState extends State<_Competitions> {
-  static final _sports = [for (final l in leagueList) l.sport].toSet().toList();
+  static final _sports = {for (final l in leagueList) l.sport}.toList();
   late String _sport = widget.first != null && _sports.contains(widget.first) ? widget.first! : 'Soccer';
   String _query = '';
 

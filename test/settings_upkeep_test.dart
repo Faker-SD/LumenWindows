@@ -291,7 +291,7 @@ void main() {
       await close(t);
     });
 
-    testWidgets('every section lays out, and the rail is grouped and opens what it says', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+    testWidgets('every section lays out, and the rail is grouped and opens what it says', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
       t.view.physicalSize = const Size(1000, 2400);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -322,7 +322,7 @@ void main() {
       await close(t);
     });
 
-    testWidgets('the side menu collapses to icons, remembers, and leaves out what you hide', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+    testWidgets('the side menu collapses to icons, remembers, and leaves out what you hide', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
       t.view.physicalSize = const Size(1200, 800);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);

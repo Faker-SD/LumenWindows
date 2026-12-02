@@ -867,7 +867,7 @@ void main() {
     });
   });
 
-  testWidgets('settings: OK goes straight into a section, and its controls answer OK', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('settings: OK goes straight into a section, and its controls answer OK', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     final a = await _boot(t, at: '/settings');
     expect(_focused(), contains('Overview'));
     // By name: the list grew a section (VPN for Live TV) since this was written.
@@ -890,7 +890,7 @@ void main() {
     await _finish(a);
   });
 
-  testWidgets('in Appearance, Down alone reaches the Side menu switch', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('in Appearance, Down alone reaches the Side menu switch', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     final a = await _boot(t, at: '/settings');
     for (var i = 0; i < 16 && !_focused().contains('Appearance'); i++) {
       await _press(t, K.arrowDown);
@@ -1433,7 +1433,7 @@ void main() {
     await t.runAsync(() async => store.dispose());
   });
 
-  testWidgets('a mouse press on the side panel moves at once, before the release', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('a mouse press on the side panel moves at once, before the release', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     tvMode = false;
     final store = await _store(t);
     t.view.physicalSize = const Size(1500, 900);

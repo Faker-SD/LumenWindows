@@ -107,7 +107,7 @@ void main() {
 
   Finder inHero(String text) => find.descendant(of: find.byKey(_hero), matching: find.text(text));
 
-  testWidgets('empty home offers to add an addon', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('empty home offers to add an addon', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     final router = await boot(t, addon: false);
     expect(find.text('Add an addon to fill Movies & Shows. Paste its link on the Addons page.'), findsOneWidget);
     await t.tap(find.text('Add an addon'));

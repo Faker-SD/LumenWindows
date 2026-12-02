@@ -81,7 +81,7 @@ void main() {
     return router;
   }
 
-  testWidgets('Settings changes the look of every page, per profile', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('Settings changes the look of every page, per profile', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     final router = await boot(t, at: '/watch/settings');
     expect(find.text('Look'), findsWidgets);
     await t.tap(find.bySemanticsLabel('Crimson'));
@@ -111,7 +111,7 @@ void main() {
     expect(find.text('Paste an addon link'), findsOneWidget, reason: 'the old address lands on the Addons tab');
   });
 
-  testWidgets('the menu opens Movies & Shows without the side menu', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('the menu opens Movies & Shows without the side menu', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     final router = await boot(t);
     expect(find.text('Movies & Shows'), findsOneWidget, reason: 'its own app tile, under the logo');
     await t.tap(find.text('Movies & Shows'));
@@ -125,7 +125,7 @@ void main() {
     await t.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('Back to Lumen goes back', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('Back to Lumen goes back', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     final router = await boot(t, at: '/watch');
     await t.tap(find.bySemanticsLabel('Back to Lumen'));
     await t.pump(const Duration(milliseconds: 400));
@@ -133,7 +133,7 @@ void main() {
     expect(find.text('Lumen home'), findsOneWidget);
   });
 
-  testWidgets('the panel moves between pages, and marks the one you are on', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('the panel moves between pages, and marks the one you are on', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     final router = await boot(t, at: '/watch');
     Finder tab(String path) => find.byKey(ValueKey('watch panel tab $path'));
     expect(t.getSemantics(tab('/watch')), isSemantics(isSelected: true));
@@ -149,7 +149,7 @@ void main() {
     expect(t.getSemantics(tab('/watch/settings')), isSemantics(isSelected: true), reason: 'Addons live in Settings');
   });
 
-  testWidgets('on a PC the left panel shows icons, and widens over the page on hover', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('on a PC the left panel shows icons, and widens over the page on hover', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     await boot(t, at: '/watch');
     final panel = find.byKey(const ValueKey('watch panel'));
     final page = find.byKey(const ValueKey('watch page'));
@@ -185,7 +185,7 @@ void main() {
     expect(inPanel('Home'), findsNothing);
   });
 
-  testWidgets('the app icon is Lumen gold until an accent is picked', skip: 'Lumen for Windows changed this on purpose (the owner, 2026-12-02)', (t) async {
+  testWidgets('the app icon is Lumen gold until an accent is picked', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {
     await boot(t, at: '/watch');
     WatchMark mark() => t.widget<CustomPaint>(find.descendant(of: find.byType(WatchAppIcon), matching: find.byType(CustomPaint)).first).painter! as WatchMark;
     expect(store.watchLook.accent, WAccent.white);
