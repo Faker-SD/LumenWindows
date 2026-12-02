@@ -11,7 +11,10 @@ const logoBronze = Color(0xFF8A6A2E);
 const logoInk = Color(0xFF1E1A14);
 
 /// The logo's colors for a look: the star's, then the words'.
-(Color, Color) logoColors(Tone tone) => tone.bg.computeLuminance() < 0.4 ? (logoGold, logoGold) : (logoBronze, logoInk);
+(Color, Color) logoColors(Tone tone) => tone.bg.computeLuminance() < 0.4 ? (logoGold, logoWhite) : (logoBronze, logoInk);
+
+/// LUMEN's words on a dark look: white, as the phone's.
+const logoWhite = Color(0xFFF5F5F7);
 
 /// Lumen's round mark, with LUMEN beside it in the app's own font (the owner's
 /// ask, 2026-12-01: Vesper's logo out, Lumen's in). Without [words], the mark

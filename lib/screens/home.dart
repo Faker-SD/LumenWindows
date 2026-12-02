@@ -15,6 +15,8 @@ import '../ui/tv.dart';
 import 'channel_game_art.dart';
 import 'continue_menu.dart';
 import 'home_spotlight.dart';
+import 'lumen_home.dart';
+import '../core/sync/vesper_account.dart' show VesperAccount;
 import 'page_search.dart';
 import 'player.dart';
 import 'settings.dart';
@@ -192,6 +194,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.store;
+    // Lumen's own Home, as the phone's (the owner's ask, 2026-12-02), once there's a source or the account
+    if (!isTv && (s.hasSource || s.accountNow != null)) return const LumenHome();
     if (!s.hasSource) return s.kidsMode ? const Blank('Nothing here yet', 'A grown-up can add a source from another profile.') : const WelcomeFlow();
     final kept = s.shelves();
     final rows = <Widget>[

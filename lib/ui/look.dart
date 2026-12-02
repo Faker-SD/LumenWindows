@@ -55,6 +55,8 @@ class Tone {
 }
 
 const tones = {
+  // Lumen's own (the owner's ask, 2026-12-02): the phone's near-black, its cards a dark blue.
+  'lumen': Tone('Lumen', Color(0xFF0B0B0D), Color(0xFF1C2030), Color(0xFF262B3D), Color(0x8C1C2030), glow: 0.5, spread: 0.6),
   // The brand's own: the logo's warm black, lit gold and amber like the sky at dusk.
   'evening': Tone('Evening', Color(0xFF0A0908), Color(0xFF1A1815), Color(0xFF28251F), Color(0x8C1D1A16), glow: 0.85, spread: 0.35),
   'nightfall': Tone('Nightfall', Ink0.bg, Ink0.solid, Ink0.solidRaised, Ink0.glass),
@@ -65,7 +67,7 @@ const tones = {
   'plum': Tone('Plum', Color(0xFF130C19), Color(0xFF211729), Color(0xFF30233B), Color(0x8C25192F), glow: 0.7),
 };
 
-const defaultTone = 'evening';
+const defaultTone = 'lumen';
 Tone toneFrom(String? pref) => tones[pref] ?? tones[defaultTone]!;
 
 /// Carries the look through the theme, so anything can reach it from a context.
@@ -84,8 +86,8 @@ const subtitleOutlines = {'Black': Color(0xFF000000), 'Dark grey': Color(0xFF3C3
 const subtitleBox = Color(0xFF000000);
 
 // Gold is the logo's own, and comes first.
-const accents = {'Gold': 0xFFC9A45C, 'Blue': 0xFF0A84FF, 'Green': 0xFF30D158, 'Orange': 0xFFFF9F0A, 'Pink': 0xFFFF375F, 'Purple': 0xFFBF5AF2, 'Graphite': 0xFF98989D};
-const defaultAccent = 'Gold';
+const accents = {'Lumen blue': 0xFF2F8CFF, 'Gold': 0xFFC9A45C, 'Blue': 0xFF0A84FF, 'Green': 0xFF30D158, 'Orange': 0xFFFF9F0A, 'Pink': 0xFFFF375F, 'Purple': 0xFFBF5AF2, 'Graphite': 0xFF98989D};
+const defaultAccent = 'Lumen blue';
 
 /// Any darker and the accent stops reading on black.
 const minAccentValue = 0.5;
