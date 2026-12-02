@@ -91,7 +91,7 @@ class _Reader {
   }
 
   Future<void> _next() {
-    if (_error != null) throw ProxyFailure('The connection failed: ${_error.runtimeType}.');
+    if (_error != null) throw const ProxyFailure('The connection to the proxy broke off.');
     if (_done) throw const ProxyFailure('The proxy closed the connection.');
     return (_more ??= Completer<void>()).future.timeout(_wait);
   }
@@ -196,6 +196,18 @@ Future<(Socket, _Reader)> _through(ProxySettings s, String host, int port) async
 /// provider's port (the owner's case, 2026-11-10).
 Future<String> testProxy(ProxySettings s, {List<(String, String)> providers = const []}) async {
   if (!s.valid) throw const ProxyFailure('Fill in the proxy\'s address and port.');
+  // The proxy by itself first, so its own answer is what is shown: through the bridge, a refusal
+  // only reached the test as a failed tunnel (the owner's test, 2026-12-02: "HttpException").
+  try {
+    final (sock, _) = await _through(s, 'ipinfo.io', 443).timeout(_wait * 2);
+    sock.destroy();
+  } on ProxyFailure {
+    rethrow;
+  } on TimeoutException {
+    throw const ProxyFailure('The proxy took too long to answer.');
+  } on Object {
+    throw const ProxyFailure('The proxy closed the connection before it was ready.');
+  }
   final bridge = await LiveBridge.start(s);
   final c = HttpClient()
     ..findProxy = ((_) => 'PROXY ${bridge.address}')
@@ -212,7 +224,13 @@ Future<String> testProxy(ProxySettings s, {List<(String, String)> providers = co
     } on ProxyFailure {
       rethrow;
     } on Object catch (e) {
-      throw ProxyFailure(e is TimeoutException ? 'The proxy took too long to answer.' : 'The proxy did not carry the test (${e.runtimeType}).');
+      throw ProxyFailure(switch (e) {
+        TimeoutException() => 'The proxy took too long to answer.',
+        HandshakeException() || TlsException() => 'The proxy connected, but the secure page did not come through it.',
+        HttpException() => 'The proxy connected, but did not pass the test page on.',
+        SocketException() => 'The connection through the proxy broke off.',
+        _ => 'The proxy connected, but the test page could not be read.',
+      });
     }
     for (final (name, link) in providers) {
       final u = Uri.tryParse(link);
@@ -230,7 +248,7 @@ Future<String> testProxy(ProxySettings s, {List<(String, String)> providers = co
           _ => 'it answered (${res.statusCode}).',
         });
       } on Object catch (e) {
-        out.write(e is TimeoutException ? 'no answer through the proxy.' : 'it could not be reached (${e.runtimeType}).');
+        out.write(e is TimeoutException ? 'no answer through the proxy.' : 'it could not be reached through the proxy.');
       }
     }
     return '$out';
@@ -364,7 +382,7 @@ class LiveBridge {
         );
       }
     } on Object catch (e) {
-      if (target.isNotEmpty) onProblem?.call('Could not reach $target: ${e is ProxyFailure ? e.message : e.runtimeType}');
+      if (target.isNotEmpty) onProblem?.call('Could not reach $target: ${e is ProxyFailure ? e.message : 'the connection failed'}');
       try {
         client.add(ascii.encode('HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n${e is ProxyFailure ? e.message : 'The proxy could not connect.'}'));
         await client.flush();

@@ -87,9 +87,9 @@ extension LiveProxyData on Store {
       useLiveRoute(LiveRoute(_bridge!.address, liveTvHosts()));
       liveProxyState.value = 'On: Live TV goes through ${s.kind.label} ${s.host}:${s.port}.';
       vlog.info('proxy', 'Live TV goes through a ${s.kind.label} proxy');
-    } on Object catch (e) {
+    } on Object {
       useLiveRoute(null);
-      liveProxyState.value = 'On, but it could not start (${e.runtimeType}), so Live TV goes direct.';
+      liveProxyState.value = 'On, but it could not start on this computer, so Live TV goes direct.';
     }
   }
 

@@ -70,8 +70,8 @@ class _LiveProxySectionState extends State<LiveProxySection> {
       _say(got);
     } on ProxyFailure catch (e) {
       _say(e.message, bad: true);
-    } on Object catch (e) {
-      _say('The test failed (${e.runtimeType}).', bad: true);
+    } on Object {
+      _say('The test could not run on this computer.', bad: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
