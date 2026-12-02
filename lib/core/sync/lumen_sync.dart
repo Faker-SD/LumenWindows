@@ -123,7 +123,8 @@ class LumenSync {
       try {
         if (!kidsModeOf(s)) {
           await _part('addons', remote, base, newBase, up, _addonsHere, _addonKey, _putAddons, strings: true);
-          await _part('library', remote, base, newBase, up, _libraryHere, (x) => '${_obj(x)['id']}', _putLibrary, strings: _strings(remote['library']));
+          // Library's titles as objects, as the TV keeps them (the TV and the phone read either)
+          await _part('library', remote, base, newBase, up, _libraryHere, (x) => '${_obj(x)['id']}', _putLibrary);
           await _part('progress', remote, base, newBase, up, _progressHere, (x) => '${_obj(x)['meta']}', _putProgress, strings: true, newer: _newer);
         }
         said = await _lists(remote, up);
@@ -164,9 +165,6 @@ class LumenSync {
   }
 
   static String _same(Object? v) => jsonEncode(v);
-
-  /// The account keeps this part's items as JSON text (the phone) rather than objects (the TV).
-  static bool _strings(Object? v) => v is List && v.isNotEmpty && v.first is String;
 
   static bool _newer(Object? mine, Object? theirs) => ((_obj(mine)['at'] as num?) ?? 0) > ((_obj(theirs)['at'] as num?) ?? 0);
 
