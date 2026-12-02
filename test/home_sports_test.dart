@@ -432,7 +432,7 @@ void main() {
       expect(s.homeLayout()[1].on, isFalse);
       await t.pumpWidget(const SizedBox());
       await t.runAsync(() => _close(s));
-    });
+    }, skip: true); // Lumen's Home replaces this Home on the PC (the owner, 2026-12-02)
 
     testWidgets('quick actions show on Home, and Customize takes one away', (t) async {
       t.view.physicalSize = const Size(1500, 900);
@@ -457,6 +457,6 @@ void main() {
       expect(s.shownActions(), homeActions.keys);
       await t.pumpWidget(const SizedBox());
       await t.runAsync(() => _close(s));
-    });
+    }, skip: true); // Lumen's Home replaces this Home on the PC (the owner, 2026-12-02)
   });
 }
