@@ -14,7 +14,7 @@ import 'sports_hidden.dart' show menuAt;
 // is never attached.
 final _still = EdgeScroll(ScrollController());
 
-String _label(String path) => [for (final (_, items) in appNav) ...items].where((n) => n.$1 == path).firstOrNull?.$2 ?? path;
+String _label(String path) => [for (final (_, items) in menuNav) ...items].where((n) => n.$1 == path).firstOrNull?.$2 ?? path;
 
 /// One place in the side menu, made draggable within [group] and hideable.
 /// [group] is that group's paths in their current order.
@@ -53,7 +53,7 @@ class HiddenMenuRow extends StatelessWidget {
 
   Future<void> _open(BuildContext c) async {
     final s = c.storeOnce;
-    final hidden = [for (final (_, items) in appNav) for (final n in items) if (s.menuHiddenByPerson.contains(n.$1)) n.$1];
+    final hidden = [for (final (_, items) in menuNav) for (final n in items) if (s.menuHiddenByPerson.contains(n.$1)) n.$1];
     final pick = await menuAt(c, null, [for (final p in hidden) (Icons.visibility_outlined, 'Show ${_label(p)}')]);
     if (pick != null && pick < hidden.length) s.setMenuShown(hidden[pick], true);
   }

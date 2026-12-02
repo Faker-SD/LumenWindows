@@ -54,7 +54,6 @@ import 'screens/side_edit.dart';
 import 'screens/sports.dart';
 import 'screens/tv_shell.dart';
 import 'screens/update_prompt.dart';
-import 'screens/watch/watch_app_tile.dart';
 import 'screens/watch/watch_player.dart' show watchWindow;
 import 'screens/watch/watch_popout_window.dart' show runPopOutWindow;
 import 'screens/watch/watch_routes.dart';
@@ -326,6 +325,8 @@ final _router = GoRouter(
           ('/apps', const BoxAppsScreen()),
         ])
           GoRoute(path: path, pageBuilder: (_, s) => shellPage(s, screen)),
+        // On a PC, Movies sits in Lumen's own frame, a tab like the others (the owner, 2026-12-02).
+        if (!isTv) watchRoutes,
         GoRoute(
           path: '/live',
           pageBuilder: (_, s) {
@@ -350,7 +351,7 @@ final _router = GoRouter(
         ),
       ],
     ),
-    watchRoutes,
+    if (isTv) watchRoutes,
     watchGoRoute,
     watchPlayRoute,
     GoRoute(
@@ -438,7 +439,7 @@ Future<void> _openFromNote(String path, {Object? extra}) async {
 /// clock and the window's buttons, across the top of the page.
 EdgeInsets _bannerInset(double width) => EdgeInsets.only(left: _sideGap + (width >= _sideFoldsAt ? _sideW : _sideNarrow) + _sideGap, right: 170);
 
-const _nav = appNav;
+List<(String, List<(String, String, IconData, IconData)>)> get _nav => menuNav;
 
 const _sideW = 216.0;
 const _sideFoldsAt = 980.0;
@@ -455,7 +456,7 @@ class Shell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = context.store;
-    final nav = arrangeNav(_nav, (n) => n.$1, hidden: store.menuLeftOut, order: store.menuOrder);
+    final nav = arrangeNav(_nav, (n) => n.$1, hidden: {...store.menuLeftOut, if (store.kidsMode) '/watch'}, order: store.menuOrder);
     if (isTv) return TvShell(path: path, nav: nav, backdrop: const Ambient(), child: child);
     // The picker at launch takes the whole window, with only the window keys left.
     final pick = store.needsProfilePick;
@@ -571,8 +572,6 @@ class _Sidebar extends StatelessWidget {
             ),
           ),
         ),
-        // Movies & Shows is its own app, so it sits apart, under the logo. ADR 0016.
-        WatchAppTile(labels: labels),
         Padding(
           padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
           child: Card0(

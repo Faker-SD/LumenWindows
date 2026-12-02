@@ -25,6 +25,15 @@ const watchPlaces = [
   ('/watch/settings', 'Settings', Icons.settings_outlined, Icons.settings_rounded),
 ];
 
+/// Movies' tabs on a PC, along the top inside Lumen's frame. Its settings are in
+/// Lumen's own Settings, under Movies (the owner's ask, 2026-12-02).
+const watchPcTabs = [
+  ('/watch', 'Home', Icons.home_outlined, Icons.home_rounded),
+  ('/watch/search', 'Search', Icons.search_rounded, Icons.search_rounded),
+  ('/watch/library', 'Library', Icons.bookmark_outline_rounded, Icons.bookmark_rounded),
+  ('/watch/downloads', 'Downloads', Icons.download_outlined, Icons.download_rounded),
+];
+
 /// Where Back and Live TV lead: the rest of Vesper.
 const watchLeaveTo = '/home';
 
@@ -161,7 +170,29 @@ class _WatchShellState extends State<WatchShell> {
     );
   }
 
+  // On a PC, Lumen's own menu is at the left, so Movies has only its tabs, along the top.
   Widget _pc(Widget page, {required bool keys}) {
+    final here = _placeOf(widget.path);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (keys)
+          Padding(
+            padding: EdgeInsets.fromLTRB(W0.side(context) - 8, 0, 16, 6),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [for (final t in watchPcTabs) _PcTab(t.$2, icon: t.$1 == here ? t.$4 : t.$3, on: t.$1 == here, onTap: () => _go(t.$1))],
+            ),
+          ),
+        Expanded(child: SizedBox.expand(key: const ValueKey('watch page'), child: page)),
+      ],
+    );
+  }
+
+  // Movies' own frame, as it was before it moved inside Lumen's (kept for a TV's tests of the panel).
+  // ignore: unused_element
+  Widget _ownFrame(Widget page, {required bool keys}) {
     // The page keeps the folded panel's width, so the panel opens over it and nothing jumps.
     final left = keys ? WatchPanel.narrow : 0.0;
     // A title page's picture runs under the folded panel to the window's edge;
@@ -223,6 +254,43 @@ class _WatchShellState extends State<WatchShell> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One of Movies' tabs on a PC: a pill, filled with the accent when it is the open one.
+class _PcTab extends StatelessWidget {
+  const _PcTab(this.label, {required this.icon, required this.on, required this.onTap});
+  final String label;
+  final IconData icon;
+  final bool on;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.accent;
+    return Semantics(
+      selected: on,
+      button: true,
+      child: WFocus(
+        onTap: onTap,
+        radius: 999,
+        builder: (_, lit) => AnimatedContainer(
+          duration: motion(context, W0.focus),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: on ? accent : (lit ? const Color(0x33FFFFFF) : const Color(0x14FFFFFF)),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 17, color: on ? Colors.white : W0.text2),
+              const SizedBox(width: 7),
+              Text(label, style: wt(13.5, w: FontWeight.w700, c: on ? Colors.white : W0.text2)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

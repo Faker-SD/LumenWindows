@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
+import '../brain/lumen_picks.dart' show lumenSportsPref;
 import '../data/addon_data.dart';
 import '../data/profile_data.dart';
 import '../data/title_data.dart' show tmdbKeyName;
@@ -129,6 +130,7 @@ class LumenSync {
         }
         said = await _lists(remote, up);
         await _keys(remote['prefs']);
+        _sports(remote['sports']);
       } finally {
         s.changed();
         _applying = false;
@@ -170,6 +172,27 @@ class LumenSync {
 
   /// This PC's change since the last sync onto the account's copy, then the
   /// result put here. [here] is what the PC has now, by key, in Lumen's form.
+  // The phone's and the TV's sports part, taken as it is (this PC does not change it yet): each
+  // competition's own order of channels ("Your pick"), pinned channels and channels taken off,
+  // for the games' feeds (brain/lumen_picks.dart).
+  void _sports(Object? v) {
+    Object? m = v;
+    if (m is String) {
+      try {
+        m = jsonDecode(m);
+      } catch (_) {
+        return;
+      }
+    }
+    if (m is! Map) return;
+    final keep = {
+      for (final e in m.entries)
+        if ('${e.key}'.startsWith('sports_order:') || e.key == 'sports_pins' || e.key == 'sports_blocked') '${e.key}': e.value,
+    };
+    final text = jsonEncode(keep);
+    if (s.pref(lumenSportsPref) != text) s.setPref(lumenSportsPref, text);
+  }
+
   Future<void> _part(
     String name,
     Map<String, Object?> remote,

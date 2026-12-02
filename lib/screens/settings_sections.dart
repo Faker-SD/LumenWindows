@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/db.dart' show activeProfile;
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'channels_section.dart';
@@ -17,25 +18,32 @@ import 'settings_watching.dart';
 import 'source_sections.dart';
 import 'titles.dart' show MovieDetailsSection;
 import 'watch/watch_account.dart' show WatchAccount;
+import 'watch/watch_settings.dart' show WatchSettingsTab, watchSettingsPart;
 
 const settingsSections = <(String, IconData)>[
   ('Overview', Icons.space_dashboard_rounded),
   ('Account', Icons.account_circle_rounded),
+  ('Sports', Icons.emoji_events_rounded),
+  ('Highlights', Icons.smart_display_rounded),
+  ('Player photos', Icons.face_retouching_natural_rounded),
+  ('For You', Icons.near_me_rounded),
+  ('Addons', Icons.extension_rounded),
+  ('Movies playback', Icons.play_arrow_rounded),
+  ('Movies look', Icons.palette_outlined),
+  ('Services', Icons.link_rounded),
+  ('Downloads', Icons.download_rounded),
+  ('Movie details', Icons.movie_filter_rounded),
   ('Sources', Icons.dns_rounded),
-  ('VPN for Live TV', Icons.vpn_lock_rounded),
   ('Channels', Icons.format_list_bulleted_rounded),
   ('Guide', Icons.view_timeline_rounded),
+  ('Playback', Icons.play_circle_rounded),
+  ('Recording', Icons.fiber_smart_record_rounded),
+  ('VPN for Live TV', Icons.vpn_lock_rounded),
   ('Profiles', Icons.people_rounded),
-  ('Movie details', Icons.movie_filter_rounded),
   ('Appearance', Icons.palette_rounded),
   ('Interface', Icons.dashboard_customize_rounded),
   ('Keyboard and input', Icons.keyboard_rounded),
-  ('Playback', Icons.play_circle_rounded),
-  ('Recording', Icons.fiber_smart_record_rounded),
-  ('Sports', Icons.emoji_events_rounded),
-  ('For You', Icons.near_me_rounded),
-  ('Highlights', Icons.smart_display_rounded),
-  ('Player photos', Icons.face_retouching_natural_rounded),
+  ('Startup and updates', Icons.restart_alt_rounded),
   ('Watch history', Icons.history_rounded),
   ('Privacy', Icons.shield_rounded),
   ('Storage', Icons.storage_rounded),
@@ -44,18 +52,30 @@ const settingsSections = <(String, IconData)>[
   ('About', Icons.info_rounded),
 ];
 
-/// The rail in runs, so a long list stays easy to scan. Null has no heading.
+/// The rail in runs, as Lumen's phone keeps them: Sports, Movies, Live TV, and the
+/// app itself (the owner's ask, 2026-12-02). Null has no heading.
 const settingsGroups = <(String?, List<String>)>[
-  // The same Vesper account as Movies & Shows' (the owner, 2026-11-17): one
-  // sign-in brings profiles, settings, addons and Live TV sources, with their
-  // usernames and passwords, to another device.
+  // The same Lumen account as the phone's and the TV's: one sign-in brings
+  // profiles, settings, addons and Live TV sources to another device.
   (null, ['Overview', 'Account']),
-  ('Your library', ['Sources', 'VPN for Live TV', 'Channels', 'Guide', 'Profiles', 'Movie details']),
-  ('Look and feel', ['Appearance', 'Interface', 'Keyboard and input']),
-  ('Watching', ['Playback', 'Recording', 'Sports', 'For You', 'Highlights', 'Player photos']),
-  ('Your data', ['Watch history', 'Privacy', 'Storage']),
-  ('Help', ['Advanced', 'Support', 'About']),
+  ('Sports', ['Sports', 'Highlights', 'Player photos', 'For You']),
+  ('Movies', ['Addons', 'Movies playback', 'Movies look', 'Services', 'Downloads', 'Movie details']),
+  ('Live TV', ['Sources', 'Channels', 'Guide', 'Playback', 'Recording', 'VPN for Live TV']),
+  ('App', ['Profiles', 'Appearance', 'Interface', 'Keyboard and input', 'Startup and updates', 'Watch history', 'Privacy', 'Storage', 'Advanced', 'Support', 'About']),
 ];
+
+/// Movies' own settings pages, shown as they are (each scrolls by itself). A TV keeps them in Movies.
+const watchSettingsParts = {
+  'Addons': WatchSettingsTab.addons,
+  'Movies playback': WatchSettingsTab.media,
+  'Movies look': WatchSettingsTab.look,
+  'Services': WatchSettingsTab.services,
+  'Downloads': WatchSettingsTab.downloads,
+  'Startup and updates': WatchSettingsTab.system,
+};
+
+/// Whether a section is shown on this device.
+bool sectionHere(String name) => !isTv || !watchSettingsParts.containsKey(name);
 
 /// One line on what each section is for.
 const settingsBlurbs = {
@@ -70,7 +90,13 @@ const settingsBlurbs = {
   'Appearance': 'Theme, accent color and the side menu.',
   'Interface': 'How big things are, where Lumen opens and how times read.',
   'Keyboard and input': 'Shortcuts, and changing any key.',
-  'Playback': 'Episodes, buffering, picture, sound and subtitles.',
+  'Playback': 'The Live TV player: buffering, picture, sound and subtitles.',
+  'Addons': 'Where Movies finds films, series and their streams.',
+  'Movies playback': 'Starting, picking a stream, skipping intros and subtitles in Movies.',
+  'Movies look': 'Movies\' accent, Home rows, posters and collections.',
+  'Services': 'Ratings from MDBList, your TMDB key and Trakt.',
+  'Downloads': 'Films and episodes kept on this PC.',
+  'Startup and updates': 'How Lumen starts, what it keeps, and updates.',
   'Recording': 'Where recordings go, and their extra time.',
   'Sports': 'How games and scores appear, and which feed comes first.',
   'For You': 'Where you live, and what gathers in For You.',
@@ -87,6 +113,12 @@ const settingsBlurbs = {
 // What the search box can find. Each entry names something on that section's page.
 const _searchable = <String, Map<String, String>>{
   'Overview': {'Everything in Settings': 'start summary all'},
+  'Addons': {'Add an addon': 'stremio addon install manifest link torrentio catalog remove order'},
+  'Movies playback': {'Starting': 'autoplay next episode resume from start', 'Picking a stream': 'source quality resolution 4k size limit leave out', 'Skip intro': 'recap outro credits introdb', 'Subtitles': 'captions language', 'Continue watching': 'resume progress'},
+  'Movies look': {'Accent': 'colour color', 'Continue watching style': 'posters wide cards', 'Collections': 'folders home rows', 'Home rows': 'catalogs order hide'},
+  'Services': {'Integrations': 'mdblist tmdb ratings imdb rotten tomatoes', 'Tracking': 'trakt scrobble watched'},
+  'Downloads': {'Download folder': 'offline save quality'},
+  'Startup and updates': {'Startup': 'launch start windows', 'Cache': 'clear images', 'Updates': 'update version new'},
   'Account': {'Sign in': 'vesper account login log in username email password sync devices sign out'},
   'Sources': {'Add a source': 'account playlist m3u xtream server login phone qr code stalker portal mac antenna tuner hdhomerun file backup restore', 'Edit sign-in': 'server username password change link', 'Name and color': 'rename colour icon mark', 'Choose groups': 'hide show categories', 'Set up the guide': 'epg xmltv gz link file programmes refresh interval offset time', 'Rename, refresh and remove': 'interval stream limit expiry expires check connection sync next'},
   'VPN for Live TV': {'Use a proxy for Live TV': 'vpn nordvpn socks5 socks http https proxy split tunnel blocked provider surfshark', 'Test': 'check connection ip country'},
@@ -140,6 +172,7 @@ class SettingsSection extends StatelessWidget {
   final ValueChanged<String>? onOpenSection;
 
   Widget _body(BuildContext context) => switch (name) {
+    'Addons' || 'Movies playback' || 'Movies look' || 'Services' || 'Downloads' || 'Startup and updates' => watchSettingsPart(watchSettingsParts[name]!),
     'Overview' => OverviewSection(onOpenSection: onOpenSection ?? (_) {}, onOpenSource: onOpenSource),
     'Account' => const WatchAccount(onBack: null),
     'Sources' => SourcesSection(onOpenSource),
@@ -166,7 +199,10 @@ class SettingsSection extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => watchSettingsParts.containsKey(name)
+      // Movies' pages carry their own title and scroll by themselves.
+      ? KeyedSubtree(key: ValueKey('$name ${activeProfile(context.store.db)}'), child: _body(context))
+      : ListView(
     key: ValueKey(name),
     padding: EdgeInsets.fromLTRB(tvListPad.left, 6, 8, 30),
     children: [

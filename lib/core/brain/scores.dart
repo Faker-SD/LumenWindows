@@ -21,6 +21,15 @@ class Score {
   static const usualChannel = 68; // under [network]: the game's own broadcaster comes first
   static const usualStep = 3;
 
+  /// Lumen's: a channel the owner put first for this competition on the phone or the TV, above all else,
+  /// in the owner's order ([pickStep] less for each one before it).
+  static const yourPick = 200;
+  static const pickStep = 4;
+
+  /// Lumen's: a channel the owner pinned to this competition, or to the whole sport.
+  static const pinLeague = 150;
+  static const pinSport = 140;
+
   static const perQualityRank = 2;
   static const watchedBefore = 3;
   static const perVote = 12;

@@ -65,6 +65,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _open(String section) => setState(() {
     _section = section;
     _source = null;
+    final g = _groupOf(section);
+    if (g != null) _unfolded.add(g);
   });
 
   // On a TV (the owner's Google TV, 2026-11-11): OK goes straight into a
@@ -80,12 +82,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   bool get _tight => MediaQuery.sizeOf(context).width < 880;
 
+  // Only the open section's group is unfolded when Settings opens, so the list starts short
+  // (the owner's ask, 2026-12-02); a heading folds and unfolds its group.
+  late final _unfolded = <String>{?_groupOf(_section)};
+  static String? _groupOf(String section) => settingsGroups.where((g) => g.$2.contains(section)).firstOrNull?.$1;
+
+  Widget _item(String name, IconData icon, {required bool searching, List<String> hits = const []}) => Padding(
+    padding: const EdgeInsets.only(bottom: 3),
+    child: Card0(
+      onTap: () => isTv ? _enter(name) : _open(name),
+      radius: 9,
+      color: name == _section && !searching ? Ink0.hover : Colors.transparent,
+      hoverColor: name == _section && !searching ? Ink0.hover : Ink0.panel,
+      pad: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      child: Row(
+        crossAxisAlignment: searching ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        children: [
+          Icon(icon, size: 18, color: name == _section ? context.accent : Ink0.dim),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(sectionLabel(name), style: ts(14, w: name == _section ? FontWeight.w500 : FontWeight.w400)),
+                for (final h in hits.take(3)) Text(h, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, c: Ink0.faint)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _heading(String group, {required bool open}) => Padding(
+    padding: const EdgeInsets.only(top: 6, bottom: 3),
+    child: Card0(
+      onTap: () => setState(() => open ? _unfolded.remove(group) : _unfolded.add(group)),
+      radius: 9,
+      color: Colors.transparent,
+      hoverColor: Ink0.panel,
+      pad: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      child: Row(
+        children: [
+          Expanded(child: Text(group, style: ts(13, w: FontWeight.w700, c: open ? Ink0.text : Ink0.dim))),
+          Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18, color: Ink0.dim),
+        ],
+      ),
+    ),
+  );
+
   Widget _rail() {
     final hits = settingsHits(_query);
     final searching = _query.trim().isNotEmpty;
     // A Kids profile has no For You, so no section for it either.
     final kids = !context.store.hasForYou;
-    final shown = (searching ? settingsSections.where((x) => hits.containsKey(x.$1)) : settingsSections).where((x) => !kids || x.$1 != 'For You').toList();
+    final icons = {for (final (name, icon) in settingsSections) name: icon};
+    bool here(String n) => sectionHere(n) && (!kids || n != 'For You') && icons.containsKey(n);
+    final found = [for (final (n, _) in settingsSections) if (here(n) && hits.containsKey(n)) n];
     return SizedBox(
       width: _tight ? 176 : 236,
       child: Column(
@@ -102,45 +155,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: searching && shown.isEmpty
+            child: searching && found.isEmpty
                 ? Padding(padding: const EdgeInsets.all(8), child: Text('Nothing matches that.', style: ts(14, c: Ink0.dim)))
                 : TvStart(
                     child: ListView(
-                    padding: tvListPad,
-                    children: [
-                      for (final (name, icon) in shown) ...[
-                        if (!searching)
-                          for (final g in settingsGroups.where((g) => g.$1 != null && g.$2.first == name))
-                            Padding(padding: const EdgeInsets.fromLTRB(10, 12, 0, 4), child: Text(g.$1!, style: ts(12, w: FontWeight.w600, c: Ink0.faint))),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 3),
-                          child: Card0(
-                            onTap: () => isTv ? _enter(name) : _open(name),
-                            radius: 9,
-                            color: name == _section && !searching ? Ink0.hover : Colors.transparent,
-                            hoverColor: name == _section && !searching ? Ink0.hover : Ink0.panel,
-                            pad: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                            child: Row(
-                              crossAxisAlignment: searching ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-                              children: [
-                                Icon(icon, size: 18, color: name == _section ? context.accent : Ink0.dim),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(sectionLabel(name), style: ts(14, w: name == _section ? FontWeight.w500 : FontWeight.w400)),
-                                      if (searching)
-                                        for (final h in hits[name]!.take(3)) Text(h, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, c: Ink0.faint)),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      padding: tvListPad,
+                      children: [
+                        if (searching)
+                          for (final n in found) _item(n, icons[n]!, searching: true, hits: hits[n]!)
+                        else
+                          for (final (group, names) in settingsGroups) ...[
+                            if (group != null) _heading(group, open: _unfolded.contains(group)),
+                            if (group == null || _unfolded.contains(group))
+                              for (final n in names.where(here)) _item(n, icons[n]!, searching: false),
+                          ],
                       ],
-                    ],
                     ),
                   ),
           ),

@@ -312,7 +312,7 @@ class OverviewSection extends StatelessWidget {
             Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: Text(group, style: ts(15, w: FontWeight.w600, c: Ink0.dim))),
             Group0(
               children: [
-                for (final n in names)
+                for (final n in names.where(sectionHere))
                   _row(title: sectionLabel(n), note: settingsBlurbs[n], icon: icons[n], end: n == 'About' ? vesperVersion : null, onTap: () => onOpenSection(n)),
               ],
             ),

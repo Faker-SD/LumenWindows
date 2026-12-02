@@ -193,7 +193,7 @@ class AppearanceSection extends StatelessWidget {
   Widget _menu(Store s) {
     final hidden = s.menuHidden;
     // Movies and Series come and go with their own setting above.
-    final groups = arrangeNav(appNav, (n) => n.$1, hidden: s.showProviderVod ? const {} : providerVodPaths, order: s.menuOrder);
+    final groups = arrangeNav(menuNav, (n) => n.$1, hidden: s.showProviderVod ? const {} : providerVodPaths, order: s.menuOrder);
     return Group0(
       children: [
         for (final (_, items) in groups)

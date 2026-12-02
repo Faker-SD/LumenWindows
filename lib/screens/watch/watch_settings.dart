@@ -52,6 +52,18 @@ const watchClickChoices = {'page': 'Open its page', 'play': 'Play it'};
 
 enum WatchSettingsTab { you, look, addons, media, services, downloads, system }
 
+/// One part of Movies' settings by itself, for Lumen's own Settings on a PC, where
+/// they sit under Movies (the owner's ask, 2026-12-02). Each part scrolls on its own.
+Widget watchSettingsPart(WatchSettingsTab t) => switch (t) {
+  WatchSettingsTab.look => const _Look(),
+  WatchSettingsTab.addons => const WatchAddons(inset: EdgeInsets.fromLTRB(0, 0, 0, 48)),
+  WatchSettingsTab.you => const _You(),
+  WatchSettingsTab.media => const _Media(),
+  WatchSettingsTab.services => const _Services(),
+  WatchSettingsTab.system => const _System(),
+  WatchSettingsTab.downloads => const _Downloads(),
+};
+
 /// Movies & Shows' own settings: how it looks, its addons, and playback.
 /// Everything here belongs to the open profile.
 class WatchSettings extends StatefulWidget {

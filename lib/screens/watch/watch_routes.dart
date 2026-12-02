@@ -2,8 +2,10 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/db.dart';
+import '../../core/device.dart';
 import '../../main.dart' show shellPage;
 import '../../ui/look.dart';
+import '../shortcuts_sheet.dart' show settingsJump;
 import 'watch_collections_view.dart';
 import 'watch_see_all.dart';
 import 'watch_settings.dart';
@@ -64,13 +66,16 @@ final watchRoutes = ShellRoute(
       path: '/watch/collection/:c/:f',
       pageBuilder: (_, s) => shellPage(s, _PerProfile(child: WatchFolderPage(collectionId: s.pathParameters['c']!, folderId: s.pathParameters['f']!))),
     ),
+    // On a PC, Movies' settings are in Lumen's own Settings, under Movies (the owner, 2026-12-02).
     GoRoute(
       path: '/watch/settings',
+      redirect: (_, _) => isTv ? null : _toSettings('Movies look'),
       pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchSettings())),
     ),
     // Addons live in Settings now; the old address still lands there.
     GoRoute(
       path: '/watch/addons',
+      redirect: (_, _) => isTv ? null : _toSettings('Addons'),
       pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchSettings(tab: WatchSettingsTab.addons))),
     ),
     GoRoute(
@@ -93,6 +98,11 @@ final watchRoutes = ShellRoute(
     ),
   ],
 );
+
+String _toSettings(String section) {
+  settingsJump.value = section;
+  return '/settings';
+}
 
 /// Each profile has its own addons, so a switch builds the page afresh.
 class _PerProfile extends StatelessWidget {

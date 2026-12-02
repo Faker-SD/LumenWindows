@@ -9,6 +9,7 @@ import '../data/player_prefs.dart';
 import 'intent.dart';
 import 'league_names.dart';
 import 'networks.dart';
+import 'lumen_picks.dart';
 import 'lumen_usual.dart';
 import 'scores.dart';
 import 'teams.dart';
@@ -364,7 +365,9 @@ class Scout {
     if (sport != null && sportWords.containsKey(sport) && g['kind'] != 'team') _bySport(g, sport, (c, s, w) => _add(out, c, s, w));
     // Lumen's: the teams' own channels and the competition's usual ones, as on the TV and the phone
     _byTeamChannel(g, (c, s, w) => _add(out, c, s, w));
-    _byUsual(g, sport ?? '', (c, s, w) => _add(out, c, s, w));
+    _byUsual(g, sport ?? '', out.values.where((f) => f.score >= Score.sure).length, (c, s, w) => _add(out, c, s, w));
+    final picks = LumenPicks.read(db);
+    if (!picks.isEmpty) _byPicks(g, sport ?? '', picks, out);
     return _rank(out.values.toList(), teamKeys);
   }
 
@@ -384,7 +387,7 @@ class Scout {
   }
 
   // The channels that usually show this competition, country by country (Lumen's lists).
-  void _byUsual(Row0 g, String sport, void Function(Row0, int, String) add) {
+  void _byUsual(Row0 g, String sport, int sure, void Function(Row0, int, String) add) {
     final league = '${g['league'] ?? ''}';
     final names = usualNames(league);
     if (names.isEmpty) return;
@@ -395,10 +398,57 @@ class Scout {
       "WHERE i.kind = 'live' AND ($like) LIMIT 400",
       names.map((n) => '%$n%').toList(),
     );
+    final found = <(Row0, int)>[];
     for (final c in rows) {
       final t = usualRank(c['name'] as String, c['grp'] as String, league, sport);
-      if (t < 0) continue;
+      if (t >= 0) found.add((c, t));
+    }
+    // As the phone: a few of each country's, fewer when the game's own channels were found.
+    found.sort((a, b) => a.$2 - b.$2);
+    final perTier = <int, int>{};
+    final each = sure >= 3 ? 3 : 9, most = sure >= 3 ? 12 : 36;
+    var taken = 0;
+    for (final (c, t) in found) {
+      final n = perTier[t] ?? 0;
+      if (n >= each || taken >= most) continue;
+      perTier[t] = n + 1;
+      taken++;
       add(c, Score.usualChannel - t * Score.usualStep, 'A channel that usually shows $league');
+    }
+  }
+
+  static final _matchup = RegExp(r'\b(vs?|x)\b|@', caseSensitive: false);
+
+  // The owner's own, from the phone and the TV: "Your pick" first, then pinned ones; taken-off ones out.
+  void _byPicks(Row0 g, String sport, LumenPicks picks, Map<String, Feed> out) {
+    final league = lumenLeague('${g['league'] ?? ''}');
+    final moved = picks.order[league] ?? const <String>[];
+    final want = {'league:$league', 'sport:$sport'};
+    final pinned = {for (final e in picks.pins.entries) if (e.value.any(want.contains)) e.key: e.value};
+    String? cardOf(Row0 c) => byCard(c['name'] as String, channelCountry(c['name'] as String, c['grp'] as String));
+    const cols = "SELECT i.id, i.title, i.logo, i.quality, i.name, COALESCE(c.name, '') AS grp FROM item i LEFT JOIN category c ON c.id = i.category_id";
+    final hints = {for (final k in [...moved, ...pinned.keys]) ?hintOf(k)};
+    for (final h in hints) {
+      for (final c in q(db, "$cols WHERE i.kind = 'live' AND i.name LIKE ? LIMIT 300", ['%$h%'])) {
+        final n = byName(c['name'] as String), k = cardOf(c);
+        var r = moved.indexOf(n);
+        if (r < 0 && k != null) r = moved.indexOf(k);
+        // A listing of a match counts only when it is this game's.
+        if (_matchup.hasMatch(c['name'] as String) && !out.containsKey(c['id'])) continue;
+        if (r >= 0) {
+          _add(out, c, Score.yourPick - Score.pickStep * (r < 20 ? r : 20), 'Your pick');
+          continue;
+        }
+        final pin = pinned[n] ?? (k == null ? null : pinned[k]);
+        if (pin != null) _add(out, c, pin.contains('league:$league') ? Score.pinLeague : Score.pinSport, 'Pinned for ${pin.contains('league:$league') ? league : sport}');
+      }
+    }
+    if (picks.off.isEmpty || out.isEmpty) return;
+    final ids = out.keys.toList();
+    for (final c in q(db, "$cols WHERE i.id IN (${ids.map((_) => '?').join(',')})", ids)) {
+      final n = byName(c['name'] as String), k = cardOf(c);
+      bool off(String? x) => x != null && (picks.off.contains('$league\t$x') || picks.off.contains('*\t$x'));
+      if (off(n) || off(k)) out.remove(c['id']);
     }
   }
 
