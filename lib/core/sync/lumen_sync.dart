@@ -13,6 +13,7 @@ import '../data/addon_data.dart';
 import '../data/profile_data.dart';
 import '../data/title_data.dart' show tmdbKeyName;
 import '../data/tracking_data.dart' show mdbListKeyName;
+import '../db.dart' show activeProfile;
 import '../log.dart';
 import '../store.dart';
 import 'vesper_account.dart';
@@ -50,6 +51,8 @@ class LumenSync {
   static LumenSync? get running => _one;
 
   Timer? _soon;
+  // every two minutes, as the phone (kept so it lives as long as this does)
+  // ignore: unused_field
   Timer? _every;
   Future<void>? _now;
   bool _applying = false;
