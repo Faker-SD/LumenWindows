@@ -14,6 +14,25 @@ import 'lumen_usual.dart';
 import 'scores.dart';
 import 'teams.dart';
 
+/// The order feeds show in: the owner's picks first, in their order (whatever the quality, the language or
+/// what was watched here: the owner, 2026-12-02), then the rest by rank.
+int feedOrder(Feed x, Feed y) {
+  final a = x.pick, b = y.pick;
+  if (a != null || b != null) {
+    if (a == null) return 1;
+    if (b == null) return -1;
+    if (a != b) return a.compareTo(b);
+  }
+  return y.rank.compareTo(x.rank);
+}
+
+/// [list] with the owner's picks moved to the front, in their order; the rest keep theirs.
+List<Feed> picksFirst(List<Feed> list) {
+  final picks = [for (final f in list) if (f.pick != null) f]..sort((x, y) => x.pick!.compareTo(y.pick!));
+  if (picks.isEmpty) return list;
+  return [...picks, for (final f in list) if (f.pick == null) f];
+}
+
 class Feed {
   Feed(this.id, this.title, this.logo, this.quality, this.score, this.why);
   final String id;
@@ -27,6 +46,10 @@ class Feed {
   /// decides what may record on its own.
   int lift = 0;
   int get rank => score + lift;
+
+  /// Where the owner put this channel for the competition on the phone or the TV ("Your pick"), 0 first;
+  /// null when it is not one of theirs. A pick comes before every other feed, in the owner's order.
+  int? pick;
 
   String get certainty => score >= Score.sure ? 'Sure match' : (score >= Score.likely ? 'Likely' : 'Worth a try');
 }
@@ -437,6 +460,8 @@ class Scout {
         if (_matchup.hasMatch(c['name'] as String) && !out.containsKey(c['id'])) continue;
         if (r >= 0) {
           _add(out, c, Score.yourPick - Score.pickStep * (r < 20 ? r : 20), 'Your pick');
+          final f = out['${c['id']}']!;
+          if (f.pick == null || r < f.pick!) f.pick = r;
           continue;
         }
         final pin = pinned[n] ?? (k == null ? null : pinned[k]);
@@ -613,7 +638,7 @@ class Scout {
       if (feedIsLocal(f.title, area)) f.lift += Score.homeArea;
       kept.add(f);
     }
-    kept.sort((x, y) => y.rank.compareTo(x.rank));
+    kept.sort(feedOrder);
     // The best feed and up to 20 others (Tier 2: it was 8).
     return kept.take(21).toList();
   }

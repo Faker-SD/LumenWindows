@@ -43,7 +43,8 @@ List<Feed> gameFeeds(Store s, Row0 g) => gameFeedsOn(s.db, g, FeedChoices.of(s, 
 
 /// [gameFeeds] on any connection.
 List<Feed> gameFeedsOn(Database db, Row0 g, FeedChoices mine, [Scout? scout]) =>
-    withoutRemoved(db, mine, withPins(db, g, mine, withTeamSearch(db, g, (scout ?? Scout(db)).feeds(g, gameKeys(g)))));
+    // the owner's picks from the phone and the TV stay first, whatever this PC's own order moved
+    picksFirst(withoutRemoved(db, mine, withPins(db, g, mine, withTeamSearch(db, g, (scout ?? Scout(db)).feeds(g, gameKeys(g))))));
 
 /// Widget tests read feeds in place: their clock cannot wait on another isolate.
 @visibleForTesting
