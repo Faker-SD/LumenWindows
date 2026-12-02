@@ -246,6 +246,7 @@ class Engine {
   }
 
   Future<void> _load(Playable p, {Duration? from, bool ahead = false}) async {
+    _lastPos = _lastEnd = null;
     if (_gone) return;
     _noPicture = false;
     final gen = ++_gen;
@@ -488,6 +489,22 @@ class Engine {
     return Duration(milliseconds: (s < 0 ? 0 : s * 1000).round());
   }
 
+  // A live channel that went back on its own (the owner asked for this by name, 2026-12-02): the provider
+  // dropped the connection, the quiet reconnect underneath picked it up from the provider's own buffer,
+  // and the game jumped back about 30 seconds. It reopens at the live point, as a reload does. A seek
+  // of the user's, in the rewind buffer, is not this.
+  double? _lastPos, _lastEnd;
+  DateTime _userSeek = DateTime.fromMillisecondsSinceEpoch(0);
+
+  bool _wentBack(double pos, double end) {
+    final was = _lastPos, wasEnd = _lastEnd;
+    _lastPos = pos;
+    _lastEnd = end;
+    if (was == null || wasEnd == null || _busy || !player.state.playing) return false;
+    if (DateTime.now().difference(_userSeek).inSeconds < 4) return false;
+    return pos < was - 5 || end < wasEnd - 5;
+  }
+
   Future<void> _measure() async {
     final p = current;
     final n = _native;
@@ -495,6 +512,13 @@ class Engine {
     final pos = _pos;
     final span = cacheSpan(await n.getProperty('demuxer-cache-state'), pos);
     if (span == null || _gone) return;
+    if (_wentBack(pos, span.$2)) {
+      vlog.info('player', 'The live picture went back by itself, so the channel opens again at live');
+      _lastPos = _lastEnd = null;
+      _atLive = true;
+      await _load(p);
+      return;
+    }
     _span = span;
     if (_atLive) {
       final gap = span.$2 - pos;
@@ -509,6 +533,7 @@ class Engine {
 
   /// Plays from this far behind the broadcast, as far as the buffer allows.
   Future<void> rewindTo(Duration target) async {
+    _userSeek = DateTime.now();
     final span = _span;
     if (span == null || current?.live != true) return;
     if (target.inMilliseconds <= 1000) return backToLive();
@@ -531,6 +556,7 @@ class Engine {
   /// Back to the broadcast. If the buffer itself has fallen behind, because a
   /// long pause filled it and the provider dropped us, only a reopen gets there.
   Future<void> backToLive() async {
+    _userSeek = DateTime.now();
     final p = current;
     final span = _span;
     if (p == null || !p.live) return;

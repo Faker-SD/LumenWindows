@@ -180,7 +180,7 @@ class _CustomizeState extends State<_Customize> {
                 TextButton.icon(
                   onPressed: () => showChooseCompetitions(context),
                   icon: const Icon(Icons.playlist_add_check_rounded, size: 18),
-                  label: Text('Choose competitions', style: ts(14.5, w: FontWeight.w500)),
+                  label: Text('Competitions', style: ts(14.5, w: FontWeight.w500)),
                 ),
                 const SizedBox(width: 6),
                 TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Done', style: ts(14.5, w: FontWeight.w500, c: context.accent))),
