@@ -91,6 +91,11 @@ void _usual() {
   _put('Copa do Brasil', ['fanatiz'], [], ['fanatiz']);
   _home('Copa do Brasil', 'BR', ['premiere', 'sportv', 'globo', 'tv globo', 'prime video', 'amazon prime']);
   _else('Copa do Brasil', '*', ['globo internacional', 'tv globo internacional']);
+  _put('Copa Argentina', ['espn', 'fox sports'], [], ['tyc sports', 'tyc sports internacional', 'fanatiz']);
+  _home('Copa Argentina', 'AR', ['tyc sports', 'tv publica', 'espn premium', 'tnt sports']);
+  _else('Copa Argentina', '*', ['tyc sports internacional', 'tyc sports int']);
+  _put('Copa de la Liga', ['espn', 'espn 2', 'disney'], [], ['fanatiz', 'tyc sports']);
+  _home('Copa de la Liga', 'AR', ['espn premium', 'tnt sports premium', 'tnt sports', 'espn']);
 }
 
 /// Every usual channel name of a competition, for finding them in the list; empty when Lumen has none for it.

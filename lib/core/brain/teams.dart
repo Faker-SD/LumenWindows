@@ -228,6 +228,8 @@ const _leagueFlags = {
   'Scottish Premiership': 'sco',
   'Super Lig': 'tur',
   'Saudi Pro League': 'ksa',
+  'Copa Argentina': 'arg',
+  'Copa de la Liga': 'arg',
   'Argentine Primera': 'arg',
   'Brasileirao': 'bra',
 };
@@ -350,6 +352,9 @@ const _mainLeagues = [
   League('soccer/tur.1', 'Super Lig', 'Soccer'),
   League('soccer/ksa.1', 'Saudi Pro League', 'Soccer'),
   League('soccer/arg.1', 'Argentine Primera', 'Soccer'),
+  // Argentina's cups, on from the start (the owner, 2026-12-02: the Copa Argentina final wasn't there)
+  League('soccer/arg.copa', 'Copa Argentina', 'Soccer'),
+  League('soccer/arg.copa_lpf', 'Copa de la Liga', 'Soccer'),
   League('soccer/bra.1', 'Brasileirao', 'Soccer'),
   // National teams: their own competitions and qualifiers, which the score
   // feed keeps apart from friendlies (the owner's ask, 2026-11-10).
