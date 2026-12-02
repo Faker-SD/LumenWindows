@@ -14,6 +14,13 @@ class Score {
   static const guideSport = 66;
   static const sportChannel = 56;
 
+  /// Lumen's: a team's own channel ("NBA Team: Miami Heat"), first for its game (the owner, 2026-12-02).
+  static const teamChannel = 97;
+
+  /// Lumen's: one of the competition's usual channels in the first country tier; each tier after, [usualStep] less.
+  static const usualChannel = 80;
+  static const usualStep = 3;
+
   static const perQualityRank = 2;
   static const watchedBefore = 3;
   static const perVote = 12;

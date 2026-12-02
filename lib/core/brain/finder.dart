@@ -9,6 +9,7 @@ import '../data/player_prefs.dart';
 import 'intent.dart';
 import 'league_names.dart';
 import 'networks.dart';
+import 'lumen_usual.dart';
 import 'scores.dart';
 import 'teams.dart';
 
@@ -361,7 +362,44 @@ class Scout {
     final event = g['event'] as String?;
     if (event != null) _byEvent(g, event, (c, s, w) => _add(out, c, s, w));
     if (sport != null && sportWords.containsKey(sport) && g['kind'] != 'team') _bySport(g, sport, (c, s, w) => _add(out, c, s, w));
+    // Lumen's: the teams' own channels and the competition's usual ones, as on the TV and the phone
+    _byTeamChannel(g, (c, s, w) => _add(out, c, s, w));
+    _byUsual(g, sport ?? '', (c, s, w) => _add(out, c, s, w));
     return _rank(out.values.toList(), teamKeys);
+  }
+
+  // "NBA Team: Miami Heat": the team's own channel, its full name and its league in the channel's name.
+  void _byTeamChannel(Row0 g, void Function(Row0, int, String) add) {
+    final tag = teamChannelLeagues[g['league']];
+    if (tag == null) return;
+    for (final team in [g['home'], g['away']]) {
+      final full = norm('${team ?? ''}');
+      if (full.split(' ').length < 2) continue;
+      final has = RegExp('\\b${RegExp.escape(full)}\\b'), league = RegExp('\\b$tag\\b');
+      for (final c in q(db, "SELECT id, title, logo, quality, name FROM item WHERE kind = 'live' AND name LIKE ? LIMIT 40", ['%$full%'])) {
+        final n = norm(c['name'] as String);
+        if (has.hasMatch(n) && league.hasMatch(n)) add(c, Score.teamChannel, 'The ${team}\'s own channel');
+      }
+    }
+  }
+
+  // The channels that usually show this competition, country by country (Lumen's lists).
+  void _byUsual(Row0 g, String sport, void Function(Row0, int, String) add) {
+    final league = '${g['league'] ?? ''}';
+    final names = usualNames(league);
+    if (names.isEmpty) return;
+    final like = names.map((_) => 'i.name LIKE ?').join(' OR ');
+    final rows = q(
+      db,
+      "SELECT i.id, i.title, i.logo, i.quality, i.name, COALESCE(c.name, '') AS grp FROM item i LEFT JOIN category c ON c.id = i.category_id "
+      "WHERE i.kind = 'live' AND ($like) LIMIT 400",
+      names.map((n) => '%$n%').toList(),
+    );
+    for (final c in rows) {
+      final t = usualRank(c['name'] as String, c['grp'] as String, league, sport);
+      if (t < 0) continue;
+      add(c, Score.usualChannel - t * Score.usualStep, 'A channel that usually shows $league');
+    }
   }
 
   void _add(Map<String, Feed> out, Row0 c, int score, String why) {
