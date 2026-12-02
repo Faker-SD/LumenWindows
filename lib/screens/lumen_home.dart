@@ -34,6 +34,15 @@ class _LumenHomeState extends State<LumenHome> {
   List<MetaPreview> _movies = const [], _series = const [];
   bool _asked = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // after the first frame: loading the rows can tell the Store something changed
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _rows();
+    });
+  }
+
   void _rows() {
     if (_asked) return;
     _asked = true;
@@ -74,7 +83,6 @@ class _LumenHomeState extends State<LumenHome> {
 
   @override
   Widget build(BuildContext context) {
-    _rows();
     final s = context.store;
     final going = s.continueWatching();
     final saved = s.watchLibrary();

@@ -18,7 +18,7 @@ class Score {
   static const teamChannel = 97;
 
   /// Lumen's: one of the competition's usual channels in the first country tier; each tier after, [usualStep] less.
-  static const usualChannel = 80;
+  static const usualChannel = 68; // under [network]: the game's own broadcaster comes first
   static const usualStep = 3;
 
   static const perQualityRank = 2;

@@ -378,7 +378,7 @@ class Scout {
       final has = RegExp('\\b${RegExp.escape(full)}\\b'), league = RegExp('\\b$tag\\b');
       for (final c in q(db, "SELECT id, title, logo, quality, name FROM item WHERE kind = 'live' AND name LIKE ? LIMIT 40", ['%$full%'])) {
         final n = norm(c['name'] as String);
-        if (has.hasMatch(n) && league.hasMatch(n)) add(c, Score.teamChannel, 'The ${team}\'s own channel');
+        if (has.hasMatch(n) && league.hasMatch(n)) add(c, Score.teamChannel, 'The $team\'s own channel');
       }
     }
   }
