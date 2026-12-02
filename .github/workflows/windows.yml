@@ -10,6 +10,9 @@ on:
   push:
     branches: [lumen]
 
+permissions:
+  contents: write
+
 jobs:
   test:
     # the tests read Windows' own fonts: they run where the app does
@@ -43,3 +46,12 @@ jobs:
         with:
           name: Lumen-Windows
           path: Lumen-Windows.zip
+      - name: Release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: Lumen for Windows ${{ inputs.tag }}
+          target_commitish: ${{ github.sha }}
+          files: Lumen-Windows.zip
+          body: "Lumen for Windows. Unzip it anywhere and open lumen.exe. Windows may say it protected your PC: More info, then Run anyway."
