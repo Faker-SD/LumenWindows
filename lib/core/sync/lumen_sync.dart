@@ -15,6 +15,7 @@ import '../brain/lumen_picks.dart' show lumenSportsPref;
 import '../data/addon_data.dart';
 import '../data/catalog_data.dart' show CatalogData;
 import '../data/profile_data.dart';
+import '../data/profile_look_data.dart';
 import '../data/title_data.dart' show tmdbKeyName;
 import '../data/tracking_data.dart' show mdbListKeyName;
 import '../db.dart' show activeProfile;
@@ -24,6 +25,7 @@ import 'vesper_account.dart';
 import 'vesper_sync.dart' show SyncState, syncState;
 
 part 'lumen_movies.dart';
+part 'lumen_profiles.dart';
 part 'lumen_take.dart';
 
 // The Lumen account on the PC (the owner's ask, 2026-12-01): the same Live TV
@@ -137,6 +139,7 @@ class LumenSync {
         said = await _lists(remote, up);
         await _keys(remote['prefs']);
         _sports(remote['sports']);
+        _profiles(remote['profiles'], up);
         // Movies' Home as arranged here, on the account when it changed here (the owner, 2026-12-02)
         final theirPrefs = remote['prefs'] is Map ? remote['prefs'] as Map : const {};
         if (await _moviesUp(theirPrefs) case final prefs?) up.add({'key': 'prefs', 'value': prefs});
