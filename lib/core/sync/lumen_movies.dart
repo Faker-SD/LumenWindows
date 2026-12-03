@@ -2,7 +2,7 @@ part of 'lumen_sync.dart';
 
 /// Where this PC keeps what it last put on the account of Movies' Home, so it is sent again only when
 /// changed here.
-const _moviesSentPref = 'lumen.movies_sent';
+const _moviesSentPref = 'lumen.movies_sent2';
 
 /// Movies' Home from this PC in the phone's and the TV's form (the owner's ask, 2026-12-02): its rows'
 /// order, the ones off, their names, and the collections. Rows are "cat:<addon link>|type|list", the
@@ -69,7 +69,11 @@ extension LumenMovies on LumenSync {
   Future<Map<String, Object?>?> _moviesUp(Map theirs, {bool always = false}) async {
     if (s.kidsMode) return null;
     final mine = await _moviesHere(theirs);
-    final text = jsonEncode(mine);
+    // what this PC itself arranged: its rows, their names, and its collections once changed here. What it
+    // only took from the account never goes back, so a phone's layout taken here isn't sent over by the
+    // PC's (the owner's phone is the one whose collections lead, 2026-12-03)
+    final ownCols = s.watchPref(watchCollectionsPref) == s.pref('lumen.collections_seen') ? '' : s.watchPref(watchCollectionsPref) ?? '';
+    final text = jsonEncode([s.watchPref(watchRowsPref) ?? '', s.watchPref(watchRowNamesPref) ?? '', ownCols]);
     final sent = s.pref(_moviesSentPref);
     if (!always) {
       if (sent == text) return null;
