@@ -21,6 +21,7 @@ import 'watch/watch_collections_view.dart' show WatchCollectionRow;
 import 'watch/watch_continue.dart' show WatchContinueRow;
 import 'watch/watch_go.dart' show watchOpenTitle, watchPlay;
 import 'watch/watch_home_rows.dart' show WatchPoster, WatchRowView;
+import 'watch/watch_hover.dart' show WatchHoverHost;
 
 // Home as Lumen's own on the phone (the owner's ask, 2026-12-02): what's popular
 // large and turning by itself, Continue watching, My list, today's games, then
@@ -183,9 +184,13 @@ class _LumenHomeState extends State<LumenHome> {
             }
         }
       }
+      // films and shows play a moment of themselves under the mouse, as on Movies (the owner, 2026-12-02)
       return ColoredBox(
         color: _ground,
-        child: ListView(padding: const EdgeInsets.only(bottom: 120), children: parts),
+        child: WatchHoverHost(
+          onOpen: (m) => watchOpenTitle(context, m.type, m.id),
+          child: ListView(padding: const EdgeInsets.only(bottom: 120), children: parts),
+        ),
       );
     }
     return ColoredBox(

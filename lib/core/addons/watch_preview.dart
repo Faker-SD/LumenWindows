@@ -90,8 +90,24 @@ WatchStream? previewStream(Iterable<StreamGroup> groups, StreamPrefs prefs, {Str
         if (s.playable && s.instant && !s.needsTorrent && s.headers.isEmpty && web(s.url!) && !_sample.hasMatch('${s.filename ?? ''} ${s.lines.firstOrNull ?? ''}')) s,
   ];
   final all = title == null ? ready : _namedFor(ready, title);
+  if (all.isEmpty) return _anyStream(groups, web, title);
   StreamPrefs upTo(int most) => StreamPrefs(maxQuality: math.min(prefs.maxQuality, most), language: prefs.language, skipCam: prefs.skipCam, smaller: true);
   return bestStream(all, prefs: upTo(previewQualityMost)) ?? bestStream(all, prefs: upTo(1080)) ?? bestStream(all, prefs: prefs);
+}
+
+/// With no stream marked ready, as some addons never mark them (the owner's saw no preview, 2026-12-02): a
+/// web link of the title's own, as the TV's cards take one, the sharpest up to 1080, never a torrent or one
+/// that needs headers, never one said to be still downloading.
+WatchStream? _anyStream(Iterable<StreamGroup> groups, bool Function(String) web, String? title) {
+  final fetching = RegExp(r'download|⏳|\buncached\b', caseSensitive: false);
+  final some = [
+    for (final g in groups)
+      for (final s in g.streams)
+        if (s.playable && !s.needsTorrent && s.headers.isEmpty && web(s.url!) && !_sample.hasMatch('${s.filename ?? ''} ${s.lines.firstOrNull ?? ''}') && !fetching.hasMatch(s.label)) s,
+  ];
+  final named = title == null ? some : _namedFor(some, title);
+  int rank(WatchStream s) => switch (s.quality ?? 0) { 1080 => 5, 720 => 4, 1440 => 3, 0 => 2, final q when q < 2160 => 1, _ => 0 };
+  return ([...named]..sort((a, b) => rank(b) - rank(a))).where((s) => rank(s) > 0).firstOrNull;
 }
 
 // A short clip an uploader adds beside the real file.

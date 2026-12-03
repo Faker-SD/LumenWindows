@@ -207,15 +207,12 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
                   )
                 else if (!typing)
                   WatchSearchIdle(recent: canSearch ? watchRecent(store) : const [], onRecent: _again, onForget: _forget, onOpen: _open)
-                else if (isTv)
-                  ..._results()
                 else
-                  ..._typedHead(),
+                  // typed words: a row per list, as always (the close grid confused, the owner, 2026-12-02)
+                  ..._results(),
               ],
             ),
           ),
-          // on a PC, what every list found as one close grid of posters (the owner, 2026-12-02)
-          if (typing && !isTv) watchTightGrid(context, _typedItems(), side, _open, named: store.watchPref(watchSearchNamesPref) == '1'),
           if (grid && feed == null)
             SliverToBoxAdapter(
               child: _pad(Text('Nothing matches these choices.', style: wt(16, c: W0.text2))),
@@ -379,36 +376,6 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
       for (final (r, items) in shown)
         WatchShelf(key: ValueKey('${r.addonId} ${r.catalog.type} ${r.catalog.id}'), title: r.kindTitle, note: r.addonName, items: items, loading: r.loading, problem: r.problem, onOpen: _open),
     ];
-  }
-
-  // Every list's titles in one, taking a title from each list in turn so no addon's crowd the others,
-  // each title once, by the order Customize gives the lists.
-  List<MetaPreview> _typedItems() {
-    final f = _typedFilter;
-    final lists = [
-      for (final r in watchSearchSorted(context.storeOnce, _rows, _key))
-        if (!watchSearchHidden(context.storeOnce).contains(_key(r)))
-          if (f.kind == WatchKind.all || f.kind.types.contains(r.catalog.type))
-            [
-              for (final m in r.items)
-                if (f.genres.isEmpty || plan.matches(m, f.genres)) m,
-            ],
-    ];
-    final seen = <String>{};
-    final out = <MetaPreview>[];
-    for (var i = 0; lists.any((l) => i < l.length); i++) {
-      for (final l in lists) {
-        if (i < l.length && seen.add(l[i].id)) out.add(l[i]);
-      }
-    }
-    return out;
-  }
-
-  // Above the grid: nothing while titles show; a quiet line while the lists are asked, or when none found any.
-  List<Widget> _typedHead() {
-    if (_typedItems().isNotEmpty) return const [];
-    final asking = _rows.any((r) => r.loading);
-    return [_pad(Text(asking ? 'Searching' : 'Nothing found for "$_words".', style: wt(18, w: FontWeight.w600, c: W0.text2)))];
   }
 
   String _key(WatchRow r) => watchSearchKey(r.addonName, r.catalog);
