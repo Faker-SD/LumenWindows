@@ -7,7 +7,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../core/data/profile_data.dart';
 import '../ui/look.dart';
-import '../core/data/look_data.dart' show bottomHiddenPref, railHiddenPref;
+import '../core/data/look_data.dart';
 import 'bottom_menu.dart' show BottomMenu, bottomPlaces;
 import 'profiles.dart' show enterProfile;
 import 'watch/watch_edit_profile.dart' show showEditProfile;
