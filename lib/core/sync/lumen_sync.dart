@@ -11,7 +11,7 @@ import 'package:path/path.dart' as p;
 import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
 import '../addons/watch_collections.dart' show CollectionSource, WatchCollection, WatchCollections, watchCollectionList, watchCollectionsPref;
 import '../addons/watch_rows.dart' show watchRowsPref, watchRowNamesPref;
-import '../brain/lumen_picks.dart' show lumenSportsPref;
+import '../brain/lumen_picks.dart' show byCard, byName, channelCountry, lumenLeague, lumenSportsPref;
 import '../data/addon_data.dart';
 import '../data/catalog_data.dart' show CatalogData;
 import '../data/profile_data.dart';
@@ -26,6 +26,7 @@ import 'vesper_account.dart';
 import 'vesper_sync.dart' show SyncState, syncState;
 
 part 'lumen_movies.dart';
+part 'lumen_pins.dart';
 part 'lumen_profiles.dart';
 part 'lumen_take.dart';
 
@@ -139,6 +140,11 @@ class LumenSync {
         }
         said = await _lists(remote, up);
         await _keys(remote['prefs']);
+        // pins made here go to the phone and the TV, then the account's (with them) are read as always
+        if (_pinsUp(remote['sports']) case final sports?) {
+          up.add({'key': 'sports', 'value': sports});
+          remote['sports'] = sports;
+        }
         _sports(remote['sports']);
         _profiles(remote['profiles'], up);
         // Movies' Home as arranged here, on the account when it changed here (the owner, 2026-12-02)
