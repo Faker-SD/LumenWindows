@@ -54,7 +54,8 @@ bool _wholeScreen = false;
 /// screen key does; the player undoes it as it closes.
 Future<void> fillScreenForPlayer() async {
   if (!hasWindow) return;
-  _wholeScreen = true;
+  // only undone after if it was this that made it whole: Lumen already full stays full (the owner, 2026-12-02)
+  _wholeScreen = !await windowManager.isFullScreen();
   await windowManager.setFullScreen(true);
 }
 
@@ -105,7 +106,7 @@ bool takeQuietReturn() {
 Future<String?> playGame(BuildContext c, String id, String title, List<Feed> feeds, {Engine? warm, bool whole = false, String? game, ChannelView? within}) async {
   final w = watchingGame = WatchingGame(title, List.of(feeds), game);
   if (whole && hasWindow) {
-    _wholeScreen = true;
+    _wholeScreen = !await windowManager.isFullScreen();
     await windowManager.setFullScreen(true);
     if (!c.mounted) return null;
   }

@@ -19,7 +19,7 @@ import '../ui/look.dart';
 import '../ui/shelf.dart';
 import 'sports.dart';
 import 'watch/watch_collections_view.dart' show WatchCollectionRow;
-import 'watch/watch_continue.dart' show watchOpenOverTitle, watchContinueStylePref;
+import 'watch/watch_continue.dart' show WatchContinueRow;
 import 'watch/watch_go.dart' show watchOpenTitle, watchPlay;
 import 'watch/watch_home_rows.dart' show WatchPoster, WatchRowView;
 
@@ -155,7 +155,7 @@ class _LumenHomeState extends State<LumenHome> {
         if (off.contains(k)) continue;
         switch (k) {
           case 'continue' when going.isNotEmpty && s.continueShown:
-            parts.addAll([_heading(name(k, 'Continue watching')), _ContinueRow(going, posters: s.watchPref(watchContinueStylePref) == 'poster')]);
+            parts.add(Padding(padding: const EdgeInsets.only(top: 26), child: WatchContinueRow(items: going, side: Shelf.gutter)));
           case 'mylist' when saved.isNotEmpty:
             parts.add(_myList(name(k, 'My list'), saved));
           case 'games' || 'live' || 'teams' when games.isNotEmpty && !gamesDone:
@@ -195,10 +195,7 @@ class _LumenHomeState extends State<LumenHome> {
         padding: const EdgeInsets.only(bottom: 40),
         children: [
           _Carousel(slides),
-          if (going.isNotEmpty && s.continueShown) ...[
-            _heading('Continue watching'),
-            _ContinueRow(going, posters: s.watchPref(watchContinueStylePref) == 'poster'),
-          ],
+          if (going.isNotEmpty && s.continueShown) Padding(padding: const EdgeInsets.only(top: 26), child: WatchContinueRow(items: going, side: Shelf.gutter)),
           if (saved.isNotEmpty)
             Shelf(
               'My list',
@@ -449,111 +446,3 @@ class _TopTen extends StatelessWidget {
   }
 }
 
-/// Continue watching as the phone's (the owner's ask, 2026-12-02): wide cards with the film's or episode's
-/// picture, what's left on it, and an orange line of how far it went. Set to posters in Settings, posters.
-class _ContinueRow extends StatelessWidget {
-  const _ContinueRow(this.items, {this.posters = false});
-  final List<WatchProgress> items;
-  final bool posters;
-
-  static String _left(WatchProgress w) {
-    if (w.upNext) return 'Up next';
-    final m = ((w.lenMs - w.posMs) / 60000).round();
-    if (m <= 0) return 'Almost done';
-    return m >= 60 ? '${m ~/ 60}h ${m % 60}m left' : '${m}m left';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final w = posters ? 150.0 : 300.0, h = posters ? 225.0 : 169.0;
-    return SizedBox(
-      height: h + 54,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Shelf.gutter),
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: Shelf.gap),
-        itemBuilder: (c, i) {
-          final p = items[i];
-          final pic = posters ? (p.poster ?? _backdropOf(p)) : _backdropOf(p);
-          final done = p.lenMs > 0 ? (p.posMs / p.lenMs).clamp(0.03, 1.0) : 0.0;
-          return SizedBox(
-            width: w,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                onTap: () => watchOpenOverTitle(c, p.type, p.id, videoId: p.videoId),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: SizedBox(
-                        width: w,
-                        height: h,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            const ColoredBox(color: Color(0xFF141416)),
-                            if (pic != null) Image.network(pic, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox()),
-                            if (!posters)
-                              const DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0x33000000), Color(0xE6000000)]),
-                                ),
-                              ),
-                            Positioned(
-                              top: 8,
-                              right: 8,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(8)),
-                                child: Text(_left(p), style: ts(12, w: FontWeight.w800)),
-                              ),
-                            ),
-                            if (!posters)
-                              Positioned(
-                                left: 12,
-                                right: 12,
-                                bottom: 12,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if ((p.label ?? '').isNotEmpty) Text(p.label!, style: ts(12, w: FontWeight.w800, c: Colors.white70)),
-                                    Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, w: FontWeight.w900)),
-                                  ],
-                                ),
-                              ),
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              child: LinearProgressIndicator(value: done.toDouble(), minHeight: 4, color: lumenOrange, backgroundColor: Colors.white24),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (posters) ...[
-                      const SizedBox(height: 6),
-                      Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, w: FontWeight.w700)),
-                      if ((p.label ?? '').isNotEmpty) Text(p.label!, maxLines: 1, style: ts(12, c: Colors.white60)),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-String? _backdropOf(WatchProgress p) {
-  final b = p.background;
-  if (b != null && b.startsWith('http')) return b;
-  if (RegExp(r'^tt\d+$').hasMatch(p.id)) return 'https://images.metahub.space/background/medium/${p.id}/img';
-  return p.poster;
-}

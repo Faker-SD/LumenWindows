@@ -22,7 +22,53 @@ class BestFeed extends StatelessWidget {
   final VoidCallback onPreview;
   final VoidCallback onWrong;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => isTv ? _full(context) : _compact(context);
+
+  // On a PC, about half the height: one line, its keys at the right (the owner, 2026-12-02).
+  Widget _compact(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+    decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(16)),
+    child: Row(
+      children: [
+        FlagLogo.of(context, Logo0(f.logo, f.title, size: 40), f.id, flag: 18),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Text('Best feed', style: ts(12, w: FontWeight.w600, c: Ink0.dim)),
+                  const SizedBox(width: 8),
+                  CertaintyChip(f),
+                  if (!live) ...[const SizedBox(width: 8), Text('Not started yet', style: ts(12, c: Ink0.faint))],
+                ],
+              ),
+              const SizedBox(height: 2),
+              Tooltip(
+                message: f.quality == null ? '${f.why}.' : '${f.why}. ${f.quality!.toUpperCase()}.',
+                child: Text(f.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, w: FontWeight.w600)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Action0('Watch', main: true, start: true, icon: Icons.play_arrow_rounded, onTap: onWatch),
+        const SizedBox(width: 6),
+        Tooltip(
+          message: previewing ? 'Stop preview' : 'Preview',
+          child: IconButton(onPressed: onPreview, icon: Icon(previewing ? Icons.stop_rounded : Icons.picture_in_picture_alt_rounded, size: 20, color: Ink0.text)),
+        ),
+        Tooltip(
+          message: 'Wrong channel',
+          child: IconButton(onPressed: onWrong, icon: const Icon(Icons.flag_outlined, size: 19, color: Ink0.faint)),
+        ),
+      ],
+    ),
+  );
+
+  Widget _full(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(18)),
     child: Column(

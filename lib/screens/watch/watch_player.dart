@@ -197,9 +197,12 @@ class _WatchPlayerState extends State<WatchPlayer> {
     if (!hasWindow) return;
     try {
       final v = await windowManager.isFullScreen();
-      if (mounted) _full = v;
+      if (mounted) _full = _restore = v;
     } catch (_) {}
   }
+
+  /// How the window was when the player opened, and so how it's left (Lumen in full screen stays so).
+  bool _restore = false;
 
   Future<void> _loadMeta() async {
     final given = _a.meta;
@@ -457,7 +460,7 @@ class _WatchPlayerState extends State<WatchPlayer> {
     _playKey.dispose();
     _panelScope.dispose();
     _cardScope.dispose();
-    if (_full && !_handedOn && hasWindow) unawaited(windowManager.setFullScreen(false).catchError((_) {}));
+    if (_full != _restore && !_handedOn && hasWindow) unawaited(windowManager.setFullScreen(_restore).catchError((_) {}));
     // Continue watching reads the new place. Listeners cannot rebuild during teardown.
     Future.microtask(_s.changed);
     super.dispose();

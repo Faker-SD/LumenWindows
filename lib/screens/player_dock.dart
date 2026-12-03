@@ -61,10 +61,11 @@ class DockKey extends StatelessWidget {
         onTap: onTap,
         instant: true,
         radius: 14,
-        color: main ? Ink0.hover : Colors.transparent,
-        hoverColor: Ink0.hover,
+        // Lumen's: Play in its orange, the rest lit by it under the mouse (the owner, 2026-12-02)
+        color: main ? context.accent : Colors.transparent,
+        hoverColor: main ? Color.lerp(context.accent, Colors.white, 0.15) : context.accent.withValues(alpha: 0.22),
         pad: EdgeInsets.all(main ? 11 : 9),
-        child: Icon(icon, size: main ? 28 : 24, color: Ink0.text),
+        child: Icon(icon, size: main ? 28 : 24, color: main ? onAccent(context.accent) : Ink0.text),
       ),
     ),
   );

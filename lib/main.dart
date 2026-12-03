@@ -148,6 +148,11 @@ Future<void> main(List<String> args) async {
       },
     );
   }
+  // Once: Lumen's orange over the colour Vesper left (its gold still tinted the films' player: 2026-12-02).
+  if (store.pref('lumen.orange_once') == null) {
+    store.setPref('accent', defaultAccent);
+    store.setPref('lumen.orange_once', '1');
+  }
   runApp(StoreScope(store: store, child: const VesperApp()));
   // Movies & Shows made ready a moment after launch: the addons' links read
   // from the keystore (slow on Windows) and Home's rows from the kept replies,

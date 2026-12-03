@@ -104,6 +104,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   late bool _instant = widget.args.instant;
   bool _chrome = !isTv;
   late bool _full = takeWholeScreen();
+
+  /// How the window was when the player opened (made whole for it: windowed), and so how it's left.
+  bool _restore = false;
   bool _stats = false;
   _Panel _panel = _Panel.none;
   int? _captureId;
@@ -145,6 +148,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void initState() {
     super.initState();
     playerOnTop = true;
+    // not made whole for it: as the window is now is how it's left, and F starts from there
+    if (!_full && hasWindow) {
+      windowManager.isFullScreen().then((v) {
+        if (mounted) _full = _restore = v;
+      });
+    }
     final back = widget.args.popped;
     _channel = back?.channel ?? widget.args.channel;
     _home = back?.home ?? widget.args.channel;
@@ -397,10 +406,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _dropCard();
   }
 
+  /// Watching a game: the next of its feeds, in the game page's order, round at the ends (the owner,
+  /// 2026-12-02: Up and Down go through the game's feeds); null when this channel isn't one of them.
+  String? _gameNeighbour(String from, int step) {
+    final w = watchingGame;
+    if (w == null || w.feeds.length < 2) return null;
+    final ids = [for (final f in w.feeds) f.id];
+    final at = ids.indexOf(from);
+    if (at < 0) return null;
+    return ids[(at + step) % ids.length];
+  }
+
   void _zapBy(int step) {
     final from = _zapTo ?? _channel;
     if (from == null) return;
-    final next = _s.neighbourChannel(from, step, within: _within);
+    final next = _gameNeighbour(from, step) ?? _s.neighbourChannel(from, step, within: _within);
     if (next == null) return;
     _zapTo = next;
     final c = _s.channelRow(next);
@@ -520,7 +540,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final id = _channel;
     if (id == null) return;
     if (zapWait(_p, tv: isTv) != null) return _zapBy(step);
-    final next = _s.neighbourChannel(id, step, within: _within);
+    final next = _gameNeighbour(id, step) ?? _s.neighbourChannel(id, step, within: _within);
     if (next != null) await _tune(next);
   }
 
@@ -768,7 +788,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _playKey.dispose();
     _panelScope.dispose();
     _cardScope.dispose();
-    if (_full) windowManager.setFullScreen(false);
+    if (_full != _restore) windowManager.setFullScreen(_restore);
     if (!_handed) _close();
     // Listeners cannot rebuild during teardown, so this waits for the next task.
     Future.microtask(_s.changed);
@@ -1122,7 +1142,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
       ),
       tools: [
         if (_channel != null) ...[
-          if (wide) ...[DockKey(Icons.keyboard_arrow_up_rounded, 'Previous channel', () => _zap(-1)), DockKey(Icons.keyboard_arrow_down_rounded, 'Next channel', () => _zap(1))],
+          if (wide) ...[
+            DockKey(Icons.keyboard_arrow_up_rounded, _gameNeighbour(_channel!, -1) != null ? 'Previous feed of this game' : 'Previous channel', () => _zap(-1)),
+            DockKey(Icons.keyboard_arrow_down_rounded, _gameNeighbour(_channel!, 1) != null ? 'Next feed of this game' : 'Next channel', () => _zap(1)),
+          ],
           ?languageKey(context, _channel, _tune),
           ?roundKey(context, _tune, () => _e),
           DockKey(c?['starred'] == 1 ? Icons.star_rounded : Icons.star_outline_rounded, 'Star', _star),
