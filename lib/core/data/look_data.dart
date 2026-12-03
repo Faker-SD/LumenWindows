@@ -18,6 +18,10 @@ const sideLabelsPref = 'ui.side_labels';
 
 /// Lumen's: the menu floating at the foot of the window, as on the phone, in place of the side menu.
 const bottomMenuPref = 'ui.bottom_menu';
+
+/// The bottom menu's places in the owner's order, and the ones hidden, as paths a comma apart.
+const bottomOrderPref = 'ui.bottom_order';
+const bottomHiddenPref = 'ui.bottom_hidden';
 const menuHiddenPref = 'ui.menu_hidden';
 const menuOrderPref = 'ui.menu_order';
 

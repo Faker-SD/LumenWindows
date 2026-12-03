@@ -25,5 +25,13 @@ class WindowKey extends StatelessWidget {
   final VoidCallback onTap;
   final Color color;
   @override
-  Widget build(BuildContext context) => IconButton(onPressed: onTap, tooltip: tip, iconSize: 15, visualDensity: VisualDensity.compact, icon: Icon(icon, color: color));
+  // Lumen's orange under the mouse, nothing otherwise (the owner, 2026-12-02)
+  Widget build(BuildContext context) => IconButton(
+    onPressed: onTap,
+    tooltip: tip,
+    iconSize: 15,
+    visualDensity: VisualDensity.compact,
+    hoverColor: context.accent.withValues(alpha: 0.85),
+    icon: Icon(icon, color: color),
+  );
 }

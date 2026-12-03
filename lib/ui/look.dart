@@ -56,7 +56,7 @@ class Tone {
 
 const tones = {
   // Lumen's own (the owner's ask, 2026-12-02): all black, its cards a dark grey, with the phone's orange.
-  'lumen': Tone('Lumen', Color(0xFF000000), Color(0xFF141416), Color(0xFF1E1E22), Color(0x99141416), glow: 0.35, spread: 0.5),
+  'lumen': Tone('Lumen', Color(0xFF000000), Color(0xFF141416), Color(0xFF1E1E22), Color(0x99141416), glow: 0, spread: 0.5),
   // The brand's own: the logo's warm black, lit gold and amber like the sky at dusk.
   'evening': Tone('Evening', Color(0xFF0A0908), Color(0xFF1A1815), Color(0xFF28251F), Color(0x8C1D1A16), glow: 0.85, spread: 0.35),
   'nightfall': Tone('Nightfall', Ink0.bg, Ink0.solid, Ink0.solidRaised, Ink0.glass),
