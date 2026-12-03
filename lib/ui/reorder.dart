@@ -71,7 +71,12 @@ class DragTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DragTarget<String>(
     onWillAcceptWithDetails: (d) => d.data != id,
-    onAcceptWithDetails: (d) => onMove(d.data, id),
+    // stopped here too: the row picked up can be rebuilt elsewhere by the move, and then never hears its
+    // drag end, so the list went on scrolling up by itself (the owner, 2026-12-03)
+    onAcceptWithDetails: (d) {
+      edge.stop();
+      onMove(d.data, id);
+    },
     builder: (context, over, _) {
       final from = over.isEmpty ? -1 : order.indexOf('${over.first}');
       final below = from >= 0 && from < order.indexOf(id);
@@ -84,6 +89,8 @@ class DragTitle extends StatelessWidget {
           onDragStarted: edge.start,
           onDragUpdate: (d) => edge.at(d.globalPosition.dy),
           onDragEnd: (_) => edge.stop(),
+          onDragCompleted: edge.stop,
+          onDraggableCanceled: (_, _) => edge.stop(),
           feedback: Material(
             color: Colors.transparent,
             child: Container(

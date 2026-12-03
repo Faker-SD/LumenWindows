@@ -26,7 +26,7 @@ class FeedChoices {
     : league = '${g['league'] ?? ''}',
       pins = s.pinnedChannels('${g['league'] ?? ''}'),
       order = s.feedOrder('${g['league'] ?? ''}'),
-      droppedIds = removedFeeds(s).toSet(),
+      droppedIds = {...removedFeeds(s), ...removedIn(s, '${g['league'] ?? ''}')},
       droppedKeys = {...removedKeys(s), if (builtInCleanup(s)) ...builtInRemoved};
   final String league;
   final List<String> pins;
@@ -43,8 +43,17 @@ List<Feed> gameFeeds(Store s, Row0 g) => gameFeedsOn(s.db, g, FeedChoices.of(s, 
 
 /// [gameFeeds] on any connection.
 List<Feed> gameFeedsOn(Database db, Row0 g, FeedChoices mine, [Scout? scout]) =>
-    // the owner's picks from the phone and the TV stay first, whatever this PC's own order moved
-    picksFirst(withoutRemoved(db, mine, withPins(db, g, mine, withTeamSearch(db, g, (scout ?? Scout(db)).feeds(g, gameKeys(g))))));
+    // the order moved on another device leads until this PC moves this competition's feeds itself: then
+    // this PC's own order holds (the owner, 2026-12-03: a channel moved up went back down by itself)
+    _ordered(mine, withoutRemoved(db, mine, withPins(db, g, mine, withTeamSearch(db, g, (scout ?? Scout(db)).feeds(g, gameKeys(g))))));
+
+List<Feed> _ordered(FeedChoices mine, List<Feed> list) {
+  if (mine.order.isEmpty) return picksFirst(list);
+  for (final f in list) {
+    f.pick = null;
+  }
+  return list;
+}
 
 /// Widget tests read feeds in place: their clock cannot wait on another isolate.
 @visibleForTesting
@@ -217,6 +226,15 @@ List<Feed> withTeamSearch(Database db, Row0 g, List<Feed> found) {
 List<String> removedFeeds(Store s) => _lines(s, 'sports.feed_removed');
 List<String> removedKeys(Store s) => _lines(s, 'sports.feed_removed_keys');
 
+/// Channels removed from one competition's feeds only (the owner, 2026-12-03: "Remove" took them off every game).
+List<String> removedIn(Store s, String league) => _lines(s, 'sports.feed_removed_in.$league');
+
+void setFeedRemovedIn(Store s, String league, String id, bool on) {
+  final ids = removedIn(s, league)..remove(id);
+  if (on) ids.add(id);
+  s.setPref('sports.feed_removed_in.$league', ids.join('\n'));
+}
+
 List<String> _lines(Store s, String pref) => [for (final x in (s.pref(pref) ?? '').split('\n')) if (x.isNotEmpty) x];
 
 /// A channel by what any copy of the same list calls it: its name, and the
@@ -258,13 +276,16 @@ List<Feed> withoutRemoved(Database db, FeedChoices mine, List<Feed> found) {
 /// Under a game's feeds, once channels were removed: bring them all back, or
 /// copy the cleanup to send on, so it can come with Vesper for everyone.
 class RemovedFeedsBar extends StatelessWidget {
-  const RemovedFeedsBar({super.key, required this.onChanged});
+  const RemovedFeedsBar({super.key, required this.onChanged, this.league = ''});
   final VoidCallback onChanged;
+
+  /// The competition on screen: the channels removed from it alone come back too.
+  final String league;
 
   @override
   Widget build(BuildContext context) {
     final s = context.store;
-    final count = removedFeeds(s).length;
+    final count = removedFeeds(s).length + removedIn(s, league).length;
     if (count == 0 && !(builtInCleanup(s) && builtInRemoved.isNotEmpty)) return const SizedBox.shrink();
     return Wrap(
       spacing: 4,
@@ -274,6 +295,7 @@ class RemovedFeedsBar extends StatelessWidget {
             for (final id in removedFeeds(s)) {
               setFeedRemoved(s, id, false);
             }
+            s.setPref('sports.feed_removed_in.$league', '');
             s.setPref('sports.feed_removed_keys', '');
             s.setPref('sports.feed_builtin_off', '1');
             onChanged();

@@ -459,7 +459,8 @@ class Scout {
         // A listing of a match counts only when it is this game's.
         if (_matchup.hasMatch(c['name'] as String) && !out.containsKey(c['id'])) continue;
         if (r >= 0) {
-          _add(out, c, Score.yourPick - Score.pickStep * (r < 20 ? r : 20), 'Your pick');
+          // the order moved on another device: first, but not called a pick (the owner, 2026-12-03: "Your pick" is for pins)
+          _add(out, c, Score.yourPick - Score.pickStep * (r < 20 ? r : 20), 'In your order');
           final f = out['${c['id']}']!;
           if (f.pick == null || r < f.pick!) f.pick = r;
           continue;

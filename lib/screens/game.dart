@@ -158,13 +158,14 @@ class _GameScreenState extends State<GameScreen> {
       (pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined, pinned ? 'Unpin from $league' : 'Pin to $league'),
       if (up) (Icons.arrow_upward_rounded, 'Move up'),
       if (down) (Icons.arrow_downward_rounded, 'Move down'),
-      (Icons.delete_outline_rounded, 'Remove from feeds'),
+      (Icons.delete_outline_rounded, 'Remove from $league'),
     ]);
     if (pick == null || !mounted) return;
     // The list changes on screen at once, and is read again behind it.
     List<Feed>? now;
     if (pick == 1 + (up ? 1 : 0) + (down ? 1 : 0)) {
-      setFeedRemoved(s, f.id, true);
+      // from this competition only; Find another channel still finds it
+      setFeedRemovedIn(s, league, f.id, true);
       if (_previewing == f.id) _previewing = null;
       now = _kept.without(f.id);
     } else if (pick == 0) {
@@ -258,7 +259,7 @@ class _GameScreenState extends State<GameScreen> {
           const Section('Other feeds'),
           for (final f in feeds.skip(1).take(20)) _dragged(s, g, f, feeds, _row(s, g, f, shown)),
         ],
-        RemovedFeedsBar(onChanged: () => setState(_kept.stale)),
+        RemovedFeedsBar(onChanged: () => setState(_kept.stale), league: '${g['league'] ?? ''}'),
       ],
     );
   }

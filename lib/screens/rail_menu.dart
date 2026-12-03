@@ -46,7 +46,11 @@ class _RailMenuState extends State<RailMenu> {
       if (!widget.kids) ('/watch/downloads', 'Downloads', Icons.download_rounded, path.startsWith('/watch/downloads')),
     ];
     return MouseRegion(
-      onEnter: (_) => setState(() => _open = true),
+      // opens as the mouse moves on it, not when a page comes up under a mouse already there (the owner,
+      // 2026-12-03: going back from the player opened it)
+      onHover: (_) {
+        if (!_open) setState(() => _open = true);
+      },
       onExit: (_) => setState(() => _open = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
