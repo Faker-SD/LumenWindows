@@ -225,7 +225,7 @@ class _WatchPopOut extends ChangeNotifier implements PopOutGuest {
     }
     final m = meta ?? args.meta;
     tracks.dispose();
-    tracks = WatchTracks(s, deck, type: m.type, videoId: n.id, showId: m.id);
+    tracks = WatchTracks(s, deck, type: m.type, videoId: n.id, showId: m.id, anime: isAnime(m));
     args = WatchPlayArgs(meta: m, videoId: n.id, stream: pick.$1, label: episodeCode(n), episodeTitle: n.title.isEmpty ? null : n.title, streams: list);
     next = meta == null ? null : nextVideo(meta!.videos, n.id);
     nextStreams = null;

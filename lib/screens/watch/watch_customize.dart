@@ -29,27 +29,34 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
   Future<void> _rename(HomeRowChoice r) async {
     final s = context.storeOnce;
     final box = TextEditingController(text: r.title);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: const Text('Rename'),
-        content: TextField(
-          controller: box,
-          autofocus: true,
-          decoration: const InputDecoration(helperText: 'Leave it empty for its own name.'),
-          onSubmitted: (v) => Navigator.of(d).pop(v),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(d).pop(box.text), child: const Text('Save')),
-        ],
-      ),
-    );
+    final name = await _askName(box);
     box.dispose();
     if (name == null) return;
-    s.setHomeRowName(r.key, name);
+    // empty: no name over the row, kept as an invisible mark (as the phone and the TV keep it); its own name back with the other key
+    s.setHomeRowName(r.key, name == _own ? '' : (name.trim().isEmpty ? '\u200e' : name));
     _done();
   }
+
+  static const _own = '\u0000';
+
+  /// A name typed: empty leaves no name over the row (the owner, 2026-12-02); "Its own name" gives the first back.
+  Future<String?> _askName(TextEditingController box) => showDialog<String>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: const Text('Rename'),
+      content: TextField(
+        controller: box,
+        autofocus: true,
+        decoration: const InputDecoration(helperText: 'Leave it empty for no name over the row.'),
+        onSubmitted: (v) => Navigator.of(d).pop(v),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.of(d).pop(_own), child: const Text('Its own name')),
+        FilledButton(onPressed: () => Navigator.of(d).pop(box.text), child: const Text('Save')),
+      ],
+    ),
+  );
 
   Future<void> _more(BuildContext at, HomeRowChoice r, int i, int count, void Function(int, int) move) async {
     final box = at.findRenderObject() as RenderBox?;
@@ -199,15 +206,24 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                                     on: !c.hidden,
                                     onChanged: (v) => put([for (final x in cols) x.id == c.id ? x.copyWith(hidden: !v) : x]),
                                     more: PopupMenuButton<int>(
-                                      tooltip: 'Move ${c.title}',
+                                      tooltip: 'More for ${c.title}',
                                       color: W0.card,
                                       icon: const Icon(Icons.more_horiz_rounded, size: 20, color: W0.text3),
-                                      onSelected: (by) {
+                                      onSelected: (by) async {
+                                        if (by == 0) {
+                                          final box = TextEditingController(text: c.title.replaceAll('\u200e', ''));
+                                          final name = await _askName(box);
+                                          box.dispose();
+                                          if (name == null || name == _own) return;
+                                          put([for (final x in cols) x.id == c.id ? x.copyWith(title: name.trim().isEmpty ? '\u200e' : name.trim()) : x]);
+                                          return;
+                                        }
                                         final list = [...cols];
                                         list.insert((i + by).clamp(0, list.length - 1), list.removeAt(i));
                                         put(list);
                                       },
                                       itemBuilder: (_) => [
+                                        PopupMenuItem(value: 0, child: Text('Rename', style: wt(14))),
                                         if (i > 0) PopupMenuItem(value: -1, child: Text('Move up', style: wt(14))),
                                         if (i < cols.length - 1) PopupMenuItem(value: 1, child: Text('Move down', style: wt(14))),
                                       ],

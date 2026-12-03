@@ -3,8 +3,12 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:window_manager/window_manager.dart';
+
+import '../core/data/profile_data.dart';
 import '../ui/look.dart';
 import 'bottom_menu.dart' show BottomMenu;
+import 'profiles.dart' show ProfileAvatar;
 
 /// Width of the rail while only its icons show; pages leave this much room on the left.
 const railNarrow = 64.0;
@@ -58,6 +62,18 @@ class _RailMenuState extends State<RailMenu> {
               ),
               child: Column(
                 children: [
+                  // who is watching, at the top; Exit at the foot (the owner, 2026-12-02)
+                  if (s.profiles().where((p) => p.active).firstOrNull case final me?)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(17, 16, 8, 0),
+                      child: Row(children: [
+                        ProfileAvatar(me, size: 30),
+                        if (_open) ...[
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: ts(14, w: FontWeight.w700))),
+                        ],
+                      ]),
+                    ),
                   const Spacer(),
                   for (final p in places) _Item(p.$2, p.$3, p.$4, _open, () => context.go(p.$1)),
                   const SizedBox(height: 6),
@@ -65,6 +81,8 @@ class _RailMenuState extends State<RailMenu> {
                   // Settings again closes it, back to Home
                   _Item('Settings', Icons.settings_rounded, path.startsWith('/settings'), _open, () => context.go(path.startsWith('/settings') ? '/home' : '/settings')),
                   const Spacer(),
+                  _Item('Exit', Icons.power_settings_new_rounded, false, _open, windowManager.close),
+                  const SizedBox(height: 10),
                 ],
               ),
             ),

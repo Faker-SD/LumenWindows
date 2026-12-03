@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../core/addons/streams.dart';
+import '../../core/addons/stremio.dart' show MetaPreview;
 import '../../core/addons/watch_subtitles.dart';
 import '../../core/data/addon_data.dart';
 import '../../core/data/player_prefs.dart';
@@ -14,8 +15,14 @@ import 'watch_player_deck.dart';
 /// Playback page's languages or the show's own choice, and keeps a change the
 /// person makes for the whole show. Also holds the addons' subtitles for the
 /// stream, in memory only.
+/// An anime, or another animated show: by its genres or the anime lists' ids it carries.
+bool isAnime(MetaPreview m) => m.id.startsWith('kitsu:') || m.id.startsWith('mal:') || m.id.startsWith('anilist:') || m.genres.any((g) => const {'anime', 'animation'}.contains(g.toLowerCase()));
+
 class WatchTracks extends ChangeNotifier {
-  WatchTracks(this._s, this._d, {required this.type, required this.videoId, required this.showId});
+  WatchTracks(this._s, this._d, {required this.type, required this.videoId, required this.showId, this.anime = false});
+
+  /// Anime: Japanese audio first, unless the show's own choice says otherwise (the owner, 2026-12-02).
+  final bool anime;
   final Store _s;
   final WatchDeck _d;
   final String type;
@@ -81,7 +88,10 @@ class WatchTracks extends ChangeNotifier {
     if (!_d.started) return;
     if (!_audioDone) {
       _audioDone = true;
-      final id = chooseAudio([for (final t in _d.audio) (t.id, t.lang)], show: _s.watchPref(showAudioPref(showId)), global: _s.pref(audioLanguagePref));
+      final tracks = [for (final t in _d.audio) (t.id, t.lang)];
+      final own = _s.watchPref(showAudioPref(showId));
+      // an animated show with a Japanese track plays it, unless the show was set otherwise
+      final id = (own == null && anime ? chooseAudio(tracks, show: 'ja') : null) ?? chooseAudio(tracks, show: own, global: _s.pref(audioLanguagePref));
       if (id != null && id != _d.audioId) unawaited(_d.setAudio(id));
     }
     if (_subsDone) return;

@@ -140,7 +140,7 @@ class _WatchPlayerState extends State<WatchPlayer> {
   int _nextTry = 0;
   // Set once this player hands over to the next episode, which keeps full screen.
   bool _handedOn = false;
-  late final WatchTracks _tracks = _back?.tracks ?? WatchTracks(_s, _d, type: _a.meta.type, videoId: _a.videoId, showId: _a.meta.id);
+  late final WatchTracks _tracks = _back?.tracks ?? WatchTracks(_s, _d, type: _a.meta.type, videoId: _a.videoId, showId: _a.meta.id, anime: isAnime(_a.meta));
   late final WatchTune _tune = _back?.tune ?? WatchTune(_s, _d);
   SkipSpot? _skip;
   SkipSpot? _skipUsed;

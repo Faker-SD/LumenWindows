@@ -162,13 +162,9 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
             cacheWidth: cache,
             failed: ColoredBox(color: _hex(f.color) ?? W0.raised),
           ),
-          if (f.logo != null)
-            Padding(
-              padding: EdgeInsets.all(size.height * 0.16),
-              child: NetImage(f.logo!, fit: BoxFit.contain, failed: const SizedBox.shrink()),
-            )
-          else
-            Align(
+          // the cover alone, as made: its own picture already carries the name or the decade, so no logo
+          // over its middle (the owner, 2026-12-02, beside another player's cards)
+          Align(
               alignment: Alignment.bottomLeft,
               child: Padding(padding: const EdgeInsets.all(12), child: _name(size.height * 0.15)),
             ),

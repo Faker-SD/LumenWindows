@@ -338,7 +338,8 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     final s = context.store;
     final cols = [
       for (final c in s.watchCollections)
-        if (!c.hidden && c.folders.any((f) => context.storeOnce.folderSources(f).isNotEmpty)) c,
+        // one whose lists need a TMDB key shows too, saying so (WatchCollectionRow)
+        if (!c.hidden && c.folders.any((f) => f.sources.isEmpty || context.storeOnce.folderSources(f).isNotEmpty || f.sources.any((x) => x.addon == 'vesper.catalog'))) c,
     ];
     final order = s.homeOrder;
     final entries = <(double, Object)>[

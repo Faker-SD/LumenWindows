@@ -542,7 +542,7 @@ class Shell extends StatelessWidget {
               if (!pick && !alone && bottom)
                 Positioned(left: 0, right: 0, bottom: 0, child: Center(child: BottomMenu(path: path, kids: store.kidsMode))),
               if (!pick && !alone && rail)
-                Positioned(left: railGap, top: 48, bottom: railGap, child: RailMenu(path: path, kids: store.kidsMode)),
+                Positioned(left: railGap, top: railGap, bottom: railGap, child: RailMenu(path: path, kids: store.kidsMode)),
               if (!pick && !alone && !bottom && !rail)
                 AnimatedPositioned(
                   duration: motion(context, glide),

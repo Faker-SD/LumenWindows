@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 
 import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
 import '../addons/watch_collections.dart' show watchCollectionList, watchCollectionsPref;
+import '../addons/watch_rows.dart' show watchRowsPref, watchRowNamesPref;
 import '../brain/lumen_picks.dart' show lumenSportsPref;
 import '../data/addon_data.dart';
 import '../data/catalog_data.dart' show CatalogData;
@@ -22,6 +23,7 @@ import '../store.dart';
 import 'vesper_account.dart';
 import 'vesper_sync.dart' show SyncState, syncState;
 
+part 'lumen_movies.dart';
 part 'lumen_take.dart';
 
 // The Lumen account on the PC (the owner's ask, 2026-12-01): the same Live TV
@@ -135,6 +137,25 @@ class LumenSync {
         said = await _lists(remote, up);
         await _keys(remote['prefs']);
         _sports(remote['sports']);
+        // Movies' Home as arranged here, on the account when it changed here (the owner, 2026-12-02)
+        final theirPrefs = remote['prefs'] is Map ? remote['prefs'] as Map : const {};
+        if (await _moviesUp(theirPrefs) case final prefs?) up.add({'key': 'prefs', 'value': prefs});
+        // and this PC's things as they are now, for "Sync from…" on the phone and the TV
+        final now = {...remote, for (final x in up) '${x['key']}': x['value']};
+        up.add({
+          'key': 'snap:$_device',
+          'value': {
+            'name': 'Windows PC',
+            'kind': 'pc',
+            'at': DateTime.now().millisecondsSinceEpoch,
+            'parts': {
+              for (final k in const ['addons', 'library', 'progress', 'sports'])
+                if (now[k] != null) k: now[k],
+              'prefs': await _moviesUp(theirPrefs, always: true) ?? theirPrefs,
+            },
+            if (now['lists'] is Map) 'lists': now['lists'],
+          },
+        });
       } finally {
         s.changed();
         _applying = false;
