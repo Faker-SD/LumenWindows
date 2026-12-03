@@ -12,6 +12,7 @@ import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
 import '../addons/watch_collections.dart' show watchCollectionList, watchCollectionsPref;
 import '../brain/lumen_picks.dart' show lumenSportsPref;
 import '../data/addon_data.dart';
+import '../data/catalog_data.dart' show CatalogData;
 import '../data/profile_data.dart';
 import '../data/title_data.dart' show tmdbKeyName;
 import '../data/tracking_data.dart' show mdbListKeyName;
@@ -494,10 +495,29 @@ class LumenSync {
         // left as it is
       }
     }
+    await _catalogHere();
   }
 }
 
 extension on LumenSync {
+  // The TMDB lists the collections read come through Vesper Catalog, which needs a TMDB key: once the
+  // account brought one, it's put in, first (the owner's collections didn't show, 2026-12-02). The
+  // account's addons never list it, so syncing leaves it be.
+  Future<void> _catalogHere() async {
+    if (s.kidsMode || await s.watchCatalogKey() == null) return;
+    final me = activeProfile(s.db);
+    for (final r in s.sql('SELECT id FROM me.addon')) {
+      if (await s.readSecret(addonSecretName(me, r['id'] as int)) == vesperCatalogLink) return;
+    }
+    try {
+      final id = await s.addAddon(vesperCatalogLink);
+      s.moveAddon(id, 0);
+      vlog.info('account', 'Vesper Catalog added, for the collections\' TMDB lists');
+    } on Object {
+      vlog.info('account', 'Vesper Catalog could not be added');
+    }
+  }
+
   // The phone's and the TV's Home (the owner's ask, 2026-12-02): its rows' order, the ones off, their names,
   // and Movies' collections, which Home's rows can be. Taken as they are; the collections replace this PC's
   // only when the phone's or the TV's changed, so one made here stays until then.
