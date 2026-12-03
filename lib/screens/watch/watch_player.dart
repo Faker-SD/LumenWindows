@@ -52,7 +52,8 @@ import 'watch_player_panels.dart';
 import 'watch_go.dart' show watchPickPath, watchPlayPath;
 import 'watch_loading.dart';
 import 'watch_player_tracks.dart';
-import 'watch_popout_keys.dart';
+import 'watch_popout_keys.dart';
+import '../space_key.dart';
 
 part 'watch_player_episodes.dart';
 part 'watch_player_popout.dart';
@@ -162,9 +163,12 @@ class _WatchPlayerState extends State<WatchPlayer> {
   // A film's one video has the film's own id.
   bool get _series => _a.meta.type != 'movie' && _a.videoId != _a.meta.id;
 
+  late final _space = SpaceKey(_toggle);
+
   @override
   void initState() {
     super.initState();
+    if (!isTv) _space.start();
     _players++;
     playerOnTop = true;
     _full = _handFull;
@@ -446,6 +450,7 @@ class _WatchPlayerState extends State<WatchPlayer> {
 
   @override
   void dispose() {
+    _space.stop();
     if (--_players == 0) playerOnTop = false;
     _save();
     _settleJumps(closing: true);

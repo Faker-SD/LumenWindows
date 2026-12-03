@@ -1,0 +1,20 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+/// Space pauses and plays again in a player on a PC, wherever the focus sits (the owner, 2026-12-03):
+/// a button clicked last no longer takes Space for itself. Typing in a box keeps its spaces.
+class SpaceKey {
+  SpaceKey(this.toggle);
+  final VoidCallback toggle;
+
+  bool _on(KeyEvent e) {
+    if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.space) return false;
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx != null && (ctx.widget is EditableText || ctx.findAncestorWidgetOfExactType<EditableText>() != null)) return false;
+    toggle();
+    return true;
+  }
+
+  void start() => HardwareKeyboard.instance.addHandler(_on);
+  void stop() => HardwareKeyboard.instance.removeHandler(_on);
+}

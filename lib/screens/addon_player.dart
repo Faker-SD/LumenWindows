@@ -18,6 +18,7 @@ import '../ui/tv.dart' show isBack, isOk;
 import 'addon_play_overlay.dart';
 import 'addon_player_bar.dart';
 import 'addon_player_sheets.dart';
+import 'space_key.dart';
 import 'player_panels.dart' show applySavedTracks, subtitleLook, trackKey;
 import 'watch/watch_our_subs.dart' show OurSubs;
 
@@ -92,9 +93,12 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
   // Until the first picture, the title's backdrop shows, as in Nuvio.
   bool _begun = false;
 
+  late final _space = SpaceKey(() => unawaited(_toggle()));
+
   @override
   void initState() {
     super.initState();
+    if (!isTv) _space.start();
     // As the live player does: the pages under it wait, so nothing there holds up the picture.
     playerOnTop = true;
     _subs.add(_e.player.stream.tracks.listen(_tracks));
@@ -334,6 +338,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
 
   @override
   void dispose() {
+    _space.stop();
     if (isTv) HardwareKeyboard.instance.removeHandler(_remote);
     playerOnTop = false;
     Future.microtask(widget.store.caughtUp);

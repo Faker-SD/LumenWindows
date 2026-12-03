@@ -26,7 +26,8 @@ import 'player_guide.dart';
 import 'player_languages.dart';
 import 'player_panels.dart';
 import 'player_remote.dart';
-import 'popout.dart';
+import 'popout.dart';
+import 'space_key.dart';
 
 /// A past programme, played from its start.
 class CatchUp {
@@ -147,9 +148,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
   String _digits = '';
   Timer? _digitTimer;
 
+  late final _space = SpaceKey(() => _e.togglePlay());
+
   @override
   void initState() {
     super.initState();
+    if (!isTv) _space.start();
     playerOnTop = true;
     // not made whole for it: as the window is now is how it's left, and F starts from there
     if (!_full && hasWindow) {
@@ -774,6 +778,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   void dispose() {
+    _space.stop();
     playerOnTop = false;
     Future.microtask(_s.caughtUp);
     _remember();
