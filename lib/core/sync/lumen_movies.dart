@@ -69,19 +69,40 @@ extension LumenMovies on LumenSync {
   Future<Map<String, Object?>?> _moviesUp(Map theirs, {bool always = false}) async {
     if (s.kidsMode) return null;
     final mine = await _moviesHere(theirs);
-    // what this PC itself arranged: its rows, their names, and its collections once changed here. What it
-    // only took from the account never goes back, so a phone's layout taken here isn't sent over by the
-    // PC's (the owner's phone is the one whose collections lead, 2026-12-03)
-    final ownCols = s.watchPref(watchCollectionsPref) == s.pref('lumen.collections_seen') ? '' : s.watchPref(watchCollectionsPref) ?? '';
-    final text = jsonEncode([s.watchPref(watchRowsPref) ?? '', s.watchPref(watchRowNamesPref) ?? '', ownCols]);
-    final sent = s.pref(_moviesSentPref);
-    if (!always) {
-      if (sent == text) return null;
-      s.setPref(_moviesSentPref, text);
-      if (sent == null) return null;
+    if (always) return {for (final e in theirs.entries) '${e.key}': e.value, ...mine};
+    // Only what this PC itself arranged goes up, each part on its own (the owner, 2026-12-03: the phone
+    // leads): the rows and their names when arranged here, the first time only remembered; the
+    // collections when changed here, or when the account's are in a form the phone and the TV can't read
+    // (this PC's own, which it once sent and which emptied the phone's), so they go up readable.
+    final out = <String, Object?>{for (final e in theirs.entries) '${e.key}': e.value};
+    var any = false;
+    final rows = jsonEncode([s.watchPref(watchRowsPref) ?? '', s.watchPref(watchRowNamesPref) ?? '']);
+    final sentRows = s.pref(_moviesSentPref);
+    if (sentRows != rows) {
+      s.setPref(_moviesSentPref, rows);
+      if (sentRows != null) {
+        for (final k in const ['movies_layout', 'movies_off', 'movies_row_names']) {
+          out[k] = mine[k];
+        }
+        any = true;
+      }
     }
-    return {for (final e in theirs.entries) '${e.key}': e.value, ...mine};
+    final theirCols = '${theirs['collections'] ?? ''}';
+    final readable = theirCols.trim().startsWith('[') && (theirCols.contains('tileShape') || theirCols.trim() == '[]');
+    final changedHere = s.watchPref(watchCollectionsPref) != null && s.watchPref(watchCollectionsPref) != s.pref('lumen.collections_seen');
+    if ((changedHere || !readable) && s.watchCollections.isNotEmpty) {
+      final cols = jsonEncode(lumenCollectionsOut(s.watchCollections, region: s.watchRegion));
+      if (cols != theirCols) {
+        out['collections'] = cols;
+        // taken as seen, so the next sync doesn't take them back as new
+        s.setPref('lumen.collections_seen', cols);
+        s.setWatchPref(watchCollectionsPref, cols);
+        any = true;
+      }
+    }
+    return any ? out : null;
   }
+
 }
 
 /// This PC's collections in the phone's and the TV's form (Nuvio's), which is what they read: the PC keeps
@@ -148,6 +169,8 @@ Map<String, Object?> _sourceOut(CollectionSource s, String region) {
     'watch_region': 'watchRegion',
     'with_watch_providers': 'withWatchProviders',
     'without_watch_providers': 'withoutWatchProviders',
+    'with_runtime.gte': 'withRuntimeGte',
+    'with_runtime.lte': 'withRuntimeLte',
   };
   return {
     'provider': 'tmdb',
