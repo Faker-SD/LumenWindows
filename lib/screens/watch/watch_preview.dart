@@ -163,9 +163,10 @@ class WatchPreviews extends ChangeNotifier {
       _check ??= Timer.periodic(const Duration(milliseconds: 500), (_) {
         if (playerOnTop || (!_trailer && popOut.active)) stop(_owner);
       });
-      await d.setSound(false);
+      // muted unless the card's speaker was turned on: its sound comes with it, to turn on there
+      await d.setSound(_sound && (_trailer || !popOut.windowed));
       if (!_wanted(s, turn)) return;
-      await d.open(link, 0);
+      await d.open(link, 0, audio: trailerSound(yt!));
       return;
     }
     if (!_wanted(s, turn)) return;

@@ -8,6 +8,10 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 // docs/SECURITY.md.
 
 final _found = <String, (String, DateTime)>{};
+final _sound = <String, String?>{};
+
+/// Trailer [ytId]'s sound alone (an M4A), for its picture from [trailerLink]; null when none or not asked yet.
+String? trailerSound(String ytId) => _sound[ytId];
 
 /// Trailer [ytId]'s link, or null when YouTube gives none. Kept an hour.
 Future<String?> trailerLink(String ytId) async {
@@ -23,6 +27,9 @@ Future<String?> trailerLink(String ytId) async {
         : m.muxed.isNotEmpty
         ? m.muxed.withHighestBitrate().url.toString()
         : null;
+    // the sound comes apart from a video-only picture: the best M4A, for the card's speaker
+    final sound = only.isEmpty ? null : (m.audioOnly.where((s) => s.container == StreamContainer.mp4).toList()..sort((a, b) => b.bitrate.bitsPerSecond.compareTo(a.bitrate.bitsPerSecond))).firstOrNull?.url.toString();
+    _sound[ytId] = sound;
     if (link != null) _found[ytId] = (link, DateTime.now());
     return link;
   } on Object {

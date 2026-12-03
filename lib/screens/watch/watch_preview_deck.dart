@@ -22,7 +22,8 @@ abstract class PreviewDeck {
 
   /// Opens [url] [at] a share of its length, in [language] when the file has it. The link is
   /// never logged.
-  Future<void> open(String url, double at, {ContentLanguage? language});
+  /// [audio]: a sound track of its own beside the picture (a YouTube trailer's, which comes apart).
+  Future<void> open(String url, double at, {ContentLanguage? language, String? audio});
 
   /// Stops and lets the stream go.
   Future<void> stop();
@@ -113,7 +114,7 @@ class MpvPreviewDeck implements PreviewDeck {
   }
 
   @override
-  Future<void> open(String url, double at, {ContentLanguage? language}) async {
+  Future<void> open(String url, double at, {ContentLanguage? language, String? audio}) async {
     await _ready;
     _wide = _moving = _picked = false;
     _want = language;
@@ -123,6 +124,10 @@ class MpvPreviewDeck implements PreviewDeck {
     if (n != null) {
       try {
         await n.setProperty('alang', _codes(language));
+      } catch (_) {}
+      // a trailer's sound, so the speaker on the card can turn it on (the owner, 2026-12-03)
+      try {
+        await n.setProperty('audio-files', audio ?? '');
       } catch (_) {}
     }
     await _p.open(url, share: at);

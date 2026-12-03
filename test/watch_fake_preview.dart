@@ -23,7 +23,7 @@ class FakePreviewDeck implements PreviewDeck {
   void show() => _showing.value = true;
 
   @override
-  Future<void> open(String url, double at, {ContentLanguage? language}) async {
+  Future<void> open(String url, double at, {ContentLanguage? language, String? audio}) async {
     opens.add((url, at));
     languages.add(language);
     _showing.value = false;
