@@ -23,6 +23,13 @@ const bottomMenuPref = 'ui.bottom_menu';
 const bottomOrderPref = 'ui.bottom_order';
 const bottomHiddenPref = 'ui.bottom_hidden';
 
+/// How the left rail shows (the owner, 2026-12-03): 'hover' opens it with names under the mouse,
+/// 'names' keeps it open with names, 'icons' keeps only the icons.
+const railOpenPref = 'ui.rail_open';
+
+/// Search, Library and Downloads taken off the left rail; its other places use [bottomHiddenPref].
+const railHiddenPref = 'ui.rail_hidden';
+
 /// Lumen opens over the whole screen, the taskbar too; F, or the window's own key, leaves it.
 const startFullPref = 'ui.start_full';
 const menuHiddenPref = 'ui.menu_hidden';
@@ -138,6 +145,8 @@ extension LookData on Store {
 
   /// The menu as a thin rail of icons on the left, its names sliding out under the mouse (the owner, 2026-12-02).
   bool get railMenu => !isTv && pref(bottomMenuPref) == '2';
+
+  String get railOpen => switch (pref(railOpenPref)) { 'names' => 'names', 'icons' => 'icons', _ => 'hover' };
 
   Set<String> get menuHidden => (pref(menuHiddenPref) ?? '').split(',').where((s) => s.isNotEmpty).toSet();
   List<String> get menuOrder => (pref(menuOrderPref) ?? '').split(',').where((s) => s.isNotEmpty).toList();

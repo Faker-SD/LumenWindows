@@ -7,7 +7,8 @@ import 'package:window_manager/window_manager.dart';
 
 import '../core/data/profile_data.dart';
 import '../ui/look.dart';
-import 'bottom_menu.dart' show BottomMenu;
+import '../core/data/look_data.dart' show bottomHiddenPref, railHiddenPref;
+import 'bottom_menu.dart' show BottomMenu, bottomPlaces;
 import 'profiles.dart' show enterProfile;
 import 'watch/watch_edit_profile.dart' show showEditProfile;
 import 'watch/watch_profiles.dart' show WatchProfileFace, showWhoIsWatching;
@@ -15,7 +16,7 @@ import 'watch/watch_profiles.dart' show WatchProfileFace, showWhoIsWatching;
 /// Width of the rail while only its icons show; pages leave this much room on the left.
 const railNarrow = 64.0;
 const railGap = 8.0;
-const _railWide = 200.0;
+const railWide = 200.0;
 
 /// The menu on the left as a thin glass rail of icons (the owner's ask, 2026-12-02): the place open
 /// filled in Lumen's orange, the one under the mouse outlined in it, and the names sliding out over
@@ -37,6 +38,9 @@ class _RailMenuState extends State<RailMenu> {
   Widget build(BuildContext context) {
     final s = context.store;
     final path = widget.path;
+    final mode = s.railOpen;
+    final open = mode == 'names' || (mode == 'hover' && _open);
+    final off = {...(s.pref(railHiddenPref) ?? '').split(',').where((x) => x.isNotEmpty)};
     final places = [
       for (final p in BottomMenu.placesOf(s, kids: widget.kids)) (p.$1, p.$2, path.startsWith(p.$1) && !_extra(path) ? p.$4 : p.$3, path.startsWith(p.$1) && !_extra(path)),
     ];
@@ -44,25 +48,28 @@ class _RailMenuState extends State<RailMenu> {
       ('/watch/search', 'Search', Icons.search_rounded, path.startsWith('/watch/search')),
       if (!widget.kids) ('/watch/library', 'Library', Icons.bookmark_rounded, path.startsWith('/watch/library')),
       if (!widget.kids) ('/watch/downloads', 'Downloads', Icons.download_rounded, path.startsWith('/watch/downloads')),
-    ];
+    ].where((p) => !off.contains(p.$1)).toList();
+    void menu(Offset at, String? p) => _railMenu(context, at, p, places.length);
     return MouseRegion(
       // opens as the mouse moves on it, not when a page comes up under a mouse already there (the owner,
       // 2026-12-03: going back from the player opened it)
       onHover: (_) {
-        if (!_open) setState(() => _open = true);
+        if (!_open && mode == 'hover') setState(() => _open = true);
       },
-      onExit: (_) => setState(() => _open = false),
+      onExit: (_) {
+        if (_open) setState(() => _open = false);
+      },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
-        width: _open ? _railWide : railNarrow,
+        width: open ? railWide : railNarrow,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: _open ? const Color(0xEB141416) : const Color(0xB3141416),
+                color: open ? const Color(0xEB141416) : const Color(0xB3141416),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: const Color(0x1FFFFFFF)),
               ),
@@ -72,16 +79,16 @@ class _RailMenuState extends State<RailMenu> {
                   if (s.profiles().where((p) => p.active).firstOrNull case final me?)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
-                      child: _ProfileKey(me: me, open: _open),
+                      child: _ProfileKey(me: me, open: open),
                     ),
-                  const Spacer(),
-                  for (final p in places) _Item(p.$2, p.$3, p.$4, _open, () => context.go(p.$1)),
+                  Expanded(child: GestureDetector(behavior: HitTestBehavior.opaque, onSecondaryTapDown: (d) => menu(d.globalPosition, null))),
+                  for (final p in places) _Item(p.$2, p.$3, p.$4, open, () => context.go(p.$1), (at) => menu(at, p.$1)),
                   const SizedBox(height: 6),
-                  for (final p in extras) _Item(p.$2, p.$3, p.$4, _open, () => context.go(p.$1)),
+                  for (final p in extras) _Item(p.$2, p.$3, p.$4, open, () => context.go(p.$1), (at) => menu(at, p.$1)),
                   // Settings again closes it, back to Home
-                  _Item('Settings', Icons.settings_rounded, path.startsWith('/settings'), _open, () => context.go(path.startsWith('/settings') ? '/home' : '/settings')),
-                  const Spacer(),
-                  _Item('Exit', Icons.power_settings_new_rounded, false, _open, windowManager.close),
+                  _Item('Settings', Icons.settings_rounded, path.startsWith('/settings'), open, () => context.go(path.startsWith('/settings') ? '/home' : '/settings'), (at) => menu(at, null)),
+                  Expanded(child: GestureDetector(behavior: HitTestBehavior.opaque, onSecondaryTapDown: (d) => menu(d.globalPosition, null))),
+                  _Item('Exit', Icons.power_settings_new_rounded, false, open, windowManager.close, (at) => menu(at, null)),
                   const SizedBox(height: 10),
                 ],
               ),
@@ -92,16 +99,45 @@ class _RailMenuState extends State<RailMenu> {
     );
   }
 
+  /// Right-click on the rail (the owner, 2026-12-03): take the place under the mouse off, or put back
+  /// one taken off. Home, Sports, Live TV, Movies and Guide share what is off with the bottom menu;
+  /// Settings and Exit stay, so Lumen can always be set and closed.
+  Future<void> _railMenu(BuildContext context, Offset at, String? path, int shown) async {
+    final s = context.storeOnce;
+    List<String> list(String pref) => [for (final x in (s.pref(pref) ?? '').split(',')) if (x.isNotEmpty) x];
+    const extraNames = {'/watch/search': 'Search', '/watch/library': 'Library', '/watch/downloads': 'Downloads'};
+    final name = {for (final p in bottomPlaces) p.$1: p.$2, ...extraNames};
+    final offPlaces = list(bottomHiddenPref), offExtras = list(railHiddenPref);
+    final pick = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
+      color: const Color(0xF01C1C20),
+      items: [
+        if (path != null && (extraNames.containsKey(path) || shown > 1))
+          PopupMenuItem(value: 'hide $path', child: Row(children: [const Icon(Icons.visibility_off_rounded, size: 18), const SizedBox(width: 12), Text('Take ${name[path]} off the menu', style: ts(14.5))])),
+        for (final h in [...offPlaces, ...offExtras])
+          if (name.containsKey(h)) PopupMenuItem(value: 'show $h', child: Row(children: [const Icon(Icons.add_rounded, size: 18), const SizedBox(width: 12), Text('Put ${name[h]} back', style: ts(14.5))])),
+        if (path == null && offPlaces.isEmpty && offExtras.isEmpty) PopupMenuItem(enabled: false, child: Text('Right-click a place to take it off', style: ts(14, c: Ink0.dim))),
+      ],
+    );
+    if (pick == null) return;
+    final p = pick.substring(5);
+    final pref = extraNames.containsKey(p) ? railHiddenPref : bottomHiddenPref;
+    final now = list(pref);
+    s.setPref(pref, (pick.startsWith('hide') ? [...now, p] : [for (final h in now) if (h != p) h]).join(','));
+  }
+
   // Search, Library and Downloads are under /watch, but light themselves, not Movies.
   static bool _extra(String path) => path.startsWith('/watch/search') || path.startsWith('/watch/library') || path.startsWith('/watch/downloads');
 }
 
 class _Item extends StatefulWidget {
-  const _Item(this.label, this.icon, this.on, this.open, this.tap);
+  const _Item(this.label, this.icon, this.on, this.open, this.tap, this.menu);
   final String label;
   final IconData icon;
   final bool on, open;
   final VoidCallback tap;
+  final void Function(Offset at) menu;
   @override
   State<_Item> createState() => _ItemState();
 }
@@ -119,6 +155,7 @@ class _ItemState extends State<_Item> {
         onExit: (_) => setState(() => _hover = false),
         child: GestureDetector(
           onTap: widget.tap,
+          onSecondaryTapDown: (d) => widget.menu(d.globalPosition),
           child: Tooltip(
             message: widget.open ? '' : widget.label,
             child: AnimatedContainer(

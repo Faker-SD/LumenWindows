@@ -490,7 +490,7 @@ class Shell extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 right: 0,
-                left: pick || alone || bottom ? 0 : rail ? railNarrow + railGap : side + _sideGap,
+                left: pick || alone || bottom ? 0 : rail ? (store.railOpen == 'names' ? railWide : railNarrow) + railGap : side + _sideGap,
                 // Home and Movies run under the window's keys to the top edge, as Vesper does, with no
                 // black strip over their pictures (the owner, 2026-12-02); the rest keep the strip's room.
                 child: Stack(

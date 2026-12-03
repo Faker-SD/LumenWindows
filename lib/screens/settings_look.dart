@@ -257,6 +257,15 @@ class AppearanceSection extends StatelessWidget {
                 ChoiceChip(label: Text(name), selected: (s.bottomMenu ? '1' : s.railMenu ? '2' : '0') == v, onSelected: (_) => s.setPref(bottomMenuPref, v)),
             ]),
           ),
+        if (s.railMenu)
+          SettingLine(
+            'Left rail',
+            note: 'Opens under the mouse: icons only until the mouse is on it, then the names slide out. Always names: it stays open. Icons only: it never opens. Right-click a place on the rail to take it off.',
+            below: Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final (v, name) in const [('hover', 'Opens under the mouse'), ('names', 'Always names'), ('icons', 'Icons only')])
+                ChoiceChip(label: Text(name), selected: s.railOpen == v, onSelected: (_) => s.setPref(railOpenPref, v)),
+            ]),
+          ),
         if (!isTv && !s.bottomMenu && !s.railMenu) SettingLine('Menu labels', note: 'Show names beside the icons in the side menu. Off leaves only the icons, and Lumen remembers.', trailing: Switch(value: s.sideLabels, onChanged: (v) => s.setPref(sideLabelsPref, v ? '1' : '0'))),
         const SettingHead('Side menu'),
         SettingLine(
