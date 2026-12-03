@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
+import '../addons/watch_collections.dart' show watchCollectionList, watchCollectionsPref;
 import '../brain/lumen_picks.dart' show lumenSportsPref;
 import '../data/addon_data.dart';
 import '../data/profile_data.dart';
@@ -482,6 +483,7 @@ class LumenSync {
 
   Future<void> _keys(Object? prefs) async {
     if (prefs is! Map) return;
+    _homeParts(prefs);
     for (final (from, to) in [('tmdb_key', tmdbKeyName), ('mdblist_key', mdbListKeyName)]) {
       final v = '${prefs[from] ?? ''}'.trim();
       if (v.isEmpty) continue;
@@ -494,6 +496,50 @@ class LumenSync {
     }
   }
 }
+
+extension on LumenSync {
+  // The phone's and the TV's Home (the owner's ask, 2026-12-02): its rows' order, the ones off, their names,
+  // and Movies' collections, which Home's rows can be. Taken as they are; the collections replace this PC's
+  // only when the phone's or the TV's changed, so one made here stays until then.
+  void _homeParts(Map prefs) {
+    if (s.kidsMode) return;
+    List<String> list(Object? v) {
+      if (v is String) {
+        try {
+          v = jsonDecode(v);
+        } on Object {
+          return const [];
+        }
+      }
+      return v is List ? [for (final x in v) '$x'] : const [];
+    }
+
+    Object? names = prefs['home_row_names'];
+    if (names is String) {
+      try {
+        names = jsonDecode(names);
+      } on Object {
+        names = null;
+      }
+    }
+    final home = jsonEncode({'order': list(prefs['home_order']), 'off': list(prefs['home_off']), 'names': names is Map ? names : const {}});
+    if (s.pref(lumenHomePref) != home) s.setPref(lumenHomePref, home);
+    final cols = prefs['collections'];
+    final raw = cols is String ? cols : (cols is List ? jsonEncode(cols) : null);
+    if (raw == null || raw.trim().isEmpty || raw.trim() == '[]') return;
+    if (s.pref('lumen.collections_seen') == raw) return;
+    try {
+      if (watchCollectionList(jsonDecode(raw)) == null) return;
+    } on Object {
+      return;
+    }
+    s.setWatchPref(watchCollectionsPref, raw);
+    s.setPref('lumen.collections_seen', raw);
+  }
+}
+
+/// Where the phone's and the TV's Home layout is kept on this PC, as JSON: order, off, names.
+const lumenHomePref = 'lumen.home';
 
 /// Kids profiles keep their own things (as Vesper's own sync did).
 @visibleForTesting

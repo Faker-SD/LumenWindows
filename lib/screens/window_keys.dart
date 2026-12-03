@@ -12,6 +12,8 @@ class WindowKeys extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       WindowKey(Icons.remove_rounded, 'Minimize', windowManager.minimize, color: color),
+      // the whole screen, the taskbar too (F does the same)
+      WindowKey(Icons.fullscreen_rounded, 'Full screen (F)', () async => windowManager.setFullScreen(!await windowManager.isFullScreen()), color: color),
       WindowKey(Icons.crop_square_rounded, 'Maximize', () async => await windowManager.isMaximized() ? windowManager.unmaximize() : windowManager.maximize(), color: color),
       WindowKey(Icons.close_rounded, 'Close', windowManager.close, color: color),
     ],

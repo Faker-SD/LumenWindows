@@ -22,6 +22,9 @@ const bottomMenuPref = 'ui.bottom_menu';
 /// The bottom menu's places in the owner's order, and the ones hidden, as paths a comma apart.
 const bottomOrderPref = 'ui.bottom_order';
 const bottomHiddenPref = 'ui.bottom_hidden';
+
+/// Lumen opens over the whole screen, the taskbar too; F, or the window's own key, leaves it.
+const startFullPref = 'ui.start_full';
 const menuHiddenPref = 'ui.menu_hidden';
 const menuOrderPref = 'ui.menu_order';
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:window_manager/window_manager.dart';
 
 import '../core/data/home_data.dart';
 import '../core/data/look_data.dart';
@@ -228,6 +229,11 @@ class AppearanceSection extends StatelessWidget {
         Wrap(spacing: 10, runSpacing: 10, children: [for (final e in tones.entries) _ToneCard(e.value, on: e.key == on, onTap: () => s.setPref(themePref, e.key))]),
         const SizedBox(height: 16),
         const SettingLine('Accent color', note: 'Used for highlights, links, progress bars and the sidebar. Pick a preset or the rainbow for any color. Save colors you make to keep them here, and hold one to remove it.', below: AccentPicker()),
+        if (!isTv)
+          SettingLine('Open in full screen', note: 'Lumen covers the whole screen, the taskbar too, as a game does. F, or the key beside Minimize, goes in and out of it.', trailing: Switch(value: s.pref(startFullPref) == '1', onChanged: (v) {
+            s.setPref(startFullPref, v ? '1' : '0');
+            windowManager.setFullScreen(v);
+          })),
         if (!isTv)
           SettingLine('Menu at the bottom', note: 'The menu floats at the foot of the window, as on Lumen for the phone, in place of the side menu.', trailing: Switch(value: s.bottomMenu, onChanged: (v) => s.setPref(bottomMenuPref, v ? '1' : '0'))),
         if (!isTv && !s.bottomMenu) SettingLine('Menu labels', note: 'Show names beside the icons in the side menu. Off leaves only the icons, and Lumen remembers.', trailing: Switch(value: s.sideLabels, onChanged: (v) => s.setPref(sideLabelsPref, v ? '1' : '0'))),

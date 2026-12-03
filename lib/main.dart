@@ -172,7 +172,8 @@ Future<void> main(List<String> args) async {
   // TV mode on a PC fills the screen, the way a TV shows it. F leaves full
   // screen. Only after the first frame: going full screen before it left the
   // picture white at the old window size.
-  if (hasWindow && !background && isTv) {
+  // Open in full screen (Settings, Appearance): the whole screen, the taskbar too, as a game does (the owner, 2026-12-02)
+  if (hasWindow && !background && (isTv || store.pref(startFullPref) == '1')) {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await windowManager.setFullScreen(true);
       // Going full screen can leave the window hidden, and the runner no

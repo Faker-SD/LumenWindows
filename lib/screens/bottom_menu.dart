@@ -71,10 +71,12 @@ class BottomMenu extends StatelessWidget {
     s.setPref(bottomHiddenPref, next.join(','));
   }
 
-  void _move(Store s, List<(String, String, IconData, IconData)> shown, int from, int to) {
+  /// [from] dropped on [onto]: it takes that place, the others making room.
+  void _moveTo(Store s, List<(String, String, IconData, IconData)> shown, String from, String onto) {
     final paths = [for (final p in shown) p.$1];
-    if (to > from) to--;
-    paths.insert(to, paths.removeAt(from));
+    final a = paths.indexOf(from), b = paths.indexOf(onto);
+    if (a < 0 || b < 0 || a == b) return;
+    paths.insert(b, paths.removeAt(a));
     // the hidden ones keep their place after the shown, for when they come back
     final rest = [for (final p in bottomPlaces) if (!paths.contains(p.$1)) p.$1];
     s.setPref(bottomOrderPref, [...paths, ...rest].join(','));
@@ -120,27 +122,18 @@ class BottomMenu extends StatelessWidget {
               radius: 34,
               child: Padding(
                 padding: const EdgeInsets.all(5),
-                child: SizedBox(
-                  width: places.length * 84.0,
-                  height: 62,
-                  child: ReorderableListView(
-                    scrollDirection: Axis.horizontal,
-                    buildDefaultDragHandles: false,
-                    physics: const NeverScrollableScrollPhysics(),
-                    proxyDecorator: (child, _, _) => Material(color: Colors.transparent, child: child),
-                    onReorder: (a, b) => _move(s, places, a, b),
-                    children: [
-                      for (final (i, p) in places.indexed)
-                        ReorderableDelayedDragStartListener(
-                          key: ValueKey(p.$1),
-                          index: i,
-                          child: GestureDetector(
-                            onSecondaryTapDown: (d) => _menu(context, d.globalPosition, p.$1),
-                            child: _Tab(p.$2, path.startsWith(p.$1) ? p.$4 : p.$3, path.startsWith(p.$1), () => context.go(p.$1)),
-                          ),
-                        ),
-                    ],
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final p in places)
+                      _Slot(
+                        key: ValueKey(p.$1),
+                        path: p.$1,
+                        onDrop: (from) => _moveTo(s, places, from, p.$1),
+                        onMenu: (at) => _menu(context, at, p.$1),
+                        child: _Tab(p.$2, path.startsWith(p.$1) ? p.$4 : p.$3, path.startsWith(p.$1), () => context.go(p.$1)),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -278,6 +271,40 @@ class _RoundState extends State<_Round> {
           ),
         ),
       ),
+    ),
+  );
+}
+
+/// A place on the menu that can be dragged onto another, and takes a dragged one: grab and drag, as on the phone.
+class _Slot extends StatelessWidget {
+  const _Slot({super.key, required this.path, required this.child, required this.onDrop, required this.onMenu});
+  final String path;
+  final Widget child;
+  final ValueChanged<String> onDrop;
+  final ValueChanged<Offset> onMenu;
+  @override
+  Widget build(BuildContext context) => DragTarget<String>(
+    onWillAcceptWithDetails: (d) => d.data != path,
+    onAcceptWithDetails: (d) => onDrop(d.data),
+    builder: (_, over, _) => Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Draggable<String>(
+          data: path,
+          affinity: Axis.horizontal,
+          feedback: Material(color: Colors.transparent, child: Opacity(opacity: 0.9, child: child)),
+          childWhenDragging: Opacity(opacity: 0.25, child: child),
+          child: GestureDetector(onSecondaryTapDown: (d) => onMenu(d.globalPosition), child: child),
+        ),
+        // where the dragged one will land
+        if (over.isNotEmpty)
+          Positioned(
+            left: 0,
+            top: 8,
+            bottom: 8,
+            child: Container(width: 3, decoration: BoxDecoration(color: BottomMenu._on, borderRadius: BorderRadius.circular(2))),
+          ),
+      ],
     ),
   );
 }
