@@ -155,8 +155,10 @@ List<Feed> withPins(Database db, Row0 g, FeedChoices mine, List<Feed> found) {
     for (final id in extra)
       if (rows[id] case final r?) Feed(id, '${r['title'] ?? ''}', r['logo'] as String?, r['quality'] as String?, Score.likely, 'Pinned to $league'),
   ];
-  final saved = mine.order;
-  if (saved.isEmpty) return out;
+  // the ones pinned and not yet moved: first, above the order moved (the owner, 2026-12-03: pinned from Live TV,
+  // they came far down); once moved, the move holds
+  final saved = [for (final id in pins) if (!mine.order.contains(id)) id, ...mine.order];
+  if (mine.order.isEmpty) return out;
   final byId = {for (final f in out) f.id: f};
   return [for (final id in orderedLike([for (final f in out) f.id], saved)) ?byId[id]];
 }
