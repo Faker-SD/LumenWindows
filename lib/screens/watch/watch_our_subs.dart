@@ -49,7 +49,7 @@ class OurSubs extends ChangeNotifier {
     this.videoId = videoId;
     playing = ws;
     _t?.dispose();
-    _t = WatchTracks(_s, _deck, type: meta.type, videoId: videoId, showId: meta.id, anime: isAnime(meta))..addListener(notifyListeners);
+    _t = WatchTracks(_s, _deck, type: meta.type, videoId: videoId, showId: meta.id, anime: animatedShow(meta))..addListener(notifyListeners);
     _t!.open(ws);
   }
 

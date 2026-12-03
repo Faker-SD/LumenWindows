@@ -16,7 +16,7 @@ import 'watch_player_deck.dart';
 /// person makes for the whole show. Also holds the addons' subtitles for the
 /// stream, in memory only.
 /// An anime, or another animated show: by its genres or the anime lists' ids it carries.
-bool isAnime(MetaPreview m) => m.id.startsWith('kitsu:') || m.id.startsWith('mal:') || m.id.startsWith('anilist:') || m.genres.any((g) => const {'anime', 'animation'}.contains(g.toLowerCase()));
+bool animatedShow(MetaPreview m) => m.id.startsWith('kitsu:') || m.id.startsWith('mal:') || m.id.startsWith('anilist:') || m.genres.any((g) => const {'anime', 'animation'}.contains(g.toLowerCase()));
 
 class WatchTracks extends ChangeNotifier {
   WatchTracks(this._s, this._d, {required this.type, required this.videoId, required this.showId, this.anime = false});
