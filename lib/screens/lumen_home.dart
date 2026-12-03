@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../core/addons/stremio.dart';
 import '../core/addons/watch_collections.dart';
 import '../core/addons/watch_rows.dart';
-import '../core/data/addon_data.dart' show AddonData;
 import '../core/data/sports_data.dart';
 import '../core/data/sports_layout_data.dart';
 import '../core/data/watch_library_data.dart';
