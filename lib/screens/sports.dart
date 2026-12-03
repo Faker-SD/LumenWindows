@@ -164,6 +164,44 @@ class _SportsScreenState extends State<SportsScreen> {
     ),
   );
 
+  /// Live now, each competition apart under its own name, as on Lumen's phone (the owner, 2026-12-02),
+  /// in the order the games come: the owner's sports, then each one's leagues.
+  List<Widget> _liveByLeague(List<Row0> games, {String? drag, String? fold}) {
+    if (games.isEmpty) return const [];
+    if (isTv) return _section('Live now', games, drag: drag, fold: fold);
+    final key = fold ?? '$_sport/Live now';
+    final groups = <String, List<Row0>>{};
+    for (final g in games) {
+      (groups['${g['league'] ?? ''}'] ??= []).add(g);
+    }
+    if (groups.length == 1) return _section('Live now', games, drag: drag, fold: fold);
+    return [
+      _head(key, 'Live now', drag: drag),
+      if (_unfolded(key))
+        for (final e in groups.entries) ...[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(28, 14, 28, 10),
+            sliver: SliverToBoxAdapter(
+              child: Row(
+                children: [
+                  ?leagueBadge(e.key, size: 20),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(e.key.isEmpty ? 'Other' : e.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, w: FontWeight.w700))),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(color: const Color(0xFFE53935), borderRadius: BorderRadius.circular(6)),
+                    child: Text('${e.value.length} live', style: ts(11.5, w: FontWeight.w800)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _grid(e.value),
+        ],
+    ];
+  }
+
   List<Widget> _section(String title, List<Row0> games, {String? drag, String? fold}) {
     if (games.isEmpty) return const [];
     // One row each, so Down moves a section at a time and Right goes through it.
@@ -410,7 +448,7 @@ class _SportsScreenState extends State<SportsScreen> {
         ...switch (id) {
           'teams' => _section('Your teams', _yourGames(all), drag: id, fold: 'all/$id'),
           // Every game on now, in your order of sports, then each sport's own order of leagues.
-          'live' => _section('Live now', inSportOrder(all.live, [for (final x in _order) if (x.startsWith('sport:')) x.substring('sport:'.length)], _p.leagueOrder), drag: id, fold: 'all/$id'),
+          'live' => _liveByLeague(inSportOrder(all.live, [for (final x in _order) if (x.startsWith('sport:')) x.substring('sport:'.length)], _p.leagueOrder), drag: id, fold: 'all/$id'),
           'later' => _section('Today', all.later.take(9).toList(), drag: id, fold: 'all/$id'),
           'soon' => _section(_soonTitle, all.soon.take(9).toList(), drag: id, fold: 'all/$id'),
           'finished' => const <Widget>[],
