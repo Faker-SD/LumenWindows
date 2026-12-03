@@ -91,6 +91,9 @@ class PlayerScreen extends StatefulWidget {
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
+  /// The volume the last player closed at, this run: what full screen from a preview opens at.
+  static double? _heard;
+
   late final Engine _e = widget.args.popped?.engine ?? widget.args.warm ?? Engine();
   bool _handed = false;
   final _focus = FocusNode();
@@ -168,7 +171,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _picture = pictures.containsKey(_p.picture) ? _p.picture : 'Fit';
     _zoom = _p.zoom;
     // A stream back from the pop-out keeps the volume it has; a preview's was the preview's.
-    if (back == null && (_s.keepVolume || widget.args.warm != null)) _e.player.setVolume(_s.keepVolume ? double.tryParse(_s.pref(volumePref) ?? '') ?? 100 : 100);
+    // Full screen from a preview takes the volume last listened at, not all the way up (the owner, 2026-12-02).
+    if (back == null && (_s.keepVolume || widget.args.warm != null)) _e.player.setVolume(_s.keepVolume ? double.tryParse(_s.pref(volumePref) ?? '') ?? 100 : ((_heard ?? 0) > 0 ? _heard! : 100));
     if (widget.args.warm != null) unawaited(_e.promote());
     _e.failed.addListener(_failed);
     _e.setBuffer(BufferSize.named(_s.pref('player.buffer')));
@@ -774,6 +778,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     Future.microtask(_s.caughtUp);
     _remember();
     // A stream handed back to a preview is muted there, which is not the volume to keep.
+    if (!_handed || popOut.active) _heard = _e.player.state.volume;
     if (_s.keepVolume && (!_handed || popOut.active)) _s.db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [volumePref, '${_e.player.state.volume}']);
     _hide?.cancel();
     _beat?.cancel();
