@@ -53,8 +53,7 @@ extension ProfileData on Store {
 
   /// The picker at launch. It appears once, and only when Vesper started with
   /// more than one profile.
-  // with one profile too, once "Ask who's watching" was chosen on (the owner, 2026-12-02)
-  bool get needsProfilePick => _s.gate ??= (profiles().length > 1 || pref(rememberProfilePref) == '0') && !rememberProfile;
+  bool get needsProfilePick => _s.gate ??= profiles().length > 1 && !rememberProfile;
 
   /// Settings, System, Remember last profile: launch straight into the
   /// profile open last, with no picker. For the whole device.

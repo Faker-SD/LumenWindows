@@ -152,7 +152,7 @@ class _ItemState extends State<_Item> {
 }
 
 /// Who's watching, at the top of the rail: a click opens the profiles to change to, this one's own
-/// settings, the profiles to manage, and whether Lumen asks who's watching as it opens (the owner, 2026-12-02).
+/// settings and the profiles to manage (the owner, 2026-12-02).
 class _ProfileKey extends StatelessWidget {
   const _ProfileKey({required this.me, required this.open});
   final Profile me;
@@ -186,7 +186,6 @@ class _ProfileKey extends StatelessWidget {
         const PopupMenuDivider(),
         PopupMenuItem(value: 'edit', child: Row(children: [const Icon(Icons.edit_rounded, size: 18), const SizedBox(width: 12), Text('Edit profile', style: ts(14.5))])),
         PopupMenuItem(value: 'manage', child: Row(children: [const Icon(Icons.group_rounded, size: 18), const SizedBox(width: 12), Text('Add or manage profiles', style: ts(14.5))])),
-        CheckedPopupMenuItem(value: 'ask', checked: !s.rememberProfile, child: Text('Ask who\'s watching when Lumen opens', style: ts(14.5))),
       ],
     );
     if (pick == null || !context.mounted) return;
@@ -200,8 +199,6 @@ class _ProfileKey extends StatelessWidget {
         await showEditProfile(context, me.id);
       case 'manage':
         await showWhoIsWatching(context, manage: true);
-      case 'ask':
-        s.rememberProfile = !s.rememberProfile;
     }
   }
 
