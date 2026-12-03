@@ -166,9 +166,11 @@ class WatchPreviews extends ChangeNotifier {
       // muted unless the card's speaker was turned on: its sound comes with it, to turn on there
       await d.setSound(_sound && (_trailer || !popOut.windowed));
       if (!_wanted(s, turn)) return;
-      await d.open(link, 0, audio: trailerSound(yt!));
+      _looping = true;
+      await d.open(link, 0, audio: trailerSound(yt!), loop: true);
       return;
     }
+    _looping = false;
     if (!_wanted(s, turn)) return;
     final mine = StreamPrefs.read(s.watchPref);
     final groups = await _find(s, turn, what.type, what.id, mine, title);
@@ -225,11 +227,19 @@ class WatchPreviews extends ChangeNotifier {
     return done.future;
   }
 
+  /// A YouTube trailer plays: it loops, with no end to its turn.
+  bool _looping = false;
+
   void _picture() {
     final d = _deck;
     if (d == null || !d.showing.value || _owner == 0 || _shown) return;
     _shown = true;
     final turn = _owner;
+    // a YouTube trailer starts over by itself while the card stays open (the owner, 2026-12-03): no end
+    if (_looping) {
+      notifyListeners();
+      return;
+    }
     _end = Timer(_trailer ? trailerLength : previewLength, () {
       // The picture comes back, then the stream goes.
       _shown = false;
