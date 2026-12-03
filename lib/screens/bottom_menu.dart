@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../core/data/look_data.dart' show bottomOrderPref, bottomHiddenPref;
 import '../core/store.dart';
 import '../ui/look.dart';
-import 'watch/watch_shell.dart' show watchPcTabs;
 
 /// The places on the bottom menu, as Lumen's phone has them (the owner's ask, 2026-12-02).
 const bottomPlaces = [
@@ -23,7 +22,6 @@ const bottomMenuRoom = 92.0;
 /// Lumen's phone menu on a PC: a glass pill floating at the foot of the window, the place open lit in
 /// Lumen's orange, and Search and Settings in rounds of their own beside it. Its places move with a
 /// press held and dragged, and a right click hides one or brings one back (the owner, 2026-12-02).
-/// In Movies, its own places sit at the left, as icons.
 class BottomMenu extends StatelessWidget {
   const BottomMenu({super.key, required this.path, this.kids = false});
   final String path;
@@ -82,40 +80,15 @@ class BottomMenu extends StatelessWidget {
     s.setPref(bottomOrderPref, [...paths, ...rest].join(','));
   }
 
-  /// Which of Movies' places is open.
-  static String _watchHere(String path) {
-    for (final t in watchPcTabs) {
-      if (t.$1 != '/watch' && (path == t.$1 || path.startsWith('${t.$1}/'))) return t.$1;
-    }
-    return '/watch';
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = context.store;
     final places = placesOf(s, kids: kids);
-    final inMovies = path.startsWith('/watch');
-    final here = _watchHere(path);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (inMovies) ...[
-            _Glass(
-              radius: 30,
-              child: Padding(
-                padding: const EdgeInsets.all(5),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final t in watchPcTabs) _Icon(t.$1 == here ? t.$4 : t.$3, t.$2, t.$1 == here, () => context.go(t.$1)),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-          ],
           GestureDetector(
             onSecondaryTapDown: (d) => _menu(context, d.globalPosition, null),
             child: _Glass(
@@ -139,7 +112,8 @@ class BottomMenu extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          _Round(Icons.search_rounded, 'Search', path.startsWith('/search'), () => context.go('/search')),
+          // Movies' and series' search: Sports and Live TV search inside their own pages
+          _Round(Icons.search_rounded, 'Search movies and series', path.startsWith('/watch/search'), () => context.go('/watch/search')),
           const SizedBox(width: 8),
           // Settings again closes it, back to Home
           _Round(Icons.settings_rounded, 'Settings', path.startsWith('/settings'), () => context.go(path.startsWith('/settings') ? '/home' : '/settings')),
@@ -147,30 +121,6 @@ class BottomMenu extends StatelessWidget {
       ),
     );
   }
-}
-
-/// One of Movies' places beside the menu: an icon, lit in orange when open.
-class _Icon extends StatelessWidget {
-  const _Icon(this.icon, this.tip, this.on, this.tap);
-  final IconData icon;
-  final String tip;
-  final bool on;
-  final VoidCallback tap;
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tip,
-    child: InkWell(
-      onTap: tap,
-      borderRadius: BorderRadius.circular(26),
-      hoverColor: const Color(0x1FFFFFFF),
-      child: Container(
-        width: 52,
-        height: 52,
-        decoration: BoxDecoration(color: on ? const Color(0xCC121317) : Colors.transparent, borderRadius: BorderRadius.circular(26)),
-        child: Icon(icon, size: 24, color: on ? BottomMenu._on : Colors.white),
-      ),
-    ),
-  );
 }
 
 class _Glass extends StatelessWidget {

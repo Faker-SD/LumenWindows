@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/addons/watch_filter.dart';
 import '../../core/data/addon_data.dart';
@@ -111,7 +112,10 @@ mixin WatchFiltering<T extends StatefulWidget> on State<T> {
 /// picked: any of them within a menu, and every menu at once. [typing] hides
 /// Service and Anime, which typed results can't be narrowed by.
 class WatchFilterBar extends StatefulWidget {
-  const WatchFilterBar({super.key, required this.plan, required this.filter, required this.onChanged, this.onClear, this.typing = false, this.center = false, this.firstNode});
+  const WatchFilterBar({super.key, required this.plan, required this.filter, required this.onChanged, this.onClear, this.typing = false, this.center = false, this.firstNode, this.places = false});
+
+  /// Library and Downloads beside the menus (Movies' Home on a PC: the owner, 2026-12-02).
+  final bool places;
   final WatchFilterPlan plan;
   final WatchFilter filter;
   final ValueChanged<WatchFilter> onChanged;
@@ -236,6 +240,12 @@ class _WatchFilterBarState extends State<WatchFilterBar> {
           },
         ),
     ];
+    if (widget.places && !isTv) {
+      pills.addAll([
+        WPill('Library', key: const ValueKey('watch place library'), icon: Icons.bookmark_outline_rounded, onTap: () => context.go('/watch/library')),
+        WPill('Downloads', key: const ValueKey('watch place downloads'), icon: Icons.download_outlined, onTap: () => context.go('/watch/downloads')),
+      ]);
+    }
     return Wrap(alignment: widget.center ? WrapAlignment.center : WrapAlignment.start, spacing: 10, runSpacing: 10, children: pills);
   }
 }

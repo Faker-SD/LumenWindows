@@ -116,7 +116,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
   }
 
   // The three menus, or nothing when no addon can answer them.
-  Widget? _menus() => plan.shown ? WatchFilterBar(key: _bar, plan: plan, filter: filter, firstNode: _barFirst, onChanged: _choose) : null;
+  Widget? _menus() => plan.shown || !isTv ? WatchFilterBar(key: _bar, plan: plan, filter: filter, firstNode: _barFirst, onChanged: _choose, places: true) : null;
 
   // Once anything is picked, the banner and rows give way to one grid.
   Widget _filtered(double side) {
