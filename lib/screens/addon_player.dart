@@ -22,7 +22,7 @@ import 'player_panels.dart' show applySavedTracks, subtitleLook, trackKey;
 import 'watch/watch_our_subs.dart' show OurSubs;
 
 /// The player's gold, where Nuvio uses blue.
-const gold = Color(0xFFD4A84A);
+const gold = Color(0xFFFF6A3D);
 
 const _fits = {'Fit': BoxFit.contain, 'Fill': BoxFit.cover, 'Stretch': BoxFit.fill};
 const _speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
@@ -409,7 +409,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                     children: [
                       Text('This stream did not play.', style: ts(22, w: FontWeight.w700)),
                       const SizedBox(height: 14),
-                      FilledButton(style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: Colors.black), onPressed: () => _panel.value = 'sources', child: const Text('Try another source')),
+                      FilledButton(style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: Colors.white), onPressed: () => _panel.value = 'sources', child: const Text('Try another source')),
                     ],
                   ),
                 ),
@@ -564,7 +564,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                 focusNode: _playNode,
                 focusColor: Colors.white54,
                 onTap: _toggle,
-                child: SizedBox(width: 52, height: 52, child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.black, size: 32)),
+                child: SizedBox(width: 52, height: 52, child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 32)),
               ),
             ),
             const SizedBox(width: 12),

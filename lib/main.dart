@@ -502,6 +502,19 @@ class Shell extends StatelessWidget {
                           // the pages run to the window's foot, the menu floating over them (the owner, 2026-12-02)
                           : child,
                     ),
+                    // a shade along the top, so the clock and the window's keys show over a bright picture
+                    if (!alone && !pick && (path == '/home' || path.startsWith('/watch')))
+                      const Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: 96,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xB3000000), Color(0x00000000)])),
+                          ),
+                        ),
+                      ),
                     if (!alone)
                       Positioned(
                         top: 0,

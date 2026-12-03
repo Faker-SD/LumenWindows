@@ -676,7 +676,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
                 pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                 radius: 18,
                 autofocus: isTv && n == shown,
-                color: n == shown ? const Color(0xFFD4AF37) : Ink0.panel,
+                color: n == shown ? const Color(0xFFFF6A3D) : Ink0.panel,
                 onTap: () => setState(() => _listSeason = n),
                 child: Text(n == 0 ? 'Specials' : 'S$n', style: ts(13.5, w: FontWeight.w700, c: n == shown ? Colors.black : Ink0.text)),
               ),
@@ -700,7 +700,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
         return Card0(
           pad: const EdgeInsets.all(8),
           // The one playing is all gold (the owner's ask, 2026-11-09).
-          color: on ? const Color(0xFFD4AF37) : Ink0.panel,
+          color: on ? const Color(0xFFFF6A3D) : Ink0.panel,
           onTap: on ? null : () => _playEpisode(v),
           child: Row(
             children: [

@@ -11,7 +11,7 @@ import '../core/sources/stremio.dart';
 import '../ui/look.dart';
 import '../ui/net_image.dart';
 
-const _gold = Color(0xFFD4A84A);
+const _gold = Color(0xFFFF6A3D);
 
 /// The streams for a film or episode, laid out as Nuvio's Sources: the title,
 /// Reload and Close, a key per addon to see only its streams, then a card

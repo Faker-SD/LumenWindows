@@ -29,7 +29,7 @@ class PartLine extends StatelessWidget {
       final inside = all.where((p) => at >= p.start && at < p.end).firstOrNull;
       return Row(
         children: [
-          if (inside != null) Text(_partNames[inside.kind] ?? inside.kind, style: ts(14, w: FontWeight.w600, c: const Color(0xFFD4AF37))),
+          if (inside != null) Text(_partNames[inside.kind] ?? inside.kind, style: ts(14, w: FontWeight.w600, c: const Color(0xFFFF6A3D))),
           const Spacer(),
           Text(time, style: ts(15, w: FontWeight.w600)),
         ],

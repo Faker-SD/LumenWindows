@@ -11,13 +11,46 @@ class WindowKeys extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      WindowKey(Icons.remove_rounded, 'Minimize', windowManager.minimize, color: color),
+      WindowKey(Icons.remove_rounded, 'Minimize', minimizeWindow, color: color),
       // the whole screen, the taskbar too (F does the same)
       WindowKey(Icons.fullscreen_rounded, 'Full screen (F)', () async => windowManager.setFullScreen(!await windowManager.isFullScreen()), color: color),
       WindowKey(Icons.crop_square_rounded, 'Maximize', () async => await windowManager.isMaximized() ? windowManager.unmaximize() : windowManager.maximize(), color: color),
       WindowKey(Icons.close_rounded, 'Close', windowManager.close, color: color),
     ],
   );
+}
+
+/// Minimize, from full screen too: Windows won't minimize a full-screen window, so it leaves full screen
+/// first and goes back into it when the window comes back (the owner, 2026-12-02).
+Future<void> minimizeWindow() async {
+  if (await windowManager.isFullScreen()) {
+    await windowManager.setFullScreen(false);
+    _BackFull.on();
+  }
+  await windowManager.minimize();
+}
+
+class _BackFull with WindowListener {
+  static final _one = _BackFull();
+  static bool _listening = false;
+  bool _pending = false;
+
+  static void on() {
+    _one._pending = true;
+    if (!_listening) {
+      windowManager.addListener(_one);
+      _listening = true;
+    }
+  }
+
+  @override
+  void onWindowRestore() => _back();
+
+  void _back() {
+    if (!_pending) return;
+    _pending = false;
+    windowManager.setFullScreen(true);
+  }
 }
 
 class WindowKey extends StatelessWidget {

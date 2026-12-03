@@ -9,7 +9,7 @@ import '../ui/art.dart';
 import '../ui/look.dart';
 import 'player_panels.dart' show trackKey;
 
-const _gold = Color(0xFFD4A84A);
+const _gold = Color(0xFFFF6A3D);
 
 /// Subtitle titles Vesper added from the addons, to mark them apart from the
 /// stream's own.
