@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
-import '../addons/watch_collections.dart' show watchCollectionList, watchCollectionsPref;
+import '../addons/watch_collections.dart' show CollectionSource, WatchCollection, WatchCollections, watchCollectionList, watchCollectionsPref;
 import '../addons/watch_rows.dart' show watchRowsPref, watchRowNamesPref;
 import '../brain/lumen_picks.dart' show lumenSportsPref;
 import '../data/addon_data.dart';

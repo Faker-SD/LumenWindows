@@ -578,22 +578,14 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
             ],
             _btn(Icons.closed_caption_rounded, 'Subtitles', () => setState(() => _sheet = 'subs')),
             _btn(Icons.graphic_eq_rounded, 'Audio', () => setState(() => _sheet = 'audio')),
-            if (series) _btn(Icons.filter_none_rounded, 'Episodes', () => _panel.value = 'episodes'),
+            // the same order on the TV, the phone and here (the owner, 2026-12-03): sources, the episodes,
+            // then "…" holding the picture's size, the speed, download and details, for films too
             _btn(Icons.cloud_outlined, 'Sources', () => _panel.value = 'sources'),
-            // A film has room for them all, so no More (the owner, 2026-11-10).
-            if (!series) ...[
-              _btn(Icons.aspect_ratio_rounded, 'Picture size', () => setState(() => _sheet = 'fit')),
-              _btn(Icons.speed_rounded, 'Speed', () => setState(() => _sheet = 'speed')),
-              if (widget.onDownload case final down?)
-                _btn(Icons.download_rounded, 'Download', () {
-                  final said = down();
-                  if (said.isNotEmpty) _say(said);
-                }),
-              _btn(Icons.info_outline_rounded, 'Details', () => setState(() => _sheet = 'info')),
-            ] else
+            if (series) _btn(Icons.filter_none_rounded, 'Episodes', () => _panel.value = 'episodes'),
             PopupMenuButton<String>(
               tooltip: 'More',
-              color: const Color(0xFF1F2025),
+              color: const Color(0xF0141416),
+              surfaceTintColor: Colors.transparent,
               position: PopupMenuPosition.over,
               offset: const Offset(0, -200),
               icon: Icon(Icons.more_horiz_rounded, color: _fit != 'Fit' || _speed != 1 ? gold : Colors.white, size: 26),

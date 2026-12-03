@@ -57,7 +57,10 @@ extension LumenMovies on LumenSync {
         for (final e in names.entries)
           if (phoneKey('${e.key}') case final k?) k: '${e.value}',
       }),
-      'collections': s.watchPref(watchCollectionsPref) ?? '[]',
+      // the account's as they are while this PC only took them; this PC's, in their form, once changed here
+      'collections': s.watchPref(watchCollectionsPref) != null && s.watchPref(watchCollectionsPref) == s.pref('lumen.collections_seen') && '${theirs['collections'] ?? ''}'.contains('tileShape')
+          ? theirs['collections']
+          : jsonEncode(lumenCollectionsOut(s.watchCollections, region: s.watchRegion)),
     };
   }
 
@@ -75,4 +78,80 @@ extension LumenMovies on LumenSync {
     }
     return {for (final e in theirs.entries) '${e.key}': e.value, ...mine};
   }
+}
+
+/// This PC's collections in the phone's and the TV's form (Nuvio's), which is what they read: the PC keeps
+/// its own, and a TV given the PC's showed none (the owner, 2026-12-03).
+List<Map<String, Object?>> lumenCollectionsOut(List<WatchCollection> cols, {required String region}) => [
+  for (final c in cols)
+    {
+      'id': c.id,
+      'title': c.title,
+      if (c.hidden) 'hidden': true,
+      'backdropImageUrl': ?c.backdrop,
+      'folders': [
+        for (final f in c.folders)
+          {
+            'id': f.id,
+            'title': f.title,
+            'tileShape': f.shape.name.toUpperCase(),
+            'coverImageUrl': f.cover ?? '',
+            'titleLogoUrl': ?f.logo,
+            'backgroundImageUrl': ?f.background,
+            'focusGifUrl': ?f.gif,
+            'focusGifEnabled': f.gif != null,
+            'backgroundColor': ?f.color,
+            'coverEmoji': ?f.emoji,
+            'hideTitle': f.hideName,
+            'sources': [for (final s in f.sources) _sourceOut(s, region)],
+          },
+      ],
+    },
+];
+
+Map<String, Object?> _sourceOut(CollectionSource s, String region) {
+  if (s.addon != 'vesper.catalog') {
+    return {'provider': 'addon', 'addonId': s.addon, 'addonName': '', 'type': s.type, 'catalogId': s.catalog, 'catalogName': '', 'genre': s.genre};
+  }
+  final tv = s.type == 'series' || s.type == 'tv';
+  // Vesper Catalog's discover lists carry TMDB's own words; its fixed lists are close to a discover by popularity or rating
+  final q = s.catalog == 'vc.discover'
+      ? Uri.splitQueryString((s.query ?? '').replaceAll('{region}', region))
+      : <String, String>{
+          'sort_by': s.catalog.contains('top') ? 'vote_average.desc' : 'popularity.desc',
+          if (s.catalog.contains('top')) 'vote_count.gte': '300',
+          if (s.genre != null) 'with_genres': s.genre!,
+        };
+  const names = {
+    'with_genres': 'withGenres',
+    'without_genres': 'withoutGenres',
+    'primary_release_date.gte': 'releaseDateGte',
+    'first_air_date.gte': 'releaseDateGte',
+    'primary_release_date.lte': 'releaseDateLte',
+    'first_air_date.lte': 'releaseDateLte',
+    'vote_average.gte': 'voteAverageGte',
+    'vote_average.lte': 'voteAverageLte',
+    'vote_count.gte': 'voteCountGte',
+    'with_original_language': 'withOriginalLanguage',
+    'with_origin_country': 'withOriginCountry',
+    'with_keywords': 'withKeywords',
+    'without_keywords': 'withoutKeywords',
+    'with_companies': 'withCompanies',
+    'without_companies': 'withoutCompanies',
+    'with_networks': 'withNetworks',
+    'primary_release_year': 'year',
+    'first_air_date_year': 'year',
+    'watch_region': 'watchRegion',
+    'with_watch_providers': 'withWatchProviders',
+    'without_watch_providers': 'withoutWatchProviders',
+  };
+  return {
+    'provider': 'tmdb',
+    'mediaType': tv ? 'TV' : 'MOVIE',
+    'sortBy': (q['sort_by'] ?? 'popularity.desc').replaceAll('first_air_date', 'primary_release_date'),
+    'filters': {
+      for (final e in q.entries)
+        if (names[e.key] case final n?) n: e.value,
+    },
+  };
 }
