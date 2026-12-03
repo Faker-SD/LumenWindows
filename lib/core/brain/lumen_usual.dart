@@ -180,4 +180,4 @@ int usualRank(String name, String group, String league, String sport) {
 }
 
 /// The US leagues whose teams have their own channels ("NBA Team: Miami Heat"), first for their games.
-const teamChannelLeagues = {'NBA': 'nba', 'NFL': 'nfl', 'MLB': 'mlb', 'NHL': 'nhl', 'WNBA': 'wnba'};
+const teamChannelLeagues = {'NBA': 'nba', 'NFL': 'nfl', 'MLB': 'mlb', 'NHL': 'nhl', 'WNBA': 'wnba', 'MLS': 'mls'};

@@ -9,6 +9,7 @@ import '../core/addons/watch_collections.dart';
 import '../core/addons/watch_rows.dart';
 import '../core/data/addon_data.dart' show AddonData;
 import '../core/data/sports_data.dart';
+import '../core/data/sports_layout_data.dart';
 import '../core/data/watch_library_data.dart';
 import '../core/data/watch_progress_data.dart';
 import '../core/db.dart' show Row0;
@@ -130,7 +131,12 @@ class _LumenHomeState extends State<LumenHome> {
     final s = context.store;
     final going = s.continueWatching();
     final saved = s.watchLibrary();
-    final games = s.sportsShelf(limit: 20);
+    // in the owner's order of sports, then each sport's leagues, as on Sports (soccer first came last: 2026-12-02)
+    final p = SportsPrefs(s);
+    final games = inSportOrder(s.sportsShelf(limit: 40), [
+      for (final x in allSections(p.shown, sportsInOrder(p.liked), p.allOrder))
+        if (x.startsWith('sport:')) x.substring('sport:'.length),
+    ], p.leagueOrder).take(20).toList();
     final slides = <MetaPreview>[
       for (var k = 0; k < 6; k++) ...[
         if (k < _movies.length) _movies[k],

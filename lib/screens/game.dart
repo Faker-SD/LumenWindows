@@ -433,6 +433,29 @@ class _GameScreenState extends State<GameScreen> {
             ),
           );
         }
+        // A game on, on a PC: the preview and the score stay at the top, as on a TV, and the feeds and
+        // all under them scroll, so the preview stays in sight while a feed is picked (the owner, 2026-12-02).
+        if (shelf && wide) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(28, 4, 28, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(alignment: Alignment.centerLeft, child: BackKey(onTap: _back)),
+                const SizedBox(height: 6),
+                top,
+                const SizedBox(height: 18),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.only(bottom: 36),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rest),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
         // A scroll view of one column, not a list: a list lets go of rows that
         // scroll out of sight, which would stop the preview and cut its sound.
         return SingleChildScrollView(

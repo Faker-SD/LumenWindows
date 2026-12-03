@@ -14,8 +14,9 @@ class Score {
   static const guideSport = 66;
   static const sportChannel = 56;
 
-  /// Lumen's: a team's own channel ("NBA Team: Miami Heat"), first for its game (the owner, 2026-12-02).
-  static const teamChannel = 97;
+  /// Lumen's: a team's own channel ("MLS Houston Dynamo FC"), right after a channel named for the game
+  /// itself, before the rest (the owner's pick of how feeds read, 2026-12-02).
+  static const teamChannel = 93;
 
   /// Lumen's: one of the competition's usual channels in the first country tier; each tier after, [usualStep] less.
   static const usualChannel = 68; // under [network]: the game's own broadcaster comes first
