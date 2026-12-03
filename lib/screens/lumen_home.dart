@@ -258,7 +258,8 @@ class _CarouselState extends State<_Carousel> {
 
   @override
   Widget build(BuildContext context) {
-    final h = (MediaQuery.sizeOf(context).height * 0.62).clamp(380.0, 760.0);
+    // taller, and its picture held by the top, so faces aren't cut off (the owner, 2026-12-02)
+    final h = (MediaQuery.sizeOf(context).height * 0.7).clamp(380.0, 980.0);
     final items = widget.items;
     if (items.isEmpty) {
       return SizedBox(height: h, child: const Center(child: CircularProgressIndicator(color: lumenOrange)));
@@ -334,7 +335,7 @@ class _Slide extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (pic != null) Image.network(pic, fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF1C2030))),
+        if (pic != null) Image.network(pic, fit: BoxFit.cover, alignment: const Alignment(0, -0.6), filterQuality: FilterQuality.high, errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF1C2030))),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [_ground, Color(0xCC000000), Color(0x00000000)], stops: [0, 0.35, 0.75]),

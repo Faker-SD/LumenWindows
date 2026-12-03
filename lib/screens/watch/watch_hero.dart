@@ -333,6 +333,22 @@ class _PcHeroState extends State<PcHero> {
                 ),
               ),
             ),
+            // arrows at its sides, as on Home (the owner, 2026-12-02)
+            if (items.length > 1)
+              for (final (left, step) in [(true, -1), (false, 1)])
+                Positioned(
+                  left: left ? 16 : null,
+                  right: left ? null : 16,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: IconButton.filledTonal(
+                      style: IconButton.styleFrom(backgroundColor: const Color(0x61000000)),
+                      onPressed: () => setState(() => _at = (_at + step + items.length) % items.length),
+                      icon: Icon(left ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: const Color(0xFFFFFFFF)),
+                    ),
+                  ),
+                ),
             if (items.length > 1)
               Positioned(
                 right: widget.side,

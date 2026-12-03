@@ -256,7 +256,11 @@ class _WatchAccountState extends State<WatchAccount> {
               child: Text(st.problem!, style: wt(13.5, c: W0.text2)),
             ),
           const SizedBox(height: 14),
-          WPill(st.busy ? 'Syncing' : 'Sync now', icon: Icons.sync_rounded, onTap: st.busy ? null : () => LumenSync.running?.syncNow()),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            WPill(st.busy ? 'Syncing' : 'Sync now', icon: Icons.sync_rounded, onTap: st.busy ? null : () => LumenSync.running?.syncNow()),
+            // another device's things, whole, here (as on the phone and the TV: the owner, 2026-12-02)
+            WPill('Sync from…', icon: Icons.devices_rounded, onTap: st.busy ? null : _takeFrom),
+          ]),
         ],
       ),
     ),
@@ -318,6 +322,48 @@ class _WatchAccountState extends State<WatchAccount> {
     await s.resetEverything();
     await reopenAppNow();
   }
+
+  Future<void> _takeFrom() async {
+    final sync = LumenSync.running;
+    if (sync == null) return;
+    final devices = await sync.otherDevices();
+    if (!mounted) return;
+    if (devices == null || devices.isEmpty) {
+      _tell(devices == null ? 'Couldn\'t reach the Lumen server. Check the connection.' : 'No other device has synced yet. Sync it once, then try again.');
+      return;
+    }
+    final pick = await showDialog<LumenDevice>(
+      context: context,
+      builder: (d) => SimpleDialog(
+        title: Text('Sync from…', style: ts(20, w: FontWeight.w600)),
+        children: [
+          for (final x in devices)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(d, x),
+              child: Row(children: [
+                Icon(x.kind == 'tv' ? Icons.tv_rounded : x.kind == 'pc' ? Icons.computer_rounded : Icons.phone_iphone_rounded, size: 22),
+                const SizedBox(width: 14),
+                Expanded(child: Text(x.name, style: ts(15.5, w: FontWeight.w600))),
+                Text(_when(x.at <= 0 ? null : DateTime.fromMillisecondsSinceEpoch(x.at)), style: ts(13, c: Ink0.dim)),
+              ]),
+            ),
+        ],
+      ),
+    );
+    if (pick == null || !mounted) return;
+    final go = await askFirst(
+      context,
+      'Sync from ${pick.name}?',
+      'Continue watching, addons, Live TV lists, My list and settings become that device\'s, as it had them at its last sync. What\'s only on this PC goes. Your other devices take it at their next sync.',
+      'Sync',
+    );
+    if (!go || !mounted) return;
+    final said = await sync.takeFrom(pick.id);
+    if (!mounted) return;
+    _tell(said ?? 'Done: this PC is the same as ${pick.name} now.');
+  }
+
+  void _tell(String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
 
   @override
   Widget build(BuildContext context) {

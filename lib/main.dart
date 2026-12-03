@@ -491,14 +491,27 @@ class Shell extends StatelessWidget {
                 bottom: 0,
                 right: 0,
                 left: pick || alone || bottom ? 0 : rail ? railNarrow + railGap : side + _sideGap,
-                child: Column(
+                // Home and Movies run under the window's keys to the top edge, as Vesper does, with no
+                // black strip over their pictures (the owner, 2026-12-02); the rest keep the strip's room.
+                child: Stack(
                   children: [
+                    Positioned.fill(
+                      top: alone || pick || path == '/home' || path.startsWith('/watch') ? 0 : 40,
+                      child: pick
+                          ? const ProfileGate()
+                          : bottom && !alone
+                          ? Padding(padding: const EdgeInsets.only(bottom: bottomMenuRoom), child: child)
+                          : child,
+                    ),
                     if (!alone)
-                      SizedBox(
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
                         height: 40,
                         child: Stack(
                           children: [
-                            const Positioned.fill(child: DragToMoveArea(child: SizedBox.expand())),
+                            const Positioned(left: 0, right: 0, top: 0, height: 30, child: DragToMoveArea(child: SizedBox.expand())),
                             Row(
                               children: [
                                 const Spacer(),
@@ -511,13 +524,6 @@ class Shell extends StatelessWidget {
                           ],
                         ),
                       ),
-                    Expanded(
-                      child: pick
-                          ? const ProfileGate()
-                          : bottom && !alone
-                          ? Padding(padding: const EdgeInsets.only(bottom: bottomMenuRoom), child: child)
-                          : child,
-                    ),
                   ],
                 ),
               ),

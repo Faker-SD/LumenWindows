@@ -22,6 +22,8 @@ import '../store.dart';
 import 'vesper_account.dart';
 import 'vesper_sync.dart' show SyncState, syncState;
 
+part 'lumen_take.dart';
+
 // The Lumen account on the PC (the owner's ask, 2026-12-01): the same Live TV
 // lists, addons, Library and Continue watching as Lumen on the TV, the phone
 // and the iPad, both ways, as they keep them. The account is Lumen's own
