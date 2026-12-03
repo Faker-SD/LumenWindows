@@ -8,7 +8,9 @@ import 'package:window_manager/window_manager.dart';
 import '../core/data/profile_data.dart';
 import '../ui/look.dart';
 import 'bottom_menu.dart' show BottomMenu;
-import 'profiles.dart' show ProfileAvatar;
+import 'profiles.dart' show enterProfile;
+import 'watch/watch_edit_profile.dart' show showEditProfile;
+import 'watch/watch_profiles.dart' show WatchProfileFace, showWhoIsWatching;
 
 /// Width of the rail while only its icons show; pages leave this much room on the left.
 const railNarrow = 64.0;
@@ -65,14 +67,8 @@ class _RailMenuState extends State<RailMenu> {
                   // who is watching, at the top; Exit at the foot (the owner, 2026-12-02)
                   if (s.profiles().where((p) => p.active).firstOrNull case final me?)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(17, 16, 8, 0),
-                      child: Row(children: [
-                        ProfileAvatar(me, size: 30),
-                        if (_open) ...[
-                          const SizedBox(width: 10),
-                          Expanded(child: Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: ts(14, w: FontWeight.w700))),
-                        ],
-                      ]),
+                      padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+                      child: _ProfileKey(me: me, open: _open),
                     ),
                   const Spacer(),
                   for (final p in places) _Item(p.$2, p.$3, p.$4, _open, () => context.go(p.$1)),
@@ -153,4 +149,80 @@ class _ItemState extends State<_Item> {
       ),
     );
   }
+}
+
+/// Who's watching, at the top of the rail: a click opens the profiles to change to, this one's own
+/// settings, the profiles to manage, and whether Lumen asks who's watching as it opens (the owner, 2026-12-02).
+class _ProfileKey extends StatelessWidget {
+  const _ProfileKey({required this.me, required this.open});
+  final Profile me;
+  final bool open;
+
+  Future<void> _menu(BuildContext context, Offset at) async {
+    final s = context.storeOnce;
+    final others = [for (final p in s.profiles()) if (p.id != me.id) p];
+    final pick = await showMenu<Object>(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
+      color: const Color(0xF01C1C20),
+      items: [
+        PopupMenuItem(
+          enabled: false,
+          child: Row(children: [
+            WatchProfileFace(me, size: 34),
+            const SizedBox(width: 12),
+            Text(me.name, style: ts(16, w: FontWeight.w700)),
+          ]),
+        ),
+        for (final p in others)
+          PopupMenuItem(
+            value: p,
+            child: Row(children: [
+              WatchProfileFace(p, size: 30),
+              const SizedBox(width: 12),
+              Text(p.name, style: ts(14.5)),
+            ]),
+          ),
+        const PopupMenuDivider(),
+        PopupMenuItem(value: 'edit', child: Row(children: [const Icon(Icons.edit_rounded, size: 18), const SizedBox(width: 12), Text('Edit profile', style: ts(14.5))])),
+        PopupMenuItem(value: 'manage', child: Row(children: [const Icon(Icons.group_rounded, size: 18), const SizedBox(width: 12), Text('Add or manage profiles', style: ts(14.5))])),
+        CheckedPopupMenuItem(value: 'ask', checked: !s.rememberProfile, child: Text('Ask who\'s watching when Lumen opens', style: ts(14.5))),
+      ],
+    );
+    if (pick == null || !context.mounted) return;
+    switch (pick) {
+      case final Profile p:
+        if (await enterProfile(context, p) && context.mounted) {
+          context.storeOnce.profilePicked();
+          context.go('/home');
+        }
+      case 'edit':
+        await showEditProfile(context, me.id);
+      case 'manage':
+        await showWhoIsWatching(context, manage: true);
+      case 'ask':
+        s.rememberProfile = !s.rememberProfile;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Builder(
+    builder: (at) => MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTapDown: (d) => _menu(at, d.globalPosition),
+        child: SizedBox(
+          height: 46,
+          child: Row(children: [
+            const SizedBox(width: 4),
+            WatchProfileFace(me, size: 38),
+            if (open) ...[
+              const SizedBox(width: 10),
+              Expanded(child: Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: ts(15, w: FontWeight.w700))),
+            ],
+          ]),
+        ),
+      ),
+    ),
+  );
 }

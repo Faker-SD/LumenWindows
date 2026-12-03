@@ -22,7 +22,8 @@ import 'watch_hover.dart';
 Size watchFolderSize(BuildContext context, FolderShape shape) {
   final scale = wlook(context).posters.scale * (isTv ? 0.85 : 1);
   return switch (shape) {
-    FolderShape.landscape => Size(220 * scale, 124 * scale),
+    // as big as Continue watching's wide cards on a PC, so the rows sit as one (the owner, 2026-12-02)
+    FolderShape.landscape => isTv ? Size(220 * scale, 124 * scale) : const Size(320, 180),
     FolderShape.poster => Size(150 * scale, 225 * scale),
     FolderShape.square => Size(160 * scale, 160 * scale),
   };
@@ -151,7 +152,9 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final cache = (size.width * dpr).round();
     // The GIF plays while the pointer is over the card, or focus rests on it.
-    final pic = _over && f.gif != null ? f.gif : f.cover;
+    // only a real GIF: a still picture put there (the decades' have none of their number) would wipe the card's own
+    final moving = f.gif != null && f.gif!.toLowerCase().split('?').first.endsWith('.gif');
+    final pic = _over && moving ? f.gif : f.cover;
     if (pic != null) {
       return Stack(
         fit: StackFit.expand,

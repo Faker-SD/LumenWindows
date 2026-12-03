@@ -13,6 +13,7 @@ import '../../core/data/addon_data.dart';
 import '../../core/data/watch_progress_data.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';
+import '../../core/data/look_data.dart' show LookData;
 import '../../core/data/watch_look_data.dart';
 import '../../ui/watch_look.dart';
 import '../../core/addons/watch_filter.dart';
@@ -116,7 +117,8 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
   }
 
   // The three menus, or nothing when no addon can answer them.
-  Widget? _menus() => plan.shown || !isTv ? WatchFilterBar(key: _bar, plan: plan, filter: filter, firstNode: _barFirst, onChanged: _choose, places: true) : null;
+  // none with the rail on the left: Search, Library and Downloads are on it (the owner, 2026-12-02)
+  Widget? _menus() => !isTv && context.store.railMenu ? null : plan.shown || !isTv ? WatchFilterBar(key: _bar, plan: plan, filter: filter, firstNode: _barFirst, onChanged: _choose, places: true) : null;
 
   // Once anything is picked, the banner and rows give way to one grid.
   Widget _filtered(double side) {
@@ -284,7 +286,11 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
           Positioned(
             top: W0.top + 8,
             right: 28,
-            child: Tag('Customize', icon: Icons.tune_rounded, onTap: () => setState(() => _custom = true)),
+            // on a dark plate of its own, so it shows over any banner (the owner, 2026-12-02)
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(999)),
+              child: WPill('Customize', icon: Icons.tune_rounded, onTap: () => setState(() => _custom = true)),
+            ),
           ),
         if (_custom)
           Positioned(
