@@ -182,3 +182,100 @@ Map<String, Object?> _sourceOut(CollectionSource s, String region) {
     },
   };
 }
+
+/// "The same on all my devices" here (Settings, Appearance): off, Movies' rows and looks stay this PC's own.
+const lumenMirrorPref = 'lumen.mirror';
+
+extension LumenMirror on LumenSync {
+  bool get _mirror => s.pref(lumenMirrorPref) != '0';
+
+  /// The phone's and the TV's arrangement and looks put here (the owner, 2026-12-03: what changes on one
+  /// changes on all): Movies' rows, their names and the ones off, the posters' names, size and corners,
+  /// Continue watching's cards and pure black. Taken only when changed there since last taken.
+  Future<void> _takeLooks(Map theirs) async {
+    if (!_mirror || s.kidsMode) return;
+    // Movies' rows: "cat:<link>|type|list" and "col:<id>" back to this PC's keys
+    final layout = theirs['movies_layout'];
+    final rowsText = jsonEncode([layout, theirs['movies_off'], theirs['movies_row_names']]);
+    if (layout is List && rowsText != s.pref('lumen.layout_seen')) {
+      final me = activeProfile(s.db);
+      final keyOf = <String, String>{};
+      final seen = <String, int>{};
+      for (final a in s.watchAddons()) {
+        final n = seen[a.manifest.id] = (seen[a.manifest.id] ?? 0) + 1;
+        String? link;
+        try {
+          link = await s.readSecret(addonSecretName(me, a.id));
+        } on Object {
+          link = null;
+        }
+        if (link != null) keyOf['$link/manifest.json'] = n == 1 ? a.manifest.id : '${a.manifest.id}#$n';
+      }
+      String? mineKey(String k) {
+        if (k.startsWith('col:')) return 'collection:${k.substring(4)}';
+        if (!k.startsWith('cat:')) return null;
+        final p = k.substring(4).split('|');
+        if (p.length < 3) return null;
+        final head = keyOf[p[0]];
+        return head == null ? null : '$head ${p[1]} ${p.sublist(2).join('|')}';
+      }
+
+      final order = [for (final k in layout) ?mineKey('$k')];
+      final off = [for (final k in (theirs['movies_off'] is List ? theirs['movies_off'] as List : const [])) ?mineKey('$k')];
+      if (order.isNotEmpty) {
+        s.setWatchPref(watchRowsPref, jsonEncode({'order': order, 'hidden': off}));
+        Map names;
+        try {
+          final j = jsonDecode('${theirs['movies_row_names'] ?? '{}'}');
+          names = j is Map ? j : const {};
+        } on Object {
+          names = const {};
+        }
+        s.setWatchPref(watchRowNamesPref, jsonEncode({for (final e in names.entries) if (mineKey('${e.key}') case final k?) k: '${e.value}'}));
+        // taken, so not sent back as this PC's own
+        s.setPref(_moviesSentPref, jsonEncode([s.watchPref(watchRowsPref) ?? '', s.watchPref(watchRowNamesPref) ?? '']));
+      }
+      s.setPref('lumen.layout_seen', rowsText);
+    }
+    // the looks
+    final looksText = jsonEncode([for (final k in _lookKeys) theirs[k]]);
+    if (looksText != s.pref('lumen.looks_seen')) {
+      var l = s.watchLook;
+      if (theirs['look_names'] is bool) l = l.copyWith(names: theirs['look_names'] as bool);
+      if (theirs['look_black'] is bool) l = l.copyWith(pureBlack: theirs['look_black'] as bool);
+      if (theirs['look_poster'] is num) l = l.copyWith(posters: WPosterSize.values[(theirs['look_poster'] as num).toInt().clamp(0, 2)]);
+      if (theirs['look_corners'] is num) {
+        final c = (theirs['look_corners'] as num).toInt();
+        l = l.copyWith(corners: c <= 4 ? WCorners.square : c <= 10 ? WCorners.soft : WCorners.round);
+      }
+      s.setWatchLook(l);
+      if (theirs['look_cw_wide'] is bool) s.setWatchPref('watch.continue_style', theirs['look_cw_wide'] as bool ? 'wide' : 'poster');
+      s.setPref('lumen.looks_seen', looksText);
+      s.setPref('lumen.looks_sent', jsonEncode(_looksHere()));
+    }
+  }
+
+  static const _lookKeys = ['look_names', 'look_black', 'look_poster', 'look_corners', 'look_cw_wide'];
+
+  Map<String, Object?> _looksHere() {
+    final l = s.watchLook;
+    return {
+      'look_names': l.names,
+      'look_black': l.pureBlack,
+      'look_poster': l.posters.index,
+      'look_corners': switch (l.corners) { WCorners.square => 4, WCorners.soft => 10, WCorners.round => 18 },
+      'look_cw_wide': s.watchPref('watch.continue_style') != 'poster',
+    };
+  }
+
+  /// This PC's looks, when changed here, for the others.
+  Map<String, Object?>? _looksUp() {
+    if (!_mirror || s.kidsMode) return null;
+    final mine = _looksHere();
+    final text = jsonEncode(mine);
+    final sent = s.pref('lumen.looks_sent');
+    if (sent == text) return null;
+    s.setPref('lumen.looks_sent', text);
+    return sent == null ? null : mine;
+  }
+}

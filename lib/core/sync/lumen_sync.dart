@@ -18,6 +18,7 @@ import '../data/profile_data.dart';
 import '../data/profile_look_data.dart';
 import '../data/title_data.dart' show tmdbKeyName;
 import '../data/tracking_data.dart' show mdbListKeyName;
+import '../data/watch_look_data.dart';
 import '../db.dart' show activeProfile;
 import '../log.dart';
 import '../store.dart';
@@ -142,7 +143,11 @@ class LumenSync {
         _profiles(remote['profiles'], up);
         // Movies' Home as arranged here, on the account when it changed here (the owner, 2026-12-02)
         final theirPrefs = remote['prefs'] is Map ? remote['prefs'] as Map : const {};
-        if (await _moviesUp(theirPrefs) case final prefs?) up.add({'key': 'prefs', 'value': prefs});
+        // "The same on all my devices": the others' order and looks here first, then this PC's changes up
+        await _takeLooks(theirPrefs);
+        final looks = _looksUp();
+        final moved = _mirror ? await _moviesUp(theirPrefs) : null;
+        if (moved != null || looks != null) up.add({'key': 'prefs', 'value': {...(moved ?? {for (final e in theirPrefs.entries) '${e.key}': e.value}), ...?looks}});
         // and this PC's things as they are now, for "Sync from…" on the phone and the TV
         final now = {...remote, for (final x in up) '${x['key']}': x['value']};
         up.add({
@@ -510,7 +515,8 @@ class LumenSync {
 
   Future<void> _keys(Object? prefs) async {
     if (prefs is! Map) return;
-    _homeParts(prefs);
+    // Home's order and the collections: this PC's own with "The same on all my devices" off
+    if (_mirror) _homeParts(prefs);
     for (final (from, to) in [('tmdb_key', tmdbKeyName), ('mdblist_key', mdbListKeyName)]) {
       final v = '${prefs[from] ?? ''}'.trim();
       if (v.isEmpty) continue;

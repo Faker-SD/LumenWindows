@@ -5,6 +5,7 @@ import '../core/data/home_data.dart';
 import '../core/data/look_data.dart';
 import '../core/data/title_data.dart';
 import '../core/store.dart';
+import '../core/sync/lumen_sync.dart' show LumenSync, lumenMirrorPref;
 import '../ui/art.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
@@ -228,6 +229,19 @@ class AppearanceSection extends StatelessWidget {
         const SizedBox(height: 10),
         Wrap(spacing: 10, runSpacing: 10, children: [for (final e in tones.entries) _ToneCard(e.value, on: e.key == on, onTap: () => s.setPref(themePref, e.key))]),
         const SizedBox(height: 16),
+        // the owner, 2026-12-03: whether this PC is arranged and looks as the other devices
+        if (!isTv)
+          SettingLine(
+            'The same on all my devices',
+            note: 'On: Movies\' rows, collections, Home\'s order and how posters look are the same as on your phone and TV with this on. Off: this PC keeps its own. Continue watching, My list, add-ons, Live TV, subtitles and profiles are shared either way.',
+            trailing: Switch(
+              value: s.pref(lumenMirrorPref) != '0',
+              onChanged: (v) {
+                s.setPref(lumenMirrorPref, v ? '1' : '0');
+                if (v) LumenSync.running?.syncNow();
+              },
+            ),
+          ),
         const SettingLine('Accent color', note: 'Used for highlights, links, progress bars and the sidebar. Pick a preset or the rainbow for any color. Save colors you make to keep them here, and hold one to remove it.', below: AccentPicker()),
         if (!isTv)
           SettingLine('Open in full screen', note: 'Lumen covers the whole screen, the taskbar too, as a game does. F, or the key beside Minimize, goes in and out of it.', trailing: Switch(value: s.pref(startFullPref) == '1', onChanged: (v) {
