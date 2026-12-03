@@ -235,8 +235,15 @@ class AppearanceSection extends StatelessWidget {
             windowManager.setFullScreen(v);
           })),
         if (!isTv)
-          SettingLine('Menu at the bottom', note: 'The menu floats at the foot of the window, as on Lumen for the phone, in place of the side menu.', trailing: Switch(value: s.bottomMenu, onChanged: (v) => s.setPref(bottomMenuPref, v ? '1' : '0'))),
-        if (!isTv && !s.bottomMenu) SettingLine('Menu labels', note: 'Show names beside the icons in the side menu. Off leaves only the icons, and Lumen remembers.', trailing: Switch(value: s.sideLabels, onChanged: (v) => s.setPref(sideLabelsPref, v ? '1' : '0'))),
+          SettingLine(
+            'Menu',
+            note: 'Side: the menu with its places in groups. Bottom: floating at the foot of the window, as on Lumen for the phone. Left rail: a thin line of icons whose names slide out under the mouse.',
+            below: Wrap(spacing: 8, children: [
+              for (final (v, name) in const [('0', 'Side'), ('1', 'Bottom'), ('2', 'Left rail')])
+                ChoiceChip(label: Text(name), selected: (s.bottomMenu ? '1' : s.railMenu ? '2' : '0') == v, onSelected: (_) => s.setPref(bottomMenuPref, v)),
+            ]),
+          ),
+        if (!isTv && !s.bottomMenu && !s.railMenu) SettingLine('Menu labels', note: 'Show names beside the icons in the side menu. Off leaves only the icons, and Lumen remembers.', trailing: Switch(value: s.sideLabels, onChanged: (v) => s.setPref(sideLabelsPref, v ? '1' : '0'))),
         const SettingHead('Side menu'),
         SettingLine(
           'Movies and Series',

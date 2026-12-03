@@ -136,6 +136,9 @@ extension LookData on Store {
   bool get sideLabels => pref(sideLabelsPref) != '0';
   bool get bottomMenu => !isTv && pref(bottomMenuPref) == '1';
 
+  /// The menu as a thin rail of icons on the left, its names sliding out under the mouse (the owner, 2026-12-02).
+  bool get railMenu => !isTv && pref(bottomMenuPref) == '2';
+
   Set<String> get menuHidden => (pref(menuHiddenPref) ?? '').split(',').where((s) => s.isNotEmpty).toSet();
   List<String> get menuOrder => (pref(menuOrderPref) ?? '').split(',').where((s) => s.isNotEmpty).toList();
 

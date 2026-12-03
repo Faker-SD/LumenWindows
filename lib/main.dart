@@ -44,6 +44,7 @@ import 'screens/live.dart';
 import 'screens/matches.dart';
 import 'screens/multiview.dart';
 import 'screens/bottom_menu.dart';
+import 'screens/rail_menu.dart';
 import 'screens/nav.dart';
 import 'screens/player.dart';
 import 'screens/popout.dart';
@@ -473,6 +474,8 @@ class Shell extends StatelessWidget {
     final side = labels ? _sideW : _sideNarrow;
     // the phone's menu, floating at the foot, in place of the side one (Settings, Appearance)
     final bottom = store.bottomMenu;
+    // or the thin rail of icons on the left, its names sliding out over the page
+    final rail = store.railMenu;
     return ValueListenableBuilder(
       valueListenable: multiAlone,
       builder: (_, alone, _) => Focus(
@@ -487,7 +490,7 @@ class Shell extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 right: 0,
-                left: pick || alone || bottom ? 0 : side + _sideGap,
+                left: pick || alone || bottom ? 0 : rail ? railNarrow + railGap : side + _sideGap,
                 child: Column(
                   children: [
                     if (!alone)
@@ -520,7 +523,9 @@ class Shell extends StatelessWidget {
               ),
               if (!pick && !alone && bottom)
                 Positioned(left: 0, right: 0, bottom: 0, child: Center(child: BottomMenu(path: path, kids: store.kidsMode))),
-              if (!pick && !alone && !bottom)
+              if (!pick && !alone && rail)
+                Positioned(left: railGap, top: 48, bottom: railGap, child: RailMenu(path: path, kids: store.kidsMode)),
+              if (!pick && !alone && !bottom && !rail)
                 AnimatedPositioned(
                   duration: motion(context, glide),
                   curve: ease,

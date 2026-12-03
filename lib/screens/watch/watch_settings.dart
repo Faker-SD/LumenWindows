@@ -25,6 +25,7 @@ import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
 import 'watch_collections_edit.dart';
 import 'watch_continue.dart' show watchContinueStylePref;
+import 'watch_grid.dart' show watchSearchNamesPref;
 import 'watch_addons.dart';
 import 'watch_ratings.dart' show MdbListKeyRow;
 import 'watch_sub_langs.dart' show arrangeSubLangs;
@@ -404,10 +405,21 @@ class _LookState extends State<_Look> {
       ),
       _Row(
         'Names under posters',
+        about: 'On Home, in rows and lists',
         child: _Switch(
           label: 'Names under posters',
           on: l.names,
           onChanged: (v) => set(l.copyWith(names: v)),
+        ),
+      ),
+      // apart from the rows', as the owner asked (2026-12-02): Search's grid can show them or not on its own
+      _Row(
+        'Names under posters in Search',
+        about: 'Search shows its posters close together in a grid',
+        child: _Switch(
+          label: 'Names under posters in Search',
+          on: s.watchPref(watchSearchNamesPref) == '1',
+          onChanged: (v) => s.setWatchPref(watchSearchNamesPref, v ? '1' : '0'),
         ),
       ),
       if (!isTv)

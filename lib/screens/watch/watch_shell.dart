@@ -178,7 +178,7 @@ class _WatchShellState extends State<WatchShell> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // with Lumen's menu at the bottom, Library and Downloads sit by Home's menus, and Search is the menu's
-        if (keys && !context.store.bottomMenu)
+        if (keys && !context.store.bottomMenu && !context.store.railMenu)
           Padding(
             padding: EdgeInsets.fromLTRB(W0.side(context) - 8, 0, 16, 6),
             child: Wrap(

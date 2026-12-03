@@ -8,6 +8,7 @@ import '../../core/addons/watch_filter.dart';
 import '../../core/data/addon_data.dart';
 import '../../core/sources/failure.dart';
 import '../../core/store.dart';
+import '../../ui/look.dart' show Ctx;
 import '../../ui/watch_look.dart';
 import 'watch_home_rows.dart';
 
@@ -131,7 +132,10 @@ bool watchGridNearEnd(ScrollMetrics p, BuildContext c) => p.extentAfter < p.view
 /// Posters keep the profile's size, grey cards hold the place while the first
 /// page comes, and further pages are asked for as the grid nears its end.
 class WatchGridSliver extends StatefulWidget {
-  const WatchGridSliver({super.key, required this.feed, required this.side, required this.onOpen, this.firstNode, this.empty = 'Nothing in this list yet.'});
+  const WatchGridSliver({super.key, required this.feed, required this.side, required this.onOpen, this.firstNode, this.empty = 'Nothing in this list yet.', this.tight = false});
+
+  /// Posters side by side with no names under them, close together (Search on a PC: the owner, 2026-12-02).
+  final bool tight;
   final WatchGridFeed feed;
   final double side;
   final ValueChanged<MetaPreview> onOpen;
@@ -214,7 +218,9 @@ class _WatchGridSliverState extends State<WatchGridSliver> {
         : (problem != null ? WatchGridAgain(problem, onAgain: feed.again) : (feed.asking ? const WatchGridMore() : null));
     return SliverMainAxisGroup(
       slivers: [
-        _grid(size, items, side, foot == null ? 48 : 0),
+        if (widget.tight)
+          watchTightGrid(context, items, side, widget.onOpen, below: foot == null ? 48 : 0, named: context.store.watchPref(watchSearchNamesPref) == '1')
+        else _grid(size, items, side, foot == null ? 48 : 0),
         if (foot != null) SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(side, 20, side, 48), child: foot)),
       ],
     );
@@ -254,6 +260,37 @@ class _WatchGridSliverState extends State<WatchGridSliver> {
       ),
     );
 }
+
+/// Posters in a close grid, no names under them: the picture says which it is, and a hover card
+/// tells the rest (Search on a PC, the owner's ask, 2026-12-02).
+Widget watchTightGrid(BuildContext context, List<MetaPreview> items, double side, ValueChanged<MetaPreview> onOpen, {double below = 48, bool named = false}) {
+  final size = watchPosterSize(context);
+  return SliverPadding(
+    padding: EdgeInsets.fromLTRB(side, 4, side, below),
+    sliver: SliverLayoutBuilder(
+      builder: (_, box) {
+        const gap = 8.0;
+        final n = ((box.crossAxisExtent + gap) / (size.width + gap)).floor().clamp(1, 99);
+        // each poster grows a little to fill the row, keeping its shape
+        final w = (box.crossAxisExtent - gap * (n - 1)) / n;
+        final s = Size(w, w * size.height / size.width);
+        return SliverGrid(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: n, mainAxisSpacing: gap, crossAxisSpacing: gap, mainAxisExtent: s.height + (named ? _nameRoom : 0)),
+          delegate: SliverChildBuilderDelegate(
+            (_, i) => Align(
+              alignment: Alignment.topLeft,
+              child: WatchPoster(items[i], key: ValueKey('watch tight ${items[i].id}'), size: s, named: named, onTap: () => onOpen(items[i])),
+            ),
+            childCount: items.length,
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// Whether Search's posters have their names under them: off at first (the owner, 2026-12-02).
+const watchSearchNamesPref = 'watch.search_names';
 
 /// The small circle under a grid while its next page comes. It never takes
 /// focus. With less motion asked for, a quiet line stands in for it.

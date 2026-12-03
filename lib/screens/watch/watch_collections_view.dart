@@ -49,7 +49,24 @@ class WatchCollectionRow extends StatelessWidget {
           if (f.sources.isEmpty || s.folderSources(f).isNotEmpty) f,
       ],
     );
-    if (c.folders.isEmpty) return const SizedBox.shrink();
+    if (c.folders.isEmpty) {
+      // Its lists come through Vesper Catalog, which needs a TMDB key: say so, not hide it (the owner, 2026-12-02)
+      final tmdb = collection.folders.any((f) => f.sources.any((x) => x.addon == 'vesper.catalog'));
+      if (!tmdb) return const SizedBox.shrink();
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: side),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(collection.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: wt(isTv ? 18 : 21, w: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Text('These folders show titles from TMDB, so they need your TMDB key. Add it in Settings, Integrations.', style: wt(15, c: W0.text2)),
+            const SizedBox(height: 10),
+            WPill('Add the TMDB key', icon: Icons.key_rounded, onTap: () => context.go('/watch/settings')),
+          ],
+        ),
+      );
+    }
     final tall = c.folders.map((f) => watchFolderSize(context, f.shape).height).fold(0.0, math.max);
     const lift = 10.0;
     return Column(
