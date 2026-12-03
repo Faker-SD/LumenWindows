@@ -185,13 +185,13 @@ class _LumenHomeState extends State<LumenHome> {
       }
       return ColoredBox(
         color: _ground,
-        child: ListView(padding: const EdgeInsets.only(bottom: 40), children: parts),
+        child: ListView(padding: const EdgeInsets.only(bottom: 120), children: parts),
       );
     }
     return ColoredBox(
       color: _ground,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 40),
+        padding: const EdgeInsets.only(bottom: 120),
         children: [
           _Carousel(slides),
           if (going.isNotEmpty && s.continueShown) Padding(padding: const EdgeInsets.only(top: 26), child: WatchContinueRow(items: going, side: Shelf.gutter)),

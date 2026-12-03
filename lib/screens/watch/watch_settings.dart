@@ -461,8 +461,9 @@ class _LookState extends State<_Look> {
         ),
     ];
     final list = ListView(padding: const EdgeInsets.only(bottom: 48), children: rows);
-    if (MediaQuery.sizeOf(context).width < 1280) return list;
-    return Row(
+    // The small Home beside the choices only where both have room; the choices never squeezed (the owner, 2026-12-02).
+    return LayoutBuilder(
+      builder: (_, box) => box.maxWidth < 1040 ? list : Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(child: list),
@@ -472,6 +473,7 @@ class _LookState extends State<_Look> {
           child: _Preview(look: l),
         ),
       ],
+    ),
     );
   }
 }

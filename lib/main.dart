@@ -499,8 +499,7 @@ class Shell extends StatelessWidget {
                       top: alone || pick || path == '/home' || path.startsWith('/watch') ? 0 : 40,
                       child: pick
                           ? const ProfileGate()
-                          : bottom && !alone
-                          ? Padding(padding: const EdgeInsets.only(bottom: bottomMenuRoom), child: child)
+                          // the pages run to the window's foot, the menu floating over them (the owner, 2026-12-02)
                           : child,
                     ),
                     if (!alone)

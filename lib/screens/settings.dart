@@ -206,7 +206,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Align(
               alignment: Alignment.topLeft,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 780),
+                // Movies look keeps its small Home beside the choices, so it has room for both
+                constraints: BoxConstraints(maxWidth: _section == 'Movies look' && _source == null ? 1240 : 780),
                 child: TvPane(
                   node: _bodyPane,
                   onLeft: _railPane.requestFocus,

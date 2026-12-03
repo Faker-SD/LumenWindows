@@ -51,7 +51,7 @@ class _SubLangsDialogState extends State<_SubLangsDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('The first ones show at the top of Subtitles. The eye hides a language you never want listed.', style: wt(13.5, c: W0.text2)),
+          Text('The first ones show at the top of Subtitles. The eye hides a language you never want listed. Clear hides them all, so you can show just the ones you want.', style: wt(13.5, c: W0.text2)),
           const SizedBox(height: 12),
           Expanded(
             child: ReorderableListView.builder(
@@ -74,7 +74,15 @@ class _SubLangsDialogState extends State<_SubLangsDialog> {
                       tooltip: off ? 'Show' : 'Hide',
                       icon: Icon(off ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 20),
                       onPressed: () {
-                        off ? _hidden.remove(name) : _hidden.add(name);
+                        if (off) {
+                          // shown again: it goes after the ones already shown, so the ones picked lead
+                          _hidden.remove(name);
+                          _order.remove(name);
+                          final last = _order.lastIndexWhere((n) => !_hidden.contains(n));
+                          _order.insert(last + 1, name);
+                        } else {
+                          _hidden.add(name);
+                        }
                         _keep();
                       },
                     ),
@@ -99,6 +107,14 @@ class _SubLangsDialogState extends State<_SubLangsDialog> {
       ),
     ),
     actions: [
+      // all hidden, to then show only the ones wanted (the owner, 2026-12-02)
+      TextButton(
+        onPressed: () {
+          _hidden.addAll(_order);
+          _keep();
+        },
+        child: const Text('Clear'),
+      ),
       TextButton(
         onPressed: () {
           widget.s.setSubLangs(defaultSubOrder, {});
