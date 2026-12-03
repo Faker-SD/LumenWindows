@@ -272,7 +272,9 @@ List<Feed> withoutRemoved(Database db, FeedChoices mine, List<Feed> found) {
   final keys = mine.droppedKeys;
   if (ids.isEmpty && keys.isEmpty) return found;
   final keyed = keys.isEmpty ? const <String, String>{} : _keysOf(db, found.map((f) => f.id));
-  return found.where((f) => !ids.contains(f.id) && !keys.contains(keyed[f.id])).toList();
+  // one pinned to this competition comes even when taken off before (the owner pinned one back, 2026-12-03)
+  final pinned = mine.pins.toSet();
+  return found.where((f) => pinned.contains(f.id) || !ids.contains(f.id) && !keys.contains(keyed[f.id])).toList();
 }
 
 /// Under a game's feeds, once channels were removed: bring them all back, or

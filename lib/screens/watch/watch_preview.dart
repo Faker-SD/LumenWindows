@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/addons/streams.dart';
+import '../../core/addons/trailer_link.dart';
 import '../../core/addons/stremio.dart';
 import '../../core/addons/vesper_catalog_meta.dart' show imdbIdPattern;
 import '../../core/addons/watch_preview.dart';
@@ -104,13 +105,13 @@ class WatchPreviews extends ChangeNotifier {
   /// card takes over the preview its poster started.
   /// [made] is the language the title was made in, which the preview plays
   /// in and looks for first, over the person's own audio settings.
-  int start(Store s, PreviewOf what, {String? show, String? title, Future<ContentLanguage?>? made, bool trailer = false}) {
+  int start(Store s, PreviewOf what, {String? show, String? title, Future<ContentLanguage?>? made, bool trailer = false, Future<String?>? youtube}) {
     if (_owner != 0 && what == _what && trailer == _trailer) return _owner;
     _halt();
     _what = what;
     _trailer = trailer;
     final turn = _owner = ++_turns;
-    unawaited(_run(s, turn, what, show ?? what.id, title, made));
+    unawaited(_run(s, turn, what, show ?? what.id, title, made, youtube));
     _tell();
     return turn;
   }
@@ -149,7 +150,24 @@ class WatchPreviews extends ChangeNotifier {
   // The Trailer window plays beside the pop-out too.
   bool _wanted(Store s, int turn) => _owner == turn && !playerOnTop && (_trailer || !popOut.active) && !s.closed;
 
-  Future<void> _run(Store s, int turn, PreviewOf what, String show, String? title, Future<ContentLanguage?>? made) async {
+  Future<void> _run(Store s, int turn, PreviewOf what, String show, String? title, Future<ContentLanguage?>? made, [Future<String?>? youtube]) async {
+    if (!_wanted(s, turn)) return;
+    // the title's YouTube trailer first, as Nuvio's (the owner, 2026-12-03); none: a moment of the film
+    final yt = youtube == null ? null : await youtube.catchError((Object _) => null);
+    final link = yt == null ? null : await trailerLink(yt);
+    if (link != null && _wanted(s, turn)) {
+      final d = _deck ??= makePreviewDeck()..showing.addListener(_picture);
+      _opened = turn;
+      _quality = null;
+      notifyListeners();
+      _check ??= Timer.periodic(const Duration(milliseconds: 500), (_) {
+        if (playerOnTop || (!_trailer && popOut.active)) stop(_owner);
+      });
+      await d.setSound(false);
+      if (!_wanted(s, turn)) return;
+      await d.open(link, 0);
+      return;
+    }
     if (!_wanted(s, turn)) return;
     final mine = StreamPrefs.read(s.watchPref);
     final groups = await _find(s, turn, what.type, what.id, mine, title);
@@ -292,7 +310,9 @@ Future<int> askPreview(Store s, MetaPreview m, bool Function() still, {bool trai
   }
   final what = previewOf(m, videoId: videoId);
   final made = details.then((full) => titleLanguage(full ?? m)).timeout(previewLanguageWait, onTimeout: () => titleLanguage(m));
-  return what == null || !still() ? 0 : watchPreviews.start(s, what, show: m.id, title: m.name, made: made, trailer: trailer);
+  // the trailer's YouTube id from its details, a moment allowed for them
+  final youtube = details.then((full) => full?.trailers.firstOrNull).timeout(const Duration(seconds: 3), onTimeout: () => null);
+  return what == null || !still() ? 0 : watchPreviews.start(s, what, show: m.id, title: m.name, made: made, trailer: trailer, youtube: youtube);
 }
 
 /// A muted preview of [m] that fades in over whatever is beneath it once its
