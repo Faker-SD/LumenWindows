@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/addons/watch_filter.dart';
+import '../../core/data/look_data.dart' show LookData;
 import '../../core/data/profile_data.dart';
 import '../../core/data/watch_look_data.dart';
 import '../../ui/look.dart';
