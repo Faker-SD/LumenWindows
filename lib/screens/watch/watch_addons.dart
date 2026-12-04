@@ -9,6 +9,7 @@ import '../../ui/look.dart';
 import '../../ui/net_image.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
+import '../../ui/watch_menu.dart';
 import '../highlights.dart' show highlightsPlayHere, openInBrowser;
 import 'watch_addon_web.dart' show configureInVesper;
 import '../source_page.dart' show askFirst;
@@ -283,6 +284,7 @@ class _WatchAddonsState extends State<WatchAddons> {
                 ],
                 const SizedBox(height: 4),
                 Text(addonAbout(m), style: wt(13, c: W0.text3)),
+                if (context.storeOnce.noResumeIds().contains(a.id)) Text('Not in Continue watching', style: wt(13, c: W0.text3)),
               ],
             ),
           ),
@@ -306,12 +308,9 @@ class _WatchAddonsState extends State<WatchAddons> {
         ),
         _key(a, 'up', Icons.arrow_upward_rounded, 'Move up', i == 0 ? null : () => _move(a, i - 1, 'up')),
         _key(a, 'down', Icons.arrow_downward_rounded, 'Move down', i == n - 1 ? null : () => _move(a, i + 1, 'down')),
-        _key(a, 'refresh', checking ? Icons.hourglass_top_rounded : Icons.refresh_rounded, 'Refresh', () => _check(a)),
-        // Settings open in the browser, which only the PC has.
-        // Two ways, the owner's ask (2026-11-10): inside Vesper, or in the browser as before.
-        if (m.configurable && highlightsPlayHere) _key(a, 'configure', Icons.tune_rounded, 'Configure in Lumen', () => _configureHere(a)),
-        if (m.configurable && highlightsPlayHere) _key(a, 'configure-web', Icons.open_in_browser_rounded, 'Configure in browser', () => _configure(a)),
-        _key(a, 'remove', Icons.delete_outline_rounded, 'Remove', () => _remove(a)),
+        // the rest in one list (the owner, 2026-12-04: too many buttons): refresh, its settings (in Lumen or
+        // in the browser), Continue watching, remove
+        Builder(builder: (b) => _key(a, 'more', checking ? Icons.hourglass_top_rounded : Icons.more_horiz_rounded, 'More', () => _more(b, a))),
       ],
     );
     return Container(
@@ -332,6 +331,24 @@ class _WatchAddonsState extends State<WatchAddons> {
         ],
       ),
     );
+  }
+
+  Future<void> _more(BuildContext anchor, WatchAddon a) async {
+    final s = context.storeOnce;
+    final out = s.noResumeIds().contains(a.id);
+    final conf = a.manifest.configurable && highlightsPlayHere;
+    final acts = <(String, VoidCallback)>[
+      ('Refresh', () => _check(a)),
+      if (conf) ('Configure in Lumen', () => _configureHere(a)),
+      if (conf) ('Configure in browser', () => _configure(a)),
+      (out ? 'Put back in Continue watching' : 'Keep out of Continue watching', () {
+        s.setNoResume(a.id, !out);
+        setState(() {});
+      }),
+      ('Remove', () => _remove(a)),
+    ];
+    final i = await showWatchMenu(anchor, labels: [for (final x in acts) x.$1], current: -1, name: a.manifest.name);
+    if (i != null && mounted) acts[i].$2();
   }
 
   Widget _key(WatchAddon a, String what, IconData icon, String tip, VoidCallback? onTap) =>

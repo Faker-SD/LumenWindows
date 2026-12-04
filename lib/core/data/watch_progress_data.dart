@@ -109,6 +109,10 @@ extension WatchProgressData on Store {
   void saveWatchProgress({required MetaPreview meta, required String videoId, required int posMs, required int lenMs, StreamPick? pick, String? label}) {
     final from = int.tryParse(watchPref(watchKeepFromPref) ?? '') ?? watchKeepFrom.inSeconds;
     if (kidsMode || posMs < from * 1000 || lenMs <= 0) return;
+    // not a film or a series (a live event or channel from an addon), or from an addon kept out of it
+    // (the owner, 2026-12-04, as on the phone and the TV)
+    if (!const {'movie', 'series', 'anime'}.contains(meta.type)) return;
+    if (pick != null && noResumeIds().contains(pick.addonId)) return;
     db.execute(
       'INSERT OR REPLACE INTO me.watch_progress (type, id, video_id, pos_ms, len_ms, name, poster, background, label, pick, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       // Artwork that carries an addon's own address, key and all, is left out.

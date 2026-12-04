@@ -25,6 +25,7 @@ import '../store.dart';
 import 'vesper_account.dart';
 import 'vesper_sync.dart' show SyncState, syncState;
 
+part 'lumen_home_parts.dart';
 part 'lumen_movies.dart';
 part 'lumen_pins.dart';
 part 'lumen_profiles.dart';
@@ -153,7 +154,10 @@ class LumenSync {
         await _takeLooks(theirPrefs);
         final looks = _looksUp();
         final moved = _mirror ? await _moviesUp(theirPrefs) : null;
-        if (moved != null || looks != null) up.add({'key': 'prefs', 'value': {...(moved ?? {for (final e in theirPrefs.entries) '${e.key}': e.value}), ...?looks}});
+        final out = await _noResume(theirPrefs);
+        if (moved != null || looks != null || out != null) {
+          up.add({'key': 'prefs', 'value': {...(moved ?? {for (final e in theirPrefs.entries) '${e.key}': e.value}), ...?looks, ...?out}});
+        }
         // and this PC's things as they are now, for "Sync from…" on the phone and the TV
         final now = {...remote, for (final x in up) '${x['key']}': x['value']};
         up.add({
@@ -534,65 +538,6 @@ class LumenSync {
       }
     }
     await _catalogHere();
-  }
-}
-
-extension on LumenSync {
-  // The TMDB lists the collections read come through Vesper Catalog, which needs a TMDB key: once the
-  // account brought one, it's put in, first (the owner's collections didn't show, 2026-12-02). The
-  // account's addons never list it, so syncing leaves it be.
-  Future<void> _catalogHere() async {
-    if (s.kidsMode || await s.watchCatalogKey() == null) return;
-    final me = activeProfile(s.db);
-    for (final r in s.sql('SELECT id FROM me.addon')) {
-      if (await s.readSecret(addonSecretName(me, r['id'] as int)) == vesperCatalogLink) return;
-    }
-    try {
-      final id = await s.addAddon(vesperCatalogLink);
-      s.moveAddon(id, 0);
-      vlog.info('account', 'Vesper Catalog added, for the collections\' TMDB lists');
-    } on Object {
-      vlog.info('account', 'Vesper Catalog could not be added');
-    }
-  }
-
-  // The phone's and the TV's Home (the owner's ask, 2026-12-02): its rows' order, the ones off, their names,
-  // and Movies' collections, which Home's rows can be. Taken as they are; the collections replace this PC's
-  // only when the phone's or the TV's changed, so one made here stays until then.
-  void _homeParts(Map prefs) {
-    if (s.kidsMode) return;
-    List<String> list(Object? v) {
-      if (v is String) {
-        try {
-          v = jsonDecode(v);
-        } on Object {
-          return const [];
-        }
-      }
-      return v is List ? [for (final x in v) '$x'] : const [];
-    }
-
-    Object? names = prefs['home_row_names'];
-    if (names is String) {
-      try {
-        names = jsonDecode(names);
-      } on Object {
-        names = null;
-      }
-    }
-    final home = jsonEncode({'order': list(prefs['home_order']), 'off': list(prefs['home_off']), 'names': names is Map ? names : const {}});
-    if (s.pref(lumenHomePref) != home) s.setPref(lumenHomePref, home);
-    final cols = prefs['collections'];
-    final raw = cols is String ? cols : (cols is List ? jsonEncode(cols) : null);
-    if (raw == null || raw.trim().isEmpty || raw.trim() == '[]') return;
-    if (s.pref('lumen.collections_seen') == raw) return;
-    try {
-      if (watchCollectionList(jsonDecode(raw)) == null) return;
-    } on Object {
-      return;
-    }
-    s.setWatchPref(watchCollectionsPref, raw);
-    s.setPref('lumen.collections_seen', raw);
   }
 }
 

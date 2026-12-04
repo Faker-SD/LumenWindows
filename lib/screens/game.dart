@@ -15,6 +15,7 @@ import '../ui/look.dart';
 import '../ui/reorder.dart';
 import '../ui/tv.dart' show TvMenu, TvStart;
 import 'feed_search.dart';
+import 'game_addon_events.dart';
 import 'game_board.dart';
 import 'game_feeds.dart';
 import 'game_preview.dart';
@@ -234,7 +235,7 @@ class _GameScreenState extends State<GameScreen> {
       final finding = _feeds == null;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [finding ? Text('Finding feeds for this game.', style: ts(15, c: Ink0.dim)) : NoFeed(g), search],
+        children: [finding ? Text('Finding feeds for this game.', style: ts(15, c: Ink0.dim)) : NoFeed(g), search, GameAddonEvents(g, onOpen: () => _preview(null))],
       );
     }
     final best = feeds.first;
@@ -259,29 +260,12 @@ class _GameScreenState extends State<GameScreen> {
           const Section('Other feeds'),
           for (final f in feeds.skip(1).take(20)) _dragged(s, g, f, feeds, _row(s, g, f, shown)),
         ],
+        // the addons' live events for this game (a "Live Sports" addon), the owner's ask, 2026-12-04
+        GameAddonEvents(g, onOpen: () => _preview(null)),
         RemovedFeedsBar(onChanged: () => setState(_kept.stale), league: '${g['league'] ?? ''}'),
       ],
     );
   }
-
-  // Beside the preview, so its title sits level with the top of the row.
-  Widget _onNow(Iterable<Row0> list) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Also on now', style: ts(20, w: FontWeight.w600))),
-      for (final o in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: SizedBox(height: GameCard.height, child: GameCard(o))),
-    ],
-  );
-
-  Widget _games(String title, List<Row0> list) => list.isEmpty
-      ? const SizedBox.shrink()
-      : Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Section(title),
-            for (final o in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: SizedBox(height: GameCard.height, child: GameCard(o))),
-          ],
-        );
 
   @override
   Widget build(BuildContext context) {
@@ -345,10 +329,10 @@ class _GameScreenState extends State<GameScreen> {
         final round = spoils ? const <Row0>[] : s.sameRound(g).where((o) => !others.any((x) => x['id'] == o['id'])).toList();
         final more = mine.isEmpty || sport.isEmpty ? 'More on now' : 'More ${sport.toLowerCase()} on now';
         final side = [
-          if (below.isNotEmpty) _games(fit > 0 ? more : 'Also on now', below),
-          if (elsewhere.isNotEmpty) _games('Other sports on now', elsewhere),
-          if (round.isNotEmpty) _games('${g['league']} this round', round),
-          if (coming.isNotEmpty) _games(comingTitle, coming),
+          if (below.isNotEmpty) gameList(fit > 0 ? more : 'Also on now', below),
+          if (elsewhere.isNotEmpty) gameList('Other sports on now', elsewhere),
+          if (round.isNotEmpty) gameList('${g['league']} this round', round),
+          if (coming.isNotEmpty) gameList(comingTitle, coming),
         ];
         // A finished game has its highlights where a live one has its preview,
         // left of the board, at the preview's size.
@@ -361,7 +345,7 @@ class _GameScreenState extends State<GameScreen> {
               children: [
                 if (shelf) ...[picture(), const SizedBox(width: 22)] else if (clips) ...[SizedBox(width: previewW, height: previewH, child: HighlightsCard(g)), const SizedBox(width: 22)],
                 Expanded(child: board),
-                if (fit > 0) ...[const SizedBox(width: 22), SizedBox(width: _sideW, child: _onNow(others.take(fit)))],
+                if (fit > 0) ...[const SizedBox(width: 22), SizedBox(width: _sideW, child: gameOnNow(others.take(fit)))],
               ],
             ),
           );

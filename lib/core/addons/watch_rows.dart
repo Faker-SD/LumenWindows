@@ -76,6 +76,14 @@ typedef HomeRowChoice = ({String key, String title, String addon, bool hidden});
 /// A collection's place in Home's one order, beside the rows.
 String watchCollectionKey(String id) => 'collection:$id';
 
+/// A catalog of live things (an addon's live events or channels), not films or series.
+bool liveCatalogType(String type) => !const {'movie', 'series', 'anime'}.contains(type);
+
+/// How long a live row's reply is kept before it's asked again.
+const _liveFresh = Duration(minutes: 2);
+
+final _liveTimers = <Function, Timer>{};
+
 extension WatchRows on Store {
   // Rows are kept by the add-on's manifest id, not this device's number for
   // it, so the order travels to other devices and the Vesper Setup page can
@@ -244,6 +252,30 @@ extension WatchRows on Store {
     ];
     onRows(List.of(rows));
     await _fill(rows, (r) => AddonClient.catalogPath(r.catalog.type, r.catalog.id), onRows);
+    _liveAgain(rows, onRows);
+  }
+
+  // Rows of live things (events, channels: not films or series) asked again every 3 minutes while Home is
+  // open: a live sports addon's games came and went, and only Refresh brought them (the owner, 2026-12-04).
+  void _liveAgain(List<WatchRow> rows, void Function(List<WatchRow>) onRows) {
+    _liveTimers.remove(onRows)?.cancel();
+    if (!rows.any((r) => liveCatalogType(r.catalog.type))) return;
+    if (_liveTimers.length >= 4) _liveTimers.remove(_liveTimers.keys.first)?.cancel();
+    _liveTimers[onRows] = Timer.periodic(const Duration(minutes: 3), (t) {
+      if (closed) return t.cancel();
+      for (final (i, r) in rows.indexed) {
+        if (!liveCatalogType(r.catalog.type)) continue;
+        unawaited(watchFetch(r.addonId, AddonClient.catalogPath(r.catalog.type, r.catalog.id), parseMetas, fresh: _liveFresh, onFresh: (v) {
+          if (closed) return;
+          rows[i] = rows[i]._with(items: v);
+          onRows(List.of(rows));
+        }).then((v) {
+          if (closed || v == null) return;
+          rows[i] = rows[i]._with(items: v);
+          onRows(List.of(rows));
+        }, onError: (_) {}));
+      }
+    });
   }
 
   /// Rows of results for [words] from every catalog that can search.
@@ -276,7 +308,7 @@ extension WatchRows on Store {
           r.addonId,
           path(r),
           parseMetas,
-          fresh: fresh,
+          fresh: liveCatalogType(r.catalog.type) && fresh > _liveFresh ? _liveFresh : fresh,
           onFresh: (v) => put(i, rows[i]._with(items: v)),
         ).then(
           (v) => put(i, rows[i]._with(items: v ?? const [])),

@@ -187,6 +187,19 @@ extension AddonData on Store {
     }
   }
 
+  /// The add-ons whose plays stay out of Continue watching (live sports, channels), by number.
+  Set<int> noResumeIds() => {for (final x in (watchPref(noResumePref) ?? '').split(',')) if (int.tryParse(x) case final i?) i};
+
+  void putNoResumeIds(Set<int> ids) => setWatchPref(noResumePref, ids.join(','));
+
+  /// Set by hand here: sent to the phone and the TV at the next sync.
+  void setNoResume(int id, bool out) {
+    final ids = noResumeIds();
+    out ? ids.add(id) : ids.remove(id);
+    putNoResumeIds(ids);
+    setWatchPref(noResumeChangedPref, '1');
+  }
+
   /// A small setting of this profile's own, such as its recent searches.
   String? watchPref(String name) => sql('SELECT value FROM me.person_pref WHERE name = ?', [name]).firstOrNull?['value'] as String?;
 
@@ -365,3 +378,6 @@ Map<String, Object?> _manifestJson(AddonManifest m) => {
   ],
   'behaviorHints': {'configurable': m.configurable, 'configurationRequired': m.configurationRequired},
 };
+
+/// The add-ons kept out of Continue watching, and whether that changed here since the last sync.
+const noResumePref = 'watch.no_resume', noResumeChangedPref = 'watch.no_resume_changed';

@@ -4,6 +4,7 @@ import '../core/data/sports_data.dart';
 import '../core/db.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
+import 'game_card.dart' show GameCard;
 import 'match_goals.dart';
 import 'sports.dart';
 
@@ -123,3 +124,24 @@ class GameBoard extends StatelessWidget {
     );
   }
 }
+
+// Split from game.dart: the games beside and under a game's page.
+
+// Beside the preview, so its title sits level with the top of the row.
+Widget gameOnNow(Iterable<Row0> list) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Also on now', style: ts(20, w: FontWeight.w600))),
+      for (final o in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: SizedBox(height: GameCard.height, child: GameCard(o))),
+    ],
+  );
+
+Widget gameList(String title, List<Row0> list) => list.isEmpty
+      ? const SizedBox.shrink()
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Section(title),
+            for (final o in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: SizedBox(height: GameCard.height, child: GameCard(o))),
+          ],
+        );
