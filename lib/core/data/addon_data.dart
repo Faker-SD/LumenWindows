@@ -188,7 +188,7 @@ extension AddonData on Store {
   }
 
   /// The add-ons whose plays stay out of Continue watching (live sports, channels), by number.
-  Set<int> noResumeIds() => {for (final x in (watchPref(noResumePref) ?? '').split(',')) if (int.tryParse(x) case final i?) i};
+  Set<int> noResumeIds() => {for (final x in (watchPref(noResumePref) ?? '').split(',')) ?int.tryParse(x)};
 
   void putNoResumeIds(Set<int> ids) => setWatchPref(noResumePref, ids.join(','));
 

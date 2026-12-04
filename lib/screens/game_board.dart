@@ -4,7 +4,6 @@ import '../core/data/sports_data.dart';
 import '../core/db.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
-import 'game_card.dart' show GameCard;
 import 'match_goals.dart';
 import 'sports.dart';
 

@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 
 import '../core/brain/addon_events.dart';
 import '../core/db.dart';
-import '../core/store.dart';
 import '../ui/look.dart';
 import 'watch/watch_next.dart' show watchTitlePath;
 
