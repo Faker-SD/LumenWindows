@@ -522,7 +522,7 @@ class LumenSync {
   Future<void> _keys(Object? prefs) async {
     if (prefs is! Map) return;
     // Home's order and the collections: this PC's own with "The same on all my devices" off
-    if (_mirror) _homeParts(prefs);
+    if (_mirror || _takingAll) _homeParts(prefs);
     for (final (from, to) in [('tmdb_key', tmdbKeyName), ('mdblist_key', mdbListKeyName)]) {
       final v = '${prefs[from] ?? ''}'.trim();
       if (v.isEmpty) continue;

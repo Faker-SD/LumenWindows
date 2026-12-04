@@ -64,7 +64,12 @@ extension LumenTake on LumenSync {
     } on Object {
       return 'Couldn\'t reach the Lumen server. Check the connection.';
     }
-    await syncNow();
+    _takingAll = true;
+    try {
+      await syncNow();
+    } finally {
+      _takingAll = false;
+    }
     vlog.info('account', 'Took another device\'s copy from Lumen');
     return syncState.value.problem;
   }

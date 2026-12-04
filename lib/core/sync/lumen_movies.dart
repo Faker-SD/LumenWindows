@@ -193,7 +193,8 @@ extension LumenMirror on LumenSync {
   /// changes on all): Movies' rows, their names and the ones off, the posters' names, size and corners,
   /// Continue watching's cards and pure black. Taken only when changed there since last taken.
   Future<void> _takeLooks(Map theirs) async {
-    if (!_mirror || s.kidsMode) return;
+    // "Sync from…" a device takes its Movies even with "The same on all my devices" off (the owner, 2026-12-03)
+    if ((!_mirror && !_takingAll) || s.kidsMode) return;
     // Movies' rows: "cat:<link>|type|list" and "col:<id>" back to this PC's keys
     final layout = theirs['movies_layout'];
     final rowsText = jsonEncode([layout, theirs['movies_off'], theirs['movies_row_names']]);
@@ -209,14 +210,15 @@ extension LumenMirror on LumenSync {
         } on Object {
           link = null;
         }
-        if (link != null) keyOf['$link/manifest.json'] = n == 1 ? a.manifest.id : '${a.manifest.id}#$n';
+        if (link != null) keyOf[_looseLink('$link/manifest.json')] = n == 1 ? a.manifest.id : '${a.manifest.id}#$n';
       }
       String? mineKey(String k) {
         if (k.startsWith('col:')) return 'collection:${k.substring(4)}';
         if (!k.startsWith('cat:')) return null;
         final p = k.substring(4).split('|');
         if (p.length < 3) return null;
-        final head = keyOf[p[0]];
+        // read loosely: the phone may write an add-on's link a little otherwise (a slash, its ?…, its case)
+        final head = keyOf[_looseLink(p[0])];
         return head == null ? null : '$head ${p[1]} ${p.sublist(2).join('|')}';
       }
 
@@ -278,4 +280,27 @@ extension LumenMirror on LumenSync {
     s.setPref('lumen.looks_sent', text);
     return sent == null ? null : mine;
   }
+}
+
+/// True while "Sync from…" another device is being taken: its Movies come even when kept apart here.
+bool _takingAll = false;
+
+/// An add-on's link compared loosely: no scheme, no ?…, no /manifest.json or slash at the end, any case.
+String _looseLink(String u) {
+  var x = u.trim().toLowerCase();
+  final q = x.indexOf('?');
+  if (q >= 0) x = x.substring(0, q);
+  x = x.replaceFirst(RegExp(r'^[a-z]+://'), '');
+  for (var again = true; again;) {
+    again = false;
+    if (x.endsWith('/')) {
+      x = x.substring(0, x.length - 1);
+      again = true;
+    }
+    if (x.endsWith('/manifest.json')) {
+      x = x.substring(0, x.length - '/manifest.json'.length);
+      again = true;
+    }
+  }
+  return x;
 }
