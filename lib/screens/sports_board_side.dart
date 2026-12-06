@@ -15,8 +15,9 @@ import 'sports_board.dart';
 /// The board's right side: the game picked, large; Preview plays it here (the next channel when one won't),
 /// Watch opens its page; where it's on; and its table, short, in the teams' colours, the two sides marked.
 class BoardSide extends StatefulWidget {
-  const BoardSide({super.key, required this.game, required this.colors});
+  const BoardSide({super.key, required this.game, required this.colors, this.records = const {}});
   final Row0 game;
+  final Map<String, String> records;
 
   /// Each team's colour by its name, from the day's games.
   final Map<String, String> colors;
@@ -30,9 +31,19 @@ class _BoardSideState extends State<BoardSide> {
   bool _previewing = false;
   late final Stream<List<TableGroup>?>? _table = widget.game['kind'] == 'team' ? leagueTable('${widget.game['league']}', context.storeOnce.supportDir) : null;
 
-  void _preview() {
+  @override
+  void initState() {
+    super.initState();
+    // the game picked previews here by itself, large (the owner, 2026-12-05); a finished one doesn't
+    if (widget.game['state'] != 'post') WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _preview(quiet: true);
+    });
+  }
+
+  void _preview({bool quiet = false}) {
     final f = _feeds ??= context.storeOnce.scout.feeds(widget.game, gameKeys(widget.game));
     if (f.isEmpty) {
+      if (quiet) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('None of your channels carries ${gameTitle(widget.game)}.')));
       return;
     }
@@ -82,7 +93,7 @@ class _BoardSideState extends State<BoardSide> {
             ),
           ),
         ],
-        GestureDetector(onDoubleTap: () => openGame(context, id), child: BoardCard(g, big: true)),
+        GestureDetector(onDoubleTap: () => openGame(context, id), child: BoardCard(g, big: true, colors: widget.colors, records: widget.records)),
         if (nets.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(6, 10, 6, 0), child: Text('On $nets', style: ts(13, c: Ink0.dim))),
         const SizedBox(height: 14),
         Row(
@@ -97,7 +108,7 @@ class _BoardSideState extends State<BoardSide> {
             ),
             const SizedBox(width: 10),
             OutlinedButton.icon(
-              onPressed: _previewing ? () => setState(() => _previewing = false) : _preview,
+              onPressed: _previewing ? () => setState(() => _previewing = false) : () => _preview(),
               icon: Icon(_previewing ? Icons.stop_rounded : Icons.picture_in_picture_alt_rounded),
               label: Text(_previewing ? 'Stop' : 'Preview'),
               style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18)),

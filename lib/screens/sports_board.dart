@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../core/brain/league_table.dart';
 import '../core/data/sports_data.dart';
+import '../core/data/table_data.dart';
+import '../core/data/team_colors.dart';
 import '../core/data/sports_layout_data.dart';
 import '../core/db.dart';
 import '../ui/art.dart';
@@ -11,10 +16,9 @@ import 'sports.dart' show SportsScreen;
 import 'game_card.dart';
 import 'match_table.dart';
 import 'sports_board_side.dart';
-import 'sports_customize.dart';
+import 'sports_board_edit.dart';
 import 'sports_days.dart';
 import 'sports_fold.dart' show leagueBadge;
-import 'sports_hidden.dart';
 import 'sports_refresh.dart';
 
 /// Which Sports a person sees: the classic page, or the board as on Lumen's TV and phone.
@@ -97,7 +101,7 @@ class _SportsBoardState extends State<SportsBoard> {
     final today = dayOnly(DateTime.now());
     final b = (_day == null ? s.board() : s.dayBoard(_day!)).without(p.hiddenSports, p.hiddenLeagues);
     final all = [...b.live, ...b.later, ...b.finished, ...b.soon];
-    final sports = [for (final x in sportsInOrder(p.liked)) if (all.any((g) => g['sport'] == x)) x];
+    final sports = [for (final x in boardSportOrder(s)) if (all.any((g) => g['sport'] == x)) x];
     if (_sport != null && !sports.contains(_sport)) _sport = null;
     // the owner's order: his sports, then each one's leagues, then the time
     final leagueRank = <String, int>{};
@@ -122,7 +126,9 @@ class _SportsBoardState extends State<SportsBoard> {
     final shown = [...live, ...later, ...over];
     final pick = shown.where((g) => g['id'] == _picked).firstOrNull ?? shown.firstOrNull;
     final leagues = {for (final g in all) '${g['league'] ?? ''}'}..remove('');
+    _want({for (final g in shown) '${g['league'] ?? ''}'}..remove(''));
     final colors = <String, String>{
+      for (final m in _colors.values) ...m,
       for (final g in all) ...{
         if (g['home_color'] != null) '${g['home']}': '${g['home_color']}',
         if (g['away_color'] != null) '${g['away']}': '${g['away_color']}',
@@ -160,22 +166,24 @@ class _SportsBoardState extends State<SportsBoard> {
           runSpacing: 8,
           children: [
             _chip('All', _sport == null, () => setState(() => _sport = null)),
-            for (final sp in sports) _chip(sp, _sport == sp, () => setState(() => _sport = sp), icon: sportIcon(sp)),
+            for (final sp in sports)
+              Builder(
+                builder: (c) => GestureDetector(
+                  onSecondaryTapUp: (d) => _sportMenu(c, sp, d.globalPosition),
+                  onLongPressStart: (d) => _sportMenu(c, sp, d.globalPosition),
+                  child: _chip(sp, _sport == sp, () => setState(() => _sport = sp), icon: sportIcon(sp)),
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 10),
         Card0(
-          onTap: () => showCustomizeSports(context),
+          onTap: () => showBoardLeagues(context),
           radius: 14,
           pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Row(
             children: [
               Expanded(child: Text('Showing ${leagues.length} leagues', style: ts(13, c: Ink0.dim))),
-              GestureDetector(
-                onTap: () => showDialog<void>(context: context, builder: (_) => const HiddenSportsDialog()),
-                child: Text('Hidden sports', style: ts(13, w: FontWeight.w700, c: Ink0.dim)),
-              ),
-              const SizedBox(width: 16),
               Text('Edit League List ›', style: ts(13, w: FontWeight.w800, c: const Color(0xFF5CC8FF))),
             ],
           ),
@@ -185,11 +193,11 @@ class _SportsBoardState extends State<SportsBoard> {
           ..._tables(leagues, today)
         else ...[
           if (live.isNotEmpty) _head('LIVE NOW', live.length, dot: true),
-          for (final g in live) _card(g, g == pick),
+          for (final g in live) _card(g, g == pick, colors),
           if (later.isNotEmpty) _head(_day == null || _day == today ? 'LATER' : 'GAMES', later.length),
-          for (final g in later) _card(g, g == pick),
+          for (final g in later) _card(g, g == pick, colors),
           if (over.isNotEmpty) _head('FINISHED', over.length),
-          for (final g in over) _card(g, g == pick),
+          for (final g in over) _card(g, g == pick, colors),
           if (shown.isEmpty && !_dayLoading)
             Padding(
               padding: const EdgeInsets.all(30),
@@ -205,7 +213,7 @@ class _SportsBoardState extends State<SportsBoard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(flex: 11, child: left),
-            Expanded(flex: 9, child: pick == null ? const SizedBox() : BoardSide(key: ValueKey(pick['id']), game: pick, colors: colors)),
+            Expanded(flex: 9, child: pick == null ? const SizedBox() : BoardSide(key: ValueKey(pick['id']), game: pick, colors: colors, records: _records)),
           ],
         );
       },
@@ -235,23 +243,83 @@ class _SportsBoardState extends State<SportsBoard> {
     ),
   );
 
-  Widget _card(Row0 g, bool on) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
+  Widget _card(Row0 g, bool on, Map<String, String> colors) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
     child: GestureDetector(
       onTap: () => setState(() => _picked = '${g['id']}'),
       onDoubleTap: () => openGame(context, '${g['id']}'),
-      child: MouseRegion(cursor: SystemMouseCursors.click, child: BoardCard(g, on: on)),
+      child: MouseRegion(cursor: SystemMouseCursors.click, child: BoardCard(g, on: on, colors: colors, records: _records)),
     ),
   );
+
+  /// Each competition's teams' colours, and their records from its table, read once.
+  final _colors = <String, Map<String, String>>{};
+  final _records = <String, String>{};
+  final _asked = <String>{};
+
+  void _want(Set<String> leagues) {
+    for (final l in leagues) {
+      if (!_asked.add(l)) continue;
+      teamColors(l).then((m) {
+        if (mounted && m.isNotEmpty) setState(() => _colors[l] = m);
+      });
+      _subs.add(leagueTable(l, context.storeOnce.supportDir).listen((groups) {
+        if (!mounted || groups == null) return;
+        setState(() {
+          for (final gr in groups) {
+            for (final t in gr.lines) {
+              _records[t.team] = '${t.won}-${t.drawn}-${t.lost}';
+            }
+          }
+        });
+      }, onError: (_) {}));
+    }
+  }
+
+  final _subs = <StreamSubscription<List<TableGroup>?>>[];
+
+  @override
+  void dispose() {
+    for (final x in _subs) {
+      x.cancel();
+    }
+    super.dispose();
+  }
+
+  /// A sport's own menu: moved along the row, first, or hidden.
+  Future<void> _sportMenu(BuildContext c, String sp, Offset at) async {
+    final s = context.storeOnce;
+    final order = boardSportOrder(s);
+    final i = order.indexOf(sp);
+    final got = await showMenu<int>(
+      context: c,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
+      color: Ink0.solid,
+      items: [
+        if (i > 0) const PopupMenuItem(value: -1, child: Text('Move left')),
+        if (i < order.length - 1) const PopupMenuItem(value: 1, child: Text('Move right')),
+        if (i > 0) const PopupMenuItem(value: -99, child: Text('Move to the start')),
+        const PopupMenuItem(value: 0, child: Text('Hide this sport')),
+      ],
+    );
+    if (got == null) return;
+    if (got == 0) return s.setSportHidden(sp, true);
+    order.insert(got == -99 ? 0 : i + got, order.removeAt(i));
+    s.setSportTabOrder(order);
+  }
 }
 
 /// A game as the TV's board shows it: each side in its colour fading across, the crest, the score; on the right
 /// the competition's badge and name, LIVE beside the minute and a bar. A race or a golf week: one line.
 class BoardCard extends StatelessWidget {
-  const BoardCard(this.g, {super.key, this.on = false, this.big = false});
+  const BoardCard(this.g, {super.key, this.on = false, this.big = false, this.colors = const {}, this.records = const {}});
   final Row0 g;
   final bool on;
   final bool big;
+
+  /// Teams' colours and records by name, when the feed's own rows have none.
+  final Map<String, String> colors;
+  final Map<String, String> records;
 
   static const navy = Color(0xFF161A2E);
 
@@ -277,16 +345,27 @@ class BoardCard extends StatelessWidget {
 
   Widget _side(String side, String score) {
     final name = '${g[side] ?? ''}';
+    final rec = records[name];
+    // bigger, about eight to a screen (the owner, 2026-12-05: twelve were too small)
     return Container(
-      height: big ? 64 : 50,
-      padding: const EdgeInsets.only(left: 12, right: 14),
-      decoration: BoxDecoration(gradient: fade(teamColor(g['${side}_color'] as String?, name))),
+      height: big ? 84 : 76,
+      padding: const EdgeInsets.only(left: 14, right: 18),
+      decoration: BoxDecoration(gradient: fade(teamColor((g['${side}_color'] as String?) ?? colors[name], name))),
       child: Row(
         children: [
-          TeamCrest(g['${side}_logo'] as String?, name, short: g['${side}_short'] as String?, size: big ? 36 : 28),
-          const SizedBox(width: 10),
-          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(big ? 18 : 15, w: FontWeight.w800))),
-          Text(score, style: ts(big ? 28 : 22, w: FontWeight.w900)),
+          TeamCrest(g['${side}_logo'] as String?, name, short: g['${side}_short'] as String?, size: big ? 54 : 48),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(big ? 22 : 20, w: FontWeight.w800)),
+                if (rec != null) Text(rec, style: ts(13, w: FontWeight.w600, c: const Color(0xCCFFFFFF))),
+              ],
+            ),
+          ),
+          Text(score, style: ts(big ? 36 : 32, w: FontWeight.w900)),
         ],
       ),
     );
@@ -299,54 +378,63 @@ class BoardCard extends StatelessWidget {
     final field = g['kind'] != 'team';
     final scores = g['state'] != 'pre' && g['home_score'] != null;
     final right = SizedBox(
-      width: 128,
+      width: 176,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                ?leagueBadge(league, size: 20),
-                const SizedBox(width: 5),
-                Expanded(child: Text(league, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(9.5, w: FontWeight.w700, c: Ink0.dim))),
+                ?leagueBadge(league, size: 34),
+                const SizedBox(width: 8),
+                Expanded(child: Text(league, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(12, w: FontWeight.w700, c: Ink0.dim))),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             if (live) ...[
               Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: Ink0.live, borderRadius: BorderRadius.circular(8)),
-                    child: Text('● LIVE', style: ts(9.5, w: FontWeight.w800)),
+                    child: Text('● LIVE', style: ts(11, w: FontWeight.w800)),
                   ),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text('${g['clock'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, w: FontWeight.w800))),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('${g['clock'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, w: FontWeight.w800))),
                 ],
               ),
               const SizedBox(height: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(value: pct(g), minHeight: 3, backgroundColor: Ink0.line, valueColor: const AlwaysStoppedAnimation(Color(0xFFFF5A6E))),
+                child: LinearProgressIndicator(value: pct(g), minHeight: 4, backgroundColor: Ink0.line, valueColor: const AlwaysStoppedAnimation(Color(0xFFFF5A6E))),
               ),
             ] else
-              Text(when(g), maxLines: 2, style: ts(13, w: FontWeight.w800)),
+              Text(when(g), maxLines: 2, style: ts(16, w: FontWeight.w800)),
           ],
         ),
       ),
     );
     final body = field
         ? Container(
-            height: big ? 80 : 64,
+            height: big ? 110 : 96,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(gradient: fade(const Color(0xFF3A3F6A))),
             child: Row(
               children: [
-                ?leagueBadge(league, size: 28),
-                const SizedBox(width: 12),
-                Expanded(child: Text('${g['event'] ?? league}', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(big ? 18 : 15.5, w: FontWeight.w800))),
+                ?leagueBadge(league, size: 44),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(league, style: ts(13, w: FontWeight.w700, c: Ink0.dim)),
+                      Text('${g['event'] ?? league}', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(big ? 22 : 20, w: FontWeight.w800)),
+                    ],
+                  ),
+                ),
               ],
             ),
           )

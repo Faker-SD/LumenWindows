@@ -29,7 +29,7 @@ Beyond the user's own provider, this is the complete list. Adding to it is a Tie
 
 | To | What | When |
 |---|---|---|
-| ESPN public feed (its API address, and its web address for a game's detail: first for soccer, as a fallback for the rest) | Score requests, carrying no user data. For a soccer table, also the competition's standings and its season of games, for form and next games | While Sports is enabled |
+| ESPN public feed (its API address, and its web address for a game's detail: first for soccer, as a fallback for the rest) | Score requests, carrying no user data, and a competition's list of teams for their colours on the Sports board. For a soccer table, also the competition's standings and its season of games, for form and next games | While Sports is enabled |
 | ESPN and flag image hosts | Team logos and player flags, and the country flags on Live's groups and channels (ESPN's flag pictures) | When shown |
 | YouTube: googleapis.com search and youtube.com | The two teams and the kickoff time (so only videos put up after it come back), with the owner's own key, then YouTube's embedded player in WebView2, ads included, which sees the internet address like any visit. Without a key, the browser opens the search and Vesper sends nothing itself | Only when the person presses Official highlights on a finished game. Added 2026-11-03 at the owner's request (ADR 0014) |
 | API-Football: v3.football.api-sports.io, and its photo host media.api-sports.io | A team's name, with the owner's own key, for its id and its squad's photos | Only with a key saved, when ESPN has no photo of a player on a game's lineups. At most 90 requests a day, each squad kept a week. Added 2026-11-04 at the owner's request (ADR 0015) |
