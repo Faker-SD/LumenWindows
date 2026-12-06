@@ -6,6 +6,7 @@ import '../core/db.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
 import 'match_stats.dart';
+import 'side_colors.dart';
 
 // The Stats tab for every sport but soccer: the score by quarter, period or
 // inning across the top, then the game's leaders beside the team stats. Like
@@ -117,9 +118,10 @@ class LeadersPart extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(_short(g, first), style: ts(13, c: Ink0.faint)),
+              // the two crests, so whose leaders they are shows (the owner, 2026-12-06)
+              sideCrests(g, size: 36).$1,
               Expanded(child: Text(before ? 'Season leaders' : 'Game leaders', textAlign: TextAlign.center, style: ts(16, w: FontWeight.w600))),
-              Text(_short(g, second), style: ts(13, c: Ink0.faint)),
+              sideCrests(g, size: 36).$2,
             ],
           ),
           const SizedBox(height: 12),
@@ -216,14 +218,17 @@ class OnCourtPart extends StatelessWidget {
 /// The Stats tab off the soccer pitch: the line score, then team stats and
 /// leaders side by side when there is room, one above the other when not.
 class GameStatsTab extends StatelessWidget {
-  const GameStatsTab(this.v, this.g, {super.key});
+  const GameStatsTab(this.v, this.g, {super.key, this.inLeaders});
   final MatchData v;
   final Row0 g;
+
+  /// The page shows the leaders beside its preview: this goes in their place (each side's next game).
+  final Widget? inLeaders;
 
   @override
   Widget build(BuildContext context) {
     final stats = v.stats.isEmpty && v.beats.isEmpty ? null : StatsTab(v, g);
-    final leaders = v.leaders.isEmpty ? null : LeadersPart(v, g);
+    final leaders = inLeaders ?? (v.leaders.isEmpty ? null : LeadersPart(v, g));
     final line = v.line == null ? null : LineScorePart(v.line!, g);
     final court = OnCourtPart.of(v, g);
     return LayoutBuilder(

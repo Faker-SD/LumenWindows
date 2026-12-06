@@ -205,11 +205,9 @@ class MiniBoardCard extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          decoration: BoxDecoration(
-            color: BoardCard.navy,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0x59FFFFFF)),
-          ),
+          decoration: BoxDecoration(color: BoardCard.navy, borderRadius: BorderRadius.circular(14)),
+          // the outline drawn over the colours, so it shows all round (the owner, 2026-12-06)
+          foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x8CFFFFFF), width: 1.5)),
           // the sides' colours to the card's top and bottom edges (the owner, 2026-12-06)
           child: IntrinsicHeight(
             child: Row(

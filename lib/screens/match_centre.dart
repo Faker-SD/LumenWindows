@@ -25,11 +25,14 @@ const _liveEvery = Duration(seconds: 45);
 /// The detail under a game's board. Only what the sport has appears, one tab at
 /// a time, and it asks the feed only while this page is on screen.
 class MatchCentre extends StatefulWidget {
-  const MatchCentre(this.g, {super.key, required this.hide, required this.hideOthers, this.momentumAside = false});
+  const MatchCentre(this.g, {super.key, required this.hide, required this.hideOthers, this.momentumAside = false, this.inLeaders});
   final Row0 g;
 
   /// The page draws the momentum beside its preview (game_facts.dart).
   final bool momentumAside;
+
+  /// In the leaders' place in Stats, when the page shows them beside its preview.
+  final Widget? inLeaders;
 
   /// Hide this game's result. False once the user reveals it.
   final bool hide;
@@ -167,7 +170,7 @@ class _MatchCentreState extends State<MatchCentre> {
       'card' => CardPart(card, v, g),
       'moments' => TimelinePart(v, g),
       'stats' when soccerGame(g) => StatsTab(v, g),
-      'stats' => GameStatsTab(v, g),
+      'stats' => GameStatsTab(v, g, inLeaders: widget.inLeaders),
       'box' => BoxScorePart(v, g),
       'summary' => SummaryTab(v, g, momentumAside: widget.momentumAside),
       // With both sides on the pitch, the substitutes go under it on each side's half; otherwise the lists as before.

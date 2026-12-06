@@ -13,8 +13,11 @@ import 'sports_days.dart' show dayLabel;
 /// from the schedule on this device when it's there, with its day and time, else the opponent the competition's
 /// table names as next.
 class NextGames extends StatefulWidget {
-  const NextGames(this.g, {super.key});
+  const NextGames(this.g, {super.key, this.top = true});
   final Row0 g;
+
+  /// Space above it, under the match; none in the Stats tab's column.
+  final bool top;
 
   @override
   State<NextGames> createState() => _NextGamesState();
@@ -79,20 +82,26 @@ class _NextGamesState extends State<NextGames> {
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Next games', style: ts(16, w: FontWeight.w800)),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, r) in rows.indexed) ...[if (i > 0) const SizedBox(width: 14), Expanded(child: r)],
-              if (rows.length == 1) const Spacer(),
-            ],
-          ),
-        ],
+      padding: EdgeInsets.only(top: widget.top ? 22 : 0),
+      child: LayoutBuilder(
+        // side by side where there's room, one over the other in a narrow column
+        builder: (_, box) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Next games', style: ts(16, w: FontWeight.w800)),
+            const SizedBox(height: 12),
+            if (box.maxWidth >= 760)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (i, r) in rows.indexed) ...[if (i > 0) const SizedBox(width: 14), Expanded(child: r)],
+                  if (rows.length == 1) const Spacer(),
+                ],
+              )
+            else
+              for (final (i, r) in rows.indexed) ...[if (i > 0) const SizedBox(height: 12), r],
+          ],
+        ),
       ),
     );
   }

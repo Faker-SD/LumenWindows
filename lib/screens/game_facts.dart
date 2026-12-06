@@ -7,6 +7,7 @@ import '../core/data/match_data.dart';
 import '../core/data/sports_data.dart' show sidesInOrder;
 import '../core/db.dart';
 import '../ui/look.dart';
+import 'match_game_stats.dart' show LeadersPart;
 import 'match_momentum.dart';
 import 'sports_board_card.dart' show BoardCard;
 
@@ -61,6 +62,10 @@ class _GameFactsState extends State<GameFacts> {
   Widget build(BuildContext context) {
     final v = _data;
     final card = BoardCard(widget.g, big: true, scorers: _scorers(v));
+    // a game with no run of play (NBA, NFL): its leaders under the score, with the two crests (the owner, 2026-12-06)
+    if (!widget.hide && v != null && v.beats.isEmpty && v.leaders.isNotEmpty) {
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [card, const SizedBox(height: 12), LeadersPart(v, widget.g)]);
+    }
     if (widget.hide || v == null || v.beats.isEmpty) return card;
     return Column(
       mainAxisSize: MainAxisSize.min,
