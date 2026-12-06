@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../core/data/team_colors.dart';
+import '../ui/team_split.dart';
+import 'sports_board_card.dart' show BoardCard;
+
 import '../core/brain/league_table.dart';
 import '../core/data/table_data.dart';
 import '../ui/art.dart';
@@ -37,10 +41,26 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
   // The table kept from last time comes first, then the fresh one.
   late Stream<List<TableGroup>?> _table = leagueTable(widget.league, context.storeOnce.supportDir);
 
+  // Each team's colour on its line, as on the TV and the phone (the owner, 2026-12-06).
+  Map<String, String> _colors = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _paint();
+  }
+
+  void _paint() => teamColors(widget.league).then((m) {
+    if (mounted && m.isNotEmpty) setState(() => _colors = m);
+  });
+
   @override
   void didUpdateWidget(LeagueTablePart old) {
     super.didUpdateWidget(old);
-    if (old.league != widget.league) _table = leagueTable(widget.league, context.storeOnce.supportDir);
+    if (old.league != widget.league) {
+      _table = leagueTable(widget.league, context.storeOnce.supportDir);
+      _paint();
+    }
   }
 
   @override
@@ -134,12 +154,18 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
 
   Widget _line(TableLine l, bool wide) {
     final mine = widget.teams.contains(l.team);
-    final style = ts(14.5, w: mine ? FontWeight.w600 : FontWeight.w400, c: mine ? Ink0.text : Ink0.dim);
+    final hex = _colors[l.team];
+    final style = ts(14.5, w: mine ? FontWeight.w700 : FontWeight.w500, c: hex != null || mine ? Ink0.text : Ink0.dim);
     final bar = _color(l.zone);
     final row = Container(
+      margin: hex == null ? null : const EdgeInsets.symmetric(vertical: 1.5),
       decoration: BoxDecoration(
-        color: mine ? Ink0.raised : null,
-        border: Border(left: BorderSide(color: bar ?? Colors.transparent, width: 3)),
+        color: hex == null && mine ? Ink0.raised : null,
+        gradient: hex == null ? null : BoardCard.fade(teamColor(hex, l.team)),
+        borderRadius: hex == null ? null : BorderRadius.circular(6),
+        border: mine && hex != null
+            ? Border.all(color: Colors.white, width: 1.5)
+            : Border(left: BorderSide(color: bar ?? Colors.transparent, width: 3)),
       ),
       child: partRow(
         _cells(

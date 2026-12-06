@@ -142,14 +142,18 @@ class StatsTab extends StatelessWidget {
 /// A soccer game once it has begun: the timeline on the left, and on the
 /// right the momentum, smaller, with the team stats under it, on one page.
 class SummaryTab extends StatelessWidget {
-  const SummaryTab(this.v, this.g, {super.key});
+  const SummaryTab(this.v, this.g, {super.key, this.momentumAside = false});
   final MatchData v;
   final Row0 g;
+
+  /// The momentum is drawn elsewhere on the page (beside the preview), so the timeline and the team stats sit
+  /// side by side (the owner, 2026-12-06).
+  final bool momentumAside;
 
   @override
   Widget build(BuildContext context) {
     final timeline = v.moments.isEmpty && v.winHome.isEmpty ? null : TimelinePart(v, g);
-    final swing = v.beats.isEmpty ? null : MomentumCard(v, finished: (v.state ?? g['state']) == 'post', up: sidesInOrder(g).$1);
+    final swing = v.beats.isEmpty || momentumAside ? null : MomentumCard(v, finished: (v.state ?? g['state']) == 'post', up: sidesInOrder(g).$1);
     final stats = v.stats.isEmpty ? null : StatsPart(v, g);
     final right = [?swing, if (swing != null && stats != null) const SizedBox(height: 12), ?stats];
     if (timeline == null) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: right);

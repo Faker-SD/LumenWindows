@@ -31,7 +31,7 @@ Widget gameTvLayout({
         children: [
           BackKey(onTap: onBack),
           const SizedBox(width: 14),
-          Expanded(child: SizedBox(height: 74, child: _Strip(strip, hideScores))),
+          Expanded(child: SizedBox(height: 92, child: _Strip(strip, hideScores))),
         ],
       ),
       const SizedBox(height: 12),
@@ -47,7 +47,7 @@ Widget gameTvLayout({
                   // the score beside the preview where there's room, over it where there isn't
                   if (beside)
                     IntrinsicHeight(
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [picture, const SizedBox(width: 18), Expanded(child: Center(child: board))]),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [picture, const SizedBox(width: 18), Expanded(child: Align(alignment: Alignment.topCenter, child: board))]),
                     )
                   else ...[board, const SizedBox(height: 12), picture],
                   const SizedBox(height: 14),
@@ -93,36 +93,36 @@ class _Strip extends StatelessWidget {
         color: BoardCard.navy,
         pad: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: SizedBox(
-          width: 200,
+          width: 250,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  ?leagueBadge('${g['league'] ?? ''}', size: 20),
+                  ?leagueBadge('${g['league'] ?? ''}', size: 24),
                   const SizedBox(width: 5),
-                  Expanded(child: Text('${g['league'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(10.5, w: FontWeight.w600, c: Ink0.dim))),
-                  Text(live ? '● ${g['clock'] ?? ''}' : BoardCard.when(g), style: ts(10.5, w: FontWeight.w800, c: live ? Ink0.live : Ink0.dim)),
+                  Expanded(child: Text('${g['league'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, w: FontWeight.w600, c: Ink0.dim))),
+                  Text(live ? '● ${g['clock'] ?? ''}' : BoardCard.when(g), style: ts(12.5, w: FontWeight.w800, c: live ? Ink0.live : Ink0.dim)),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               if (!team)
-                Text('${g['event'] ?? g['league'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, w: FontWeight.w800))
+                Text('${g['event'] ?? g['league'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, w: FontWeight.w800))
               else
                 Row(
                   children: [
-                    TeamCrest(g['home_logo'] as String?, '${g['home']}', short: g['home_short'] as String?, size: 22),
+                    TeamCrest(g['home_logo'] as String?, '${g['home']}', short: g['home_short'] as String?, size: 30),
                     Expanded(
                       child: Text(
                         '${short('home')}  ${scores ? '${g['home_score']}–${g['away_score']}' : 'v'}  ${short('away')}',
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: ts(13.5, w: FontWeight.w900),
+                        style: ts(17, w: FontWeight.w900),
                       ),
                     ),
-                    TeamCrest(g['away_logo'] as String?, '${g['away']}', short: g['away_short'] as String?, size: 22),
+                    TeamCrest(g['away_logo'] as String?, '${g['away']}', short: g['away_short'] as String?, size: 30),
                   ],
                 ),
             ],
@@ -145,7 +145,7 @@ Widget gameStripRow(String title, List<Row0> games, {bool hideScores = false}) =
           children: [
             Text(title, style: ts(15, w: FontWeight.w800)),
             const SizedBox(height: 10),
-            SizedBox(height: 74, child: _Strip(games, hideScores)),
+            SizedBox(height: 92, child: _Strip(games, hideScores)),
           ],
         ),
       );
