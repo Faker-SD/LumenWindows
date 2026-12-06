@@ -15,6 +15,7 @@ import 'package:vesper/screens/feed_search.dart' show feedsInPlace;
 import 'package:vesper/screens/guide_preview.dart' show previewsOff;
 import 'package:vesper/screens/home.dart';
 import 'package:vesper/screens/sports.dart';
+import 'package:vesper/screens/sports_board_card.dart' show BoardCard;
 import 'package:vesper/screens/sports_fold.dart';
 import 'package:vesper/ui/look.dart';
 
@@ -304,7 +305,7 @@ void main() {
       await t.pumpWidget(app(s, const GameScreen(id: 'live')));
       await t.pump();
       expect(find.text('CHANNELS'), findsOneWidget, reason: 'one list of channels, as on the TV (the owner, 2026-12-05)');
-      expect(t.getTopLeft(find.text('Preview').first).dx, lessThan(t.getTopLeft(find.text('Los Angeles Lakers').first).dx), reason: 'the preview sits left of the score');
+      expect(t.getTopLeft(find.text('Preview').first).dx, lessThan(t.getTopLeft(find.descendant(of: find.byType(BoardCard), matching: find.text('Los Angeles Lakers')).first).dx), reason: 'the preview sits left of the score');
       expect(find.byTooltip('Watch full screen'), findsNothing, reason: 'the best feed waits a moment before it plays');
       await t.pump(previewDelay);
       expect(find.byTooltip('Watch full screen'), findsOneWidget, reason: 'then plays by itself, even when it is only likely');

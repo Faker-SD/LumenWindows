@@ -169,3 +169,73 @@ class BoardCard extends StatelessWidget {
     );
   }
 }
+
+/// The board's card made small, for the strip of other games over a game's page (the owner, 2026-12-06: "like
+/// Getafe–Valencia on the board, only small"): both sides on their colours with crest, name and score, the
+/// competition and the minute or time at the right.
+class MiniBoardCard extends StatelessWidget {
+  const MiniBoardCard(this.g, {super.key, this.hide = false, this.width = 320});
+  final Row0 g;
+
+  /// Scores hidden (Settings).
+  final bool hide;
+  final double width;
+
+  Widget _side(String side, bool scores) => Container(
+    height: 38,
+    padding: const EdgeInsets.only(left: 8, right: 10),
+    decoration: BoxDecoration(gradient: BoardCard.fade(teamColor(g['${side}_color'] as String?, '${g[side] ?? ''}'))),
+    child: Row(
+      children: [
+        TeamCrest(g['${side}_logo'] as String?, '${g[side] ?? ''}', short: g['${side}_short'] as String?, size: 26),
+        const SizedBox(width: 8),
+        Expanded(child: Text('${g[side] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, w: FontWeight.w800))),
+        if (scores) Text('${g['${side}_score'] ?? ''}', style: ts(19, w: FontWeight.w900)),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final live = g['state'] == 'in';
+    final league = '${g['league'] ?? ''}';
+    final scores = !hide && g['state'] != 'pre' && g['home_score'] != null;
+    return SizedBox(
+      width: width,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          decoration: BoxDecoration(
+            color: BoardCard.navy,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0x59FFFFFF)),
+          ),
+          child: Row(
+            children: [
+              Expanded(child: Column(mainAxisSize: MainAxisSize.min, children: [_side('home', scores), _side('away', scores)])),
+              SizedBox(
+                width: 86,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ?leagueBadge(league, size: 24),
+                      const SizedBox(height: 4),
+                      Text(
+                        live ? '● ${g['clock'] ?? ''}' : BoardCard.when(g),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(12, w: FontWeight.w800, c: live ? Ink0.live : Ink0.dim),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

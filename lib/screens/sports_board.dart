@@ -286,10 +286,18 @@ class _SportsBoardState extends State<SportsBoard> {
       // a click picks it (its table and details at the right), a double click opens its page, holding it
       // down previews it (the owner, 2026-12-06)
       // another game picked ends the preview: it comes back only when held down again (the owner, 2026-12-06)
-      onTap: () => setState(() {
-        if (_previewId != g['id']) _previewId = null;
-        _picked = '${g['id']}';
-      }),
+      // a click on the game already picked opens it (the owner, 2026-12-06), a double click too
+      onTap: () {
+        if (on) {
+          setState(() => _previewId = null);
+          openGame(context, '${g['id']}');
+          return;
+        }
+        setState(() {
+          if (_previewId != g['id']) _previewId = null;
+          _picked = '${g['id']}';
+        });
+      },
       onDoubleTap: () {
         setState(() => _previewId = null);
         openGame(context, '${g['id']}');

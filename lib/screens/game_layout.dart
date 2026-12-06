@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/db.dart';
-import '../ui/art.dart';
 import '../ui/back_key.dart';
 import '../ui/look.dart';
-import 'sports_board.dart' show BoardCard;
+import 'sports_board.dart' show BoardCard, MiniBoardCard;
 import 'sports_fold.dart' show leagueBadge;
 
 /// A game on, on a PC, laid out as on Lumen's TV (the owner, 2026-12-05): the other games in a strip at the
@@ -85,8 +84,16 @@ class _Strip extends StatelessWidget {
       final g = games[i];
       final live = g['state'] == 'in';
       final team = g['kind'] != 'field' && g['home'] != null;
-      final scores = !hide && g['state'] != 'pre' && g['home_score'] != null;
-      String short(String side) => '${g['${side}_short'] ?? g[side] ?? ''}';
+            // a game or a match: the board's card, small; a race or a golf week as before
+      if (team) {
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => context.pushReplacement('/game/${Uri.encodeComponent('${g['id']}')}'),
+            child: Center(child: MiniBoardCard(g, hide: hide)),
+          ),
+        );
+      }
       return Card0(
         onTap: () => context.pushReplacement('/game/${Uri.encodeComponent('${g['id']}')}'),
         radius: 12,
@@ -107,24 +114,7 @@ class _Strip extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              if (!team)
-                Text('${g['event'] ?? g['league'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, w: FontWeight.w800))
-              else
-                Row(
-                  children: [
-                    TeamCrest(g['home_logo'] as String?, '${g['home']}', short: g['home_short'] as String?, size: 30),
-                    Expanded(
-                      child: Text(
-                        '${short('home')}  ${scores ? '${g['home_score']}–${g['away_score']}' : 'v'}  ${short('away')}',
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ts(17, w: FontWeight.w900),
-                      ),
-                    ),
-                    TeamCrest(g['away_logo'] as String?, '${g['away']}', short: g['away_short'] as String?, size: 30),
-                  ],
-                ),
+              Text('${g['event'] ?? g['league'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, w: FontWeight.w800)),
             ],
           ),
         ),
