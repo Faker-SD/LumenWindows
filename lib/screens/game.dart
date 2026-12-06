@@ -274,6 +274,7 @@ class _GameScreenState extends State<GameScreen> {
   Widget _channelsPart(Store s, Row0 g, List<Feed> feeds, Feed? shown) => GameChannels(
     feeds: feeds,
     finding: _feeds == null,
+    none: NoFeed(g),
     row: (f, _) => _dragged(s, g, f, feeds, _row(s, g, f, shown)),
     onRecheck: () => setState(_kept.stale),
     addons: GameAddonEvents(g, onOpen: () => _preview(null)),
@@ -437,10 +438,11 @@ class _GameScreenState extends State<GameScreen> {
         // A finished one the same, its highlights where the preview goes, the games on now first along the top.
         if (wide) {
           final leftW = (room - 22) * 13 / 20;
-          final next = leftW >= 900;
-          final w = next ? leftW * 0.6 : leftW;
+          // the score beside the preview with room for its card (about 450 wide), else above it
+          final next = leftW >= 860;
+          final w = next ? (leftW * 0.6 < leftW - 460 ? leftW * 0.6 : leftW - 460) : leftW;
           final pic = shelf ? picture(w) : SizedBox(width: w, height: w * 9 / 16, child: clips ? HighlightsCard(g) : DecoratedBox(decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(22))));
-          return gameTvLayout(onBack: _back, strip: [...others, ...round, ...elsewhere], picture: pic, beside: next, board: hide ? board : BoardCard(g, big: true), centre: centre, feeds: _channelsPart(s, g, shelf ? feeds : _load(s, g), shown), scroll: _scroll);
+          return gameTvLayout(onBack: _back, hideScores: s.hideScores, strip: [...others, ...round, ...elsewhere], picture: pic, beside: next, board: hide ? board : BoardCard(g, big: true), centre: coming.isEmpty ? centre : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [centre, gameList(comingTitle, coming)]), feeds: _channelsPart(s, g, shelf ? feeds : _load(s, g), shown), scroll: _scroll);
         }
         // A scroll view of one column, not a list: a list lets go of rows that
         // scroll out of sight, which would stop the preview and cut its sound.

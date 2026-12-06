@@ -8,7 +8,7 @@ import 'player_languages.dart' show feedLanguages;
 /// list under CHANNELS, no Best feed card on top; keys to sort them, keep one language, look again, and show the
 /// addons' events for the game.
 class GameChannels extends StatefulWidget {
-  const GameChannels({super.key, required this.feeds, required this.row, required this.onRecheck, required this.addons, required this.search, required this.removed, this.finding = false});
+  const GameChannels({super.key, required this.feeds, required this.row, required this.onRecheck, required this.addons, required this.search, required this.removed, this.none, this.finding = false});
   final List<Feed> feeds;
   final Widget Function(Feed f, List<Feed> order) row;
   final VoidCallback onRecheck;
@@ -16,6 +16,9 @@ class GameChannels extends StatefulWidget {
   final Widget search;
   final Widget removed;
   final bool finding;
+
+  /// What shows when no channel carries the game (game_feeds.dart).
+  final Widget? none;
 
   @override
   State<GameChannels> createState() => _GameChannelsState();
@@ -95,7 +98,9 @@ class _GameChannelsState extends State<GameChannels> {
         ),
         if (_addons) widget.addons,
         const SizedBox(height: 4),
-        if (widget.feeds.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(widget.finding ? 'Finding channels for this game.' : 'None of your channels carries this game yet.', style: ts(14, c: Ink0.dim))),
+        if (widget.feeds.isEmpty && !widget.finding && widget.none != null)
+          widget.none!
+        else if (widget.feeds.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(widget.finding ? 'Finding channels for this game.' : 'None of your channels carries this game yet.', style: ts(14, c: Ink0.dim))),
         for (final f in list.take(40)) widget.row(f, list),
         widget.search,
         widget.removed,

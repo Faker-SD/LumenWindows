@@ -15,6 +15,7 @@ import 'sports_fold.dart' show leagueBadge;
 Widget gameTvLayout({
   required VoidCallback onBack,
   required List<Row0> strip,
+  bool hideScores = false,
   required Widget picture,
   required Widget board,
   required bool beside,
@@ -30,7 +31,7 @@ Widget gameTvLayout({
         children: [
           BackKey(onTap: onBack),
           const SizedBox(width: 14),
-          Expanded(child: SizedBox(height: 74, child: _Strip(strip))),
+          Expanded(child: SizedBox(height: 74, child: _Strip(strip, hideScores))),
         ],
       ),
       const SizedBox(height: 12),
@@ -66,8 +67,11 @@ Widget gameTvLayout({
 /// The other games, side by side: competition and minute, both sides' crests, short names and score. A click
 /// opens one in this page's place.
 class _Strip extends StatelessWidget {
-  const _Strip(this.games);
+  const _Strip(this.games, this.hide);
   final List<Row0> games;
+
+  /// Scores hidden (Settings): the strip shows who plays, not how it stands.
+  final bool hide;
 
   @override
   // pulled sideways with the mouse as well as the wheel (the owner, 2026-12-05)
@@ -80,8 +84,8 @@ class _Strip extends StatelessWidget {
     itemBuilder: (_, i) {
       final g = games[i];
       final live = g['state'] == 'in';
-      final team = g['kind'] == 'team';
-      final scores = g['state'] != 'pre' && g['home_score'] != null;
+      final team = g['kind'] != 'field' && g['home'] != null;
+      final scores = !hide && g['state'] != 'pre' && g['home_score'] != null;
       String short(String side) => '${g['${side}_short'] ?? g[side] ?? ''}';
       return Card0(
         onTap: () => context.pushReplacement('/game/${Uri.encodeComponent('${g['id']}')}'),

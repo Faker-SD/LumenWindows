@@ -28,8 +28,8 @@ void main() {
   setUpAll(() async {
     // A game page now previews its best feed by itself; tests have no video engine.
     previewsOff = true;
-    final l = FontLoader(uiFont!);
-    for (final f in ['C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/segoeuib.ttf']) {
+    final l = FontLoader(uiFont ?? 'Roboto');
+    for (final f in ['C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/segoeuib.ttf', if (uiFont == null) ...['/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf']]) {
       if (File(f).existsSync()) l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
     }
     await l.load();

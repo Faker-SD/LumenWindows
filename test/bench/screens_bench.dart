@@ -69,9 +69,9 @@ List<int> _guide() {
 }
 
 Future<void> _fonts() async {
-  final f = FontLoader(uiFont!);
-  for (final file in [r'C:\Windows\Fonts\segoeui.ttf', r'C:\Windows\Fonts\segoeuib.ttf']) {
-    f.addFont(File(file).readAsBytes().then((b) => ByteData.view(b.buffer)));
+  final f = FontLoader(uiFont ?? 'Roboto');
+  for (final file in [r'C:\Windows\Fonts\segoeui.ttf', r'C:\Windows\Fonts\segoeuib.ttf', if (uiFont == null) ...['/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf']]) {
+    if (File(file).existsSync()) f.addFont(File(file).readAsBytes().then((b) => ByteData.view(b.buffer)));
   }
   await f.load();
 }

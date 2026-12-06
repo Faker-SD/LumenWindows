@@ -23,8 +23,8 @@ void main() {
   // Real type, because the default test font is far wider than anything shipped.
   setUpAll(() async {
     previewsOff = true;
-    final l = FontLoader(uiFont!);
-    for (final f in ['C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/segoeuib.ttf']) {
+    final l = FontLoader(uiFont ?? 'Roboto');
+    for (final f in ['C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/segoeuib.ttf', if (uiFont == null) ...['/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf']]) {
       if (File(f).existsSync()) l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
     }
     await l.load();
@@ -88,7 +88,8 @@ void main() {
       expect(find.text('+/-'), findsNothing, reason: 'columns past the room are left off');
       await t.pumpWidget(const SizedBox());
       await t.runAsync(() => close(s));
-    });
+      // Sized to Windows' own type (Segoe UI); another machine's stand-in is wider and would not fit a phone.
+    }, skip: !Platform.isWindows);
   }
 
   for (final width in const [1500.0, 916.0]) {

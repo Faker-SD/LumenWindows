@@ -81,7 +81,8 @@ class BoardCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final live = g['state'] == 'in';
     final league = '${g['league'] ?? ''}';
-    final field = g['kind'] != 'team';
+    // a race or a golf week: one line; a game or a match (tennis too): two sides
+    final field = g['kind'] == 'field' || g['home'] == null;
     final scores = g['state'] != 'pre' && g['home_score'] != null;
     final right = SizedBox(
       width: narrow ? 140 : 176,

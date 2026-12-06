@@ -120,7 +120,7 @@ class _BoardSideState extends State<BoardSide> {
         ),
         // the competition's table, the same one the game page's Table tab shows (the owner's photo, 2026-12-05:
         // the short one came out as a blank box)
-        if (g['kind'] == 'team' && '${g['league'] ?? ''}'.isNotEmpty) ...[
+        if ((g['kind'] ?? 'team') == 'team' && '${g['league'] ?? ''}'.isNotEmpty) ...[
           const SizedBox(height: 18),
           LeagueTablePart(key: ValueKey('t$id'), league: '${g['league']}', teams: {'${g['home']}', '${g['away']}'}, fallback: const SizedBox()),
         ],

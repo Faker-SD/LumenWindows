@@ -53,9 +53,9 @@ String _problem(String at, FlutterErrorDetails d) {
 // The test font's letters are as wide as they are tall, which overflows rows that
 // fit in real life, so these checks use the app's real fallback font.
 Future<void> _realFonts() async {
-  final fonts = FontLoader(uiFont!);
-  for (final file in [r'C:\Windows\Fonts\segoeui.ttf', r'C:\Windows\Fonts\segoeuib.ttf']) {
-    fonts.addFont(File(file).readAsBytes().then((b) => ByteData.view(b.buffer)));
+  final fonts = FontLoader(uiFont ?? 'Roboto');
+  for (final file in [r'C:\Windows\Fonts\segoeui.ttf', r'C:\Windows\Fonts\segoeuib.ttf', if (uiFont == null) ...['/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf']]) {
+    if (File(file).existsSync()) fonts.addFont(File(file).readAsBytes().then((b) => ByteData.view(b.buffer)));
   }
   await fonts.load();
 }

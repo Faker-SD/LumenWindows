@@ -187,16 +187,16 @@ void main() {
   testWidgets('the menu key on a feed removes it from feeds, and Bring back is reachable', (t) async {
     final a = await _boot(t);
     await _press(t, K.contextMenu);
-    expect(find.text('Remove from feeds'), findsOneWidget, reason: 'the menu key opens what a right click opens');
-    expect(await _walkTo(t, K.arrowDown, 'Remove from feeds', most: 5), isTrue);
+    expect(find.text('Remove from NBA'), findsOneWidget, reason: 'the menu key opens what a right click opens');
+    expect(await _walkTo(t, K.arrowDown, 'Remove from NBA', most: 5), isTrue);
     await _press(t, K.select);
-    expect(find.text('Remove from feeds'), findsNothing);
-    expect(removedFeeds(a.store), hasLength(1));
+    expect(find.text('Remove from NBA'), findsNothing);
+    expect(removedIn(a.store, 'NBA'), hasLength(1));
     expect(find.text('Bring back 1 removed channels'), findsOneWidget);
     expect(find.text('Copy cleanup'), findsNothing, reason: 'a TV has nowhere to paste it');
     expect(await _walkTo(t, K.arrowDown, 'Bring back'), isTrue, reason: 'Bring back can be reached by arrows');
     await _press(t, K.select);
-    expect(removedFeeds(a.store), isEmpty);
+    expect(removedIn(a.store, 'NBA'), isEmpty);
     await _finish(t, a.store);
   });
 
@@ -206,9 +206,9 @@ void main() {
     expect(feeds.length, greaterThan(1));
     expect(await _walkTo(t, K.arrowDown, feeds[1].title), isTrue, reason: 'Other feeds can be reached by arrows');
     await _press(t, K.contextMenu);
-    expect(find.text('Remove from feeds'), findsOneWidget);
+    expect(find.text('Remove from NBA'), findsOneWidget);
     await _press(t, K.goBack);
-    expect(find.text('Remove from feeds'), findsNothing);
+    expect(find.text('Remove from NBA'), findsNothing);
     expect(a.path, '/game/a', reason: 'Back closed the menu, not the page');
     await _finish(t, a.store);
   });

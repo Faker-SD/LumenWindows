@@ -51,8 +51,8 @@ void main() {
 
   // Real type, because the default test font is far wider than anything shipped.
   setUpAll(() async {
-    final l = FontLoader(uiFont!);
-    for (final f in ['C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/segoeuib.ttf']) {
+    final l = FontLoader(uiFont ?? 'Roboto');
+    for (final f in ['C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/segoeuib.ttf', if (uiFont == null) ...['/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf']]) {
       if (File(f).existsSync()) l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
     }
     await l.load();
@@ -303,12 +303,12 @@ void main() {
       }))!;
       await t.pumpWidget(app(s, const GameScreen(id: 'live')));
       await t.pump();
-      expect(find.text('Best feed'), findsOneWidget);
+      expect(find.text('CHANNELS'), findsOneWidget, reason: 'one list of channels, as on the TV (the owner, 2026-12-05)');
       expect(t.getTopLeft(find.text('Preview').first).dx, lessThan(t.getTopLeft(find.text('Los Angeles Lakers').first).dx), reason: 'the preview sits left of the score');
       expect(find.byTooltip('Watch full screen'), findsNothing, reason: 'the best feed waits a moment before it plays');
       await t.pump(previewDelay);
       expect(find.byTooltip('Watch full screen'), findsOneWidget, reason: 'then plays by itself, even when it is only likely');
-      expect(find.text('Stop preview'), findsOneWidget);
+      expect(find.text('Previewing'), findsOneWidget, reason: 'the channel previewing is marked in the list');
       await t.tap(find.byTooltip('Stop preview'));
       await t.pump();
       await t.pump(previewDelay);
@@ -316,7 +316,7 @@ void main() {
       await t.tap(find.text('Preview').first);
       await t.pump();
       expect(find.byTooltip('Watch full screen'), findsOneWidget);
-      expect(find.text('Stop preview'), findsOneWidget);
+      expect(find.text('Previewing'), findsOneWidget, reason: 'the channel previewing is marked in the list');
       await t.tap(find.text('Preview').first);
       await t.pump();
       expect(find.text('Previewing'), findsOneWidget, reason: 'another feed takes the preview over');
