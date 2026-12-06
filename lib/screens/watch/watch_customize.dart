@@ -117,6 +117,25 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
       _done();
     }
 
+    // collections among the rows, in Home's one order (one never placed: before the rows)
+    final cols = s.watchCollections;
+    final order = s.homeOrder;
+    final ranked = <(double, Object)>[
+      for (final (i, c) in cols.indexed) (switch (order.indexOf(watchCollectionKey(c.id))) { -1 => -1000.0 + i, final at => at.toDouble() }, c),
+      for (final (i, r) in shown.indexed) (switch (order.indexOf(r.key)) { -1 => 100000.0 + i, final at => at.toDouble() }, r),
+    ];
+    final idx = [for (var i = 0; i < ranked.length; i++) i]..sort((a, b) => ranked[a].$1 == ranked[b].$1 ? a - b : ranked[a].$1.compareTo(ranked[b].$1));
+    final mixed = [for (final i in idx) ranked[i].$2];
+    void putAll(List<Object> list) {
+      s.reorderHomeRows([for (final e in list) e is WatchCollection ? watchCollectionKey(e.id) : (e as HomeRowChoice).key]);
+      _done();
+    }
+
+    void putCols(List<WatchCollection> list) {
+      s.setWatchCollections(list);
+      _done();
+    }
+
     void move(int i, int by) {
       final order = [...shown];
       final j = (i + by).clamp(0, order.length - 1);
@@ -184,55 +203,9 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                                 _done();
                               },
                             ),
-                            // Collections come next, in their own order.
-                            ...() {
-                              final cols = s.watchCollections;
-                              void put(List<WatchCollection> list) {
-                                s.setWatchCollections(list);
-                                _done();
-                              }
-
-                              return [
-                                if (cols.isNotEmpty) watchArrangeSection('Collections'),
-                                for (final (i, c) in cols.indexed)
-                                  watchArrangeCard(
-                                    key: ValueKey('collection ${c.id}'),
-                                    lead: const Padding(
-                                      padding: EdgeInsets.all(6),
-                                      child: Icon(Icons.view_carousel_rounded, size: 20, color: W0.text2),
-                                    ),
-                                    title: c.title,
-                                    note: '${c.folders.length} folders',
-                                    on: !c.hidden,
-                                    onChanged: (v) => put([for (final x in cols) x.id == c.id ? x.copyWith(hidden: !v) : x]),
-                                    more: PopupMenuButton<int>(
-                                      tooltip: 'More for ${c.title}',
-                                      color: W0.card,
-                                      icon: const Icon(Icons.more_horiz_rounded, size: 20, color: W0.text3),
-                                      onSelected: (by) async {
-                                        if (by == 0) {
-                                          final box = TextEditingController(text: c.title.replaceAll('\u200e', ''));
-                                          final name = await _askName(box);
-                                          box.dispose();
-                                          if (name == null || name == _own) return;
-                                          put([for (final x in cols) x.id == c.id ? x.copyWith(title: name.trim().isEmpty ? '\u200e' : name.trim()) : x]);
-                                          return;
-                                        }
-                                        final list = [...cols];
-                                        list.insert((i + by).clamp(0, list.length - 1), list.removeAt(i));
-                                        put(list);
-                                      },
-                                      itemBuilder: (_) => [
-                                        PopupMenuItem(value: 0, child: Text('Rename', style: wt(14))),
-                                        if (i > 0) PopupMenuItem(value: -1, child: Text('Move up', style: wt(14))),
-                                        if (i < cols.length - 1) PopupMenuItem(value: 1, child: Text('Move down', style: wt(14))),
-                                      ],
-                                    ),
-                                  ),
-                              ];
-                            }(),
+                            // collections and lists in one order, dragged among each other (the owner, 2026-12-05)
                             watchArrangeSection(
-                              'Lists · ${all.length - hidden.length} on Home',
+                              'Collections and lists · ${all.length - hidden.length + cols.where((c) => !c.hidden).length} on Home',
                               end: hidden.isEmpty
                                   ? null
                                   : TextButton(
@@ -255,30 +228,55 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                       SliverPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         sliver: SliverReorderableList(
-                          itemCount: shown.length,
+                          itemCount: mixed.length,
                           proxyDecorator: (child, _, a) => Material(
                             type: MaterialType.transparency,
                             child: ScaleTransition(scale: Tween(begin: 1.0, end: 1.03).animate(a), child: child),
                           ),
                           onReorderItem: (from, to) {
-                            final order = [...shown];
+                            final order = [...mixed];
                             order.insert(to, order.removeAt(from));
-                            put(order);
+                            putAll(order);
                           },
                           itemBuilder: (_, i) {
-                            final r = shown[i];
-                            return watchArrangeCard(
-                              key: ValueKey(r.key),
-                              lead: ReorderableDragStartListener(
-                                index: i,
-                                child: const MouseRegion(
-                                  cursor: SystemMouseCursors.grab,
-                                  child: Padding(
-                                    padding: EdgeInsets.all(6),
-                                    child: Icon(Icons.drag_indicator_rounded, size: 20, color: W0.text3),
-                                  ),
+                            final e = mixed[i];
+                            final grip = ReorderableDragStartListener(
+                              index: i,
+                              child: const MouseRegion(
+                                cursor: SystemMouseCursors.grab,
+                                child: Padding(
+                                  padding: EdgeInsets.all(6),
+                                  child: Icon(Icons.drag_indicator_rounded, size: 20, color: W0.text3),
                                 ),
                               ),
+                            );
+                            if (e is WatchCollection) {
+                              return watchArrangeCard(
+                                key: ValueKey('collection ${e.id}'),
+                                lead: grip,
+                                title: e.title,
+                                note: 'Collection · ${e.folders.length} folders',
+                                on: !e.hidden,
+                                onChanged: (v) => putCols([for (final x in cols) x.id == e.id ? x.copyWith(hidden: !v) : x]),
+                                more: IconButton(
+                                  tooltip: 'Rename ${e.title}',
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.edit_rounded, size: 18, color: W0.text3),
+                                  onPressed: () async {
+                                    final box = TextEditingController(text: e.title.replaceAll('\u200e', ''));
+                                    final name = await _askName(box);
+                                    box.dispose();
+                                    if (name == null || name == _own) return;
+                                    putCols([for (final x in cols) x.id == e.id ? x.copyWith(title: name.trim().isEmpty ? '\u200e' : name.trim()) : x]);
+                                  },
+                                ),
+                              );
+                            }
+                            final r = e as HomeRowChoice;
+                            final ri = shown.indexOf(r);
+                            return watchArrangeCard(
+                              key: ValueKey(r.key),
+                              lead: grip,
                               title: r.title,
                               note: r.addon,
                               on: !r.hidden,
@@ -290,7 +288,7 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                                 builder: (at) => IconButton(
                                   tooltip: 'More for ${r.title}',
                                   visualDensity: VisualDensity.compact,
-                                  onPressed: () => _more(at, r, i, shown.length, move),
+                                  onPressed: () => _more(at, r, ri, shown.length, move),
                                   icon: const Icon(Icons.more_horiz_rounded, size: 20, color: W0.text3),
                                 ),
                               ),
@@ -311,7 +309,7 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
   }
 }
 
-/// A small switch, white when on.
+/// A small switch, orange when on.
 class WatchToggle extends StatelessWidget {
   const WatchToggle({super.key, required this.on, required this.label, required this.onChanged});
   final bool on;
@@ -333,11 +331,12 @@ class WatchToggle extends StatelessWidget {
             height: 24,
             padding: const EdgeInsets.all(3),
             alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-            decoration: BoxDecoration(color: on ? W0.text : const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(999)),
+            // orange when on (the owner, 2026-12-05)
+            decoration: BoxDecoration(color: on ? const Color(0xFFFF6A3D) : const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(999)),
             child: Container(
               width: 18,
               height: 18,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: on ? W0.onAccent : W0.text2),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: on ? Colors.white : W0.text2),
             ),
           ),
         ),
@@ -385,7 +384,7 @@ Widget watchArrangeCard({required Widget lead, required String title, String? no
           ),
           ?more,
           const SizedBox(width: 6),
-          WatchEye(key: ValueKey('toggle $title'), on: on, label: title, onChanged: onChanged),
+          WatchToggle(key: ValueKey('toggle $title'), on: on, label: title, onChanged: onChanged),
         ],
       ),
     ),
