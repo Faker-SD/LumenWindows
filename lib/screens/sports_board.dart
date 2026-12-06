@@ -74,14 +74,14 @@ class _SportsBoardState extends State<SportsBoard> {
     child: Card0(
       onTap: tap,
       radius: 20,
-      color: on && !plain ? Ink0.text : Colors.transparent,
-      edge: on && plain ? _orange : Ink0.line,
+      color: on && !plain ? _orange : Colors.transparent,
+      edge: on ? _orange : Ink0.line,
       pad: EdgeInsets.symmetric(horizontal: plain ? 12 : 14, vertical: 7),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 16, color: on && !plain ? Ink0.bg : Ink0.dim), const SizedBox(width: 6)],
-          Text(label, style: ts(13.5, w: on ? FontWeight.w800 : FontWeight.w600, c: on && !plain ? Ink0.bg : (on ? _orange : Ink0.text))),
+          if (icon != null) ...[Icon(icon, size: 16, color: on && !plain ? Colors.white : Ink0.dim), const SizedBox(width: 6)],
+          Text(label, style: ts(13.5, w: on ? FontWeight.w800 : FontWeight.w600, c: on && !plain ? Colors.white : (on ? _orange : Ink0.text))),
           if (count > 0) ...[
             const SizedBox(width: 6),
             Container(

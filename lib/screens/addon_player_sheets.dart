@@ -81,8 +81,8 @@ Widget _pickRow(String label, String? note, bool on, VoidCallback onTap, {Widget
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (tag != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: tag),
-                  Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(16.5, w: FontWeight.w600, c: on ? Colors.black : Colors.white)),
-                  if (note != null && note.isNotEmpty) Text(note, style: ts(13.5, c: on ? Colors.black87 : Ink0.dim)),
+                  Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(16.5, w: FontWeight.w600, c: Colors.white)),
+                  if (note != null && note.isNotEmpty) Text(note, style: ts(13.5, c: on ? Colors.white70 : Ink0.dim)),
                 ],
               ),
             ),
@@ -289,7 +289,7 @@ class _SubtitleSheetState extends State<SubtitleSheet> {
     child: InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), child: Text(t, style: ts(14.5, w: FontWeight.w600, c: on ? Colors.black : Colors.white))),
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), child: Text(t, style: ts(14.5, w: FontWeight.w600, c: Colors.white))),
     ),
   );
 

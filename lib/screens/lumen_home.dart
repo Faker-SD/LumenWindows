@@ -376,7 +376,7 @@ class _Slide extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16)),
+                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF6A3D), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16)),
                     onPressed: () => t.type == 'movie' ? watchPlay(context, t.type, t.id) : watchOpenTitle(context, t.type, t.id),
                     icon: const Icon(Icons.play_arrow_rounded),
                     label: Text('Play', style: ts(16, w: FontWeight.w800, c: Colors.black)),

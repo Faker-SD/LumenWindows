@@ -552,7 +552,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
                 children: [
                   Expanded(
                     child: FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
+                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF6A3D), foregroundColor: Colors.white),
                       onPressed: () => _playEpisode(next),
                       icon: const Icon(Icons.play_arrow_rounded),
                       label: const Text('Play now'),

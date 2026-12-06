@@ -615,21 +615,22 @@ class Tag extends StatelessWidget {
   final IconData? icon;
   @override
   Widget build(BuildContext context) {
-    final fg = on ? Ink0.bg : Ink0.text;
+    // a chosen chip in the accent (the owner, 2026-12-06: orange where it was white)
+    final fg = on ? onAccent(context.accent) : Ink0.text;
     final plate = OnPlate.of(context);
     return Card0(
       onTap: onTap ?? () {},
       instant: true,
       radius: 18,
       pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      color: on ? Ink0.text : (plate ? Ink0.raised : Ink0.panel),
-      hoverColor: on ? Ink0.text : (plate ? Ink0.hover : Ink0.raised),
+      color: on ? context.accent : (plate ? Ink0.raised : Ink0.panel),
+      hoverColor: on ? context.accent : (plate ? Ink0.hover : Ink0.raised),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 15, color: on ? Ink0.bg : Ink0.dim), const SizedBox(width: 6)],
+          if (icon != null) ...[Icon(icon, size: 15, color: on ? fg : Ink0.dim), const SizedBox(width: 6)],
           Text(label, style: ts(13.5, w: FontWeight.w500, c: fg)),
-          if (note != null) ...[const SizedBox(width: 7), Text(note!, style: ts(12.5, c: on ? Ink0.faint : Ink0.dim))],
+          if (note != null) ...[const SizedBox(width: 7), Text(note!, style: ts(12.5, c: on ? fg.withValues(alpha: 0.75) : Ink0.dim))],
         ],
       ),
     );
@@ -648,7 +649,7 @@ bool onFrontPage(BuildContext context) {
   return true;
 }
 
-/// A button. The main one is solid white; there is at most one on a screen.
+/// A button. The main one is solid accent (orange); there is at most one on a screen.
 class Action0 extends StatelessWidget {
   const Action0(this.label, {super.key, required this.onTap, this.icon, this.main = false, this.start = false, this.focusNode});
   final String label;
@@ -662,7 +663,7 @@ class Action0 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final off = onTap == null;
-    final fg = main ? Ink0.bg : Ink0.text;
+    final fg = main ? onAccent(context.accent) : Ink0.text;
     return Opacity(
       opacity: off ? 0.4 : 1,
       child: Card0(
@@ -672,8 +673,8 @@ class Action0 extends StatelessWidget {
         autofocus: start && isTv && onFrontPage(context),
         focusNode: focusNode,
         radius: 20,
-        color: main ? Ink0.text : Ink0.raised,
-        hoverColor: main ? Colors.white : Ink0.hover,
+        color: main ? context.accent : Ink0.raised,
+        hoverColor: main ? Color.lerp(context.accent, Colors.white, 0.12) : Ink0.hover,
         pad: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         child: Row(
           mainAxisSize: MainAxisSize.min,

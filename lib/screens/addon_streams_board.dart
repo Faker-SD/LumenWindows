@@ -64,7 +64,7 @@ class _StreamsBoardState extends State<StreamsBoard> {
   Widget _chip(String label, bool on, VoidCallback onTap) => Padding(
     padding: const EdgeInsets.only(right: 10),
     child: Material(
-      color: on ? Colors.white : const Color(0xFF2A2B30),
+      color: on ? const Color(0xFFFF6A3D) : const Color(0xFF2A2B30),
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
@@ -73,7 +73,7 @@ class _StreamsBoardState extends State<StreamsBoard> {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           child: Text(
             label,
-            style: ts(14.5, w: FontWeight.w600, c: on ? Colors.black : Colors.white),
+            style: ts(14.5, w: FontWeight.w600, c: Colors.white),
           ),
         ),
       ),
