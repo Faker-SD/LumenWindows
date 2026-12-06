@@ -250,7 +250,7 @@ class _SportsBoardState extends State<SportsBoard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(flex: 11, child: dragLeft),
-            Expanded(flex: 9, child: pick == null ? const SizedBox() : BoardSide(key: ValueKey(pick['id']), game: pick, colors: colors, records: _records)),
+            Expanded(flex: 9, child: pick == null ? const SizedBox() : BoardSide(key: ValueKey(pick['id']), game: pick, colors: colors, records: _records, preview: _previewId == pick['id'])),
           ],
         );
       },
@@ -283,17 +283,24 @@ class _SportsBoardState extends State<SportsBoard> {
   Widget _card(Row0 g, bool on, Map<String, String> colors, {bool narrow = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: GestureDetector(
-      // a click picks it; a click on the one picked opens its page (the owner, 2026-12-05)
-      onTap: () => on ? openGame(context, '${g['id']}') : setState(() => _picked = '${g['id']}'),
+      // a click picks it (its table and details at the right), a double click opens its page, holding it
+      // down previews it (the owner, 2026-12-06)
+      onTap: () => setState(() => _picked = '${g['id']}'),
+      onDoubleTap: () => openGame(context, '${g['id']}'),
+      onLongPress: () => setState(() => _picked = _previewId = '${g['id']}'),
       child: MouseRegion(cursor: SystemMouseCursors.click, child: BoardCard(g, on: on, narrow: narrow, colors: colors, records: _records)),
     ),
   );
 
   static const _colsPref = 'sports.board_cols';
+
+  /// The game held down, previewing at the right.
+  String? _previewId;
   final _list = ScrollController();
   List<Row0> _order = const [];
 
-  /// The arrows go from game to game (Left / Right too when two a row), Enter opens the one picked.
+  /// The arrows go from game to game (Left / Right too when two a row), Enter opens the one picked, Space
+  /// previews it.
   KeyEventResult _key(FocusNode _, KeyEvent e) {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
     if (_order.isEmpty) return KeyEventResult.ignored;
@@ -306,6 +313,10 @@ class _SportsBoardState extends State<SportsBoard> {
     if (k == LogicalKeyboardKey.arrowUp) to = i - (two ? 2 : 1);
     if (two && k == LogicalKeyboardKey.arrowRight) to = i + 1;
     if (two && k == LogicalKeyboardKey.arrowLeft) to = i - 1;
+    if (k == LogicalKeyboardKey.space && at >= 0) {
+      setState(() => _previewId = '${_order[at]['id']}');
+      return KeyEventResult.handled;
+    }
     if (k == LogicalKeyboardKey.enter && at >= 0) {
       openGame(context, '${_order[at]['id']}');
       return KeyEventResult.handled;

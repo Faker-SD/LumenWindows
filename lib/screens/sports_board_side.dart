@@ -13,8 +13,11 @@ import 'sports_board.dart';
 /// The board's right side: the game picked, large; Preview plays it here (the next channel when one won't),
 /// Watch opens its page; where it's on; and its table, short, in the teams' colours, the two sides marked.
 class BoardSide extends StatefulWidget {
-  const BoardSide({super.key, required this.game, required this.colors, this.records = const {}});
+  const BoardSide({super.key, required this.game, required this.colors, this.records = const {}, this.preview = false});
   final Row0 game;
+
+  /// Start its preview: the game was held down (the owner, 2026-12-06: a click only picks it).
+  final bool preview;
   final Map<String, String> records;
 
   /// Each team's colour by its name, from the day's games.
@@ -31,10 +34,16 @@ class _BoardSideState extends State<BoardSide> {
   @override
   void initState() {
     super.initState();
-    // the game picked previews here by itself, large (the owner, 2026-12-05); a finished one doesn't
-    if (widget.game['state'] != 'post') WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _preview(quiet: true);
+    // previews only when held down (the owner, 2026-12-06), not on a click
+    if (widget.preview) WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _preview();
     });
+  }
+
+  @override
+  void didUpdateWidget(BoardSide old) {
+    super.didUpdateWidget(old);
+    if (widget.preview && !old.preview) _preview();
   }
 
   void _preview({bool quiet = false}) {

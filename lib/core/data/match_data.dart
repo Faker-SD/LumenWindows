@@ -74,27 +74,8 @@ int matchKeepS(String? state, String sport) => sport == 'Tennis'
 Future<MatchData?> _fetch(MatchAsk ask) async {
   final sport = ask.sport;
   final id = ask.id;
-  http.Response? res;
-  // ESPN's site serves the same reply from a second address. For soccer the
-  // first one stalls (seen on Champions League games, November 2026), so soccer
-  // asks the second first, and each sport falls back to the other.
-  final web = _webCopy(ask.url);
-  final order = sport == 'Soccer' ? [web, ask.url] : [ask.url, web];
-  for (final url in order) {
-    final which = url == web ? "ESPN's web address" : 'the score feed';
-    try {
-      final got = await http.get(url).timeout(_timeout);
-      if (got.statusCode == 200) {
-        res = got;
-        break;
-      }
-      vlog.info('match', '$sport game $id: $which answered ${got.statusCode}');
-    } on TimeoutException {
-      vlog.info('match', '$sport game $id: $which took longer than ${_timeout.inSeconds} s');
-    } catch (_) {
-      vlog.info('match', '$sport game $id: $which could not be reached');
-    }
-  }
+  // Asked apart from this function, whose own variables go to the isolate below and must stay sendable.
+  final res = await _ask(ask);
   if (res == null) return null;
   final bytes = res.bodyBytes;
   // A game's reply can reach a megabyte, which would drop frames if read here.
@@ -107,6 +88,72 @@ Future<MatchData?> _fetch(MatchAsk ask) async {
     vlog.info('match', '$sport game $id: a reply of ${bytes.length} bytes held no stats, lineups or timeline');
   }
   return got;
+}
+
+/// The reply for a game, from whichever of ESPN's two addresses answers first.
+Future<http.Response?> _ask(MatchAsk ask) {
+  final sport = ask.sport;
+  final id = ask.id;
+  // ESPN's site serves the same reply from a second address. For soccer the first one stalls (seen on
+  // Champions League games, November 2026), so soccer asks both at once and takes the first answer; other
+  // sports ask the second only when the first is slow (3 s) or fails (the owner, 2026-12-06: it loaded
+  // "lentísimo").
+  final web = _webCopy(ask.url);
+  final order = sport == 'Soccer' ? [web, ask.url] : [ask.url, web];
+  Future<http.Response?> one(Uri url) async {
+    final which = url == web ? "ESPN's web address" : 'the score feed';
+    try {
+      final got = await http.get(url).timeout(_timeout);
+      if (got.statusCode == 200) return got;
+      vlog.info('match', '$sport game $id: $which answered ${got.statusCode}');
+    } on TimeoutException {
+      vlog.info('match', '$sport game $id: $which took longer than ${_timeout.inSeconds} s');
+    } catch (_) {
+      vlog.info('match', '$sport game $id: $which could not be reached');
+    }
+    return null;
+  }
+
+  final first = Completer<http.Response?>();
+  var going = 0;
+  var both = false;
+  void take(http.Response? r) {
+    going--;
+    if (first.isCompleted) return;
+    if (r != null || (going == 0 && both)) first.complete(r);
+  }
+
+  void start(Uri url) {
+    going++;
+    unawaited(one(url).then(take));
+  }
+
+  Timer? wait;
+  void other() {
+    wait?.cancel();
+    if (both || first.isCompleted) return;
+    both = true;
+    start(order[1]);
+  }
+
+  going++;
+  unawaited(
+    one(order[0]).then((r) {
+      if (r == null && !both) {
+        going--;
+        other();
+        return;
+      }
+      wait?.cancel();
+      take(r);
+    }),
+  );
+  if (sport == 'Soccer') {
+    other();
+  } else {
+    wait = Timer(const Duration(seconds: 3), other);
+  }
+  return first.future;
 }
 
 class _Kept {

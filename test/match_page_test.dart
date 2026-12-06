@@ -251,8 +251,9 @@ void main() {
         await t.pump();
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
         expect(asked, 2, reason: 'coming back catches up at once');
-      }, () => MockClient((_) async {
-        asked++;
+      }, () => MockClient((r) async {
+        // a soccer game asks ESPN's two addresses at once; one round counts once
+        if (r.url.host.contains('web')) asked++;
         return http.Response(jsonEncode({'header': header('in')}), 200);
       }));
       await t.pumpWidget(const SizedBox());
