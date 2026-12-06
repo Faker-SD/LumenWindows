@@ -51,7 +51,8 @@ const _orange = Color(0xFFFF6A3D);
 class _SportsBoardState extends State<SportsBoard> {
   /// 0 My Sports, 1 All Events, 2 Tables.
   int _mode = 1;
-  DateTime? _day;
+  // Today to begin with: the board has no All of days (the owner, 2026-12-06)
+  DateTime? _day = dayOnly(DateTime.now());
   bool _dayLoading = false;
   String? _sport;
   String? _picked;
@@ -191,7 +192,7 @@ class _SportsBoardState extends State<SportsBoard> {
           ],
         ),
         const SizedBox(height: 10),
-        DayBar(value: _day, onPick: _pickDay),
+        DayBar(value: _day, withAll: false, onPick: _pickDay),
         const SizedBox(height: 8),
         Wrap(
           runSpacing: 8,

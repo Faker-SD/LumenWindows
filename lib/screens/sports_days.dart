@@ -44,9 +44,12 @@ bool dayNeedsFetch(DateTime d) {
 /// any date.
 /// A date picked there shows as one more choice in the row.
 class DayBar extends StatelessWidget {
-  const DayBar({super.key, required this.value, required this.onPick});
+  const DayBar({super.key, required this.value, required this.onPick, this.withAll = true});
   final DateTime? value;
   final ValueChanged<DateTime?> onPick;
+
+  /// The days alone, Yesterday first, with no All (the board, the owner, 2026-12-06).
+  final bool withAll;
 
   Future<void> _choose(BuildContext context) async {
     final got = await showDialog<DateTime>(context: context, builder: (_) => _DayPicker(value ?? dayOnly(DateTime.now())));
@@ -56,7 +59,7 @@ class DayBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = dayOnly(DateTime.now());
-    final days = [for (var i = 0; i <= daysShown; i++) DateTime(t.year, t.month, t.day + i)];
+    final days = [for (var i = withAll ? 0 : -1; i <= daysShown; i++) DateTime(t.year, t.month, t.day + i)];
     final v = value;
     final other = v != null && !days.contains(v);
     return Padding(
@@ -65,7 +68,7 @@ class DayBar extends StatelessWidget {
         children: [
           Flexible(
             child: Strip0(
-              child: Picker0<DateTime?>(items: {null: 'All', for (final d in days) d: dayLabel(d), if (other) v: dayLabel(v)}, value: v, onPick: onPick),
+              child: Picker0<DateTime?>(items: {if (withAll) null: 'All', for (final d in days) d: dayLabel(d), if (other) v: dayLabel(v)}, value: v, onPick: onPick),
             ),
           ),
           const SizedBox(width: 8),
