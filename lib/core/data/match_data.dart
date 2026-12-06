@@ -95,9 +95,8 @@ Future<http.Response?> _ask(MatchAsk ask) {
   final sport = ask.sport;
   final id = ask.id;
   // ESPN's site serves the same reply from a second address. For soccer the first one stalls (seen on
-  // Champions League games, November 2026), so soccer asks both at once and takes the first answer; other
-  // sports ask the second only when the first is slow (3 s) or fails (the owner, 2026-12-06: it loaded
-  // "lentísimo").
+  // Champions League games, November 2026), so the second is asked when the first is slow (4 s for soccer,
+  // 3 s for others) or fails, rather than after 12 s (the owner, 2026-12-06: it loaded "lentísimo").
   final web = _webCopy(ask.url);
   final order = sport == 'Soccer' ? [web, ask.url] : [ask.url, web];
   Future<http.Response?> one(Uri url) async {
@@ -148,11 +147,9 @@ Future<http.Response?> _ask(MatchAsk ask) {
       take(r);
     }),
   );
-  if (sport == 'Soccer') {
-    other();
-  } else {
-    wait = Timer(const Duration(seconds: 3), other);
-  }
+  // the other address only when the first is slow or fails, so ESPN is asked once as a rule (it refused
+  // too many asks, the owner's log, 2026-12-06)
+  wait = Timer(Duration(seconds: sport == 'Soccer' ? 4 : 3), other);
   return first.future;
 }
 

@@ -20,7 +20,9 @@ import '../log.dart';
 // and kept; and many days are asked at the same time.
 const _standings = 'https://site.api.espn.com/apis/v2/sports';
 const _feed = 'https://site.api.espn.com/apis/site/v2/sports';
-const _keepS = 600;
+// A table changes when a game ends; asked again at most every half hour, so ESPN isn't asked too much
+// (the owner's log, 2026-12-06: ESPN answered 403 and timed out after the board asked for every league).
+const _keepS = 1800;
 const _timeout = Duration(seconds: 12);
 
 // The season's games are read a day to a request, on the days its calendar
@@ -84,6 +86,37 @@ Future<String?> _get(Uri u, String what, {bool webFirst = true, bool both = fals
 /// The table of the competition named [league]: the one kept from last time
 /// first, when there is one, then the fresh one. A null is ESPN having none
 /// or not being reached. [folder] is where tables are kept between visits.
+/// A competition's standings only, for the records under a team's name on the board: the table kept on this
+/// device when there is one, otherwise one ask for the standings, never the season's games. Kept like the table.
+final _records = <String, (int, List<TableGroup>?)>{};
+final _recordsGoing = <String, Future<List<TableGroup>?>>{};
+
+Future<List<TableGroup>?> leagueStandings(String league, String folder) {
+  final kept = _kept[league] ?? _records[league];
+  if (kept != null && nowS() - kept.$1 < _keepS) return Future.value(kept.$2);
+  return _recordsGoing[league] ??= () async {
+    try {
+      final l = leagueList.where((x) => x.name == league).firstOrNull;
+      if (l == null) return null;
+      final saved = await _Saved.open(folder, l.path);
+      var standings = saved.standings;
+      final fresh = await saved.file.exists() && DateTime.now().difference(await saved.file.lastModified()).inSeconds < _keepS;
+      if (standings == null || !fresh) {
+        final got = await _get(Uri.parse('$_standings/${l.path}/standings'), '$league standings');
+        if (got != null) standings = got;
+      }
+      if (standings == null) return null;
+      final read = await _read(standings, saved.games);
+      _records[league] = (nowS(), read);
+      return read;
+    } catch (_) {
+      return null;
+    } finally {
+      _recordsGoing.remove(league);
+    }
+  }();
+}
+
 Stream<List<TableGroup>?> leagueTable(String league, String folder) {
   final kept = _kept[league];
   if (kept != null && nowS() - kept.$1 < _keepS) return Stream.value(kept.$2);
@@ -145,7 +178,7 @@ Stream<List<TableGroup>?> _load(String league, String folder) async* {
     // The table shows as soon as the standings come, with the games already kept; the season's days
     // (dozens of asks the first time) fill its form and next games after (the owner, 2026-12-06: slow).
     final season = _season(l.path, league, today, saved);
-    final table = await _get(Uri.parse('$_standings/${l.path}/standings'), '$league standings', both: true);
+    final table = await _get(Uri.parse('$_standings/${l.path}/standings'), '$league standings');
     if (table != null) {
       saved.standings = table;
       try {

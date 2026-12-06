@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../core/brain/league_table.dart';
 import '../core/data/sports_data.dart';
 import '../core/data/table_data.dart';
 import '../core/data/team_colors.dart';
@@ -356,7 +355,8 @@ class _SportsBoardState extends State<SportsBoard> {
       teamColors(l).then((m) {
         if (mounted && m.isNotEmpty) setState(() => _colors[l] = m);
       });
-      _subs.add(leagueTable(l, context.storeOnce.supportDir).listen((groups) {
+      // the standings only, not the season's games: one ask per competition at most (ESPN refused too many)
+      leagueStandings(l, context.storeOnce.supportDir).then((groups) {
         if (!mounted || groups == null) return;
         setState(() {
           for (final gr in groups) {
@@ -365,17 +365,12 @@ class _SportsBoardState extends State<SportsBoard> {
             }
           }
         });
-      }, onError: (_) {}));
+      });
     }
   }
 
-  final _subs = <StreamSubscription<List<TableGroup>?>>[];
-
   @override
   void dispose() {
-    for (final x in _subs) {
-      x.cancel();
-    }
     _list.dispose();
     super.dispose();
   }
