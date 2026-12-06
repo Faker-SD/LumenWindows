@@ -10,6 +10,7 @@ import '../ui/look.dart';
 import '../ui/team_split.dart';
 import 'game_card.dart' show openGame;
 import 'game_preview.dart';
+import 'highlights.dart' show HighlightsCard, offersHighlights;
 import 'sports_board.dart';
 
 /// The board's right side: the game picked, large; Preview plays it here (the next channel when one won't),
@@ -92,6 +93,12 @@ class _BoardSideState extends State<BoardSide> {
               ],
             ),
           ),
+        ],
+        // a finished game: its YouTube highlights where the preview would be, played right here, the table
+        // still below (the owner, 2026-12-05)
+        if (offersHighlights(g)) ...[
+          AspectRatio(aspectRatio: 16 / 9, child: HighlightsCard(g, key: ValueKey('hl$id'))),
+          const SizedBox(height: 12),
         ],
         GestureDetector(onDoubleTap: () => openGame(context, id), child: BoardCard(g, big: true, colors: widget.colors, records: widget.records)),
         if (nets.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(6, 10, 6, 0), child: Text('On $nets', style: ts(13, c: Ink0.dim))),

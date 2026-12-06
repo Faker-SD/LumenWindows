@@ -11,10 +11,13 @@ const _orange = Color(0xFFFF6A3D);
 /// A game as the TV's board shows it: each side in its colour fading across, the crest, the score; on the right
 /// the competition's badge and name, LIVE beside the minute and a bar. A race or a golf week: one line.
 class BoardCard extends StatelessWidget {
-  const BoardCard(this.g, {super.key, this.on = false, this.big = false, this.colors = const {}, this.records = const {}});
+  const BoardCard(this.g, {super.key, this.on = false, this.big = false, this.narrow = false, this.colors = const {}, this.records = const {}});
   final Row0 g;
   final bool on;
   final bool big;
+
+  /// Two to a row: the same card, a little tighter.
+  final bool narrow;
 
   /// Teams' colours and records by name, when the feed's own rows have none.
   final Map<String, String> colors;
@@ -52,19 +55,19 @@ class BoardCard extends StatelessWidget {
       decoration: BoxDecoration(gradient: fade(teamColor((g['${side}_color'] as String?) ?? colors[name], name))),
       child: Row(
         children: [
-          TeamCrest(g['${side}_logo'] as String?, name, short: g['${side}_short'] as String?, size: big ? 54 : 48),
-          const SizedBox(width: 14),
+          TeamCrest(g['${side}_logo'] as String?, name, short: g['${side}_short'] as String?, size: big ? 54 : (narrow ? 40 : 48)),
+          SizedBox(width: narrow ? 10 : 14),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(big ? 22 : 20, w: FontWeight.w800)),
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(big ? 22 : (narrow ? 17 : 20), w: FontWeight.w800)),
                 if (rec != null) Text(rec, style: ts(13, w: FontWeight.w600, c: const Color(0xCCFFFFFF))),
               ],
             ),
           ),
-          Text(score, style: ts(big ? 36 : 32, w: FontWeight.w900)),
+          Text(score, style: ts(big ? 36 : (narrow ? 28 : 32), w: FontWeight.w900)),
         ],
       ),
     );
@@ -77,7 +80,7 @@ class BoardCard extends StatelessWidget {
     final field = g['kind'] != 'team';
     final scores = g['state'] != 'pre' && g['home_score'] != null;
     final right = SizedBox(
-      width: 176,
+      width: narrow ? 140 : 176,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
         child: Column(
@@ -86,7 +89,7 @@ class BoardCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                ?leagueBadge(league, size: 34),
+                ?leagueBadge(league, size: narrow ? 26 : 34),
                 const SizedBox(width: 8),
                 Expanded(child: Text(league, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(12, w: FontWeight.w700, c: Ink0.dim))),
               ],

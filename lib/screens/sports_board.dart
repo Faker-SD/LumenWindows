@@ -123,8 +123,11 @@ class _SportsBoardState extends State<SportsBoard> {
 
     bool keep(Row0 g) => (_sport == null || g['sport'] == _sport) && (_mode != 0 || gameKeys(g).any(p.followed.contains));
     final live = b.live.where(keep).toList()..sort(byOrder);
-    final later = [...b.later, ...b.soon].where(keep).toList()..sort(byOrder);
-    final over = b.finished.where(keep).toList()..sort(byOrder);
+    // All: what's on and what's over today, nothing still to come; that's under Today and the days after
+    // (the owner, 2026-12-05)
+    final midnight = DateTime(today.year, today.month, today.day).millisecondsSinceEpoch ~/ 1000;
+    final later = _day == null ? <Row0>[] : ([...b.later, ...b.soon].where(keep).toList()..sort(byOrder));
+    final over = b.finished.where((g) => keep(g) && (_day != null || ((g['start_at'] as int?) ?? 0) >= midnight)).toList()..sort(byOrder);
     final shown = [...live, ...later, ...over];
     final pick = shown.where((g) => g['id'] == _picked).firstOrNull ?? shown.firstOrNull;
     final leagues = {for (final g in all) '${g['league'] ?? ''}'}..remove('');
@@ -147,9 +150,9 @@ class _SportsBoardState extends State<SportsBoard> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: _card(l[i], l[i] == pick, colors)),
+                    Expanded(child: _card(l[i], l[i] == pick, colors, narrow: true)),
                     const SizedBox(width: 12),
-                    Expanded(child: i + 1 < l.length ? _card(l[i + 1], l[i + 1] == pick, colors) : const SizedBox()),
+                    Expanded(child: i + 1 < l.length ? _card(l[i + 1], l[i + 1] == pick, colors, narrow: true) : const SizedBox()),
                   ],
                 ),
             ],
@@ -243,8 +246,7 @@ class _SportsBoardState extends State<SportsBoard> {
     );
     return LayoutBuilder(
       builder: (_, box) {
-        // two a row take the whole width, so each card keeps its size (the owner, 2026-12-05)
-        if (box.maxWidth < 900 || _mode == 2 || cols == 2) return dragLeft;
+        if (box.maxWidth < 900 || _mode == 2) return dragLeft;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -279,12 +281,12 @@ class _SportsBoardState extends State<SportsBoard> {
     ),
   );
 
-  Widget _card(Row0 g, bool on, Map<String, String> colors) => Padding(
+  Widget _card(Row0 g, bool on, Map<String, String> colors, {bool narrow = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: GestureDetector(
       // a click picks it; a click on the one picked opens its page (the owner, 2026-12-05)
       onTap: () => on ? openGame(context, '${g['id']}') : setState(() => _picked = '${g['id']}'),
-      child: MouseRegion(cursor: SystemMouseCursors.click, child: BoardCard(g, on: on, colors: colors, records: _records)),
+      child: MouseRegion(cursor: SystemMouseCursors.click, child: BoardCard(g, on: on, narrow: narrow, colors: colors, records: _records)),
     ),
   );
 
