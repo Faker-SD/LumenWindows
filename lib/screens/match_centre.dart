@@ -48,6 +48,9 @@ class _MatchCentreState extends State<MatchCentre> {
   // Until the first answer, the box says it is loading rather than look empty.
   bool _asked = false;
 
+  // The last ask got no answer (the feed stalled or failed), so the box says so rather than "no stats".
+  bool _failed = false;
+
   @override
   void initState() {
     super.initState();
@@ -95,6 +98,7 @@ class _MatchCentreState extends State<MatchCentre> {
     if (!mounted) return;
     setState(() {
       _asked = true;
+      _failed = got == null;
       if (got != null) _data = got;
     });
   }
@@ -194,7 +198,15 @@ class _MatchCentreState extends State<MatchCentre> {
     final tab = tabs.containsKey(_tab) ? _tab! : tabs.keys.firstOrNull;
     // The box shows on every game page, so an empty one says why.
     final waiting = tab == null && !view.hidden;
-    final note = !_asked ? 'Loading stats and lineups…' : 'No stats or lineups for this game yet.';
+    // Why the box is empty, in plain words (the owner, 2026-12-06: a game at 85' said "no stats yet").
+    final delay = s.scoreDelayS;
+    final note = !_asked
+        ? 'Loading stats and lineups…'
+        : delay > 0 && g['state'] == 'in' && _data == null
+        ? 'Stats and lineups come ${delay >= 60 ? '${delay ~/ 60} min' : '$delay s'} behind, like the score (Settings → Delay scores).'
+        : _failed
+        ? "ESPN didn't send this game's stats this time. Lumen asks again every ${g['state'] == 'in' ? 'half minute' : 'few minutes'}."
+        : 'No stats or lineups for this game yet.';
     return AnimatedSize(
       duration: motion(context, glide),
       curve: ease,

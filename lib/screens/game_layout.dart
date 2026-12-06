@@ -133,3 +133,19 @@ class _Strip extends StatelessWidget {
   ),
   );
 }
+
+/// A short row of games under a title, the strip's small cards (the owner, 2026-12-06: "Coming up for these
+/// teams" was too big).
+Widget gameStripRow(String title, List<Row0> games, {bool hideScores = false}) => games.isEmpty
+    ? const SizedBox.shrink()
+    : Padding(
+        padding: const EdgeInsets.only(top: 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: ts(15, w: FontWeight.w800)),
+            const SizedBox(height: 10),
+            SizedBox(height: 74, child: _Strip(games, hideScores)),
+          ],
+        ),
+      );
