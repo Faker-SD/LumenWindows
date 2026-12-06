@@ -255,7 +255,7 @@ void main() {
     final router = await boot(t, before: (s) => resumeAt(s, video: 'tt9000001', at: const Duration(minutes: 23, seconds: 10), binge: 'test|1080'));
     expect(find.text('Resume from 23:10'), findsOneWidget);
     expect(find.text('Start over'), findsOneWidget);
-    expect(find.text('Played last time'), findsOneWidget);
+    expect(find.text('LAST PLAYED'), findsOneWidget);
     expect(top(t, 'Glass.Orchard.2025.1080p.WEB') < top(t, 'Glass.Orchard.2025.2160p.WEB-DL.HDR'), isTrue, reason: 'last time sits first');
     expect(find.text('Glass.Orchard.2025.1080p.WEB'), findsOneWidget, reason: 'and is not listed twice');
 
