@@ -18,6 +18,7 @@ import 'feed_search.dart';
 import 'game_addon_events.dart';
 import 'game_board.dart';
 import 'game_feeds.dart';
+import 'game_layout.dart';
 import 'game_preview.dart';
 import 'highlights.dart';
 import 'match_centre.dart';
@@ -313,9 +314,9 @@ class _GameScreenState extends State<GameScreen> {
         // On a TV the preview's keys sit in a row under the picture (game_preview.dart).
         final keysH = isTv && shown != null ? 46.0 : 0.0;
         // A set height, so the top row is measured without asking the video.
-        Widget picture() => SizedBox(
-          width: previewW,
-          height: previewH + keysH,
+        Widget picture([double? w]) => SizedBox(
+          width: w ?? previewW,
+          height: (w == null ? previewH : w * 9 / 16) + keysH,
           child: shown != null
               ? _player(s, g, shown)
               : feeds.isEmpty
@@ -418,28 +419,12 @@ class _GameScreenState extends State<GameScreen> {
             ),
           );
         }
-        // A game on, on a PC: the preview and the score stay at the top, as on a TV, and the feeds and
-        // all under them scroll, so the preview stays in sight while a feed is picked (the owner, 2026-12-02).
+        // A game on, on a PC: laid out as on Lumen's TV, the other games along the top, the preview and the
+        // score, the match's tabs under them, the channels down the right (the owner, 2026-12-05).
         if (shelf && wide) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(28, 4, 28, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(alignment: Alignment.centerLeft, child: BackKey(onTap: _back)),
-                const SizedBox(height: 6),
-                top,
-                const SizedBox(height: 18),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    padding: const EdgeInsets.only(bottom: 36),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rest),
-                  ),
-                ),
-              ],
-            ),
-          );
+          final leftW = (room - 22) * 13 / 20;
+          final next = leftW >= 900;
+          return gameTvLayout(onBack: _back, strip: [...others, ...round, ...elsewhere], picture: picture(next ? leftW * 0.6 : leftW), beside: next, board: board, centre: centre, feeds: _feedsPart(s, g, feeds, shown), scroll: _scroll);
         }
         // A scroll view of one column, not a list: a list lets go of rows that
         // scroll out of sight, which would stop the preview and cut its sound.

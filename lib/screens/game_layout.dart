@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/db.dart';
+import '../ui/art.dart';
+import '../ui/back_key.dart';
+import '../ui/look.dart';
+import 'sports_board.dart' show BoardCard;
+import 'sports_fold.dart' show leagueBadge;
+
+/// A game on, on a PC, laid out as on Lumen's TV (the owner, 2026-12-05): the other games in a strip at the
+/// top; the preview with the score beside it, and the match's tabs under them, on the left; the channels and
+/// the addons' events down the right. Only the parts under the preview scroll, so it stays in sight.
+Widget gameTvLayout({
+  required VoidCallback onBack,
+  required List<Row0> strip,
+  required Widget picture,
+  required Widget board,
+  required bool beside,
+  required Widget centre,
+  required Widget feeds,
+  ScrollController? scroll,
+}) => Padding(
+  padding: const EdgeInsets.fromLTRB(28, 4, 28, 0),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          BackKey(onTap: onBack),
+          const SizedBox(width: 14),
+          Expanded(child: SizedBox(height: 74, child: _Strip(strip))),
+        ],
+      ),
+      const SizedBox(height: 12),
+      Expanded(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 13,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // the score beside the preview where there's room, over it where there isn't
+                  if (beside)
+                    IntrinsicHeight(
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [picture, const SizedBox(width: 18), Expanded(child: board)]),
+                    )
+                  else ...[board, const SizedBox(height: 12), picture],
+                  const SizedBox(height: 14),
+                  Expanded(child: SingleChildScrollView(padding: const EdgeInsets.only(bottom: 36), child: centre)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 22),
+            Expanded(flex: 7, child: SingleChildScrollView(controller: scroll, padding: const EdgeInsets.only(bottom: 36), child: feeds)),
+          ],
+        ),
+      ),
+    ],
+  ),
+);
+
+/// The other games, side by side: competition and minute, both sides' crests, short names and score. A click
+/// opens one in this page's place.
+class _Strip extends StatelessWidget {
+  const _Strip(this.games);
+  final List<Row0> games;
+
+  @override
+  Widget build(BuildContext context) => ListView.separated(
+    scrollDirection: Axis.horizontal,
+    itemCount: games.length,
+    separatorBuilder: (_, _) => const SizedBox(width: 10),
+    itemBuilder: (_, i) {
+      final g = games[i];
+      final live = g['state'] == 'in';
+      final team = g['kind'] == 'team';
+      final scores = g['state'] != 'pre' && g['home_score'] != null;
+      String short(String side) => '${g['${side}_short'] ?? g[side] ?? ''}';
+      return Card0(
+        onTap: () => context.pushReplacement('/game/${Uri.encodeComponent('${g['id']}')}'),
+        radius: 12,
+        color: BoardCard.navy,
+        pad: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: SizedBox(
+          width: 200,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  ?leagueBadge('${g['league'] ?? ''}', size: 14),
+                  const SizedBox(width: 5),
+                  Expanded(child: Text('${g['league'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(10.5, w: FontWeight.w600, c: Ink0.dim))),
+                  Text(live ? '● ${g['clock'] ?? ''}' : BoardCard.when(g), style: ts(10.5, w: FontWeight.w800, c: live ? Ink0.live : Ink0.dim)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              if (!team)
+                Text('${g['event'] ?? g['league'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, w: FontWeight.w800))
+              else
+                Row(
+                  children: [
+                    TeamCrest(g['home_logo'] as String?, '${g['home']}', short: g['home_short'] as String?, size: 22),
+                    Expanded(
+                      child: Text(
+                        '${short('home')}  ${scores ? '${g['home_score']}–${g['away_score']}' : 'v'}  ${short('away')}',
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(13.5, w: FontWeight.w900),
+                      ),
+                    ),
+                    TeamCrest(g['away_logo'] as String?, '${g['away']}', short: g['away_short'] as String?, size: 22),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
