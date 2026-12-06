@@ -4,10 +4,10 @@ import '../core/brain/league_table.dart';
 import '../core/data/sports_data.dart';
 import '../core/data/table_data.dart';
 import '../core/db.dart';
-import '../ui/art.dart';
 import '../ui/look.dart';
 import 'game_card.dart' show openGame;
 import 'sports_board_card.dart' show BoardCard;
+import 'sports_days.dart' show dayLabel;
 
 /// Each side's next game, both of them (the owner, 2026-12-06: only Arsenal's showed for Tottenham v Arsenal):
 /// from the schedule on this device when it's there, with its day and time, else the opponent the competition's
@@ -32,46 +32,39 @@ class _NextGamesState extends State<NextGames> {
     });
   }
 
+  /// A side's next game as a game card, as on the board (the owner, 2026-12-06): from the schedule when it's
+  /// there, else built from what the table says, with "Next" for its time.
   Widget? _side(BuildContext context, String team, String? logo, List<Row0> games) {
     final game = games.where((x) => x['home'] == team || x['away'] == team).firstOrNull;
     final line = _table?.expand((gr) => gr.lines).where((l) => l.team == team).firstOrNull;
     if (game == null && line?.next == null) return null;
-    final home = game == null || game['home'] == team;
-    final opp = game == null ? line!.next! : '${home ? game['away'] : game['home']}';
-    final oppLogo = game == null ? line!.nextLogo : (home ? game['away_logo'] : game['home_logo']) as String?;
-    final when = game == null ? 'Next' : BoardCard.when(game);
-    final where = game == null ? '' : '${game['league'] ?? ''}';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Card0(
-        onTap: game == null ? null : () => openGame(context, '${game['id']}'),
-        pad: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            TeamCrest(logo, team, size: 34),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 4,
-              child: Text(team, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: FontWeight.w700)),
-            ),
-            Text(home ? 'vs' : 'at', style: ts(13, c: Ink0.dim)),
-            const SizedBox(width: 12),
-            TeamCrest(oppLogo, opp, size: 34),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 4,
-              child: Text(opp, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: FontWeight.w700)),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(when, style: ts(13.5, w: FontWeight.w700)),
-                if (where.isNotEmpty) Text(where, style: ts(12, c: Ink0.dim)),
-              ],
-            ),
-          ],
+    // its day as well as its time: a next game is rarely today
+    final Row0 shown = game != null
+        ? {...game, 'start_at': 0, 'clock': '${dayLabel(DateTime.fromMillisecondsSinceEpoch(((game['start_at'] as int?) ?? 0) * 1000))}\n${BoardCard.when(game)}'}
+        :
+        {
+          'id': '',
+          'kind': 'team',
+          'state': 'pre',
+          'league': widget.g['league'],
+          'home': team,
+          'home_logo': logo,
+          'away': line!.next,
+          'away_logo': line.nextLogo,
+          'clock': 'Next',
+        };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text("$team's next", maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, w: FontWeight.w600, c: Ink0.dim)),
         ),
-      ),
+        MouseRegion(
+          cursor: game == null ? MouseCursor.defer : SystemMouseCursors.click,
+          child: GestureDetector(onTap: game == null ? null : () => openGame(context, '${game['id']}'), child: BoardCard(shown, narrow: true)),
+        ),
+      ],
     );
   }
 
@@ -91,8 +84,14 @@ class _NextGamesState extends State<NextGames> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('Next games', style: ts(16, w: FontWeight.w800)),
-          const SizedBox(height: 10),
-          ...rows,
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, r) in rows.indexed) ...[if (i > 0) const SizedBox(width: 14), Expanded(child: r)],
+              if (rows.length == 1) const Spacer(),
+            ],
+          ),
         ],
       ),
     );

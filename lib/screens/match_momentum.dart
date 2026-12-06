@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/brain/match_model.dart';
+import '../core/db.dart';
 import '../ui/look.dart';
+import 'side_colors.dart';
 
 // Momentum is not in the feed, so it is drawn from what each side did: every
 // goal, shot and corner pushes its side's curve up (away) or down (home) for a
@@ -32,8 +34,11 @@ List<double> momentum(List<Beat> beats, {required double end, double step = 0.5,
 }
 
 class MomentumCard extends StatelessWidget {
-  const MomentumCard(this.v, {super.key, required this.finished, this.up = 'away'});
+  const MomentumCard(this.v, {super.key, required this.finished, this.up = 'away', this.g});
   final MatchData v;
+
+  /// The game, for its sides' own colours; without it, the page's gold and white.
+  final Row0? g;
   final bool finished;
 
   /// The side drawn above the line in gold: the one shown on the left.
@@ -45,9 +50,9 @@ class MomentumCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final away = v.lineups.where((l) => l.side == up).firstOrNull;
     final home = v.lineups.where((l) => l.side != up).firstOrNull;
-    // The page's own gold and white, as the possession bar beside it uses.
-    final awayColor = context.accent;
-    const homeColor = Ink0.text;
+    // each side in its own colour (side_colors.dart), the one above the line first; else the page's gold and white
+    final game = g;
+    final (awayColor, homeColor) = game == null ? (context.accent, Ink0.text) : sideColors(game);
     final last = v.beats.isEmpty ? 0.0 : v.beats.last.minute;
     final end = math.max(90.0, last.ceilToDouble());
     final curve = momentum(v.beats, end: end, up: up);

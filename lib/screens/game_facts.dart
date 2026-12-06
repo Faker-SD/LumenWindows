@@ -49,7 +49,7 @@ class _GameFactsState extends State<GameFacts> {
     if (widget.hide || v == null || v.beats.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: MomentumCard(v, finished: (v.state ?? widget.g['state']) == 'post', up: sidesInOrder(widget.g).$1),
+      child: MomentumCard(v, finished: (v.state ?? widget.g['state']) == 'post', up: sidesInOrder(widget.g).$1, g: widget.g),
     );
   }
 }

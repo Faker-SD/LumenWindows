@@ -6,8 +6,8 @@ import '../core/db.dart';
 import '../ui/look.dart';
 import 'match_momentum.dart';
 import 'match_sections.dart' show TimelinePart;
+import 'side_colors.dart';
 
-String _side(Row0 g, String side) => '${g['${side}_short'] ?? g[side] ?? ''}';
 
 /// A game's team stats: possession as one wide split bar, then each stat as
 /// the two numbers either side of its name, the better one marked. Away is on
@@ -21,12 +21,15 @@ class StatsPart extends StatelessWidget {
 
   // The side ahead gets a lit pill; level stats get none.
   Widget _value(BuildContext context, String text, bool ahead, TextAlign align) {
-    final t = Text(text, textAlign: align, style: ts(15, w: FontWeight.w600, c: ahead ? Ink0.bg : Ink0.text));
+    // the side ahead lit in its own colour (the owner, 2026-12-06)
+    final (l, r) = sideColors(g);
+    final fill = align == TextAlign.left ? l : r;
+    final t = Text(text, textAlign: align, style: ts(15, w: FontWeight.w600, c: ahead ? inkOn(fill) : Ink0.text));
     return SizedBox(
       width: 76,
       child: Align(
         alignment: align == TextAlign.left ? Alignment.centerLeft : Alignment.centerRight,
-        child: ahead ? Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: ShapeDecoration(color: Ink0.text, shape: const StadiumBorder()), child: t) : t,
+        child: ahead ? Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: ShapeDecoration(color: fill, shape: const StadiumBorder()), child: t) : t,
       ),
     );
   }
@@ -76,9 +79,9 @@ class StatsPart extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              half(_left(s), away, context.accent, Ink0.text, true),
+              half(_left(s), away, sideColors(g).$1, inkOn(sideColors(g).$1), true),
               const SizedBox(width: 3),
-              half(_right(s), 1000 - away, Ink0.text, Ink0.bg, false),
+              half(_right(s), 1000 - away, sideColors(g).$2, inkOn(sideColors(g).$2), false),
             ],
           ),
         ],
@@ -96,9 +99,10 @@ class StatsPart extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(_side(g, sidesInOrder(g).$1), style: ts(13, c: Ink0.faint)),
+              // the two crests, not their short names (the owner, 2026-12-06)
+              sideCrests(g).$1,
               Expanded(child: Text(v.statsTitle, textAlign: TextAlign.center, style: ts(16, w: FontWeight.w600))),
-              Text(_side(g, sidesInOrder(g).$2), style: ts(13, c: Ink0.faint)),
+              sideCrests(g).$2,
             ],
           ),
           const SizedBox(height: 16),
@@ -122,7 +126,7 @@ class StatsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final stats = v.stats.isEmpty ? null : StatsPart(v, g);
     if (v.beats.isEmpty) return stats ?? const SizedBox.shrink();
-    final swing = MomentumCard(v, finished: (v.state ?? g['state']) == 'post', up: sidesInOrder(g).$1);
+    final swing = MomentumCard(v, finished: (v.state ?? g['state']) == 'post', up: sidesInOrder(g).$1, g: g);
     if (stats == null) return swing;
     return LayoutBuilder(
       builder: (_, box) => box.maxWidth >= 900
@@ -153,7 +157,7 @@ class SummaryTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final timeline = v.moments.isEmpty && v.winHome.isEmpty ? null : TimelinePart(v, g);
-    final swing = v.beats.isEmpty || momentumAside ? null : MomentumCard(v, finished: (v.state ?? g['state']) == 'post', up: sidesInOrder(g).$1);
+    final swing = v.beats.isEmpty || momentumAside ? null : MomentumCard(v, finished: (v.state ?? g['state']) == 'post', up: sidesInOrder(g).$1, g: g);
     final stats = v.stats.isEmpty ? null : StatsPart(v, g);
     final right = [?swing, if (swing != null && stats != null) const SizedBox(height: 12), ?stats];
     if (timeline == null) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: right);

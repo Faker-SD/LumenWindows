@@ -4,6 +4,7 @@ import '../core/brain/match_model.dart';
 import '../core/data/sports_data.dart';
 import '../core/db.dart';
 import '../ui/look.dart';
+import 'side_colors.dart';
 
 // A soccer game's events down a centre line: the minute in a round bubble, each
 // side's events on the half the board above shows it on, home on the left. Half time splits the two halves with the score at the break.
@@ -47,7 +48,7 @@ class SoccerTimeline extends StatelessWidget {
         }
         score = '$left - $right';
       }
-      rows.add(_Event(m, score: score, onLeft: m.side == leftSide));
+      rows.add(_Event(m, score: score, onLeft: m.side == leftSide, ring: m.side == null ? null : (m.side == leftSide ? sideColors(g).$1 : sideColors(g).$2)));
     }
     if (finished && moments.isNotEmpty) rows.add(_Break('FT  $left - $right'));
     return Card0(
@@ -55,7 +56,8 @@ class SoccerTimeline extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Events', textAlign: TextAlign.center, style: ts(16, w: FontWeight.w600)),
+          // each side's crest over its half
+          Row(children: [sideCrests(g).$1, Expanded(child: Text('Events', textAlign: TextAlign.center, style: ts(16, w: FontWeight.w600))), sideCrests(g).$2]),
           const SizedBox(height: 14),
           ...rows,
         ],
@@ -81,9 +83,12 @@ class _Break extends StatelessWidget {
 }
 
 class _Event extends StatelessWidget {
-  const _Event(this.m, {this.score, required this.onLeft});
+  const _Event(this.m, {this.score, required this.onLeft, this.ring});
   final Moment m;
   final bool onLeft;
+
+  /// Its side's colour round the icon, so whose it is shows at a glance (the owner, 2026-12-06).
+  final Color? ring;
 
   /// The score after a goal, away first.
   final String? score;
@@ -92,7 +97,7 @@ class _Event extends StatelessWidget {
     width: 28,
     height: 28,
     alignment: Alignment.center,
-    decoration: const BoxDecoration(shape: BoxShape.circle, color: Ink0.raised),
+    decoration: BoxDecoration(shape: BoxShape.circle, color: Ink0.raised, border: ring == null ? null : Border.all(color: ring!, width: 2.5)),
     child: switch (m.kind) {
       'score' => const Icon(Icons.sports_soccer_rounded, size: 17, color: Ink0.text),
       'yellow' => _card(const Color(0xFFFFD60A)),
