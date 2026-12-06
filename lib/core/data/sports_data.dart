@@ -402,6 +402,19 @@ extension SportsData on Store {
   }
 
   /// Coming games for the teams in [g], soonest first.
+  /// Each team's colour in a competition, from its games on the schedule: the table's lines are painted with
+  /// it when ESPN's team list hasn't answered (the owner, 2026-12-06).
+  Map<String, String> leagueTeamColors(String league) {
+    final out = <String, String>{};
+    for (final r in sql('SELECT home, home_color, away, away_color FROM game WHERE league = ? ORDER BY start_at DESC LIMIT 400', [league])) {
+      for (final side in const ['home', 'away']) {
+        final hex = r['${side}_color'] as String?;
+        if (hex != null && hex.isNotEmpty) out.putIfAbsent('${r[side]}', () => hex);
+      }
+    }
+    return out;
+  }
+
   List<Row0> nextFor(Row0 g, {int limit = 5}) {
     final names = [g['home'], g['away']];
     return sql(

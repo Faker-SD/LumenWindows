@@ -11,7 +11,7 @@ const _orange = Color(0xFFFF6A3D);
 /// A game as the TV's board shows it: each side in its colour fading across, the crest, the score; on the right
 /// the competition's badge and name, LIVE beside the minute and a bar. A race or a golf week: one line.
 class BoardCard extends StatelessWidget {
-  const BoardCard(this.g, {super.key, this.on = false, this.big = false, this.narrow = false, this.colors = const {}, this.records = const {}});
+  const BoardCard(this.g, {super.key, this.on = false, this.big = false, this.narrow = false, this.colors = const {}, this.records = const {}, this.scorers = const {}});
   final Row0 g;
   final bool on;
   final bool big;
@@ -21,6 +21,9 @@ class BoardCard extends StatelessWidget {
 
   /// Teams' colours and records by name, when the feed's own rows have none.
   final Map<String, String> colors;
+
+  /// Who scored for each side ('home', 'away'), with the minute, under its name (the owner, 2026-12-06).
+  final Map<String, String> scorers;
   final Map<String, String> records;
 
   static const navy = Color(0xFF161A2E);
@@ -67,7 +70,14 @@ class BoardCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(big ? 22 : (narrow ? 17 : 20), w: FontWeight.w800)),
-                if (rec != null) Text(rec, style: ts(13, w: FontWeight.w600, c: const Color(0xCCFFFFFF))),
+                if (scorers[side] != null)
+                  Row(children: [
+                    const Icon(Icons.sports_soccer_rounded, size: 12, color: Color(0xDDFFFFFF)),
+                    const SizedBox(width: 5),
+                    Flexible(child: Text(scorers[side]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, w: FontWeight.w600, c: const Color(0xDDFFFFFF)))),
+                  ])
+                else if (rec != null)
+                  Text(rec, style: ts(13, w: FontWeight.w600, c: const Color(0xCCFFFFFF))),
               ],
             ),
           ),

@@ -100,9 +100,9 @@ class StatsPart extends StatelessWidget {
           Row(
             children: [
               // the two crests, not their short names (the owner, 2026-12-06)
-              sideCrests(g).$1,
+              sideCrests(g, size: 40).$1,
               Expanded(child: Text(v.statsTitle, textAlign: TextAlign.center, style: ts(16, w: FontWeight.w600))),
-              sideCrests(g).$2,
+              sideCrests(g, size: 40).$2,
             ],
           ),
           const SizedBox(height: 16),

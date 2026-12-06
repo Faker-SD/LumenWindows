@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/data/sports_data.dart';
 import '../core/data/team_colors.dart';
 import '../ui/team_split.dart';
-import 'sports_board_card.dart' show BoardCard;
 
 import '../core/brain/league_table.dart';
 import '../core/data/table_data.dart';
@@ -50,9 +50,24 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
     _paint();
   }
 
-  void _paint() => teamColors(widget.league).then((m) {
-    if (mounted && m.isNotEmpty) setState(() => _colors = m);
-  });
+  // the schedule's colours at once, ESPN's team list over them when it answers
+  void _paint() {
+    _colors = context.storeOnce.leagueTeamColors(widget.league);
+    teamColors(widget.league).then((m) {
+      if (mounted && m.isNotEmpty) setState(() => _colors = {..._colors, ...m});
+    });
+  }
+
+  /// Strong at the left, fading out to the right, as the TV's table (the owner, 2026-12-06).
+  static LinearGradient _fade(Color c0) {
+    // a white or pale side taken darker, so the white name on it still reads
+    final l = c0.computeLuminance();
+    final c = l > 0.4 ? Color.lerp(c0, const Color(0xFF1B2345), 0.45)! : (l < 0.03 ? Color.lerp(c0, const Color(0xFF8A8F98), 0.35)! : c0);
+    return LinearGradient(
+    colors: [c, c.withValues(alpha: 0.75), c.withValues(alpha: 0.25), c.withValues(alpha: 0)],
+    stops: const [0, 0.25, 0.6, 1],
+  );
+  }
 
   @override
   void didUpdateWidget(LeagueTablePart old) {
@@ -161,7 +176,7 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
       margin: hex == null ? null : const EdgeInsets.symmetric(vertical: 1.5),
       decoration: BoxDecoration(
         color: hex == null && mine ? Ink0.raised : null,
-        gradient: hex == null ? null : BoardCard.fade(teamColor(hex, l.team)),
+        gradient: hex == null ? null : _fade(teamColor(hex, l.team)),
         borderRadius: hex == null ? null : BorderRadius.circular(6),
         border: mine && hex != null
             ? Border.all(color: Colors.white, width: 1.5)

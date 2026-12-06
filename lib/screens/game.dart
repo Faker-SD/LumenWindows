@@ -28,7 +28,6 @@ import 'match_centre.dart';
 import 'player_languages.dart';
 import 'popout.dart' show leavePage;
 import 'sports.dart';
-import 'sports_board_card.dart' show BoardCard;
 import 'sports_hidden.dart' show menuAt;
 
 const _sideW = 340.0;
@@ -444,7 +443,7 @@ class _GameScreenState extends State<GameScreen> {
           final next = leftW >= 860;
           final w = next ? (leftW * 0.6 < leftW - 460 ? leftW * 0.6 : leftW - 460) : leftW;
           final pic = shelf ? picture(w) : SizedBox(width: w, height: w * 9 / 16, child: clips ? HighlightsCard(g) : DecoratedBox(decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(22))));
-          return gameTvLayout(onBack: _back, hideScores: s.hideScores, strip: [...others, ...round, ...elsewhere], picture: pic, beside: next, board: hide ? board : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [BoardCard(g, big: true), GameFacts(g, key: ValueKey('f${widget.id}'), hide: hide)]), centre: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [TvStart(child: MatchCentre(g, key: ValueKey(widget.id), hide: hide, hideOthers: s.hideScores, momentumAside: true)), if (g['kind'] == 'team') ...[if (!spoils) NextGames(g, key: ValueKey('n${widget.id}'))] else gameStripRow(comingTitle, coming, hideScores: s.hideScores)]), feeds: _channelsPart(s, g, shelf ? feeds : _load(s, g), shown), scroll: _scroll);
+          return gameTvLayout(onBack: _back, hideScores: s.hideScores, strip: [...others, ...round, ...elsewhere], picture: pic, beside: next, board: hide ? board : GameFacts(g, key: ValueKey('f${widget.id}')), centre: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [TvStart(child: MatchCentre(g, key: ValueKey(widget.id), hide: hide, hideOthers: s.hideScores, momentumAside: true)), if (g['kind'] == 'team') ...[if (!spoils) NextGames(g, key: ValueKey('n${widget.id}'))] else gameStripRow(comingTitle, coming, hideScores: s.hideScores)]), feeds: _channelsPart(s, g, shelf ? feeds : _load(s, g), shown), scroll: _scroll);
         }
         // A scroll view of one column, not a list: a list lets go of rows that
         // scroll out of sight, which would stop the preview and cut its sound.

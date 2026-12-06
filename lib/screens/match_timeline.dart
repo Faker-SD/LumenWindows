@@ -57,7 +57,7 @@ class SoccerTimeline extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // each side's crest over its half
-          Row(children: [sideCrests(g).$1, Expanded(child: Text('Events', textAlign: TextAlign.center, style: ts(16, w: FontWeight.w600))), sideCrests(g).$2]),
+          Row(children: [sideCrests(g, size: 40).$1, Expanded(child: Text('Events', textAlign: TextAlign.center, style: ts(16, w: FontWeight.w600))), sideCrests(g, size: 40).$2]),
           const SizedBox(height: 14),
           ...rows,
         ],
