@@ -45,9 +45,9 @@ String _day(DateTime d) => '${d.year}${'${d.month}'.padLeft(2, '0')}${'${d.day}'
 // standings better, so that is asked first and the feed after it. A day's
 // games go to the feed first: its reply carries the season's calendar, and
 // the web address's may not (seen November 2026).
-Future<String?> _get(Uri u, String what, {bool webFirst = true}) async {
+Future<String?> _get(Uri u, String what, {bool webFirst = true, bool both = false}) async {
   final web = u.replace(host: 'site.web.api.espn.com', queryParameters: {...u.queryParameters, 'region': 'us', 'lang': 'en'});
-  for (final url in webFirst ? [web, u] : [u, web]) {
+  Future<String?> one(Uri url) async {
     try {
       final got = await http.get(url).timeout(_timeout);
       if (got.statusCode == 200) return utf8.decode(got.bodyBytes, allowMalformed: true);
@@ -57,6 +57,26 @@ Future<String?> _get(Uri u, String what, {bool webFirst = true}) async {
     } catch (_) {
       vlog.info('table', '$what could not be reached');
     }
+    return null;
+  }
+
+  // both addresses at once, the first answer taken: one of them stalls at times (the owner, 2026-12-06)
+  if (both) {
+    final first = Completer<String?>();
+    var left = 2;
+    for (final url in [web, u]) {
+      unawaited(
+        one(url).then((r) {
+          left--;
+          if (!first.isCompleted && (r != null || left == 0)) first.complete(r);
+        }),
+      );
+    }
+    return first.future;
+  }
+  for (final url in webFirst ? [web, u] : [u, web]) {
+    final got = await one(url);
+    if (got != null) return got;
   }
   return null;
 }
@@ -122,8 +142,23 @@ Stream<List<TableGroup>?> _load(String league, String folder) async* {
     }
     final now = DateTime.now().toUtc();
     final today = _day(now);
-    final (table, fresh) = await (_get(Uri.parse('$_standings/${l.path}/standings'), '$league standings'), _season(l.path, league, today, saved)).wait;
-    if (table != null) saved.standings = table;
+    // The table shows as soon as the standings come, with the games already kept; the season's days
+    // (dozens of asks the first time) fill its form and next games after (the owner, 2026-12-06: slow).
+    final season = _season(l.path, league, today, saved);
+    final table = await _get(Uri.parse('$_standings/${l.path}/standings'), '$league standings', both: true);
+    if (table != null) {
+      saved.standings = table;
+      try {
+        final first = await _read(table, saved.games);
+        if (first != null) {
+          _kept[league] = (nowS(), first);
+          yield first;
+        }
+      } catch (_) {
+        // read again below, with the season
+      }
+    }
+    final fresh = await season;
     saved.days.addAll(fresh);
     final standings = saved.standings;
     List<TableGroup>? got;

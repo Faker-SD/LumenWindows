@@ -13,11 +13,14 @@ import 'sports_board.dart';
 /// The board's right side: the game picked, large; Preview plays it here (the next channel when one won't),
 /// Watch opens its page; where it's on; and its table, short, in the teams' colours, the two sides marked.
 class BoardSide extends StatefulWidget {
-  const BoardSide({super.key, required this.game, required this.colors, this.records = const {}, this.preview = false});
+  const BoardSide({super.key, required this.game, required this.colors, this.records = const {}, this.preview = false, this.onStop});
   final Row0 game;
 
   /// Start its preview: the game was held down (the owner, 2026-12-06: a click only picks it).
   final bool preview;
+
+  /// The preview stopped here, so the board forgets it.
+  final VoidCallback? onStop;
   final Map<String, String> records;
 
   /// Each team's colour by its name, from the day's games.
@@ -77,7 +80,10 @@ class _BoardSideState extends State<BoardSide> {
                 f[_at].id,
                 key: ValueKey(f[_at].id),
                 onFull: (_) => openGame(context, id),
-                onClose: () => setState(() => _previewing = false),
+                onClose: () {
+                  setState(() => _previewing = false);
+                  widget.onStop?.call();
+                },
                 onFailed: () => setState(() {
                   if (_at + 1 < f.length && _at < 5) {
                     _at++;
@@ -120,7 +126,12 @@ class _BoardSideState extends State<BoardSide> {
             ),
             const SizedBox(width: 10),
             OutlinedButton.icon(
-              onPressed: _previewing ? () => setState(() => _previewing = false) : () => _preview(),
+              onPressed: _previewing
+                  ? () {
+                      setState(() => _previewing = false);
+                      widget.onStop?.call();
+                    }
+                  : () => _preview(),
               icon: Icon(_previewing ? Icons.stop_rounded : Icons.picture_in_picture_alt_rounded),
               label: Text(_previewing ? 'Stop' : 'Preview'),
               style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18)),

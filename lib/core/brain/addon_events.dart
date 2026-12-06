@@ -44,20 +44,29 @@ bool eventIsGame(String event, {required String home, required String away, Stri
   final hw = h.split(' ').toSet(), aw = a.split(' ').toSet();
   final both = hw.intersection(aw);
   bool named(String full, Set<String> words, String short) {
+    final mine = full.split(' ');
+    final tokens = t.trim().split(' ');
+    // "Manchester City" isn't Manchester United, "Los Angeles Clippers" isn't the Lakers: a word of the name's
+    // start counts when what follows it is the name's next word, a short tag ("BK", "04") or the end
+    bool after(String n, String next) {
+      final i = mine.indexOf(n);
+      if (_shared.contains(next) && !words.contains(next)) return false;
+      return i < 0 || i == mine.length - 1 || next == mine[i + 1] || next.length <= 3 || _between.contains(next);
+    }
+
     bool hit(String n) {
-      var at = t.indexOf(' $n ');
-      while (at >= 0) {
-        final rest = t.substring(at + n.length + 2).split(' ');
-        final next = rest.isEmpty ? '' : rest.first;
-        // "Manchester City" isn't Manchester United, "Los Angeles Clippers" isn't the Lakers: a word of the
-        // name's start counts when what follows it is the name's next word, a short tag ("BK", "04") or the end
-        final mine = full.split(' ');
-        final i = mine.indexOf(n);
-        final ok = _shared.contains(next) && !words.contains(next)
-            ? false
-            : i < 0 || i == mine.length - 1 || next == mine[i + 1] || next.length <= 3 || _between.contains(next);
-        if (ok) return true;
-        at = t.indexOf(' $n ', at + 1);
+      if (n.contains(' ')) {
+        var at = t.indexOf(' $n ');
+        while (at >= 0) {
+          final rest = t.substring(at + n.length + 2).split(' ');
+          if (after(n, rest.isEmpty ? '' : rest.first)) return true;
+          at = t.indexOf(' $n ', at + 1);
+        }
+        return false;
+      }
+      // one word, or one spelled a little apart: "Rennes" for Rennais, "Brest" for Brestois (the owner, 2026-12-06)
+      for (var j = 0; j < tokens.length; j++) {
+        if ((tokens[j] == n || _near(n, tokens[j])) && after(n, j + 1 < tokens.length ? tokens[j + 1] : '')) return true;
       }
       return false;
     }
@@ -73,6 +82,17 @@ bool eventIsGame(String event, {required String home, required String away, Stri
   }
 
   return named(h, hw, homeShort) && named(a, aw, awayShort);
+}
+
+/// Two spellings of one name: the same start, four letters or more and most of the shorter word.
+bool _near(String a, String b) {
+  if (a.length < 4 || b.length < 4) return false;
+  var k = 0;
+  while (k < a.length && k < b.length && a[k] == b[k]) {
+    k++;
+  }
+  final short = a.length < b.length ? a.length : b.length;
+  return k >= 4 && k * 10 >= short * 6;
 }
 
 /// Words between the two sides of an event's name.
@@ -99,4 +119,4 @@ const _otherNames = {
   'sheffield wednesday': ['wednesday'],
 };
 
-const _shared = {'united', 'city', 'town', 'county', 'club', 'real', 'athletic', 'sporting', 'rovers', 'wanderers', 'albion', 'state', 'america', 'football'};
+const _shared = {'united', 'city', 'town', 'county', 'club', 'real', 'athletic', 'sporting', 'rovers', 'wanderers', 'albion', 'state', 'america', 'football', 'stade', 'olympique', 'racing'};

@@ -16,6 +16,9 @@ void main() {
     expect(m('Man Utd v Wolves', 'Manchester United', 'Wolverhampton Wanderers'), isTrue);
     expect(m('Warriors vs Lakers', 'Golden State Warriors', 'Los Angeles Lakers'), isTrue);
     expect(m('PSG - Marseille', 'Paris Saint-Germain', 'Marseille'), isTrue);
+    expect(m('Stade Rennes vs Brest', 'Stade Rennais', 'Stade Brestois 29'), isTrue);
+    expect(m('Rennais v Brest', 'Stade Rennais', 'Brest'), isTrue);
+    expect(m('Lyon vs Nice', 'Olympique Lyonnais', 'OGC Nice'), isTrue);
   });
 
   test('and not another game', () {
@@ -24,6 +27,8 @@ void main() {
     expect(m('Real Sociedad vs Getafe', 'Real Madrid', 'Getafe'), isFalse, reason: 'a shared word alone and one side is not enough');
     expect(m('Manchester United vs Manchester City', 'Manchester United', 'Arsenal'), isFalse);
     expect(m('Lakers vs Celtics', 'Los Angeles Lakers', 'Golden State Warriors'), isFalse);
+    expect(m('Stade Rennes vs Lens', 'Stade Rennais', 'Stade Brestois 29'), isFalse);
+    expect(m('Stade de Reims vs Brest', 'Stade Rennais', 'Stade Brestois 29'), isFalse);
     expect(m('Los Angeles Clippers vs Golden State Warriors', 'Los Angeles Lakers', 'Golden State Warriors'), isFalse);
   });
 }

@@ -250,7 +250,7 @@ class _SportsBoardState extends State<SportsBoard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(flex: 11, child: dragLeft),
-            Expanded(flex: 9, child: pick == null ? const SizedBox() : BoardSide(key: ValueKey(pick['id']), game: pick, colors: colors, records: _records, preview: _previewId == pick['id'])),
+            Expanded(flex: 9, child: pick == null ? const SizedBox() : BoardSide(key: ValueKey(pick['id']), game: pick, colors: colors, records: _records, preview: _previewId == pick['id'], onStop: () => setState(() => _previewId = null))),
           ],
         );
       },
@@ -285,8 +285,15 @@ class _SportsBoardState extends State<SportsBoard> {
     child: GestureDetector(
       // a click picks it (its table and details at the right), a double click opens its page, holding it
       // down previews it (the owner, 2026-12-06)
-      onTap: () => setState(() => _picked = '${g['id']}'),
-      onDoubleTap: () => openGame(context, '${g['id']}'),
+      // another game picked ends the preview: it comes back only when held down again (the owner, 2026-12-06)
+      onTap: () => setState(() {
+        if (_previewId != g['id']) _previewId = null;
+        _picked = '${g['id']}';
+      }),
+      onDoubleTap: () {
+        setState(() => _previewId = null);
+        openGame(context, '${g['id']}');
+      },
       onLongPress: () => setState(() => _picked = _previewId = '${g['id']}'),
       child: MouseRegion(cursor: SystemMouseCursors.click, child: BoardCard(g, on: on, narrow: narrow, colors: colors, records: _records)),
     ),
@@ -323,7 +330,10 @@ class _SportsBoardState extends State<SportsBoard> {
     }
     if (to == null) return KeyEventResult.ignored;
     to = to.clamp(0, _order.length - 1);
-    setState(() => _picked = '${_order[to!]['id']}');
+    setState(() {
+      _previewId = null;
+      _picked = '${_order[to!]['id']}';
+    });
     // kept in sight, roughly by its place in the list
     if (_list.hasClients) {
       final rows = two ? to ~/ 2 : to;
