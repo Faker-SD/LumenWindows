@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'page_search.dart';
+import 'sports_board.dart' show sportsLookPref;
 import 'sports_competitions.dart';
 import 'sports_refresh.dart';
 
@@ -28,6 +29,7 @@ class SportsHeader extends StatefulWidget {
     required this.onFavorites,
     required this.onHideSports,
     required this.onArrange,
+    this.onLook,
   });
   final TextEditingController find;
   final ValueChanged<String> onSearch;
@@ -41,6 +43,9 @@ class SportsHeader extends StatefulWidget {
   final VoidCallback onFavorites;
   final VoidCallback onHideSports;
   final VoidCallback onArrange;
+
+  /// The board, as on Lumen's TV and phone (the owner, 2026-12-05).
+  final VoidCallback? onLook;
 
   @override
   State<SportsHeader> createState() => _SportsHeaderState();
@@ -149,6 +154,8 @@ class _SportsHeaderState extends State<SportsHeader> {
                     ? Tag('Customize', icon: Icons.tune_rounded, onTap: () => _menu(c, _customize))
                     : _round(Icons.tune_rounded, 'Customize', () => _menu(c, _customize), on: widget.hidden > 0),
               ),
+              const SizedBox(width: 8),
+              _round(Icons.swap_horiz_rounded, 'The new look', widget.onLook ?? () => context.storeOnce.setPref(sportsLookPref, 'board')),
             ],
           );
         },

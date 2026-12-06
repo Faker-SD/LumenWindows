@@ -53,7 +53,7 @@ import 'screens/settings.dart';
 import 'screens/whats_changed.dart';
 import 'screens/settings_about.dart';
 import 'screens/side_edit.dart';
-import 'screens/sports.dart';
+import 'screens/sports_board.dart' show SportsTab;
 import 'screens/tv_shell.dart';
 import 'screens/update_prompt.dart';
 import 'screens/watch/watch_player.dart' show watchWindow;
@@ -324,7 +324,7 @@ final _router = GoRouter(
           ('/guide', const GuideScreen()),
           ('/movies', const MediaScreen(kind: 'movie')),
           ('/series', const MediaScreen(kind: 'series')),
-          ('/sports', const SportsScreen()),
+          ('/sports', const SportsTab()),
           ('/saved', const SavedScreen()),
           ('/recordings', const CapturesScreen()),
           ('/settings', const PinGate(child: SettingsScreen())),
