@@ -17,6 +17,7 @@ import '../ui/tv.dart' show TvMenu, TvStart;
 import 'feed_search.dart';
 import 'game_addon_events.dart';
 import 'game_board.dart';
+import 'game_channels.dart';
 import 'game_feeds.dart';
 import 'game_layout.dart';
 import 'game_preview.dart';
@@ -25,6 +26,7 @@ import 'match_centre.dart';
 import 'player_languages.dart';
 import 'popout.dart' show leavePage;
 import 'sports.dart';
+import 'sports_board_card.dart' show BoardCard;
 import 'sports_hidden.dart' show menuAt;
 
 const _sideW = 340.0;
@@ -268,6 +270,17 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  /// The channels as on the TV: one list, with sort, languages, Recheck and Add-on (game_channels.dart).
+  Widget _channelsPart(Store s, Row0 g, List<Feed> feeds, Feed? shown) => GameChannels(
+    feeds: feeds,
+    finding: _feeds == null,
+    row: (f, _) => _dragged(s, g, f, feeds, _row(s, g, f, shown)),
+    onRecheck: () => setState(_kept.stale),
+    addons: GameAddonEvents(g, onOpen: () => _preview(null)),
+    search: FeedSearch(row: (f) => _row(s, g, f, shown), onFound: (found) => setState(() => _found = found)),
+    removed: RemovedFeedsBar(onChanged: () => setState(_kept.stale), league: '${g['league'] ?? ''}'),
+  );
+
   @override
   Widget build(BuildContext context) {
     final s = context.store;
@@ -424,7 +437,7 @@ class _GameScreenState extends State<GameScreen> {
         if (shelf && wide) {
           final leftW = (room - 22) * 13 / 20;
           final next = leftW >= 900;
-          return gameTvLayout(onBack: _back, strip: [...others, ...round, ...elsewhere], picture: picture(next ? leftW * 0.6 : leftW), beside: next, board: board, centre: centre, feeds: _feedsPart(s, g, feeds, shown), scroll: _scroll);
+          return gameTvLayout(onBack: _back, strip: [...others, ...round, ...elsewhere], picture: picture(next ? leftW * 0.6 : leftW), beside: next, board: hide ? board : BoardCard(g, big: true), centre: centre, feeds: _channelsPart(s, g, feeds, shown), scroll: _scroll);
         }
         // A scroll view of one column, not a list: a list lets go of rows that
         // scroll out of sight, which would stop the preview and cut its sound.

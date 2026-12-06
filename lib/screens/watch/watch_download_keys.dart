@@ -38,11 +38,11 @@ void startDownload(BuildContext context, MetaPreview m, {MetaVideo? v, WatchStre
   _tell(context, 'Downloading ${_what(m, v)}.');
 }
 
-// At the top right, and gone by itself, on any page (the owner's ask, 2026-11-10).
+// At the top, small, and gone by itself, on any page (the owner's ask, 2026-11-10).
 void _tell(BuildContext context, String text) {
-  final where = context.mounted ? Downloader.of(context.storeOnce).root : null;
+  // short, one line; the folder it saves to is on the Downloads page a click away
   final router = GoRouter.maybeOf(context);
-  tellTopRight(context, text.startsWith('Downloading') && where != null ? '$text  ·  Saving to $where' : text, onOpen: () => router?.push(watchDownloadsPath));
+  tellTopRight(context, text, onOpen: router == null ? null : () => router.push(watchDownloadsPath));
 }
 
 /// The episodes of [m] that are out, in order, optionally one season's and

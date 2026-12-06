@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/data/settings_data.dart' show sizeText;
 import '../../core/data/watch_download_data.dart';
@@ -63,38 +64,58 @@ class DownloadProgress extends StatelessWidget {
 OverlayEntry? _toast;
 Timer? _toastEnd;
 
-/// A word at the top right for a few seconds, such as where a download goes.
-/// It leaves by itself, on any page (the owner's ask, 2026-11-10).
+/// A small pop at the top, in the middle, for a few seconds: what's downloading and a way to it. A click goes
+/// straight to Downloads (the owner, 2026-12-05: smaller and nicer than the old box at the right).
 void tellTopRight(BuildContext context, String text, {VoidCallback? onOpen}) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   _toastEnd?.cancel();
   _toast?.remove();
+  final going = text.startsWith('Downloading');
+  // the app's own router, from the top layer, when the page's isn't in reach
+  final router = GoRouter.maybeOf(overlay.context);
   final entry = _toast = OverlayEntry(
     builder: (_) => Positioned(
-      top: 44,
-      right: 24,
-      child: Material(
-        color: Ink0.raised,
-        elevation: 12,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () {
-            _drop();
-            onOpen?.call();
-          },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.download_rounded, size: 20, color: W0.accent),
-                  const SizedBox(width: 12),
-                  Flexible(child: Text(text, style: ts(14.5, w: FontWeight.w600))),
-                ],
+      top: 18,
+      left: 0,
+      right: 0,
+      child: Center(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          builder: (_, t, child) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, (1 - t) * -14), child: child)),
+          child: Material(
+            color: const Color(0xF21C1F2B),
+            elevation: 10,
+            shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: () {
+                _drop();
+                (onOpen ?? () => router?.push('/watch/downloads'))();
+              },
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 7, 16, 7),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFF6A3D)),
+                        child: Icon(going ? Icons.downloading_rounded : Icons.download_done_rounded, size: 17, color: Colors.white),
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, w: FontWeight.w700))),
+                      const SizedBox(width: 10),
+                      Text('View', style: ts(12.5, w: FontWeight.w800, c: const Color(0xFFFF8A65))),
+                      const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFFF8A65)),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -103,7 +124,7 @@ void tellTopRight(BuildContext context, String text, {VoidCallback? onOpen}) {
     ),
   );
   overlay.insert(entry);
-  _toastEnd = Timer(const Duration(seconds: 5), _drop);
+  _toastEnd = Timer(const Duration(seconds: 4), _drop);
 }
 
 void _drop() {
