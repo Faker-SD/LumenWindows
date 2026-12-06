@@ -210,11 +210,14 @@ class MiniBoardCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0x59FFFFFF)),
           ),
-          child: Row(
+          // the sides' colours to the card's top and bottom edges (the owner, 2026-12-06)
+          child: IntrinsicHeight(
+            child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(child: Column(mainAxisSize: MainAxisSize.min, children: [_side('home', scores), _side('away', scores)])),
               SizedBox(
-                width: 86,
+                width: 104,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Column(
@@ -226,13 +229,14 @@ class MiniBoardCard extends StatelessWidget {
                         live ? '● ${g['clock'] ?? ''}' : BoardCard.when(g),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: ts(12, w: FontWeight.w800, c: live ? Ink0.live : Ink0.dim),
+                        style: ts(15, w: FontWeight.w800, c: live ? Ink0.live : Ink0.dim),
                       ),
                     ],
                   ),
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),
