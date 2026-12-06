@@ -434,10 +434,13 @@ class _GameScreenState extends State<GameScreen> {
         }
         // A game on, on a PC: laid out as on Lumen's TV, the other games along the top, the preview and the
         // score, the match's tabs under them, the channels down the right (the owner, 2026-12-05).
-        if (shelf && wide) {
+        // A finished one the same, its highlights where the preview goes, the games on now first along the top.
+        if (wide) {
           final leftW = (room - 22) * 13 / 20;
           final next = leftW >= 900;
-          return gameTvLayout(onBack: _back, strip: [...others, ...round, ...elsewhere], picture: picture(next ? leftW * 0.6 : leftW), beside: next, board: hide ? board : BoardCard(g, big: true), centre: centre, feeds: _channelsPart(s, g, feeds, shown), scroll: _scroll);
+          final w = next ? leftW * 0.6 : leftW;
+          final pic = shelf ? picture(w) : SizedBox(width: w, height: w * 9 / 16, child: clips ? HighlightsCard(g) : DecoratedBox(decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(22))));
+          return gameTvLayout(onBack: _back, strip: [...others, ...round, ...elsewhere], picture: pic, beside: next, board: hide ? board : BoardCard(g, big: true), centre: centre, feeds: _channelsPart(s, g, shelf ? feeds : _load(s, g), shown), scroll: _scroll);
         }
         // A scroll view of one column, not a list: a list lets go of rows that
         // scroll out of sight, which would stop the preview and cut its sound.

@@ -19,7 +19,6 @@ import 'sports_board_side.dart';
 import 'sports_board_card.dart';
 import 'sports_board_edit.dart';
 import 'sports_days.dart';
-import 'sports_refresh.dart';
 
 export 'sports_board_card.dart';
 

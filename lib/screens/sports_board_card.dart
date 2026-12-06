@@ -25,7 +25,11 @@ class BoardCard extends StatelessWidget {
 
   static const navy = Color(0xFF161A2E);
 
-  static LinearGradient fade(Color c) => LinearGradient(colors: [Color.lerp(c, navy, 0.08)!, Color.lerp(c, navy, 0.5)!, Color.lerp(c, navy, 0.88)!]);
+  // a white or pale side is taken darker, so its white name still reads (the owner's photos, 2026-12-05)
+  static LinearGradient fade(Color c0) {
+    final c = c0.computeLuminance() > 0.4 ? Color.lerp(c0, navy, 0.5)! : c0;
+    return LinearGradient(colors: [Color.lerp(c, navy, 0.08)!, Color.lerp(c, navy, 0.5)!, Color.lerp(c, navy, 0.88)!]);
+  }
 
   static double pct(Row0 g) {
     final c = '${g['clock'] ?? ''}';
@@ -89,7 +93,7 @@ class BoardCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                ?leagueBadge(league, size: narrow ? 26 : 34),
+                ?leagueBadge(league, size: narrow ? 38 : 48),
                 const SizedBox(width: 8),
                 Expanded(child: Text(league, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(12, w: FontWeight.w700, c: Ink0.dim))),
               ],
@@ -125,7 +129,7 @@ class BoardCard extends StatelessWidget {
             decoration: BoxDecoration(gradient: fade(const Color(0xFF3A3F6A))),
             child: Row(
               children: [
-                ?leagueBadge(league, size: 44),
+                ?leagueBadge(league, size: 56),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(

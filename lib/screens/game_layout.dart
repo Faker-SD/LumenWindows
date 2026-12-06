@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -45,7 +46,7 @@ Widget gameTvLayout({
                   // the score beside the preview where there's room, over it where there isn't
                   if (beside)
                     IntrinsicHeight(
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [picture, const SizedBox(width: 18), Expanded(child: board)]),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [picture, const SizedBox(width: 18), Expanded(child: Center(child: board))]),
                     )
                   else ...[board, const SizedBox(height: 12), picture],
                   const SizedBox(height: 14),
@@ -69,7 +70,10 @@ class _Strip extends StatelessWidget {
   final List<Row0> games;
 
   @override
-  Widget build(BuildContext context) => ListView.separated(
+  // pulled sideways with the mouse as well as the wheel (the owner, 2026-12-05)
+  Widget build(BuildContext context) => ScrollConfiguration(
+    behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {PointerDeviceKind.mouse, PointerDeviceKind.touch, PointerDeviceKind.trackpad}),
+    child: ListView.separated(
     scrollDirection: Axis.horizontal,
     itemCount: games.length,
     separatorBuilder: (_, _) => const SizedBox(width: 10),
@@ -92,7 +96,7 @@ class _Strip extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  ?leagueBadge('${g['league'] ?? ''}', size: 14),
+                  ?leagueBadge('${g['league'] ?? ''}', size: 20),
                   const SizedBox(width: 5),
                   Expanded(child: Text('${g['league'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(10.5, w: FontWeight.w600, c: Ink0.dim))),
                   Text(live ? '● ${g['clock'] ?? ''}' : BoardCard.when(g), style: ts(10.5, w: FontWeight.w800, c: live ? Ink0.live : Ink0.dim)),
@@ -122,5 +126,6 @@ class _Strip extends StatelessWidget {
         ),
       );
     },
+  ),
   );
 }
