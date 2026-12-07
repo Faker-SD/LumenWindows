@@ -276,6 +276,8 @@ class _GameScreenState extends State<GameScreen> {
   /// The channels as on the TV: one list, with sort, languages, Recheck and Add-on (game_channels.dart).
   Widget _channelsPart(Store s, Row0 g, List<Feed> feeds, Feed? shown) => GameChannels(
     feeds: feeds,
+    home: '${g['home'] ?? ''}',
+    away: '${g['away'] ?? ''}',
     finding: _feeds == null,
     none: NoFeed(g),
     row: (f, _) => _dragged(s, g, f, feeds, _row(s, g, f, shown)),

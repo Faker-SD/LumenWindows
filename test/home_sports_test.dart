@@ -304,7 +304,7 @@ void main() {
       }))!;
       await t.pumpWidget(app(s, const GameScreen(id: 'live')));
       await t.pump();
-      expect(find.text('CHANNELS'), findsOneWidget, reason: 'one list of channels, as on the TV (the owner, 2026-12-05)');
+      expect(find.byWidgetPredicate((w) => w is Text && (w.data == 'CHANNELS' || w.data == 'THIS GAME')), findsWidgets, reason: 'the channels in their groups (the owner, 2026-12-06)');
       expect(t.getTopLeft(find.text('Preview').first).dx, lessThan(t.getTopLeft(find.descendant(of: find.byType(BoardCard), matching: find.text('Los Angeles Lakers')).first).dx), reason: 'the preview sits left of the score');
       expect(find.byTooltip('Watch full screen'), findsNothing, reason: 'the best feed waits a moment before it plays');
       await t.pump(previewDelay);

@@ -6,6 +6,7 @@ import '../core/db.dart';
 import '../ui/look.dart';
 import '../ui/reorder.dart';
 import '../ui/tv.dart' show isTv;
+import 'feed_title.dart';
 import 'flag_logo.dart';
 import 'game_card.dart' show CertaintyChip;
 
@@ -116,40 +117,92 @@ class BestFeed extends StatelessWidget {
   );
 }
 
-/// Pressing the row watches; its Preview plays it at the top of the page instead.
+/// Pressing the row watches; its Preview plays it at the top of the page instead. As the phone's (the owner,
+/// 2026-12-06): the logo in a dark rounded square, a short name over where it comes from, no HD / SD; the one
+/// previewing in orange with a bar at its edge and moving bars.
 class FeedRow extends StatelessWidget {
   const FeedRow(this.f, {super.key, required this.previewing, required this.onWatch, required this.onPreview});
   final Feed f;
   final bool previewing;
   final VoidCallback onWatch;
   final VoidCallback onPreview;
+  static const _orange = Color(0xFFFF6A3D);
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Card0(
-      onTap: onWatch,
-      pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      child: Row(
-        children: [
-          FlagLogo.of(context, Logo0(f.logo, f.title, size: 40), f.id),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(f.quality == null ? f.title : '${f.title}  ${f.quality!.toUpperCase()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: FontWeight.w500)),
-                Text(f.why, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, c: Ink0.dim)),
-              ],
-            ),
+  Widget build(BuildContext context) {
+    final (title, from) = feedTitle(f.title);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Card0(
+        onTap: onWatch,
+        color: previewing ? const Color(0x24FF6A3D) : Ink0.panel,
+        pad: EdgeInsets.zero,
+        child: Container(
+          decoration: BoxDecoration(border: Border(left: BorderSide(color: previewing ? _orange : Colors.transparent, width: 4))),
+          padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(color: const Color(0xFF0E0E10), borderRadius: BorderRadius.circular(11), border: Border.all(color: Colors.white10)),
+                child: FlagLogo.of(context, Logo0(f.logo, title, size: 36), f.id),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: FontWeight.w700, c: previewing ? _orange : Ink0.text))),
+                      if (previewing) const Padding(padding: EdgeInsets.only(left: 8), child: PlayingBars()),
+                    ]),
+                    Text(from.isEmpty ? f.why : from, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, c: Ink0.dim)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Tag(previewing ? 'Previewing' : 'Preview', on: previewing, icon: previewing ? Icons.stop_rounded : Icons.picture_in_picture_alt_rounded, onTap: onPreview),
+              const SizedBox(width: 10),
+              const Icon(Icons.play_arrow_rounded, size: 21, color: Ink0.dim),
+            ],
           ),
-          const SizedBox(width: 10),
-          CertaintyChip(f),
-          const SizedBox(width: 10),
-          Tag(previewing ? 'Previewing' : 'Preview', on: previewing, icon: previewing ? Icons.stop_rounded : Icons.picture_in_picture_alt_rounded, onTap: onPreview),
-          const SizedBox(width: 10),
-          const Icon(Icons.play_arrow_rounded, size: 21, color: Ink0.dim),
-        ],
+        ),
       ),
+    );
+  }
+}
+
+/// The moving bars by the channel playing.
+class PlayingBars extends StatefulWidget {
+  const PlayingBars({super.key});
+  @override
+  State<PlayingBars> createState() => _PlayingBarsState();
+}
+
+class _PlayingBarsState extends State<PlayingBars> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: c,
+    builder: (_, _) => Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final (k, ph) in const [0.0, 0.45, 0.8].indexed)
+          Container(
+            width: 3,
+            height: 4 + 10 * ((c.value + ph) % 1.0),
+            margin: EdgeInsets.only(left: k == 0 ? 0 : 2),
+            decoration: BoxDecoration(color: FeedRow._orange, borderRadius: BorderRadius.circular(1.5)),
+          ),
+      ],
     ),
   );
 }

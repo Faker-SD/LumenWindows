@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../core/brain/finder.dart';
 import '../ui/look.dart';
+import 'feed_title.dart';
 import 'player_languages.dart' show feedLanguages;
 
 /// A game's channels down the right of its page, as on Lumen's TV (the owner, 2026-12-05): every channel in one
 /// list under CHANNELS, no Best feed card on top; keys to sort them, keep one language, look again, and show the
 /// addons' events for the game.
 class GameChannels extends StatefulWidget {
-  const GameChannels({super.key, required this.feeds, required this.row, required this.onRecheck, required this.addons, required this.search, required this.removed, this.none, this.finding = false});
+  const GameChannels({super.key, required this.feeds, required this.row, required this.onRecheck, required this.addons, required this.search, required this.removed, this.none, this.finding = false, this.home = '', this.away = ''});
+
+  /// The two sides, to put the game's own streams first under THIS GAME.
+  final String home, away;
   final List<Feed> feeds;
   final Widget Function(Feed f, List<Feed> order) row;
   final VoidCallback onRecheck;
@@ -36,12 +40,24 @@ class _GameChannelsState extends State<GameChannels> {
     child: Card0(
       onTap: onTap,
       radius: 18,
-      color: on ? const Color(0xFFFF6A3D) : Ink0.panel,
+      color: on ? const Color(0x2EFF6A3D) : Ink0.panel,
+      edge: on ? const Color(0xFFFF6A3D) : null,
       pad: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [Icon(icon, size: 16), const SizedBox(width: 6), Text(label, style: ts(12.5, w: FontWeight.w700))],
       ),
+    ),
+  );
+
+  Widget _head(String t, int n) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+    child: Row(
+      children: [
+        Text(t, style: ts(12, w: FontWeight.w900, c: const Color(0xFFFF6A3D)).copyWith(letterSpacing: 1.4)),
+        const SizedBox(width: 8),
+        Text('$n', style: ts(12, w: FontWeight.w700, c: Ink0.faint)),
+      ],
     ),
   );
 
@@ -69,14 +85,8 @@ class _GameChannelsState extends State<GameChannels> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Text('CHANNELS', style: ts(13, w: FontWeight.w800).copyWith(letterSpacing: 0.8)),
-            const SizedBox(width: 8),
-            Text('${list.length}', style: ts(12.5, c: Ink0.dim)),
-          ],
-        ),
-        const SizedBox(height: 10),
+
+        if (widget.feeds.isEmpty) _head('CHANNELS', 0),
         Wrap(
           children: [
             Builder(
@@ -101,7 +111,16 @@ class _GameChannelsState extends State<GameChannels> {
         if (widget.feeds.isEmpty && !widget.finding && widget.none != null)
           widget.none!
         else if (widget.feeds.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(widget.finding ? 'Finding channels for this game.' : 'None of your channels carries this game yet.', style: ts(14, c: Ink0.dim))),
-        for (final f in list.take(40)) widget.row(f, list),
+        // two groups, as the phone's (the owner, 2026-12-06): the game's own streams, then the channels
+        ...(() {
+          final shown = list.take(40).toList();
+          final game = [for (final f in shown) if (isGameFeed(f.title, widget.home, widget.away)) f];
+          final chans = [for (final f in shown) if (!game.contains(f)) f];
+          return [
+            if (game.isNotEmpty) ...[_head('THIS GAME', game.length), for (final f in game) widget.row(f, list)],
+            if (chans.isNotEmpty) ...[_head('CHANNELS', chans.length), for (final f in chans) widget.row(f, list)],
+          ];
+        })(),
         widget.search,
         widget.removed,
       ],

@@ -120,7 +120,8 @@ void main() {
       }
       expect(t.takeException(), isNull);
       expect(find.byType(ErrorWidget), findsNothing);
-      expect(find.text('CHANNELS'), findsOneWidget);
+      // the channels in two groups, the game's own streams first (the owner, 2026-12-06)
+      expect(find.byWidgetPredicate((w) => w is Text && (w.data == 'CHANNELS' || w.data == 'THIS GAME')), findsWidgets);
       expect(find.text('Recheck'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
       s.dispose();
