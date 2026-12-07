@@ -123,7 +123,10 @@ class _SportsBoardState extends State<SportsBoard> {
     }
 
     final his = <String>{...p.followed};
-    final sorter = boardSorter(boardSort(s), byOrder, (g) => gameKeys(g).any(his.contains));
+    final chosen = boardSorter(boardSort(s), byOrder, (g) => gameKeys(g).any(his.contains));
+    // a team followed: its games first, whatever the sort (the owner, 2026-12-07: My Sports taken off)
+    bool mine(Row0 g) => gameKeys(g).any(his.contains);
+    int sorter(Row0 a, Row0 b) => mine(a) != mine(b) ? (mine(a) ? -1 : 1) : chosen(a, b);
     bool keep(Row0 g) => (_sport == null || g['sport'] == _sport) && (_mode != 0 || gameKeys(g).any(p.followed.contains));
     final live = b.live.where(keep).toList()..sort(sorter);
     // All: what's on and what's over today, nothing still to come; that's under Today and the days after
@@ -193,7 +196,6 @@ class _SportsBoardState extends State<SportsBoard> {
         Wrap(
           runSpacing: 8,
           children: [
-            _chip('My Sports', _mode == 0, () => setState(() => _mode = 0), icon: Icons.star_outline_rounded),
             _chip('All Events', _mode == 1, () => setState(() => _mode = 1), icon: Icons.calendar_today_rounded, count: b.live.length),
             _chip('Tables', _mode == 2, () => setState(() => _mode = 2), icon: Icons.emoji_events_outlined),
           ],
