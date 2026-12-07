@@ -274,6 +274,16 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
           fit: StackFit.expand,
           children: [
             t.engine.player.view(),
+            // opening, or another source picked: a spinner over the last picture rather than a still one (the owner,
+            // 2026-12-07); one that won't play says so
+            ListenableBuilder(
+              listenable: Listenable.merge([t.engine.status, t.engine.failed]),
+              builder: (_, _) => t.engine.failed.value
+                  ? Center(child: Text('This source won\'t play. Right click: Other sources', style: ts(13, w: FontWeight.w700)))
+                  : t.engine.status.value == null
+                  ? const SizedBox.shrink()
+                  : const ColoredBox(color: Color(0x66000000), child: Center(child: CircularProgressIndicator(color: _orange, strokeWidth: 3))),
+            ),
             if (_chrome)
               Positioned(
                 left: 8,
