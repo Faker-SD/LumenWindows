@@ -96,7 +96,12 @@ class WatchTracks extends ChangeNotifier {
     }
     if (_subsDone) return;
     final c = chooseSubtitle(
-      embedded: [for (final t in _d.subtitles) (t.id, t.lang)],
+      // the film's own (built in) first, always (the owner, 2026-12-07): one not saying its language says it in its
+      // title ("English SDH"); a forced one (signs only) after the full ones
+      embedded: [
+        for (final t in [..._d.subtitles.where((t) => !_forced(t)), ..._d.subtitles.where(_forced)])
+          (t.id, (t.lang == null || t.lang!.isEmpty || t.lang == 'und') ? languageInTitle(t.title ?? t.label) : t.lang),
+      ],
       addon: addon,
       addonDone: addonDone,
       show: _s.watchPref(showSubtitlesPref(showId)),
@@ -116,6 +121,8 @@ class WatchTracks extends ChangeNotifier {
         break;
     }
   }
+
+  static bool _forced(WTrack t) => '${t.title ?? ''} ${t.label}'.toLowerCase().contains('forced');
 
   void pickAudio(String id) {
     _audioDone = true;

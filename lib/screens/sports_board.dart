@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'sports_board_sort.dart';
 import 'addon_multi.dart';
 import '../core/data/sports_data.dart';
 import '../core/data/table_data.dart';
@@ -121,13 +122,15 @@ class _SportsBoardState extends State<SportsBoard> {
       return ((a['start_at'] as int?) ?? 0).compareTo((c['start_at'] as int?) ?? 0);
     }
 
+    final his = <String>{...p.followed};
+    final sorter = boardSorter(boardSort(s), byOrder, (g) => gameKeys(g).any(his.contains));
     bool keep(Row0 g) => (_sport == null || g['sport'] == _sport) && (_mode != 0 || gameKeys(g).any(p.followed.contains));
-    final live = b.live.where(keep).toList()..sort(byOrder);
+    final live = b.live.where(keep).toList()..sort(sorter);
     // All: what's on and what's over today, nothing still to come; that's under Today and the days after
     // (the owner, 2026-12-05)
     final midnight = DateTime(today.year, today.month, today.day).millisecondsSinceEpoch ~/ 1000;
-    final later = _day == null ? <Row0>[] : ([...b.later, ...b.soon].where(keep).toList()..sort(byOrder));
-    final over = b.finished.where((g) => keep(g) && (_day != null || ((g['start_at'] as int?) ?? 0) >= midnight)).toList()..sort(byOrder);
+    final later = _day == null ? <Row0>[] : ([...b.later, ...b.soon].where(keep).toList()..sort(sorter));
+    final over = b.finished.where((g) => keep(g) && (_day != null || ((g['start_at'] as int?) ?? 0) >= midnight)).toList()..sort(sorter);
     final shown = [...live, ...later, ...over];
     final pick = shown.where((g) => g['id'] == _picked).firstOrNull ?? shown.firstOrNull;
     final leagues = {for (final g in all) '${g['league'] ?? ''}'}..remove('');
@@ -213,16 +216,25 @@ class _SportsBoardState extends State<SportsBoard> {
           ],
         ),
         const SizedBox(height: 10),
-        Card0(
-          onTap: () => showBoardLeagues(context),
-          radius: 14,
-          pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          child: Row(
-            children: [
-              Expanded(child: Text('Showing ${leagues.length} leagues', style: ts(13, c: Ink0.dim))),
-              Text('Edit League List ›', style: ts(13, w: FontWeight.w800, c: const Color(0xFF5CC8FF))),
-            ],
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Card0(
+                onTap: () => showBoardLeagues(context),
+                radius: 14,
+                pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('Showing ${leagues.length} leagues', style: ts(13, c: Ink0.dim))),
+                    Text('Edit League List ›', style: ts(13, w: FontWeight.w800, c: const Color(0xFF5CC8FF))),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            // Sort, as the phone's and the TV's (the owner, 2026-12-07)
+            BoardSortKey(store: s, changed: () => setState(() {})),
+          ],
         ),
         if (_dayLoading) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
         if (_mode == 2)
