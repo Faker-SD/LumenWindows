@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'addon_multi.dart';
 import '../core/data/sports_data.dart';
 import '../core/data/table_data.dart';
 import '../core/data/team_colors.dart';
@@ -164,6 +165,9 @@ class _SportsBoardState extends State<SportsBoard> {
           children: [
             Text('Sports', style: titleStyle),
             const Spacer(),
+            // Multi for the addons' games, as the phone's (the owner, 2026-12-06)
+            AddonMultiKey(before: () => setState(() => _previewId = null)),
+            const SizedBox(width: 6),
             Tooltip(
               message: cols == 2 ? 'One game a row' : 'Two games a row',
               child: Card0(
