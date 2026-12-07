@@ -84,7 +84,11 @@ extension PlayExtras on Store {
   set autoNextEpisode(bool v) => _flagTo('auto_next', v);
 
   /// After this many episodes in a row with no press, Vesper asks if anyone is still watching. Zero is never.
-  int get stillWatchingAfter => int.tryParse(pref('addons.still') ?? '') ?? 3;
+  /// On by default after one (someone asleep: the owner, 2026-12-07).
+  int get stillWatchingAfter => int.tryParse(pref('addons.still') ?? '') ?? 1;
+
+  /// Whether to stop and ask now, after [quiet] episodes in a row with no press.
+  bool stillAsk(int quiet) => stillWatchingAfter > 0 && quiet >= stillWatchingAfter;
   set stillWatchingAfter(int v) => setPref('addons.still', '$v');
 
   // Films.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/data/play_data.dart' show pictureZooms;
+import '../core/data/play_extras_data.dart' show PlayExtras;
 import '../core/data/player_prefs.dart';
 import '../core/data/subtitle_data.dart';
 import '../core/data/watch_data.dart';
@@ -47,6 +48,12 @@ class PlaybackSection extends StatelessWidget {
         Group0(
           children: [
             _flip(s, 'Auto-play next episode', 'When an episode ends, the next one starts. Turn it off to choose each time.', autoNextPref),
+            // Someone asleep: it stops and asks (the owner, 2026-12-07).
+            SettingLine(
+              'Are you still watching?',
+              note: 'After episodes start on their own with nothing pressed, Lumen stops and asks before the next one.',
+              trailing: ListStepper<int>(values: const [0, 1, 2, 3], value: s.stillWatchingAfter.clamp(0, 3), label: (n) => n == 0 ? 'Off' : 'After $n', onPick: (v) => s.stillWatchingAfter = v),
+            ),
             _flip(s, 'Next episode button', 'Shows the next episode over the last seconds of this one, so you can skip the credits.', nextButtonPref),
           ],
         ),

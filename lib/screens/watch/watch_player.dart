@@ -24,6 +24,7 @@ import '../../core/data/skip_data.dart';
 import '../../core/data/subtitle_data.dart';
 import '../../core/data/watch_look_data.dart' show WAccent, WatchLookData;
 import '../../core/data/watch_progress_data.dart';
+import '../../core/data/play_extras_data.dart' show PlayExtras;
 import '../../core/downloads/downloader.dart' show canDownload;
 import '../../core/engine_types.dart' show BufferSize;
 import '../../core/knobs.dart';
@@ -52,7 +53,8 @@ import 'watch_player_panels.dart';
 import 'watch_go.dart' show watchPickPath, watchPlayPath;
 import 'watch_loading.dart';
 import 'watch_player_tracks.dart';
-import 'watch_popout_keys.dart';
+import 'watch_popout_keys.dart';
+
 import '../space_key.dart';
 
 part 'watch_player_episodes.dart';
@@ -78,7 +80,7 @@ bool _handFull = false;
 double? _handVolume;
 
 /// Episodes played to their end in a row with no key or mouse press. At
-/// [stillWatchingAfter], the player asks before starting the next.
+/// [PlayExtras.stillWatchingAfter], the player asks before starting the next.
 int watchQuietEpisodes = 0;
 
 /// The Movies & Shows player. It opens straight at [WatchPlayArgs.from], keeps

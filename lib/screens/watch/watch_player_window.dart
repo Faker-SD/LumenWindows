@@ -196,7 +196,7 @@ class _WindowOut {
     final n = next;
     if (n == null || nextOff) return false;
     if (!touched) watchQuietEpisodes++;
-    if (watchQuietEpisodes >= stillWatchingAfter) return false;
+    if (s.stillAsk(watchQuietEpisodes)) return false;
     final list = await _streamsFor(n);
     final pick = pickNext(args.stream, list);
     if (pick == null) return false;

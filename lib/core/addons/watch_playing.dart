@@ -106,8 +106,6 @@ SkipSpot? skipAt(List<WatchChapter> chapters, Duration position, Duration length
   return null;
 }
 
-/// Episodes in a row with no key or mouse press before Vesper asks "Still watching?".
-const stillWatchingAfter = 3;
 
 /// The year to show from an addon's release info, such as "2026-" or "2019–2022".
 String? yearOf(String? releaseInfo) => releaseInfo == null ? null : RegExp(r'\d{4}').firstMatch(releaseInfo)?[0];

@@ -214,7 +214,7 @@ class _WatchPopOut extends ChangeNotifier implements PopOutGuest {
     final n = next;
     if (n == null || nextOff) return _finish();
     if (!touched) watchQuietEpisodes++;
-    if (watchQuietEpisodes >= stillWatchingAfter) return _finish();
+    if (s.stillAsk(watchQuietEpisodes)) return _finish();
     _moving = true;
     final list = await _streamsFor(n);
     if (_gone) return;

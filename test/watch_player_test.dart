@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
+import 'package:vesper/core/data/play_extras_data.dart' show PlayExtras;
 import 'package:vesper/core/addons/skip_times.dart';
 import 'package:vesper/core/addons/streams.dart';
 import 'package:vesper/core/addons/stremio.dart';
@@ -175,7 +176,8 @@ void main() {
       final s = quietStore(p.join(dir.path, 'v.db'), dir.path);
       await s.addAddon('https://streams.example.test/k/manifest.json');
       if (withSubs) await s.addAddon('https://subs.example.test/manifest.json');
-      for (final e in prefs.entries) {
+      // These tests count three quiet episodes; the default of one has its own test.
+      for (final e in {'addons.still': '3', ...prefs}.entries) {
         e.key.startsWith('watch.') ? s.setWatchPref(e.key, e.value) : s.setPref(e.key, e.value);
       }
       return s;
@@ -942,6 +944,19 @@ void main() {
     expect(decks, hasLength(2));
     expect(decks.last.opens.single.$1, 'https://cdn.example.test/e2-a');
     expect(watchQuietEpisodes, 0);
+  });
+
+  testWidgets('by default it asks after one episode that started by itself with nothing pressed', (t) async {
+    watchQuietEpisodes = 0;
+    await boot(t, args(), prefs: {'addons.still': ''});
+    expect(store.stillWatchingAfter, 1);
+    final d = decks.single..play(_pct(0.995), _len);
+    await t.pump(const Duration(seconds: 1));
+    await _settle(t);
+    d.end();
+    await _settle(t);
+    expect(find.text('Still watching?'), findsOneWidget);
+    expect(decks, hasLength(1), reason: 'the next episode waits');
   });
 
   testWidgets('Stop on Still watching leaves the player', (t) async {

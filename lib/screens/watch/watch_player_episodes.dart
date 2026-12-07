@@ -8,7 +8,7 @@ extension _Episodes on _WatchPlayerState {
     _save();
     if (_next == null || _nextOff) return _poke();
     if (!_touched) watchQuietEpisodes++;
-    if (watchQuietEpisodes < stillWatchingAfter) return unawaited(_playNext());
+    if (!_s.stillAsk(watchQuietEpisodes)) return unawaited(_playNext());
     _update(() {
       _asking = true;
       _card = false;
