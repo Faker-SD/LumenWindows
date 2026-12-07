@@ -173,7 +173,8 @@ extension _View on _WatchPlayerState {
                           top: isTv ? 70 : 110,
                           child: WatchStatsBox(deck: _d),
                         ),
-                      if (skip != null && !_pauseScreen)
+                      // under an open panel, not on it (the owner, 2026-12-07)
+                      if (skip != null && !_pauseScreen && _panel == WPanel.none)
                         Positioned(
                           left: isTv ? 0 : 56,
                           bottom: isTv ? 150 : 180,

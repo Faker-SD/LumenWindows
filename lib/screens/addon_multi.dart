@@ -36,11 +36,13 @@ class AddonMultiKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: 'Multi: several games at once',
+    // as the other keys at rest, orange under the mouse (the owner, 2026-12-07: too strong)
     child: Material(
-      color: _orange,
-      shape: const CircleBorder(),
+      color: Ink0.panel,
+      shape: const CircleBorder(side: BorderSide(color: Color(0x33FFFFFF))),
       child: InkWell(
         customBorder: const CircleBorder(),
+        hoverColor: _orange,
         onTap: () {
           before?.call();
           Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const AddonMultiScreen()));
