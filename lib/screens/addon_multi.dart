@@ -18,6 +18,7 @@ import 'sports_days.dart' show dayOnly;
 
 const _orange = Color(0xFFFF6A3D);
 const _most = 4;
+const _stackedPref = 'multi.stacked';
 
 class _Tile {
   _Tile(this.label, this.url) : engine = Engine(muted: true, tile: true);
@@ -89,7 +90,8 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
   /// The games on now; one picked: its addon's best stream not in yet plays here.
   Future<void> _add() async {
     final s = context.storeOnce;
-    final live = s.dayBoard(dayOnly(DateTime.now())).live;
+    // a game in already isn't offered again (the owner, 2026-12-07)
+    final live = [for (final x in s.dayBoard(dayOnly(DateTime.now())).live) if (!_tiles.any((t) => t.label == '${x['home'] ?? ''} v ${x['away'] ?? ''}')) x];
     final g = await showDialog<Row0>(
       context: context,
       builder: (c) => AlertDialog(
@@ -136,6 +138,7 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     }
     if (!mounted) return;
     if (url == null) return _say('Your addons have nothing for $name.');
+    if (_tiles.any((t) => t.label == name) || _tiles.length >= _most) return;
     final t = _Tile(name, url);
     setState(() {
       _tiles.add(t);
@@ -206,6 +209,31 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     );
   }
 
+  /// Two one above the other (kept); off where there's no store (a test).
+  bool get _stacked {
+    try {
+      return context.storeOnce.pref(_stackedPref) == '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Widget _key(IconData i, String text, VoidCallback tap) => Material(
+    color: const Color(0xCC000000),
+    shape: StadiumBorder(side: BorderSide(color: _orange.withValues(alpha: 0.7))),
+    child: InkWell(
+      customBorder: const StadiumBorder(),
+      onTap: tap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [Icon(i, size: 16, color: _orange), const SizedBox(width: 6), Text(text, style: ts(13, w: FontWeight.w800))],
+        ),
+      ),
+    ),
+  );
+
   Widget _place() => _tiles.length >= _most
       ? const SizedBox.shrink()
       : GestureDetector(
@@ -236,10 +264,15 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     final Widget grid;
     if (_big != null && _big! < n) {
       grid = _tile(_big!);
-    } else if (n <= 1) {
-      grid = Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: n == 1 ? _tile(0) : _place()), Expanded(child: _place())]);
+    } else if (n <= 2) {
+      // two places: side by side, or one above the other (the owner, 2026-12-07); a third from Add a game at the top
+      final stacked = _stacked;
+      grid = Flex(
+        direction: stacked ? Axis.vertical : Axis.horizontal,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [Expanded(child: n > 0 ? _tile(0) : _place()), Expanded(child: n > 1 ? _tile(1) : _place())],
+      );
     } else {
-      // two in: the other two places below say + Add a game
       grid = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -262,9 +295,30 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
               child: IconButton(tooltip: 'Back', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back_rounded)),
             ),
           ),
+          if (_big == null)
+            Positioned(
+              top: 12,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (n >= 2 && n < _most) _key(Icons.add_rounded, 'Add a game', _add),
+                    if (n <= 2) ...[
+                      const SizedBox(width: 8),
+                      _key(_stacked ? Icons.view_column_rounded : Icons.view_agenda_rounded, _stacked ? 'Side by side' : 'One above the other', () {
+                        context.storeOnce.setPref(_stackedPref, _stacked ? '0' : '1');
+                        setState(() {});
+                      }),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           Positioned(
             right: 12,
-            top: 12,
+            bottom: 12,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(18)),
