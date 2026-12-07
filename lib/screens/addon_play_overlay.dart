@@ -17,6 +17,7 @@ import '../core/store.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
 import 'addon_player_sheets.dart' show addonSubtitleTitles, languageName;
+import 'addon_multi_keys.dart' show MultiStart, openAddonMulti, liveKind;
 import 'addon_streams_board.dart';
 
 /// Over Vesper's own player while a film or episode from the addons plays.
@@ -524,7 +525,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
             bottom: 0,
             right: 0,
             width: 640,
-            child: FocusScope(autofocus: isTv, child: PlayerSources(item: m, type: _type, id: v?.id ?? m.id, subtitle: v == null ? '' : 'S${v.season} E${v.episode}', now: _stream, onPick: _switchTo, onClose: () => setState(() => _panel = null))),
+            child: FocusScope(autofocus: isTv, child: PlayerSources(item: m, type: _type, id: v?.id ?? m.id, subtitle: v == null ? '' : 'S${v.season} E${v.episode}', now: _stream, onPick: _switchTo, onClose: () => setState(() => _panel = null),
+              onMulti: liveKind(_type) ? (st) => openAddonMulti(context, MultiStart(m.name, st.url, _type, v?.id ?? m.id)) : null)),
           ),
       ],
     );

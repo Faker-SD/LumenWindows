@@ -10,51 +10,36 @@ import '../core/db.dart';
 import '../core/engine.dart';
 import '../core/store.dart';
 import '../ui/look.dart';
+import 'addon_multi_keys.dart';
 import 'sports_days.dart' show dayOnly;
 
 // Multi for the addons' games, as the phone's (the owner, 2026-12-06): Sports' round orange key opens it with two
 // places saying + Add a game; one pressed lists the games on now, and the one picked plays its addon's best stream.
-// Up to four; one has the sound (click), one fills it (double click), right click reloads or takes one out.
+// Up to four; one has the sound (click), one fills it (double click), right click changes its source, reloads or
+// takes one out. Also opened from a player's Multi key or a source's Multi, with that game in (the owner, 2026-12-07).
 
 const _orange = Color(0xFFFF6A3D);
 const _most = 4;
 const _stackedPref = 'multi.stacked';
 
 class _Tile {
-  _Tile(this.label, this.url) : engine = Engine(muted: true, tile: true);
+  _Tile(this.label, this.url, this.type, this.id) : engine = Engine(muted: true, tile: true);
   final String label;
-  final String url;
+
+  /// Changed by Other sources, its place kept.
+  String url;
+
+  /// The addon title it came from, so its other streams can be asked for.
+  final String type, id;
   final Engine engine;
-}
-
-/// The round orange key at the top of Sports.
-class AddonMultiKey extends StatelessWidget {
-  const AddonMultiKey({super.key, this.before});
-
-  /// Told first, so a preview lets go of its stream.
-  final VoidCallback? before;
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: 'Multi: several games at once',
-    // as the other keys at rest, orange under the mouse (the owner, 2026-12-07: too strong)
-    child: Material(
-      color: Ink0.panel,
-      shape: const CircleBorder(side: BorderSide(color: Color(0x33FFFFFF))),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        hoverColor: _orange,
-        onTap: () {
-          before?.call();
-          Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const AddonMultiScreen()));
-        },
-        child: const SizedBox(width: 38, height: 38, child: Icon(Icons.grid_view_rounded, size: 19, color: Colors.white)),
-      ),
-    ),
-  );
+  void play({bool fresh = false}) => unawaited(engine.play(Playable(url, true, label), fresh: fresh));
 }
 
 class AddonMultiScreen extends StatefulWidget {
-  const AddonMultiScreen({super.key});
+  const AddonMultiScreen({super.key, this.first});
+
+  /// In from the start: the game a player or a source handed over.
+  final MultiStart? first;
   @override
   State<AddonMultiScreen> createState() => _AddonMultiScreenState();
 }
@@ -75,6 +60,12 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
   void initState() {
     super.initState();
     _wake();
+    final f = widget.first;
+    if (f != null) {
+      final t = _Tile(f.label, f.url, f.type, f.id);
+      _tiles.add(t);
+      t.play();
+    }
   }
 
   void _wake() {
@@ -152,6 +143,7 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
       awayShort: '${g['away_short'] ?? ''}',
     );
     String? url;
+    var type = '', id = '';
     for (final e in evs) {
       final got = <WatchStream>[];
       await s.loadStreams(e.meta.type, e.meta.id, (groups) {
@@ -162,6 +154,7 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
       for (final w in got) {
         if (w.playable && !w.needsTorrent && !w.junk && !_tiles.any((t) => t.url == w.url)) {
           url = w.url;
+          (type, id) = (e.meta.type, e.meta.id);
           break;
         }
       }
@@ -170,7 +163,7 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     if (!mounted) return;
     if (url == null) return _say('Your addons have nothing for $name.');
     if (_tiles.any((t) => t.label == name) || _tiles.length >= _most) return;
-    final t = _Tile(name, url);
+    final t = _Tile(name, url, type, id);
     setState(() {
       _tiles.add(t);
       if (_tiles.length == 1) _sound = 0;
@@ -185,13 +178,15 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
       context: context,
       position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
       items: const [
+        PopupMenuItem(value: 'sources', child: Text('Other sources')),
         PopupMenuItem(value: 'reload', child: Text('Reload')),
         PopupMenuItem(value: 'out', child: Text('Take out of Multi')),
       ],
     );
     if (!mounted || k >= _tiles.length) return;
     final t = _tiles[k];
-    if (pick == 'reload') unawaited(t.engine.play(Playable(t.url, true, t.label), fresh: true));
+    if (pick == 'reload') t.play(fresh: true);
+    if (pick == 'sources') await _otherSources(t);
     if (pick == 'out') {
       setState(() {
         _tiles.removeAt(k);
@@ -201,6 +196,61 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
       _volumes();
       unawaited(t.engine.dispose());
     }
+  }
+
+  /// The game's other streams: the one picked plays in its place (the owner, 2026-12-07: a bad one couldn't be
+  /// changed).
+  Future<void> _otherSources(_Tile t) async {
+    if (t.type.isEmpty) return _say('No other source for this game.');
+    final s = context.storeOnce;
+    _say('Finding its sources…');
+    final got = <WatchStream>[];
+    await s.loadStreams(t.type, t.id, (groups) {
+      got
+        ..clear()
+        ..addAll([for (final gr in groups) ...gr.streams]);
+    });
+    if (!mounted) return;
+    final l = [
+      for (final w in got)
+        if (w.playable && !w.needsTorrent && !w.junk && w.url != t.url && !_tiles.any((x) => x.url == w.url)) w,
+    ];
+    if (l.isEmpty) return _say('No other source for this game.');
+    setState(() => _note = null);
+    final w = await showDialog<WatchStream>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: Ink0.panel,
+        title: Text(
+          'Other sources · ${t.label}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: ts(18, w: FontWeight.w800),
+        ),
+        content: SizedBox(
+          width: 520,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final w in l)
+                ListTile(
+                  title: Text(w.label.isEmpty ? w.addonName : w.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(
+                    w.lines.join('  '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(12.5, c: Ink0.dim),
+                  ),
+                  onTap: () => Navigator.pop(c, w),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (w == null || !mounted || !_tiles.contains(t)) return;
+    t.url = w.url!;
+    t.play(fresh: true);
   }
 
   Widget _tile(int k) {

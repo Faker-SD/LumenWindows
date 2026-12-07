@@ -10,6 +10,7 @@ import '../core/data/stream_badges.dart';
 import '../core/sources/stremio.dart';
 import '../ui/look.dart';
 import '../ui/net_image.dart';
+import 'addon_multi_keys.dart' show MultiChip;
 
 const _gold = Color(0xFFFF6A3D);
 
@@ -29,7 +30,11 @@ class StreamsBoard extends StatefulWidget {
     required this.onClose,
     this.now,
     this.heading = 'Sources',
+    this.onMulti,
   });
+
+  /// Something live: a Multi key on each stream (the owner, 2026-12-07).
+  final ValueChanged<AddonStream>? onMulti;
   final String heading;
   final String title;
   final String subtitle;
@@ -124,7 +129,10 @@ class _StreamsBoardState extends State<StreamsBoard> {
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(30, 18, 24, 8),
-                children: [_chip('All', pick == null, () => setState(() => _addon = null)), for (final a in addons) _chip(a, pick == a, () => setState(() => _addon = a))],
+                children: [
+                  _chip('All', pick == null, () => setState(() => _addon = null)),
+                  for (final a in addons) _chip(a, pick == a, () => setState(() => _addon = a)),
+                ],
               ),
             ),
           const SizedBox(height: 12),
@@ -144,13 +152,25 @@ class _StreamsBoardState extends State<StreamsBoard> {
             child: shown.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.all(30),
-                    child: widget.done ? Text('No stream found. Your stream addon, such as AIOStreams, may still be searching: press Reload in a moment.', style: ts(15, c: Ink0.dim)) : const SizedBox(),
+                    child: widget.done
+                        ? Text(
+                            'No stream found. Your stream addon, such as AIOStreams, may still be searching: press Reload in a moment.',
+                            style: ts(15, c: Ink0.dim),
+                          )
+                        : const SizedBox(),
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
                     itemCount: shown.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (_, i) => StreamCard(shown[i], rules: rules, details: s.streamDetails, on: shown[i].stream.url == widget.now, onTap: () => widget.onPick(shown[i].stream)),
+                    itemBuilder: (_, i) => StreamCard(
+                      shown[i],
+                      rules: rules,
+                      details: s.streamDetails,
+                      on: shown[i].stream.url == widget.now,
+                      onTap: () => widget.onPick(shown[i].stream),
+                      multi: widget.onMulti == null ? null : MultiChip(onTap: () => widget.onMulti!(shown[i].stream)),
+                    ),
                   ),
           ),
         ],
@@ -161,7 +181,10 @@ class _StreamsBoardState extends State<StreamsBoard> {
 
 /// One stream: its name, its detail lines and its badges.
 class StreamCard extends StatelessWidget {
-  const StreamCard(this.f, {super.key, required this.rules, required this.details, required this.on, required this.onTap});
+  const StreamCard(this.f, {super.key, required this.rules, required this.details, required this.on, required this.onTap, this.multi});
+
+  /// Multi's key, on the right.
+  final Widget? multi;
   final FoundStream f;
   final List<BadgeRule> rules;
   final bool details;
@@ -223,6 +246,7 @@ class StreamCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (multi case final m?) Padding(padding: const EdgeInsets.only(left: 8), child: m),
               if (on)
                 const Padding(
                   padding: EdgeInsets.only(left: 8),
@@ -244,7 +268,10 @@ class Badge0 extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = b.color;
     if (b.label.startsWith('SIZE ')) {
-      return Text(b.label, style: ts(11.5, w: FontWeight.w800, c: Ink0.dim));
+      return Text(
+        b.label,
+        style: ts(11.5, w: FontWeight.w800, c: Ink0.dim),
+      );
     }
     final word = Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -317,9 +344,15 @@ class _BadgesSettingState extends State<BadgesSetting> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(own ? 'Your own badges are in use, before Lumen\'s.' : 'Your own badges: a JSON file\'s path, a web address to one, or the JSON itself.', style: ts(13.5, c: Ink0.dim)),
+              Text(
+                own ? 'Your own badges are in use, before Lumen\'s.' : 'Your own badges: a JSON file\'s path, a web address to one, or the JSON itself.',
+                style: ts(13.5, c: Ink0.dim),
+              ),
               const SizedBox(height: 4),
-              Text('[{"pattern": "remux", "label": "REMUX", "color": "#D4A84A"}]  ·  add {"builtIn": false, "badges": [...]} to use only yours.', style: ts(12.5, c: Ink0.faint)),
+              Text(
+                '[{"pattern": "remux", "label": "REMUX", "color": "#D4A84A"}]  ·  add {"builtIn": false, "badges": [...]} to use only yours.',
+                style: ts(12.5, c: Ink0.faint),
+              ),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -361,7 +394,18 @@ class _BadgesSettingState extends State<BadgesSetting> {
 
 /// Sources in the player: the streams for what is playing, asked again on Reload.
 class PlayerSources extends StatefulWidget {
-  const PlayerSources({super.key, required this.item, required this.type, required this.id, required this.subtitle, required this.now, required this.onPick, required this.onClose});
+  const PlayerSources({
+    super.key,
+    required this.item,
+    required this.type,
+    required this.id,
+    required this.subtitle,
+    required this.now,
+    required this.onPick,
+    required this.onClose,
+    this.onMulti,
+  });
+  final ValueChanged<AddonStream>? onMulti;
   final AddonItem item;
   final String type;
   final String id;
@@ -413,6 +457,15 @@ class _PlayerSourcesState extends State<PlayerSources> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      StreamsBoard(title: widget.item.name, subtitle: widget.subtitle, streams: _all, done: _done, now: widget.now.url, onPick: widget.onPick, onReload: () => _find(fresh: true), onClose: widget.onClose);
+  Widget build(BuildContext context) => StreamsBoard(
+    title: widget.item.name,
+    subtitle: widget.subtitle,
+    streams: _all,
+    done: _done,
+    now: widget.now.url,
+    onPick: widget.onPick,
+    onReload: () => _find(fresh: true),
+    onClose: widget.onClose,
+    onMulti: widget.onMulti,
+  );
 }
