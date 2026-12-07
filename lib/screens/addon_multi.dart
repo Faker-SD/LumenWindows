@@ -66,8 +66,28 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
   String? _note;
   Timer? _noteOff;
 
+  /// Edges, names and keys show after the mouse or a key, and go 3 s after the last one, as on the TV (the owner,
+  /// 2026-12-07).
+  bool _chrome = true;
+  Timer? _chromeOff;
+
+  @override
+  void initState() {
+    super.initState();
+    _wake();
+  }
+
+  void _wake() {
+    _chromeOff?.cancel();
+    if (!_chrome && mounted) setState(() => _chrome = true);
+    _chromeOff = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _chrome = false);
+    });
+  }
+
   @override
   void dispose() {
+    _chromeOff?.cancel();
     _noteOff?.cancel();
     for (final t in _tiles) {
       unawaited(t.engine.dispose());
@@ -93,7 +113,10 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
   Future<void> _add() async {
     final s = context.storeOnce;
     // a game in already isn't offered again (the owner, 2026-12-07)
-    final live = [for (final x in s.dayBoard(dayOnly(DateTime.now())).live) if (!_tiles.any((t) => t.label == '${x['home'] ?? ''} v ${x['away'] ?? ''}')) x];
+    final live = [
+      for (final x in s.dayBoard(dayOnly(DateTime.now())).live)
+        if (!_tiles.any((t) => t.label == '${x['home'] ?? ''} v ${x['away'] ?? ''}')) x,
+    ];
     final g = await showDialog<Row0>(
       context: context,
       builder: (c) => AlertDialog(
@@ -121,7 +144,13 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     if (g == null || !mounted) return;
     final name = '${g['home'] ?? ''} v ${g['away'] ?? ''}';
     _say('Finding $name in your addons…');
-    final evs = await addonEventsFor(s, home: '${g['home'] ?? ''}', away: '${g['away'] ?? ''}', homeShort: '${g['home_short'] ?? ''}', awayShort: '${g['away_short'] ?? ''}');
+    final evs = await addonEventsFor(
+      s,
+      home: '${g['home'] ?? ''}',
+      away: '${g['away'] ?? ''}',
+      homeShort: '${g['home_short'] ?? ''}',
+      awayShort: '${g['away_short'] ?? ''}',
+    );
     String? url;
     for (final e in evs) {
       final got = <WatchStream>[];
@@ -155,7 +184,10 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     final pick = await showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
-      items: const [PopupMenuItem(value: 'reload', child: Text('Reload')), PopupMenuItem(value: 'out', child: Text('Take out of Multi'))],
+      items: const [
+        PopupMenuItem(value: 'reload', child: Text('Reload')),
+        PopupMenuItem(value: 'out', child: Text('Take out of Multi')),
+      ],
     );
     if (!mounted || k >= _tiles.length) return;
     final t = _tiles[k];
@@ -184,27 +216,31 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
       onLongPressStart: (d) => _menu(k, d.globalPosition),
       child: Container(
         margin: const EdgeInsets.all(2),
-        decoration: BoxDecoration(color: Colors.black, border: Border.all(color: on && _tiles.length > 1 ? _orange : Colors.transparent, width: 3)),
+        decoration: BoxDecoration(
+          color: Colors.black,
+          border: Border.all(color: _chrome && on && _tiles.length > 1 ? _orange : Colors.transparent, width: 3),
+        ),
         child: Stack(
           fit: StackFit.expand,
           children: [
             t.engine.player.view(),
-            Positioned(
-              left: 8,
-              top: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(8)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, size: 14, color: on ? _orange : Colors.white70),
-                    const SizedBox(width: 6),
-                    Text(t.label, style: ts(12, w: FontWeight.w700)),
-                  ],
+            if (_chrome)
+              Positioned(
+                left: 8,
+                top: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(8)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, size: 14, color: on ? _orange : Colors.white70),
+                      const SizedBox(width: 6),
+                      Text(t.label, style: ts(12, w: FontWeight.w700)),
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -230,7 +266,11 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: [Icon(i, size: 16, color: _orange), const SizedBox(width: 6), Text(text, style: ts(13, w: FontWeight.w800))],
+          children: [
+            Icon(i, size: 16, color: _orange),
+            const SizedBox(width: 6),
+            Text(text, style: ts(13, w: FontWeight.w800)),
+          ],
         ),
       ),
     ),
@@ -242,7 +282,7 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
           onTap: _add,
           child: Container(
             margin: const EdgeInsets.all(2),
-            decoration: BoxDecoration(color: const Color(0xFF111114), border: Border.all(color: Colors.white12)),
+            decoration: const BoxDecoration(color: Color(0xFF111114)),
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -257,7 +297,10 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
         );
 
   Widget _row(List<Widget> two) => Expanded(
-    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final w in two) Expanded(child: w)]),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [for (final w in two) Expanded(child: w)],
+    ),
   );
 
   @override
@@ -272,7 +315,10 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
       grid = Flex(
         direction: stacked ? Axis.vertical : Axis.horizontal,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [Expanded(child: n > 0 ? _tile(0) : _place()), Expanded(child: n > 1 ? _tile(1) : _place())],
+        children: [
+          Expanded(child: n > 0 ? _tile(0) : _place()),
+          Expanded(child: n > 1 ? _tile(1) : _place()),
+        ],
       );
     } else {
       grid = Column(
@@ -285,62 +331,82 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     }
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          Positioned.fill(child: grid),
-          Positioned(
-            left: 12,
-            top: 12,
-            child: Material(
-              color: const Color(0xB3000000),
-              shape: const CircleBorder(),
-              child: IconButton(tooltip: 'Back', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back_rounded)),
-            ),
-          ),
-          if (_big == null)
-            Positioned(
-              top: 12,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (n >= 2 && n < _most) _key(Icons.add_rounded, 'Add a game', _add),
-                    if (n <= 2) ...[
-                      const SizedBox(width: 8),
-                      _key(_stacked ? Icons.view_column_rounded : Icons.view_agenda_rounded, _stacked ? 'Side by side' : 'One above the other', () {
-                        context.storeOnce.setPref(_stackedPref, _stacked ? '0' : '1');
-                        setState(() {});
-                      }),
-                    ],
-                  ],
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: (_, _) {
+          _wake();
+          return KeyEventResult.ignored;
+        },
+        child: Listener(
+          onPointerHover: (_) => _wake(),
+          onPointerDown: (_) => _wake(),
+          child: Stack(
+            children: [
+              Positioned.fill(child: grid),
+              if (_chrome)
+                Positioned(
+                  left: 12,
+                  top: 12,
+                  child: Material(
+                    color: const Color(0xB3000000),
+                    shape: const CircleBorder(),
+                    child: IconButton(tooltip: 'Back', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back_rounded)),
+                  ),
                 ),
-              ),
-            ),
-          Positioned(
-            right: 12,
-            bottom: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(18)),
-              child: Text(_big != null ? 'Double click: back to all' : 'Click: its sound · Double click: big · Right click: reload or take out', style: ts(12, c: Ink0.dim)),
-            ),
-          ),
-          if (_note != null)
-            Positioned(
-              bottom: 24,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(color: Ink0.panel, borderRadius: BorderRadius.circular(20), border: Border.all(color: _orange.withValues(alpha: 0.5))),
-                  child: Text(_note!, style: ts(14, w: FontWeight.w600)),
+              if (_chrome && _big == null)
+                Positioned(
+                  top: 12,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (n >= 2 && n < _most) _key(Icons.add_rounded, 'Add a game', _add),
+                        if (n <= 2) ...[
+                          const SizedBox(width: 8),
+                          _key(_stacked ? Icons.view_column_rounded : Icons.view_agenda_rounded, _stacked ? 'Side by side' : 'One above the other', () {
+                            context.storeOnce.setPref(_stackedPref, _stacked ? '0' : '1');
+                            setState(() {});
+                          }),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-        ],
+              if (_chrome)
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(18)),
+                    child: Text(
+                      _big != null ? 'Double click: back to all' : 'Click: its sound · Double click: big · Right click: reload or take out',
+                      style: ts(12, c: Ink0.dim),
+                    ),
+                  ),
+                ),
+              if (_note != null)
+                Positioned(
+                  bottom: 24,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Ink0.panel,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: _orange.withValues(alpha: 0.5)),
+                      ),
+                      child: Text(_note!, style: ts(14, w: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
