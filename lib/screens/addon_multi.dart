@@ -151,12 +151,16 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
           ..clear()
           ..addAll([for (final gr in groups) ...gr.streams]);
       });
-      for (final w in got) {
-        if (w.playable && !w.needsTorrent && !w.junk && !_tiles.any((t) => t.url == w.url)) {
-          url = w.url;
-          (type, id) = (e.meta.type, e.meta.id);
-          break;
-        }
+      final ok = [
+        for (final w in got)
+          if (w.playable && !w.needsTorrent && !w.junk && !_tiles.any((t) => t.url == w.url)) w,
+      ];
+      // one the addon says runs under 1 Mbps was its "Stream Interrupted" picture (the owner's phone,
+      // 2026-12-07): passed over while another plays
+      final w = ok.where((w) => !_slow(w)).firstOrNull ?? ok.firstOrNull;
+      if (w != null) {
+        url = w.url;
+        (type, id) = (e.meta.type, e.meta.id);
       }
       if (url != null) break;
     }
@@ -177,8 +181,9 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     final pick = await showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
-      items: const [
+      items: [
         PopupMenuItem(value: 'sources', child: Text('Other sources')),
+        if (gameWindows) PopupMenuItem(value: 'window', child: Text('Its own window (for another screen)')),
         PopupMenuItem(value: 'reload', child: Text('Reload')),
         PopupMenuItem(value: 'out', child: Text('Take out of Multi')),
       ],
@@ -187,15 +192,20 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     final t = _tiles[k];
     if (pick == 'reload') t.play(fresh: true);
     if (pick == 'sources') await _otherSources(t);
-    if (pick == 'out') {
-      setState(() {
-        _tiles.removeAt(k);
-        if (_sound >= _tiles.length) _sound = 0;
-        _big = null;
-      });
-      _volumes();
-      unawaited(t.engine.dispose());
-    }
+    if (pick == 'window') await _toWindow(k, t);
+    if (pick == 'out') _takeOut(k);
+  }
+
+  void _takeOut(int k) {
+    if (k >= _tiles.length) return;
+    final t = _tiles[k];
+    setState(() {
+      _tiles.removeAt(k);
+      if (_sound >= _tiles.length) _sound = 0;
+      _big = null;
+    });
+    _volumes();
+    unawaited(t.engine.dispose());
   }
 
   /// The game's other streams: the one picked plays in its place (the owner, 2026-12-07: a bad one couldn't be
@@ -251,6 +261,20 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     if (w == null || !mounted || !_tiles.contains(t)) return;
     t.url = w.url!;
     t.play(fresh: true);
+  }
+
+  /// Out of the grid into a window of its own, to drag to the other screen; two clicks there fill it.
+  Future<void> _toWindow(int k, _Tile t) async {
+    if (!await openGameWindow(context.storeOnce, t.label, t.url)) return _say('Its own window would not open.');
+    if (!mounted) return;
+    _takeOut(k);
+    _say('${t.label} is in its own window: drag it to the other screen, and click it twice to fill it.');
+  }
+
+  static bool _slow(WatchStream w) {
+    final m = RegExp(r'([\d.]+)\s*Mbps', caseSensitive: false).firstMatch('${w.label} ${w.lines.join(' ')}');
+    final mbps = m == null ? null : double.tryParse(m.group(1)!);
+    return mbps != null && mbps < 1;
   }
 
   Widget _tile(int k) {

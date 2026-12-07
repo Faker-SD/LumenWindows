@@ -11,6 +11,7 @@ import '../core/device.dart' show hasWindow, isTv;
 import '../core/engine.dart';
 import '../core/knobs.dart' show playerOnTop;
 import '../core/sources/skip_segments.dart' show SkipPart;
+import '../core/sources/link_kind.dart';
 import '../core/sources/stremio.dart';
 import '../core/sources/tmdb_more.dart';
 import '../core/store.dart';
@@ -699,7 +700,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
               const SizedBox(height: 8),
               Text(_stream.title, style: ts(15, c: Ink0.dim).copyWith(height: 1.45)),
               const SizedBox(height: 12),
-              Text('From ${_stream.addon}', style: ts(14, c: Ink0.faint)),
+              Text('From ${_stream.addon}\n${linkKind(_stream.url)}', style: ts(14, c: Ink0.faint).copyWith(height: 1.5)),
             ],
           ),
         ),

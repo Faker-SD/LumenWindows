@@ -54,7 +54,12 @@ class PopOpen {
     this.place,
     this.main,
     this.tint,
+    this.game = false,
   });
+
+  /// A game from Multi, in its own window to take to another screen (the owner, 2026-12-07): a normal window, not
+  /// over every app, and two clicks fill the screen it is on rather than going back to the full player.
+  final bool game;
 
   /// The link to play. Holds the person's key.
   final String url;
@@ -131,6 +136,7 @@ class PopOpen {
     'place': ?place,
     'main': ?main,
     'tint': ?tint,
+    'game': game,
   });
 
   /// Null for a message that is not a usable open.
@@ -179,6 +185,7 @@ class PopOpen {
       place: place is List && place.length == 4 ? [for (final v in place) (v as num).toDouble()] : null,
       main: m.integer('main'),
       tint: m.integer('tint'),
+      game: m.flag('game'),
     );
   }
 }

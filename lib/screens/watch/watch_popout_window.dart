@@ -27,6 +27,7 @@ import 'watch_popout_os.dart';
 // does this.
 
 const _startSize = Size(480, 270);
+const _gameSize = Size(960, 540);
 const _leastSize = Size(240, 135);
 const _margin = 24.0;
 const _reportEvery = 10;
@@ -46,16 +47,19 @@ Future<void> runPopOutWindow() async {
   await windowManager.setPreventClose(true);
   await windowManager.waitUntilReadyToShow(
     WindowOptions(
-      size: place == null ? _startSize : Size(place[2], place[3]),
+      size: first.game ? _gameSize : place == null ? _startSize : Size(place[2], place[3]),
       minimumSize: _leastSize,
       title: 'Lumen',
       titleBarStyle: TitleBarStyle.hidden,
       backgroundColor: Colors.black,
-      alwaysOnTop: true,
+      alwaysOnTop: !first.game,
     ),
     () async {
       await windowManager.setAspectRatio(16 / 9);
-      if (place != null) {
+      if (first.game) {
+        // a game from Multi: in the middle, to be dragged to the other screen
+        await windowManager.setAlignment(Alignment.center);
+      } else if (place != null) {
         await windowManager.setPosition(Offset(place[0], place[1]));
       } else {
         // The bottom right of the screen the person is on, a little in from the edges.
@@ -66,7 +70,7 @@ Future<void> runPopOutWindow() async {
       // Shown without taking the keyboard from the main window, then taken off
       // the taskbar, which works only once the window is up.
       await showPopWindowQuietly(first.main);
-      await windowManager.setSkipTaskbar(true);
+      if (!first.game) await windowManager.setSkipTaskbar(true);
     },
   );
   runApp(
@@ -309,7 +313,14 @@ class _PopWindowState extends State<_PopWindow> with WindowListener {
     exit(0);
   }
 
+  /// A game's window: the screen it is on, filled, or back to a window.
+  Future<void> _fill() async {
+    final full = await windowManager.isFullScreen();
+    await windowManager.setFullScreen(!full);
+  }
+
   void _expand() {
+    if (_now.game) return unawaited(_fill());
     // Windows lets only the window in front bring another forward, so this
     // one passes that on to the main Vesper before it goes.
     letOthersForward();
@@ -327,8 +338,15 @@ class _PopWindowState extends State<_PopWindow> with WindowListener {
       _seekBy(const Duration(seconds: -10));
     } else if (k == LogicalKeyboardKey.arrowRight) {
       _seekBy(const Duration(seconds: 10));
+    } else if (k == LogicalKeyboardKey.keyF && _now.game) {
+      unawaited(_fill());
     } else if (k == LogicalKeyboardKey.escape) {
-      unawaited(_end(PopFrom.closed));
+      // a game's filled screen goes back to a window first
+      if (_now.game) {
+        unawaited(windowManager.isFullScreen().then((full) => full ? windowManager.setFullScreen(false) : _end(PopFrom.closed)));
+      } else {
+        unawaited(_end(PopFrom.closed));
+      }
     } else {
       return false;
     }
@@ -348,6 +366,8 @@ class _PopWindowState extends State<_PopWindow> with WindowListener {
 
   // The window's place is kept by the main Vesper, once the moving stops.
   void _placeChanged() {
+    // a game's window keeps no place: the full player's pop-out keeps its own
+    if (_now.game) return;
     _placeWait?.cancel();
     _placeWait = Timer(const Duration(milliseconds: 400), () async {
       final b = await windowManager.getBounds();

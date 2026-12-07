@@ -1,5 +1,14 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
+import '../core/data/player_prefs.dart';
+import '../core/engine.dart' show BufferSize;
+import '../core/knobs.dart' show videoHwdec, videoOutput, videoSimple;
+import '../core/popout_open.dart';
+import '../core/popout_wire.dart';
+import '../core/store.dart';
 import '../ui/look.dart';
 import 'addon_multi.dart';
 
@@ -79,3 +88,41 @@ class AddonMultiKey extends StatelessWidget {
   );
 }
 
+/// A game can go to its own window, on Windows: the pop-out window (ADR 0017) as a plain one.
+bool get gameWindows => Platform.isWindows;
+
+/// The games in their own windows, kept so their pipes stay open; each closes itself when Lumen does.
+final _gameWindows = <PopLink>[];
+
+/// Starts a window of its own playing this game, to drag to another screen and fill with two clicks (the owner,
+/// 2026-12-07: two monitors, one Lumen). The link goes only over the window's pipe, as the pop-out's does. False
+/// when the window would not start.
+Future<bool> openGameWindow(Store s, String label, String url) async {
+  final PopLink link;
+  try {
+    link = await PopChild.start();
+  } catch (_) {
+    return false;
+  }
+  _gameWindows.add(link);
+  link.messages.listen(
+    (m) {
+      if (m.type == PopFrom.closed || m.type == PopFrom.expand) _gameWindows.remove(link);
+    },
+    onDone: () => _gameWindows.remove(link),
+    onError: (_) => _gameWindows.remove(link),
+  );
+  link.send(
+    PopOpen(
+      url: url,
+      title: label,
+      props: s.playerPrefs.engineProps(live: true),
+      hwdec: videoHwdec,
+      output: videoOutput,
+      simple: videoSimple,
+      buffer: s.pref('player.buffer') ?? BufferSize.standard.name,
+      game: true,
+    ).toMsg(),
+  );
+  return true;
+}
