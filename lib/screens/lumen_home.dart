@@ -99,13 +99,13 @@ class _LumenHomeState extends State<LumenHome> {
     _heading(title.isNotEmpty ? title : (games.any((g) => g['state'] == 'in') ? 'Live now' : 'Today\'s games'), more: () => context.go('/sports')),
     SizedBox(
       height: LumenGameCard.height,
-      child: ListView.separated(
+      child: dragRow(ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Shelf.gutter),
         itemCount: games.length,
         separatorBuilder: (_, _) => const SizedBox(width: Shelf.gap),
         itemBuilder: (_, i) => SizedBox(width: LumenGameCard.width, child: LumenGameCard(games[i])),
-      ),
+      )),
     ),
   ];
 
@@ -132,7 +132,12 @@ class _LumenHomeState extends State<LumenHome> {
     final saved = s.watchLibrary();
     // in the owner's order of sports, then each sport's leagues, as on Sports (soccer first came last: 2026-12-02)
     final p = SportsPrefs(s);
-    final games = inSportOrder(s.sportsShelf(limit: 40), [
+    // only the sports and competitions turned on in Sports (the owner, 2026-12-08: NCAAM showed though off)
+    final offSports = s.hiddenSports.toSet();
+    final games = inSportOrder([
+      for (final g in s.sportsShelf(limit: 60))
+        if (!offSports.contains(g['sport']) && s.leagueChosen('${g['league'] ?? ''}')) g,
+    ], [
       for (final x in allSections(p.shown, sportsInOrder(p.liked), p.allOrder))
         if (x.startsWith('sport:')) x.substring('sport:'.length),
     ], p.leagueOrder).take(20).toList();
@@ -211,13 +216,13 @@ class _LumenHomeState extends State<LumenHome> {
             _heading(games.any((g) => g['state'] == 'in') ? 'Live now' : 'Today\'s games', more: () => context.go('/sports')),
             SizedBox(
               height: LumenGameCard.height,
-              child: ListView.separated(
+              child: dragRow(ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: Shelf.gutter),
                 itemCount: games.length,
                 separatorBuilder: (_, _) => const SizedBox(width: Shelf.gap),
                 itemBuilder: (_, i) => SizedBox(width: LumenGameCard.width, child: LumenGameCard(games[i])),
-              ),
+              )),
             ),
           ],
           if (_movies.isNotEmpty) _TopTen('Top 10 movies', _movies),

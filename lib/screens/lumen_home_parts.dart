@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
 import '../core/addons/stremio.dart';
@@ -25,6 +26,18 @@ String _backdrop(MetaPreview t) {
   if (RegExp(r'^tt\d+$').hasMatch(t.id)) return 'https://images.metahub.space/background/large/${t.id}/img';
   return t.poster ?? '';
 }
+
+/// A row that the mouse can drag sideways too, as a finger would (the owner, 2026-12-08).
+Widget dragRow(Widget list) => Builder(
+  builder: (context) => ScrollConfiguration(
+    behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {...PointerDeviceKind.values}),
+    child: list,
+  ),
+);
+
+/// A competition's badge large; its name when it has none.
+Widget leagueMarkOrName(String league, {double size = 30, double text = 14}) =>
+    leagueBadge(league, size: size) ?? Text(league, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(text, w: FontWeight.w800, c: Ink0.dim));
 
 /// What's on, the minute or the time: "62'", "HT", "7:30 PM", "Final".
 String _when(Row0 g) => switch (g['state']) {
@@ -147,24 +160,6 @@ class _LumenSpotState extends State<LumenSpot> {
   }
 }
 
-/// A slide's frame: the picture or colours behind, dark from the left, the words on the left.
-Widget _frame({required Widget back, required List<Widget> words}) => Stack(
-  fit: StackFit.expand,
-  children: [
-    back,
-    const DecoratedBox(
-      decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF5080809), Color(0xB3080809), Color(0x00080809)], stops: [0, 0.48, 0.9])),
-    ),
-    Padding(
-      padding: const EdgeInsets.fromLTRB(64, 28, 64, 28),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: words),
-      ),
-    ),
-  ],
-);
-
 Widget _pill(List<InlineSpan> t, Color edge) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
   decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(16), border: Border.all(color: edge.withValues(alpha: 0.85))),
@@ -241,8 +236,7 @@ class _GameSlide extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                 decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white24)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (leagueBadge(league, size: 26) case final badge?) ...[badge, const SizedBox(width: 10)],
-                  Text(league.toUpperCase(), style: ts(15, w: FontWeight.w800).copyWith(letterSpacing: 0.5)),
+                  leagueBadge(league, size: 40) ?? Text(league.toUpperCase(), style: ts(15, w: FontWeight.w800).copyWith(letterSpacing: 0.5)),
                   if (live) ...[const SizedBox(width: 10), Text('●  LIVE', style: ts(15, w: FontWeight.w800, c: _red))],
                 ]),
               ),
@@ -278,6 +272,39 @@ class _GameSlide extends StatelessWidget {
   }
 }
 
+/// A film's slide (the owner, 2026-12-08): the words in the dark at the left, never over the picture; the picture
+/// at the right, smaller and whole (as wide as it is made, 16:9), its left edge melting into the dark.
+Widget _filmFrame({required String pic, required List<Widget> words}) => LayoutBuilder(
+  builder: (context, c) {
+    final w = (c.maxHeight * 16 / 9).clamp(0.0, c.maxWidth * 0.62);
+    return Stack(fit: StackFit.expand, children: [
+      const ColoredBox(color: Color(0xFF0A0B0F)),
+      Positioned(
+        right: 0,
+        top: 0,
+        bottom: 0,
+        width: w,
+        child: Stack(fit: StackFit.expand, children: [
+          Image.network(pic, fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF1C2030))),
+          const DecoratedBox(
+            decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0A0B0F), Color(0x000A0B0F)], stops: [0, 0.28])),
+          ),
+        ]),
+      ),
+      Positioned(
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: c.maxWidth - w + 40,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(48, 22, 24, 22),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: words),
+        ),
+      ),
+    ]);
+  },
+);
+
 class _FilmSlide extends StatelessWidget {
   const _FilmSlide(this.t);
   final MetaPreview t;
@@ -288,15 +315,8 @@ class _FilmSlide extends StatelessWidget {
       onTap: () => watchOpenTitle(context, t.type, t.id),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: _frame(
-          back: Align(
-            alignment: Alignment.centerRight,
-            child: FractionallySizedBox(
-              widthFactor: 0.72,
-              heightFactor: 1,
-              child: Image.network(_backdrop(t), fit: BoxFit.cover, alignment: const Alignment(0, -0.5), errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF1C2030))),
-            ),
-          ),
+        child: _filmFrame(
+          pic: _backdrop(t),
           words: [
             _pill([
               TextSpan(text: t.type == 'series' ? 'SERIES' : 'MOVIE', style: const TextStyle(color: _orange)),
@@ -319,7 +339,7 @@ class _FilmSlide extends StatelessWidget {
             ]),
             if ((t.description ?? '').isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(t.description!, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(14, c: Colors.white60)),
+              Text(t.description!, maxLines: 3, overflow: TextOverflow.ellipsis, style: ts(14, c: Colors.white60)),
             ],
             const SizedBox(height: 18),
             Row(children: [
@@ -395,17 +415,21 @@ class LumenGameCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
         child: Column(children: [
-          Row(children: [
-            leagueBadge(league, size: 24) ?? const SizedBox(width: 24),
-            const SizedBox(width: 8),
-            Expanded(child: Text(league, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, w: FontWeight.w600, c: Ink0.dim))),
-            if (live)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(6)),
-                child: Text('● LIVE', style: ts(11, w: FontWeight.w800)),
-              ),
-          ]),
+          SizedBox(
+            height: 30,
+            child: Stack(children: [
+              Center(child: leagueMarkOrName(league, size: 30, text: 13.5)),
+              if (live)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(6)),
+                    child: Text('● LIVE', style: ts(11, w: FontWeight.w800)),
+                  ),
+                ),
+            ]),
+          ),
           Expanded(child: Center(child: middle)),
           Container(height: 1, color: const Color(0x14FFFFFF)),
           const SizedBox(height: 7),
