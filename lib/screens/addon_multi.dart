@@ -6,7 +6,6 @@ import '../core/addons/streams.dart';
 import '../core/addons/watch_streams.dart';
 import '../core/brain/addon_events.dart';
 import '../core/data/sports_data.dart';
-import '../core/db.dart';
 import '../core/engine.dart';
 import '../core/store.dart';
 import '../ui/look.dart';
@@ -109,30 +108,7 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
       for (final x in s.dayBoard(dayOnly(DateTime.now())).live)
         if (!_tiles.any((t) => t.label == '${x['home'] ?? ''} v ${x['away'] ?? ''}')) x,
     ];
-    final g = await showDialog<Row0>(
-      context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: Ink0.panel,
-        title: Text('Add a game on now', style: ts(18, w: FontWeight.w800)),
-        content: SizedBox(
-          width: 460,
-          child: live.isEmpty
-              ? Text('No game on right now.', style: ts(14, c: Ink0.dim))
-              : ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final x in live)
-                      ListTile(
-                        title: Text('${x['home'] ?? ''} v ${x['away'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text('${x['league'] ?? ''}', style: ts(12.5, c: Ink0.dim)),
-                        trailing: const Icon(Icons.add_rounded, color: _orange),
-                        onTap: () => Navigator.pop(c, x),
-                      ),
-                  ],
-                ),
-        ),
-      ),
-    );
+    final g = await pickLiveGame(context, live);
     if (g == null || !mounted) return;
     final name = '${g['home'] ?? ''} v ${g['away'] ?? ''}';
     _say('Finding $name in your addons…');
@@ -145,15 +121,22 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     );
     String? url;
     var type = '', id = '';
-    for (final e in evs) {
-      final got = <WatchStream>[];
-      await s.loadStreams(e.meta.type, e.meta.id, (groups) {
-        got
-          ..clear()
-          ..addAll([for (final gr in groups) ...gr.streams]);
-      });
+    // every matching event's streams asked at once, not one after another (the owner, 2026-12-08: slow)
+    final lists = await Future.wait([
+      for (final e in evs)
+        () async {
+          final got = <WatchStream>[];
+          await s.loadStreams(e.meta.type, e.meta.id, (groups) {
+            got
+              ..clear()
+              ..addAll([for (final gr in groups) ...gr.streams]);
+          });
+          return got;
+        }(),
+    ]);
+    for (var k = 0; k < evs.length && url == null; k++) {
       final ok = [
-        for (final w in got)
+        for (final w in lists[k])
           if (w.playable && !w.needsTorrent && !w.junk && !_tiles.any((t) => t.url == w.url)) w,
       ];
       // one the addon says runs under 1 Mbps was its "Stream Interrupted" picture (the owner's phone,
@@ -161,9 +144,8 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
       final w = ok.where((w) => !_slow(w)).firstOrNull ?? ok.firstOrNull;
       if (w != null) {
         url = w.url;
-        (type, id) = (e.meta.type, e.meta.id);
+        (type, id) = (evs[k].meta.type, evs[k].meta.id);
       }
-      if (url != null) break;
     }
     if (!mounted) return;
     // not found by its names: picked by hand from what the addons have on, then one of its streams
