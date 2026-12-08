@@ -90,14 +90,14 @@ class _LumenSpotState extends State<LumenSpot> {
   Widget build(BuildContext context) {
     final slides = _slides;
     final top = MediaQuery.paddingOf(context).top;
-    if (slides.isEmpty) return SizedBox(height: 330 + top, child: const Center(child: CircularProgressIndicator(color: _orange)));
+    if (slides.isEmpty) return SizedBox(height: 400 + top, child: const Center(child: CircularProgressIndicator(color: _orange)));
     if (_at >= slides.length) _at = 0;
     return Padding(
       padding: EdgeInsets.fromLTRB(28, 24 + top, 28, 0),
       child: Column(
         children: [
           SizedBox(
-            height: 320,
+            height: 390, // a quarter larger (the owner, 2026-12-08)
             child: ClipRRect(
               borderRadius: BorderRadius.circular(22),
               child: Stack(
@@ -185,6 +185,9 @@ Widget _key(IconData i, String t, VoidCallback tap, {bool main = false}) => main
         label: Text(t, style: ts(15, w: FontWeight.w700)),
       );
 
+/// A game, as the owner's banner (2026-12-08): dark, each side's colour glowing from its edge with its crest large
+/// there like a flag, the competition and LIVE at the top, both crests either side of a large score with the minute
+/// under it in orange, where it's on, Watch now.
 class _GameSlide extends StatelessWidget {
   const _GameSlide(this.g);
   final Row0 g;
@@ -195,47 +198,81 @@ class _GameSlide extends StatelessWidget {
     final live = g['state'] == 'in';
     final scores = g['state'] != 'pre' && !context.store.hideScores && g['${a}_score'] != null;
     Widget crest(String side, double size) => TeamCrest(g['${side}_logo'] as String?, n(side), short: g['${side}_short'] as String?, size: size);
+    final ca = teamColor(g['${a}_color'] as String?, n(a)), cb = teamColor(g['${b}_color'] as String?, n(b));
     final league = '${g['league'] ?? g['event'] ?? ''}';
+    final on = '${g['networks'] ?? ''}';
+    void open() => openGame(context, g['id'] as String);
+    Widget side(String s) => SizedBox(
+      width: 260,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        crest(s, 104),
+        const SizedBox(height: 12),
+        Text(n(s), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(24, w: FontWeight.w800)),
+      ]),
+    );
     return GestureDetector(
-      onTap: () => openGame(context, g['id'] as String),
+      onTap: open,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: _frame(
-          back: DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(colors: [Color.lerp(teamColor(g['${a}_color'] as String?, n(a)), Colors.black, 0.55)!, Color.lerp(teamColor(g['${b}_color'] as String?, n(b)), Colors.black, 0.15)!])),
-            child: Stack(children: [
-              Positioned(right: 240, top: -20, child: Opacity(opacity: 0.22, child: crest(a, 260))),
-              Positioned(right: -30, top: 40, child: Opacity(opacity: 0.34, child: crest(b, 280))),
+        child: Stack(fit: StackFit.expand, children: [
+          const ColoredBox(color: Color(0xFF0C0E14)),
+          // each side's colour from its own edge, and a pitch's green along the foot
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [ca.withValues(alpha: 0.75), ca.withValues(alpha: 0.12), cb.withValues(alpha: 0.12), cb.withValues(alpha: 0.75)], stops: const [0, 0.32, 0.68, 1]),
+            ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0x55207A3A), Color(0x00207A3A)], stops: [0, 0.45]),
+            ),
+          ),
+          // the crests large at the edges, like flags
+          Positioned(left: -70, top: 40, bottom: 40, child: Opacity(opacity: 0.5, child: crest(a, 300))),
+          Positioned(right: -70, top: 40, bottom: 40, child: Opacity(opacity: 0.5, child: crest(b, 300))),
+          // the middle kept dark so the words read
+          const DecoratedBox(
+            decoration: BoxDecoration(gradient: RadialGradient(radius: 0.75, colors: [Color(0xE60C0E14), Color(0x000C0E14)])),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(40, 22, 40, 22),
+            child: Column(children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white24)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (leagueBadge(league, size: 26) case final badge?) ...[badge, const SizedBox(width: 10)],
+                  Text(league.toUpperCase(), style: ts(15, w: FontWeight.w800).copyWith(letterSpacing: 0.5)),
+                  if (live) ...[const SizedBox(width: 10), Text('●  LIVE', style: ts(15, w: FontWeight.w800, c: _red))],
+                ]),
+              ),
+              const Spacer(),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                side(a),
+                SizedBox(
+                  width: 300,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(scores ? '${g['${a}_score']} — ${g['${b}_score']}' : 'VS',
+                        style: ts(scores ? 72 : 52, w: FontWeight.w900).copyWith(height: 1.0, letterSpacing: -1)),
+                    const SizedBox(height: 8),
+                    Text(_when(g), style: ts(20, w: FontWeight.w800, c: _orange)),
+                  ]),
+                ),
+                side(b),
+              ]),
+              const Spacer(),
+              if (on.isNotEmpty) ...[
+                Text(live ? '$on  |  Live now' : on, style: ts(15, c: Colors.white70)),
+                const SizedBox(height: 12),
+              ],
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                _key(Icons.play_arrow_rounded, live ? 'Watch now' : 'Open the game', open, main: true),
+                const SizedBox(width: 14),
+                _key(Icons.bar_chart_rounded, 'Details', open),
+              ]),
             ]),
           ),
-          words: [
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              if (leagueBadge(league, size: 30) case final badge?) ...[badge, const SizedBox(width: 10)],
-              Flexible(
-                child: _pill([
-                  if (live) const TextSpan(text: '● LIVE  •  ', style: TextStyle(color: _red)),
-                  TextSpan(text: league.toUpperCase()),
-                ], live ? _red : Colors.white38),
-              ),
-            ]),
-            const SizedBox(height: 14),
-            Text('${n(a)} vs ${n(b)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(32, w: FontWeight.w800).copyWith(height: 1.1)),
-            const SizedBox(height: 12),
-            Row(children: [
-              crest(a, 34),
-              const SizedBox(width: 12),
-              Text(scores ? '${g['${a}_score']} — ${g['${b}_score']}   •   ${_when(g)}' : _when(g), style: ts(20, w: FontWeight.w800)),
-              const SizedBox(width: 12),
-              crest(b, 34),
-            ]),
-            const SizedBox(height: 22),
-            Row(children: [
-              _key(Icons.play_arrow_rounded, live ? 'Watch live' : 'Open the game', () => openGame(context, g['id'] as String), main: true),
-              const SizedBox(width: 12),
-              _key(Icons.bar_chart_rounded, 'Details', () => openGame(context, g['id'] as String)),
-            ]),
-          ],
-        ),
+        ]),
       ),
     );
   }
