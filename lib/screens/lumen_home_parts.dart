@@ -1,0 +1,384 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../core/addons/stremio.dart';
+import '../core/data/sports_data.dart';
+import '../core/db.dart' show Row0;
+import '../ui/art.dart';
+import '../ui/look.dart';
+import '../ui/team_split.dart';
+import 'game_card.dart' show openGame;
+import 'sports_fold.dart' show leagueBadge;
+import 'watch/watch_go.dart' show watchOpenTitle, watchPlay;
+
+// Home on a PC as on the phone (the owner, 2026-12-08): a smaller spotlight turning game, film, game, film; and
+// today's games as the phone's cards, both crests, the score and the minute, or the time.
+
+const _orange = Color(0xFFFF6A3D);
+const _red = Color(0xFFE5304A);
+const _tile = Color(0xFF15161C);
+
+String _backdrop(MetaPreview t) {
+  final b = t.background;
+  if (b != null && b.startsWith('http')) return b;
+  if (RegExp(r'^tt\d+$').hasMatch(t.id)) return 'https://images.metahub.space/background/large/${t.id}/img';
+  return t.poster ?? '';
+}
+
+/// What's on, the minute or the time: "62'", "HT", "7:30 PM", "Final".
+String _when(Row0 g) => switch (g['state']) {
+  'in' => '${g['clock'] ?? 'Live'}',
+  'post' => '${g['clock'] ?? 'Final'}',
+  _ => g['start_at'] is int ? clock(g['start_at'] as int) : '',
+};
+
+/// The spotlight: a game, a film, a game, a film, one at a time; it moves on every 7 s, the arrows and the dots
+/// move it too.
+class LumenSpot extends StatefulWidget {
+  const LumenSpot({super.key, required this.films, required this.games});
+  final List<MetaPreview> films;
+  final List<Row0> games;
+  @override
+  State<LumenSpot> createState() => _LumenSpotState();
+}
+
+class _LumenSpotState extends State<LumenSpot> {
+  final _page = PageController();
+  int _at = 0;
+  Timer? _turn;
+
+  @override
+  void initState() {
+    super.initState();
+    _turn = Timer.periodic(const Duration(seconds: 7), (_) => _go(_at + 1));
+  }
+
+  @override
+  void dispose() {
+    _turn?.cancel();
+    _page.dispose();
+    super.dispose();
+  }
+
+  List<Widget> get _slides {
+    // the games that matter now: live first, then the next to start
+    final live = widget.games.where((g) => g['state'] == 'in').toList();
+    final soon = widget.games.where((g) => g['state'] == 'pre').toList();
+    final gs = [...live, ...soon].where((g) => g['home'] != null && g['away'] != null).take(5).toList();
+    final fs = widget.films.where((t) => _backdrop(t).isNotEmpty).take(5).toList();
+    return [
+      for (var k = 0; k < (gs.length > fs.length ? gs.length : fs.length); k++) ...[
+        if (k < gs.length) _GameSlide(gs[k]),
+        if (k < fs.length) _FilmSlide(fs[k]),
+      ],
+    ];
+  }
+
+  void _go(int to) {
+    final n = _slides.length;
+    if (n < 2 || !_page.hasClients) return;
+    final next = ((to % n) + n) % n;
+    if (next == 0 && _at == n - 1) {
+      _page.jumpToPage(0);
+    } else {
+      _page.animateToPage(next, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final slides = _slides;
+    final top = MediaQuery.paddingOf(context).top;
+    if (slides.isEmpty) return SizedBox(height: 330 + top, child: const Center(child: CircularProgressIndicator(color: _orange)));
+    if (_at >= slides.length) _at = 0;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(28, 24 + top, 28, 0),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 320,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Stack(
+                children: [
+                  PageView(controller: _page, onPageChanged: (i) => setState(() => _at = i), children: slides),
+                  for (final (left, step) in [(true, -1), (false, 1)])
+                    Positioned(
+                      left: left ? 10 : null,
+                      right: left ? null : 10,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: IconButton.filledTonal(
+                          style: IconButton.styleFrom(backgroundColor: Colors.black38),
+                          onPressed: () {
+                            _turn?.cancel();
+                            _go(_at + step);
+                          },
+                          icon: Icon(left ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (slides.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < slides.length; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: i == _at ? 22 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(color: i == _at ? _orange : Colors.white24, borderRadius: BorderRadius.circular(4)),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A slide's frame: the picture or colours behind, dark from the left, the words on the left.
+Widget _frame({required Widget back, required List<Widget> words}) => Stack(
+  fit: StackFit.expand,
+  children: [
+    back,
+    const DecoratedBox(
+      decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF5080809), Color(0xB3080809), Color(0x00080809)], stops: [0, 0.48, 0.9])),
+    ),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(64, 28, 64, 28),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: words),
+      ),
+    ),
+  ],
+);
+
+Widget _pill(List<InlineSpan> t, Color edge) => Container(
+  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+  decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(16), border: Border.all(color: edge.withValues(alpha: 0.85))),
+  child: Text.rich(TextSpan(children: t), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, w: FontWeight.w800).copyWith(letterSpacing: 0.4)),
+);
+
+Widget _key(IconData i, String t, VoidCallback tap, {bool main = false}) => main
+    ? FilledButton.icon(
+        style: FilledButton.styleFrom(backgroundColor: _orange, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
+        onPressed: tap,
+        icon: Icon(i),
+        label: Text(t, style: ts(15, w: FontWeight.w800)),
+      )
+    : OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14)),
+        onPressed: tap,
+        icon: Icon(i),
+        label: Text(t, style: ts(15, w: FontWeight.w700)),
+      );
+
+class _GameSlide extends StatelessWidget {
+  const _GameSlide(this.g);
+  final Row0 g;
+  @override
+  Widget build(BuildContext context) {
+    final (a, b) = sidesInOrder(g);
+    String n(String side) => '${g[side] ?? ''}';
+    final live = g['state'] == 'in';
+    final scores = g['state'] != 'pre' && !context.store.hideScores && g['${a}_score'] != null;
+    Widget crest(String side, double size) => TeamCrest(g['${side}_logo'] as String?, n(side), short: g['${side}_short'] as String?, size: size);
+    final league = '${g['league'] ?? g['event'] ?? ''}';
+    return GestureDetector(
+      onTap: () => openGame(context, g['id'] as String),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: _frame(
+          back: DecoratedBox(
+            decoration: BoxDecoration(gradient: LinearGradient(colors: [Color.lerp(teamColor(g['${a}_color'] as String?, n(a)), Colors.black, 0.55)!, Color.lerp(teamColor(g['${b}_color'] as String?, n(b)), Colors.black, 0.15)!])),
+            child: Stack(children: [
+              Positioned(right: 240, top: -20, child: Opacity(opacity: 0.22, child: crest(a, 260))),
+              Positioned(right: -30, top: 40, child: Opacity(opacity: 0.34, child: crest(b, 280))),
+            ]),
+          ),
+          words: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              if (leagueBadge(league, size: 30) case final badge?) ...[badge, const SizedBox(width: 10)],
+              Flexible(
+                child: _pill([
+                  if (live) const TextSpan(text: '● LIVE  •  ', style: TextStyle(color: _red)),
+                  TextSpan(text: league.toUpperCase()),
+                ], live ? _red : Colors.white38),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            Text('${n(a)} vs ${n(b)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(32, w: FontWeight.w800).copyWith(height: 1.1)),
+            const SizedBox(height: 12),
+            Row(children: [
+              crest(a, 34),
+              const SizedBox(width: 12),
+              Text(scores ? '${g['${a}_score']} — ${g['${b}_score']}   •   ${_when(g)}' : _when(g), style: ts(20, w: FontWeight.w800)),
+              const SizedBox(width: 12),
+              crest(b, 34),
+            ]),
+            const SizedBox(height: 22),
+            Row(children: [
+              _key(Icons.play_arrow_rounded, live ? 'Watch live' : 'Open the game', () => openGame(context, g['id'] as String), main: true),
+              const SizedBox(width: 12),
+              _key(Icons.bar_chart_rounded, 'Details', () => openGame(context, g['id'] as String)),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FilmSlide extends StatelessWidget {
+  const _FilmSlide(this.t);
+  final MetaPreview t;
+  @override
+  Widget build(BuildContext context) {
+    final facts = [...t.genres.take(2)].where((x) => x.isNotEmpty).join('  •  ');
+    return GestureDetector(
+      onTap: () => watchOpenTitle(context, t.type, t.id),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: _frame(
+          back: Align(
+            alignment: Alignment.centerRight,
+            child: FractionallySizedBox(
+              widthFactor: 0.72,
+              heightFactor: 1,
+              child: Image.network(_backdrop(t), fit: BoxFit.cover, alignment: const Alignment(0, -0.5), errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF1C2030))),
+            ),
+          ),
+          words: [
+            _pill([
+              TextSpan(text: t.type == 'series' ? 'SERIES' : 'MOVIE', style: const TextStyle(color: _orange)),
+              if ((t.releaseInfo ?? '').isNotEmpty) TextSpan(text: '  •  ${t.releaseInfo}'),
+            ], _orange),
+            const SizedBox(height: 14),
+            if ((t.logo ?? '').startsWith('http'))
+              Image.network(t.logo!, height: 64, alignment: Alignment.centerLeft, errorBuilder: (_, _, _) => Text(t.name, maxLines: 1, style: ts(32, w: FontWeight.w800)))
+            else
+              Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(32, w: FontWeight.w800)),
+            const SizedBox(height: 10),
+            Row(children: [
+              if ((t.imdbRating ?? '').isNotEmpty) ...[
+                const Icon(Icons.star_rounded, size: 20, color: Color(0xFFFFC53D)),
+                const SizedBox(width: 4),
+                Text(t.imdbRating!, style: ts(16, w: FontWeight.w800)),
+                const SizedBox(width: 12),
+              ],
+              Flexible(child: Text(facts, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, c: Colors.white70))),
+            ]),
+            if ((t.description ?? '').isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(t.description!, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(14, c: Colors.white60)),
+            ],
+            const SizedBox(height: 18),
+            Row(children: [
+              _key(Icons.play_arrow_rounded, 'Play', () => t.type == 'movie' ? watchPlay(context, t.type, t.id) : watchOpenTitle(context, t.type, t.id), main: true),
+              const SizedBox(width: 12),
+              _key(Icons.info_outline_rounded, 'More info', () => watchOpenTitle(context, t.type, t.id)),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A game of the day, as the phone's card: the competition's badge and name and LIVE, both crests either side of
+/// the score and the minute (or the time), Watch.
+class LumenGameCard extends StatelessWidget {
+  const LumenGameCard(this.g, {super.key});
+  final Row0 g;
+  static const height = 176.0;
+  static const width = 330.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (g['home'] == null || g['away'] == null) return _event(context);
+    final (a, b) = sidesInOrder(g);
+    String n(String side) => '${g[side] ?? ''}';
+    final live = g['state'] == 'in';
+    final scores = g['state'] != 'pre' && !context.store.hideScores && g['${a}_score'] != null;
+    final league = '${g['league'] ?? ''}';
+    Widget side(String s) => SizedBox(
+      width: 96,
+      child: Column(children: [
+        TeamCrest(g['${s}_logo'] as String?, n(s), short: g['${s}_short'] as String?, size: 44),
+        const SizedBox(height: 6),
+        Text(n(s), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(13.5, w: FontWeight.w700)),
+      ]),
+    );
+    return _shell(
+      context,
+      league,
+      live,
+      Row(children: [
+        side(a),
+        Expanded(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(scores ? '${g['${a}_score']} — ${g['${b}_score']}' : (g['state'] == 'pre' ? _when(g) : 'vs'), maxLines: 1, style: ts(scores ? 26 : 20, w: FontWeight.w800)),
+            if (scores || g['state'] != 'pre') Text(_when(g), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, w: FontWeight.w700, c: live ? _orange : Ink0.dim)),
+          ]),
+        ),
+        side(b),
+      ]),
+    );
+  }
+
+  Widget _event(BuildContext context) => _shell(
+    context,
+    '${g['league'] ?? ''}',
+    g['state'] == 'in',
+    Column(mainAxisSize: MainAxisSize.min, children: [
+      Text('${g['event'] ?? g['league'] ?? ''}', maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: ts(16, w: FontWeight.w800)),
+      const SizedBox(height: 4),
+      Text(_when(g), style: ts(13, w: FontWeight.w700, c: g['state'] == 'in' ? _orange : Ink0.dim)),
+    ]),
+  );
+
+  Widget _shell(BuildContext context, String league, bool live, Widget middle) => Material(
+    color: _tile,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0x1FFFFFFF))),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => openGame(context, g['id'] as String),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+        child: Column(children: [
+          Row(children: [
+            leagueBadge(league, size: 24) ?? const SizedBox(width: 24),
+            const SizedBox(width: 8),
+            Expanded(child: Text(league, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, w: FontWeight.w600, c: Ink0.dim))),
+            if (live)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(6)),
+                child: Text('● LIVE', style: ts(11, w: FontWeight.w800)),
+              ),
+          ]),
+          Expanded(child: Center(child: middle)),
+          Container(height: 1, color: const Color(0x14FFFFFF)),
+          const SizedBox(height: 7),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.play_arrow_rounded, size: 18, color: _orange),
+            const SizedBox(width: 4),
+            Text(live ? 'Watch live' : 'Open', style: ts(13.5, w: FontWeight.w800, c: _orange)),
+          ]),
+        ]),
+      ),
+    ),
+  );
+}

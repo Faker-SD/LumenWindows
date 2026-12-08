@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -16,10 +15,10 @@ import '../core/store.dart';
 import '../core/sync/lumen_sync.dart' show lumenHomePref;
 import '../ui/look.dart';
 import '../ui/shelf.dart';
-import 'sports.dart';
+import 'lumen_home_parts.dart';
 import 'watch/watch_collections_view.dart' show WatchCollectionRow;
 import 'watch/watch_continue.dart' show WatchContinueRow;
-import 'watch/watch_go.dart' show watchOpenTitle, watchPlay;
+import 'watch/watch_go.dart' show watchOpenTitle;
 import 'watch/watch_home_rows.dart' show WatchPoster, WatchRowView;
 import 'watch/watch_hover.dart' show WatchHoverHost;
 
@@ -99,13 +98,13 @@ class _LumenHomeState extends State<LumenHome> {
   List<Widget> _games(List<Row0> games, String title) => [
     _heading(title.isNotEmpty ? title : (games.any((g) => g['state'] == 'in') ? 'Live now' : 'Today\'s games'), more: () => context.go('/sports')),
     SizedBox(
-      height: GameCard.height,
+      height: LumenGameCard.height,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Shelf.gutter),
         itemCount: games.length,
         separatorBuilder: (_, _) => const SizedBox(width: Shelf.gap),
-        itemBuilder: (_, i) => SizedBox(width: 340, child: GameCard(games[i])),
+        itemBuilder: (_, i) => SizedBox(width: LumenGameCard.width, child: LumenGameCard(games[i])),
       ),
     ),
   ];
@@ -150,7 +149,7 @@ class _LumenHomeState extends State<LumenHome> {
       final (order, off, names) = lumen;
       String name(String k, String d) => (names[k] is String && (names[k] as String).isNotEmpty) ? names[k] as String : d;
       var gamesDone = false;
-      final parts = <Widget>[_Carousel(slides)];
+      final parts = <Widget>[LumenSpot(films: slides, games: games)];
       for (final k in order) {
         if (off.contains(k)) continue;
         switch (k) {
@@ -198,7 +197,7 @@ class _LumenHomeState extends State<LumenHome> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 120),
         children: [
-          _Carousel(slides),
+          LumenSpot(films: slides, games: games),
           if (going.isNotEmpty && s.continueShown) Padding(padding: const EdgeInsets.only(top: 26), child: WatchContinueRow(items: going, side: Shelf.gutter)),
           if (saved.isNotEmpty)
             Shelf(
@@ -211,13 +210,13 @@ class _LumenHomeState extends State<LumenHome> {
           if (games.isNotEmpty) ...[
             _heading(games.any((g) => g['state'] == 'in') ? 'Live now' : 'Today\'s games', more: () => context.go('/sports')),
             SizedBox(
-              height: GameCard.height,
+              height: LumenGameCard.height,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: Shelf.gutter),
                 itemCount: games.length,
                 separatorBuilder: (_, _) => const SizedBox(width: Shelf.gap),
-                itemBuilder: (_, i) => SizedBox(width: 340, child: GameCard(games[i])),
+                itemBuilder: (_, i) => SizedBox(width: LumenGameCard.width, child: LumenGameCard(games[i])),
               ),
             ),
           ],
@@ -225,175 +224,6 @@ class _LumenHomeState extends State<LumenHome> {
           if (_series.isNotEmpty) _TopTen('Top 10 series', _series),
         ],
       ),
-    );
-  }
-}
-
-/// Popular movies and series in turn, large, moving on every seven seconds; the arrows and the dots move it too.
-class _Carousel extends StatefulWidget {
-  const _Carousel(this.items);
-  final List<MetaPreview> items;
-  @override
-  State<_Carousel> createState() => _CarouselState();
-}
-
-class _CarouselState extends State<_Carousel> {
-  final _page = PageController();
-  int _at = 0;
-  Timer? _turn;
-
-  @override
-  void initState() {
-    super.initState();
-    _turn = Timer.periodic(const Duration(seconds: 7), (_) => _go(_at + 1));
-  }
-
-  void _go(int to) {
-    final n = widget.items.length;
-    if (n < 2 || !_page.hasClients) return;
-    _page.animateToPage(to % n < 0 ? to % n + n : to % n, duration: const Duration(milliseconds: 600), curve: Curves.easeInOut);
-  }
-
-  @override
-  void dispose() {
-    _turn?.cancel();
-    _page.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // taller, and its picture held by the top, so faces aren't cut off (the owner, 2026-12-02)
-    final h = (MediaQuery.sizeOf(context).height * 0.7).clamp(380.0, 980.0);
-    final items = widget.items;
-    if (items.isEmpty) {
-      return SizedBox(height: h, child: const Center(child: CircularProgressIndicator(color: lumenOrange)));
-    }
-    return SizedBox(
-      height: h,
-      child: Stack(
-        children: [
-          PageView.builder(
-            controller: _page,
-            itemCount: items.length,
-            onPageChanged: (i) => setState(() => _at = i),
-            itemBuilder: (c, i) => _Slide(items[i]),
-          ),
-          for (final (left, step) in [(true, -1), (false, 1)])
-            Positioned(
-              left: left ? 16 : null,
-              right: left ? null : 16,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: IconButton.filledTonal(
-                  style: IconButton.styleFrom(backgroundColor: Colors.black38),
-                  onPressed: () {
-                    _turn?.cancel();
-                    _go(_at + step);
-                  },
-                  icon: Icon(left ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: Colors.white),
-                ),
-              ),
-            ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 12,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < items.length; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: i == _at ? 22 : 7,
-                    height: 7,
-                    decoration: BoxDecoration(color: i == _at ? Colors.white : Colors.white38, borderRadius: BorderRadius.circular(4)),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-String? _backdrop(MetaPreview t) {
-  final b = t.background;
-  if (b != null && b.startsWith('http')) return b;
-  if (RegExp(r'^tt\d+$').hasMatch(t.id)) return 'https://images.metahub.space/background/large/${t.id}/img';
-  return t.poster;
-}
-
-class _Slide extends StatelessWidget {
-  const _Slide(this.t);
-  final MetaPreview t;
-
-  Widget _name() => Text(t.name, textAlign: TextAlign.center, maxLines: 2, style: ts(40, w: FontWeight.w900));
-
-  @override
-  Widget build(BuildContext context) {
-    final pic = _backdrop(t);
-    final facts = [t.releaseInfo ?? '', ...t.genres.take(2)].where((x) => x.isNotEmpty).join('  ·  ');
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (pic != null) Image.network(pic, fit: BoxFit.cover, alignment: const Alignment(0, -0.6), filterQuality: FilterQuality.high, errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF1C2030))),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [_ground, Color(0xCC000000), Color(0x00000000)], stops: [0, 0.35, 0.75]),
-          ),
-        ),
-        Positioned(
-          left: 80,
-          right: 80,
-          bottom: 36,
-          child: Column(
-            children: [
-              if ((t.logo ?? '').startsWith('http'))
-                Image.network(t.logo!, height: 96, errorBuilder: (_, _, _) => _name())
-              else
-                _name(),
-              const SizedBox(height: 10),
-              if (facts.isNotEmpty) Text(facts, textAlign: TextAlign.center, style: ts(15, c: Colors.white70)),
-              if ((t.imdbRating ?? '').isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: const Color(0xFFF5C518), borderRadius: BorderRadius.circular(5)),
-                  child: Text('IMDb ${t.imdbRating}', style: ts(13, w: FontWeight.w800, c: Colors.black)),
-                ),
-              ],
-              const SizedBox(height: 10),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: Text(t.description ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(15, c: Colors.white70)),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF6A3D), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16)),
-                    onPressed: () => t.type == 'movie' ? watchPlay(context, t.type, t.id) : watchOpenTitle(context, t.type, t.id),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text('Play', style: ts(16, w: FontWeight.w800, c: Colors.black)),
-                  ),
-                  const SizedBox(width: 12),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16)),
-                    onPressed: () => watchOpenTitle(context, t.type, t.id),
-                    icon: const Icon(Icons.info_outline_rounded),
-                    label: Text('More info', style: ts(16, w: FontWeight.w700)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

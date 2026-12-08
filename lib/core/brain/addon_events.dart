@@ -12,6 +12,24 @@ typedef AddonEvent = ({int addonId, String addonName, MetaPreview meta});
 /// its page offers them beside the channels (the owner, 2026-12-04). Every live catalog of every addon that's
 /// on is read (kept two minutes), and an event counts when both sides are named in it: their full names,
 /// their nicknames or their short names.
+/// Every live event the addons list today, to pick one by hand when a game's names don't match its event
+/// (the owner, 2026-12-08: Multi said there was nothing, and there was).
+Future<List<AddonEvent>> allAddonEvents(Store s) async {
+  final asks = <Future<List<AddonEvent>>>[
+    for (final a in s.watchAddons(enabledOnly: true))
+      for (final c in a.manifest.catalogs)
+        if (liveCatalogType(c.type) && !c.needsExtra)
+          s
+              .watchFetch(a.id, AddonClient.catalogPath(c.type, c.id), parseMetas, fresh: const Duration(minutes: 2))
+              .then((l) => [for (final m in l ?? const <MetaPreview>[]) (addonId: a.id, addonName: a.manifest.name, meta: m)], onError: (_) => <AddonEvent>[]),
+  ];
+  final seen = <String>{};
+  return [
+    for (final e in (await Future.wait(asks)).expand((x) => x))
+      if (seen.add('${e.addonId}|${e.meta.id}')) e,
+  ];
+}
+
 Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required String away, String homeShort = '', String awayShort = ''}) async {
   if (norm(home).isEmpty || norm(away).isEmpty) return const [];
   final asks = <Future<List<AddonEvent>>>[

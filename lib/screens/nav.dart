@@ -9,7 +9,7 @@ const appNav = [
     ('/home', 'Home', Icons.home_outlined, Icons.home_rounded),
     ('/live', 'Live', Icons.live_tv_outlined, Icons.live_tv_rounded),
     ('/guide', 'Guide', Icons.calendar_view_day_outlined, Icons.calendar_view_day_rounded),
-    ('/sports', 'Sports', Icons.emoji_events_outlined, Icons.emoji_events_rounded),
+    ('/sports', 'Sports', Icons.sports_soccer_outlined, Icons.sports_soccer_rounded),
     ('/multiview', 'Multi', Icons.grid_view_outlined, Icons.grid_view_rounded),
   ]),
   ('Library', [
@@ -27,7 +27,7 @@ const pcNav = [
   ('Watch', [
     ('/home', 'Home', Icons.home_outlined, Icons.home_rounded),
     ('/live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
-    ('/sports', 'Sports', Icons.emoji_events_outlined, Icons.emoji_events_rounded),
+    ('/sports', 'Sports', Icons.sports_soccer_outlined, Icons.sports_soccer_rounded),
     ('/watch', 'Movies', Icons.local_movies_outlined, Icons.local_movies_rounded),
     ('/guide', 'Guide', Icons.calendar_view_day_outlined, Icons.calendar_view_day_rounded),
     ('/multiview', 'Multi', Icons.grid_view_outlined, Icons.grid_view_rounded),

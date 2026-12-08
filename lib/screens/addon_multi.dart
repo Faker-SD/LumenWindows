@@ -11,6 +11,7 @@ import '../core/engine.dart';
 import '../core/store.dart';
 import '../ui/look.dart';
 import 'addon_multi_keys.dart';
+import 'addon_multi_pick.dart';
 import 'sports_days.dart' show dayOnly;
 
 // Multi for the addons' games, as the phone's (the owner, 2026-12-06): Sports' round orange key opens it with two
@@ -165,7 +166,24 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
       if (url != null) break;
     }
     if (!mounted) return;
-    if (url == null) return _say('Your addons have nothing for $name.');
+    // not found by its names: picked by hand from what the addons have on, then one of its streams
+    if (url == null) {
+      setState(() => _note = null);
+      final e = await pickAddonEvent(context, await allAddonEvents(s), name);
+      if (e == null || !mounted) return;
+      final got = <WatchStream>[];
+      await s.loadStreams(e.meta.type, e.meta.id, (groups) => got
+        ..clear()
+        ..addAll([for (final gr in groups) ...gr.streams]));
+      final ok = [for (final w in got) if (w.playable && !w.needsTorrent && !w.junk && !_tiles.any((t) => t.url == w.url)) w];
+      if (!mounted) return;
+      if (ok.isEmpty) return _say('${e.meta.name} has no stream that plays here.');
+      final w = ok.length == 1 ? ok.first : await pickStream(context, ok, 'Sources · ${e.meta.name}');
+      if (w == null || !mounted) return;
+      url = w.url;
+      (type, id) = (e.meta.type, e.meta.id);
+    }
+    if (url == null) return;
     if (_tiles.any((t) => t.label == name) || _tiles.length >= _most) return;
     final t = _Tile(name, url, type, id);
     setState(() {
@@ -227,37 +245,7 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     ];
     if (l.isEmpty) return _say('No other source for this game.');
     setState(() => _note = null);
-    final w = await showDialog<WatchStream>(
-      context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: Ink0.panel,
-        title: Text(
-          'Other sources · ${t.label}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: ts(18, w: FontWeight.w800),
-        ),
-        content: SizedBox(
-          width: 520,
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              for (final w in l)
-                ListTile(
-                  title: Text(w.label.isEmpty ? w.addonName : w.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(
-                    w.lines.join('  '),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: ts(12.5, c: Ink0.dim),
-                  ),
-                  onTap: () => Navigator.pop(c, w),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final w = await pickStream(context, l, 'Other sources · ${t.label}');
     if (w == null || !mounted || !_tiles.contains(t)) return;
     t.url = w.url!;
     t.play(fresh: true);

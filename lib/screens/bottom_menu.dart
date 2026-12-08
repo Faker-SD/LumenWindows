@@ -10,7 +10,7 @@ import '../ui/look.dart';
 /// The places on the bottom menu, as Lumen's phone has them (the owner's ask, 2026-12-02).
 const bottomPlaces = [
   ('/home', 'Home', Icons.home_outlined, Icons.home_rounded),
-  ('/sports', 'Sports', Icons.emoji_events_outlined, Icons.emoji_events_rounded),
+  ('/sports', 'Sports', Icons.sports_soccer_outlined, Icons.sports_soccer_rounded),
   ('/live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
   ('/watch', 'Movies', Icons.local_movies_outlined, Icons.local_movies_rounded),
   ('/guide', 'Guide', Icons.calendar_view_day_outlined, Icons.calendar_view_day_rounded),

@@ -77,6 +77,9 @@ WatchStream? firstAddonStream(List<StreamGroup> groups) {
 /// Opens a poster: a film plays at once when Clicking a film says so,
 /// anything else opens its page.
 void watchOpenTitle(BuildContext context, String type, String id) {
+  // an addon's live event or channel (a game in a sports catalog): straight to playing it, as on the TV and the
+  // phone (the owner, 2026-12-08); its player has Multi and its other sources
+  if (type.isNotEmpty && liveCatalogType(type)) return watchPlay(context, type, id);
   if (type == 'movie' && context.storeOnce.watchPref(watchClickPref) == 'play') return watchPlay(context, type, id);
   unawaited(context.push(watchTitlePath(type, id)));
 }

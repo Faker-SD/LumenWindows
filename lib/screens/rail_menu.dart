@@ -14,9 +14,9 @@ import 'watch/watch_edit_profile.dart' show showEditProfile;
 import 'watch/watch_profiles.dart' show WatchProfileFace, showWhoIsWatching;
 
 /// Width of the rail while only its icons show; pages leave this much room on the left.
-const railNarrow = 64.0;
+const railNarrow = 78.0; // larger keys (the owner, 2026-12-08)
 const railGap = 8.0;
-const railWide = 200.0;
+const railWide = 220.0;
 
 /// The menu on the left as a thin glass rail of icons (the owner's ask, 2026-12-02): the place open
 /// filled in Lumen's orange, the one under the mouse outlined in it, and the names sliding out over
@@ -160,7 +160,7 @@ class _ItemState extends State<_Item> {
             message: widget.open ? '' : widget.label,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 120),
-              height: 42,
+              height: 52,
               decoration: BoxDecoration(
                 color: widget.on && widget.open ? on.withValues(alpha: 0.16) : _hover ? const Color(0x14FFFFFF) : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
@@ -168,18 +168,18 @@ class _ItemState extends State<_Item> {
               ),
               child: Row(
                 children: [
-                  const SizedBox(width: 7.5),
+                  const SizedBox(width: 6.5),
                   // the place open: its icon on a filled orange square
                   Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(color: widget.on ? on : Colors.transparent, borderRadius: BorderRadius.circular(9)),
-                    child: Icon(widget.icon, size: 19, color: Colors.white),
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(color: widget.on ? on : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                    child: Icon(widget.icon, size: 25, color: Colors.white),
                   ),
                   if (widget.open) ...[
                     const SizedBox(width: 7),
                     Expanded(
-                      child: Text(widget.label, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: ts(14, w: widget.on ? FontWeight.w700 : FontWeight.w500)),
+                      child: Text(widget.label, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: ts(15, w: widget.on ? FontWeight.w700 : FontWeight.w500)),
                     ),
                   ],
                 ],
