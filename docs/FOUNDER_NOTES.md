@@ -2,6 +2,12 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2026-12-07, Lumen (TV, phone, PC): handoff to a new session
+
+**Did:** a long run of work on all three apps, released as TV v4.03, phone mobile-v2.08 and Windows 2.63 (relayed). Multi on all four, "Are you still watching?", Continue watching keeping series, the VPN key, TV Movies rows, and new Sports and Live TV looks on the phone with the older Sports looks kept selectable.
+
+**Next:** the full handoff (where everything is, how each app is released, the rules, what's open) is in the TV repository: `docs/HANDOFF.md` in `Faker-SD/lumen-tv`. Read it first.
+
 ## 2026-11-04, PC: For You, published as 0.1.16
 
 **Did:** published 0.1.16. For You, a built-in group in Live of the person's own local stations, regional sports channels and national channels, ranked by where they live, with a three-step setup (where you live, sports, teams) and a Settings section. Design in `docs/superpowers/specs/2026-11-03-for-you-design.md`, plan in `docs/superpowers/plans/2026-11-03-for-you.md`, decision in ADR 0013.
