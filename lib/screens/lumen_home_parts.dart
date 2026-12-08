@@ -272,37 +272,32 @@ class _GameSlide extends StatelessWidget {
   }
 }
 
-/// A film's slide (the owner, 2026-12-08): the words in the dark at the left, never over the picture; the picture
-/// at the right, smaller and whole (as wide as it is made, 16:9), its left edge melting into the dark.
+/// A film's slide (the owner, 2026-12-08): its picture large across the right as before; the words kept to the
+/// dark third at the left, the lines wrapping one under another rather than running across the picture.
 Widget _filmFrame({required String pic, required List<Widget> words}) => LayoutBuilder(
-  builder: (context, c) {
-    final w = (c.maxHeight * 16 / 9).clamp(0.0, c.maxWidth * 0.62);
-    return Stack(fit: StackFit.expand, children: [
-      const ColoredBox(color: Color(0xFF0A0B0F)),
-      Positioned(
-        right: 0,
-        top: 0,
-        bottom: 0,
-        width: w,
-        child: Stack(fit: StackFit.expand, children: [
-          Image.network(pic, fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF1C2030))),
-          const DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0A0B0F), Color(0x000A0B0F)], stops: [0, 0.28])),
-          ),
-        ]),
+  builder: (context, c) => Stack(fit: StackFit.expand, children: [
+    const ColoredBox(color: Color(0xFF0A0B0F)),
+    Positioned(
+      right: 0,
+      top: 0,
+      bottom: 0,
+      width: c.maxWidth * 0.72,
+      child: Image.network(pic, fit: BoxFit.cover, alignment: const Alignment(0, -0.4), filterQuality: FilterQuality.high, errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF1C2030))),
+    ),
+    const DecoratedBox(
+      decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0A0B0F), Color(0xF00A0B0F), Color(0x000A0B0F)], stops: [0, 0.3, 0.55])),
+    ),
+    Positioned(
+      left: 0,
+      top: 0,
+      bottom: 0,
+      width: (c.maxWidth * 0.3).clamp(380.0, 640.0) + 48,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(48, 20, 0, 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: words),
       ),
-      Positioned(
-        left: 0,
-        top: 0,
-        bottom: 0,
-        width: c.maxWidth - w + 40,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(48, 22, 24, 22),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: words),
-        ),
-      ),
-    ]);
-  },
+    ),
+  ]),
 );
 
 class _FilmSlide extends StatelessWidget {
@@ -324,7 +319,7 @@ class _FilmSlide extends StatelessWidget {
             ], _orange),
             const SizedBox(height: 14),
             if ((t.logo ?? '').startsWith('http'))
-              Image.network(t.logo!, height: 64, alignment: Alignment.centerLeft, errorBuilder: (_, _, _) => Text(t.name, maxLines: 1, style: ts(32, w: FontWeight.w800)))
+              Image.network(t.logo!, height: 60, fit: BoxFit.contain, alignment: Alignment.centerLeft, errorBuilder: (_, _, _) => Text(t.name, maxLines: 1, style: ts(32, w: FontWeight.w800)))
             else
               Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(32, w: FontWeight.w800)),
             const SizedBox(height: 10),
@@ -339,7 +334,7 @@ class _FilmSlide extends StatelessWidget {
             ]),
             if ((t.description ?? '').isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(t.description!, maxLines: 3, overflow: TextOverflow.ellipsis, style: ts(14, c: Colors.white60)),
+              Text(t.description!, maxLines: 4, overflow: TextOverflow.ellipsis, style: ts(14, c: Colors.white60)),
             ],
             const SizedBox(height: 18),
             Row(children: [

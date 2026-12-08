@@ -306,7 +306,7 @@ String? leagueFlag(String league) => switch (_leagueFlags[league]) {
 String? leagueMark(String league) {
   final logo = _leagueLogos[league];
   if (logo != null) return 'https://a.espncdn.com/i/leaguelogos/soccer/500/$logo.png';
-  if (feedLeagueLogos[league] case final url?) return url;
+  if (feedLeagueLogos[league] ?? leagueLogo(league) case final url?) return url; // NBA, NFL… too (owner, 2026-12-08)
   final flag = _leagueFlags[league];
   return flag == null ? null : 'https://a.espncdn.com/i/teamlogos/countries/500/$flag.png';
 }
