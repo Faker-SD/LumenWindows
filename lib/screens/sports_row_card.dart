@@ -29,7 +29,9 @@ class RowCard extends StatelessWidget {
     final (a, b) = sidesInOrder(g);
     Color tint(String side) {
       final name = '${g[side] ?? ''}';
-      return teamColor((g['${side}_color'] as String?) ?? colors[name], name);
+      final c = teamColor((g['${side}_color'] as String?) ?? colors[name], name);
+      // a black side lifted, so its strip still shows on the dark card
+      return c.computeLuminance() < 0.04 ? Color.lerp(c, Colors.white, 0.4)! : c;
     }
 
     Widget line(String side) {
@@ -62,13 +64,18 @@ class RowCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: on ? _orange : const Color(0x1FFFFFFF), width: on ? 2 : 1),
       ),
-      child: IntrinsicHeight(
+      child: Stack(children: [
+        // each side's colour in a strip down the left, as on the phone (the owner, 2026-12-08)
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 7,
+          child: Column(children: [Expanded(child: ColoredBox(color: tint(a))), Expanded(child: ColoredBox(color: tint(b)))]),
+        ),
+        IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(
-            width: 5,
-            child: Column(children: [Expanded(child: ColoredBox(color: tint(a))), Expanded(child: ColoredBox(color: tint(b)))]),
-          ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 22),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
@@ -96,7 +103,7 @@ class RowCard extends StatelessWidget {
                   ],
                 ]),
                 Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                  ?leagueBadge(league, size: 30),
+                  ?leagueBadge(league, size: 44),
                   const SizedBox(width: 8),
                   Flexible(child: Text(league, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, w: FontWeight.w600, c: Ink0.dim))),
                 ]),
@@ -115,7 +122,8 @@ class RowCard extends StatelessWidget {
             ),
           ),
         ]),
-      ),
+        ),
+      ]),
     );
   }
 }

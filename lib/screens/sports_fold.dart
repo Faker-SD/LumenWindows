@@ -67,6 +67,9 @@ Widget? leagueBadge(String? league, {double size = 18}) {
   return SizedBox(
     width: size,
     height: size,
-    child: Art(sizedLogo(url, px), cache: px, fit: BoxFit.contain, fallback: blank, failed: Art(url, cache: px, fit: BoxFit.contain, fallback: blank)),
+    child: url.contains('/leaguelogos/soccer/500/')
+        // ESPN keeps a version for dark backgrounds beside each: that one first, the usual one if it's missing
+        ? Art(url.replaceFirst('/500/', '/500-dark/'), cache: px, fit: BoxFit.contain, fallback: blank, failed: Art(url, cache: px, fit: BoxFit.contain, fallback: blank))
+        : Art(sizedLogo(url, px), cache: px, fit: BoxFit.contain, fallback: blank, failed: Art(url, cache: px, fit: BoxFit.contain, fallback: blank)),
   );
 }

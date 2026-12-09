@@ -354,7 +354,7 @@ class _FilmSlide extends StatelessWidget {
 class LumenGameCard extends StatelessWidget {
   const LumenGameCard(this.g, {super.key});
   final Row0 g;
-  static const height = 176.0;
+  static const height = 186.0;
   static const width = 330.0;
 
   @override
@@ -411,9 +411,9 @@ class LumenGameCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
         child: Column(children: [
           SizedBox(
-            height: 30,
+            height: 38,
             child: Stack(children: [
-              Center(child: leagueMarkOrName(league, size: 30, text: 13.5)),
+              Center(child: leagueMarkOrName(league, size: 38, text: 13.5)),
               if (live)
                 Align(
                   alignment: Alignment.centerRight,
