@@ -5,6 +5,7 @@ import '../ui/art.dart';
 import '../ui/look.dart';
 import '../ui/team_split.dart';
 import 'sports_fold.dart' show leagueBadge;
+import 'sports_row_card.dart' show rowLookCard;
 
 const _orange = Color(0xFFFF6A3D);
 
@@ -89,6 +90,8 @@ class BoardCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final row = rowLookCard(context, g, scale: big ? 1.1 : (narrow ? 0.85 : 1), colors: colors, records: records);
+    if (row != null) return row;
     final live = g['state'] == 'in';
     final league = '${g['league'] ?? ''}';
     // a race or a golf week: one line; a game or a match (tennis too): two sides
@@ -197,6 +200,8 @@ class MiniBoardCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final row = rowLookCard(context, g, scale: 0.7, hide: hide);
+    if (row != null) return SizedBox(width: width, child: row);
     final live = g['state'] == 'in';
     final league = '${g['league'] ?? ''}';
     final scores = !hide && g['state'] != 'pre' && g['home_score'] != null;

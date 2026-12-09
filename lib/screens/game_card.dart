@@ -11,6 +11,7 @@ import '../ui/art.dart';
 import '../ui/look.dart';
 import '../ui/team_split.dart';
 import 'sports_fold.dart' show leagueBadge;
+import 'sports_row_card.dart' show rowLookCard;
 
 // A game's card and the small pieces every sports screen shares, kept apart
 // from sports.dart so that page stays near the size convention.
@@ -167,6 +168,10 @@ class GameCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store;
     final hide = this.hide ?? s.hideScores;
+    if (onPick == null) {
+      final row = rowLookCard(context, g, scale: isTv ? 0.8 : 0.9, hide: hide, tap: true);
+      if (row != null) return row;
+    }
     final live = g['state'] == 'in';
     final show = g['state'] != 'pre' && !hide;
     final a = int.tryParse('${g['away_score']}');

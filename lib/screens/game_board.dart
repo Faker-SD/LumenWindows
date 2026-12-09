@@ -6,6 +6,7 @@ import '../ui/art.dart';
 import '../ui/look.dart';
 import 'match_goals.dart';
 import 'sports.dart';
+import 'sports_row_card.dart' show RowCard, rowLook;
 
 // Split from game.dart: the board at the top of a game's page.
 
@@ -67,6 +68,9 @@ class GameBoard extends StatelessWidget {
     final field = g['kind'] == 'field';
     final head = [g['event'] ?? g['league'], if (g['kind'] == 'duel') g['round'], if (isDoubles(g)) 'Doubles'].whereType<String>().join(', ');
     final won = show ? g['winner'] as String? : null;
+    if (!field && (g['kind'] == null || g['kind'] == 'team') && g['home'] != null && g['away'] != null && rowLook(context)) {
+      return _rows(context, show, nets);
+    }
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(22)),
@@ -122,7 +126,25 @@ class GameBoard extends StatelessWidget {
       ),
     );
   }
+
+  /// The board's 'rows' look (the owner, 2026-12-08): the phone's dark card, larger, with Follow by each name.
+  Widget _rows(BuildContext context, bool show, String nets) {
+    final s = context.store;
+    Widget follow(String side) {
+      final key = side == 'away' ? awayKey(g) : homeKey(g);
+      if (key == null) return const SizedBox.shrink();
+      final on = s.followed.contains(key);
+      return FittedBox(child: Tag(on ? 'Following' : 'Follow', on: on, icon: on ? Icons.star_rounded : Icons.star_outline_rounded, onTap: () => s.toggleFollow(key)));
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      RowCard(g, scale: 1.3, button: false, hide: hide, onReveal: onReveal, extra: follow),
+      if (show && soccerGame(g)) GoalsLine(g),
+      if (nets.isNotEmpty) ...[const SizedBox(height: 10), Text('Broadcast on $nets', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(13, c: Ink0.dim))],
+    ]);
+  }
 }
+
 
 // Split from game.dart: the games beside and under a game's page.
 

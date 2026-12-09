@@ -11,6 +11,7 @@ import '../ui/look.dart';
 import '../ui/team_split.dart';
 import 'game_card.dart' show openGame;
 import 'sports_fold.dart' show leagueBadge;
+import 'sports_row_card.dart' show rowLookCard;
 import 'watch/watch_go.dart' show watchOpenTitle, watchPlay;
 
 // Home on a PC as on the phone (the owner, 2026-12-08): a smaller spotlight turning game, film, game, film; and
@@ -360,6 +361,8 @@ class LumenGameCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (g['home'] == null || g['away'] == null) return _event(context);
+    final row = rowLookCard(context, g, scale: 0.75, hide: context.store.hideScores, tap: true);
+    if (row != null) return row;
     final (a, b) = sidesInOrder(g);
     String n(String side) => '${g[side] ?? ''}';
     final live = g['state'] == 'in';
