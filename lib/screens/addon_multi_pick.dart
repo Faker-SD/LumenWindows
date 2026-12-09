@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/addons/streams.dart';
 import '../core/brain/addon_events.dart';
+import '../core/addons/watch_streams.dart';
 import '../core/db.dart' show Row0;
+import '../core/store.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
 
@@ -123,3 +127,116 @@ Future<Row0?> pickLiveGame(BuildContext context, List<Row0> live) => showDialog<
     ),
   ),
 );
+
+/// Where an addon's event is asked for its streams.
+List<({String type, String id})> asksOf(List<AddonEvent> l) => [for (final e in l) (type: e.meta.type, id: e.meta.id)];
+
+/// A stream found for a game, with the event it came from.
+typedef FoundStream = ({WatchStream? w, String type, String id});
+
+/// A stream the addon says runs under 1 Mbps: its "Stream Interrupted" picture (the owner's phone, 2026-12-07).
+bool slowStream(WatchStream w) {
+  final m = RegExp(r'([\d.]+)\s*Mbps', caseSensitive: false).firstMatch('${w.label} ${w.lines.join(' ')}');
+  final mbps = m == null ? null : double.tryParse(m.group(1)!);
+  return mbps != null && mbps < 1;
+}
+
+/// Finds a game's streams in the addons and shows them as they come in (the owner, 2026-12-08: Add a game said
+/// "Finding" and then nothing, and was slow): a window opens at once with a spinner, each source joins the list
+/// the moment an addon answers, and a click plays it. An addon that doesn't answer is given up on, never waited
+/// for. [events] null: the game's events found by its names. The one picked; null when closed, or [byHand] when
+/// the names found nothing and the owner chose to pick the event himself.
+Future<FoundStream?> findStreams(BuildContext context, Store s, String title, {Future<List<({String type, String id})>> Function()? events, Set<String> skip = const {}}) {
+  final found = ValueNotifier<List<FoundStream>>(const []);
+  final phase = ValueNotifier<String>('Finding the game in your addons…');
+  final done = ValueNotifier<bool>(false);
+  final none = ValueNotifier<bool>(false);
+  var open = true;
+  Future<void> work() async {
+    final evs = await (events?.call() ?? Future.value(const <({String type, String id})>[]))
+        .timeout(const Duration(seconds: 10), onTimeout: () => const <({String type, String id})>[])
+        .catchError((_) => const <({String type, String id})>[]);
+    if (!open) return;
+    if (evs.isEmpty) {
+      none.value = true;
+      done.value = true;
+      return;
+    }
+    phase.value = evs.length == 1 ? 'Finding its sources…' : 'Finding its sources in ${evs.length} places…';
+    final seen = <String>{...skip};
+    await Future.wait([
+      for (final e in evs)
+        s.loadStreams(e.type, e.id, (groups) {
+          if (!open) return;
+          final add = [
+            for (final gr in groups)
+              for (final w in gr.streams)
+                if (w.playable && !w.needsTorrent && !w.junk && seen.add(w.url ?? '')) (w: w, type: e.type, id: e.id),
+          ];
+          if (add.isEmpty) return;
+          // the slow ones (its "interrupted" picture) after the rest
+          found.value = [...found.value, ...add]..sort((a, b) => (slowStream(a.w!) ? 1 : 0) - (slowStream(b.w!) ? 1 : 0));
+        }).timeout(const Duration(seconds: 15), onTimeout: () {}).catchError((_) {}),
+    ]);
+    done.value = true;
+  }
+
+  unawaited(work());
+  return showDialog<FoundStream>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: Ink0.panel,
+      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(18, w: FontWeight.w800)),
+      content: SizedBox(
+        width: 540,
+        height: 420,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([found, phase, done, none]),
+          builder: (c, _) {
+            final l = found.value;
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (!done.value)
+                Row(children: [
+                  const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFFFF6A3D))),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(l.isEmpty ? phase.value : 'Click one to play it; more may come in.', style: ts(14, c: Ink0.dim))),
+                ])
+              else if (l.isNotEmpty)
+                Text('Click one to play it.', style: ts(14, c: Ink0.dim)),
+              const SizedBox(height: 10),
+              Expanded(
+                child: l.isEmpty
+                    ? Center(
+                        child: !done.value
+                            ? const SizedBox.shrink()
+                            : Column(mainAxisSize: MainAxisSize.min, children: [
+                                Text(none.value ? 'Lumen didn\'t find it by its names.' : 'No source that plays here.', style: ts(15, c: Ink0.dim)),
+                                const SizedBox(height: 14),
+                                FilledButton.icon(
+                                  onPressed: () => Navigator.pop(c, byHand),
+                                  icon: const Icon(Icons.search_rounded),
+                                  label: const Text('Pick it from what your addons have on'),
+                                ),
+                              ]),
+                      )
+                    : ListView(children: [
+                        for (final (i, f) in l.indexed)
+                          ListTile(
+                            leading: Icon(i == 0 ? Icons.play_circle_fill_rounded : Icons.play_circle_outline_rounded, color: const Color(0xFFFF6A3D)),
+                            title: Text(f.w!.label.isEmpty ? f.w!.addonName : f.w!.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: Text([f.w!.addonName, ...f.w!.lines].join('  '), maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(12.5, c: Ink0.dim)),
+                            onTap: () => Navigator.pop(c, f),
+                          ),
+                      ]),
+              ),
+            ]);
+          },
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel'))],
+    ),
+  ).whenComplete(() => open = false);
+}
+
+/// [findStreams]' answer when the owner chose to pick the event by hand.
+const FoundStream byHand = (w: null, type: '', id: '');

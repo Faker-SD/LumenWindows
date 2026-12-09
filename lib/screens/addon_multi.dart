@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../core/addons/streams.dart';
-import '../core/addons/watch_streams.dart';
 import '../core/brain/addon_events.dart';
 import '../core/data/sports_data.dart';
 import '../core/engine.dart';
@@ -111,60 +109,32 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     final g = await pickLiveGame(context, live);
     if (g == null || !mounted) return;
     final name = '${g['home'] ?? ''} v ${g['away'] ?? ''}';
-    _say('Finding $name in your addons…');
-    final evs = await addonEventsFor(
+    final inAlready = {for (final t in _tiles) t.url};
+    // a window at once, each source in it as soon as an addon answers (the owner, 2026-12-08)
+    var f = await findStreams(
+      context,
       s,
-      home: '${g['home'] ?? ''}',
-      away: '${g['away'] ?? ''}',
-      homeShort: '${g['home_short'] ?? ''}',
-      awayShort: '${g['away_short'] ?? ''}',
+      name,
+      skip: inAlready,
+      events: () async => asksOf(await addonEventsFor(
+        s,
+        home: '${g['home'] ?? ''}',
+        away: '${g['away'] ?? ''}',
+        homeShort: '${g['home_short'] ?? ''}',
+        awayShort: '${g['away_short'] ?? ''}',
+      )),
     );
-    String? url;
-    var type = '', id = '';
-    // every matching event's streams asked at once, not one after another (the owner, 2026-12-08: slow)
-    final lists = await Future.wait([
-      for (final e in evs)
-        () async {
-          final got = <WatchStream>[];
-          await s.loadStreams(e.meta.type, e.meta.id, (groups) {
-            got
-              ..clear()
-              ..addAll([for (final gr in groups) ...gr.streams]);
-          });
-          return got;
-        }(),
-    ]);
-    for (var k = 0; k < evs.length && url == null; k++) {
-      final ok = [
-        for (final w in lists[k])
-          if (w.playable && !w.needsTorrent && !w.junk && !_tiles.any((t) => t.url == w.url)) w,
-      ];
-      // one the addon says runs under 1 Mbps was its "Stream Interrupted" picture (the owner's phone,
-      // 2026-12-07): passed over while another plays
-      final w = ok.where((w) => !_slow(w)).firstOrNull ?? ok.firstOrNull;
-      if (w != null) {
-        url = w.url;
-        (type, id) = (evs[k].meta.type, evs[k].meta.id);
-      }
-    }
     if (!mounted) return;
-    // not found by its names: picked by hand from what the addons have on, then one of its streams
-    if (url == null) {
-      setState(() => _note = null);
-      final e = await pickAddonEvent(context, await allAddonEvents(s), name);
+    // not found by its names: picked by hand from what the addons have on, then one of its sources
+    if (identical(f, byHand) || (f != null && f.w == null)) {
+      final e = await pickAddonEvent(context, await allAddonEvents(s).timeout(const Duration(seconds: 10), onTimeout: () => const []), name);
       if (e == null || !mounted) return;
-      final got = <WatchStream>[];
-      await s.loadStreams(e.meta.type, e.meta.id, (groups) => got
-        ..clear()
-        ..addAll([for (final gr in groups) ...gr.streams]));
-      final ok = [for (final w in got) if (w.playable && !w.needsTorrent && !w.junk && !_tiles.any((t) => t.url == w.url)) w];
-      if (!mounted) return;
-      if (ok.isEmpty) return _say('${e.meta.name} has no stream that plays here.');
-      final w = ok.length == 1 ? ok.first : await pickStream(context, ok, 'Sources · ${e.meta.name}');
-      if (w == null || !mounted) return;
-      url = w.url;
-      (type, id) = (e.meta.type, e.meta.id);
+      f = await findStreams(context, s, e.meta.name, skip: inAlready, events: () async => asksOf([e]));
+      if (!mounted || f == null || f.w == null) return;
     }
+    if (f == null) return;
+    final url = f.w!.url;
+    final (type, id) = (f.type, f.id);
     if (url == null) return;
     if (_tiles.any((t) => t.label == name) || _tiles.length >= _most) return;
     final t = _Tile(name, url, type, id);
@@ -213,21 +183,9 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
   Future<void> _otherSources(_Tile t) async {
     if (t.type.isEmpty) return _say('No other source for this game.');
     final s = context.storeOnce;
-    _say('Finding its sources…');
-    final got = <WatchStream>[];
-    await s.loadStreams(t.type, t.id, (groups) {
-      got
-        ..clear()
-        ..addAll([for (final gr in groups) ...gr.streams]);
-    });
-    if (!mounted) return;
-    final l = [
-      for (final w in got)
-        if (w.playable && !w.needsTorrent && !w.junk && w.url != t.url && !_tiles.any((x) => x.url == w.url)) w,
-    ];
-    if (l.isEmpty) return _say('No other source for this game.');
-    setState(() => _note = null);
-    final w = await pickStream(context, l, 'Other sources · ${t.label}');
+    // the same window as Add a game: open at once, each source as it comes in
+    final f = await findStreams(context, s, 'Other sources · ${t.label}', skip: {for (final x in _tiles) x.url}, events: () async => [(type: t.type, id: t.id)]);
+    final w = f?.w;
     if (w == null || !mounted || !_tiles.contains(t)) return;
     t.url = w.url!;
     t.play(fresh: true);
@@ -241,11 +199,6 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     _say('${t.label} is in its own window: drag it to the other screen, and click it twice to fill it.');
   }
 
-  static bool _slow(WatchStream w) {
-    final m = RegExp(r'([\d.]+)\s*Mbps', caseSensitive: false).firstMatch('${w.label} ${w.lines.join(' ')}');
-    final mbps = m == null ? null : double.tryParse(m.group(1)!);
-    return mbps != null && mbps < 1;
-  }
 
   Widget _tile(int k) {
     final t = _tiles[k];
