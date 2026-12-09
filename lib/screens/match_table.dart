@@ -100,8 +100,8 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
                 if (g.title.isNotEmpty && groups.length > 1) partHeading(g.title),
                 Group0(
                   children: [
-                    _head(wide),
-                    for (final l in g.lines) _line(l, wide),
+                    _head(wide, _colsOf(g.lines)),
+                    for (final (k, l) in g.lines.indexed) _line(l, wide, _colsOf(g.lines), k + 1),
                   ],
                 ),
                 if (g.zones.isNotEmpty) _zones(g.zones),
@@ -122,24 +122,32 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
     return v == null ? null : Color(0xFF000000 | v);
   }
 
+  /// Which columns a table needs (the owner, 2026-12-08: the NBA's "2710-2671" didn't fit): played and drawn only
+  /// when any is there, for-against only when it's short, as football's are.
+  static ({bool p, bool d, bool f}) _colsOf(List<TableLine> l) => (
+    p: l.any((x) => x.played > 0),
+    d: l.any((x) => x.drawn > 0),
+    f: l.every((x) => '${x.goalsFor}-${x.goalsAgainst}'.length <= 7),
+  );
+
   Widget _num(String v, TextStyle style, {double width = 34}) => SizedBox(width: width, child: Text(v, textAlign: TextAlign.center, style: style));
 
-  Widget _cells({required Widget rank, required Widget team, required List<String> values, required Widget form, required Widget next, required TextStyle style, required bool wide}) => Row(
+  Widget _cells({required Widget rank, required Widget team, required List<String> values, required Widget form, required Widget next, required TextStyle style, required bool wide, required ({bool p, bool d, bool f}) cols}) => Row(
     children: [
       SizedBox(width: 34, child: rank),
       Expanded(child: team),
-      _num(values[0], style),
+      if (cols.p) _num(values[0], style),
       _num(values[1], style),
-      _num(values[2], style),
+      if (cols.d) _num(values[2], style),
       _num(values[3], style),
-      _num(values[4], style, width: 62),
+      if (cols.f) _num(values[4], style, width: 62),
       _num(values[5], style, width: 44),
       _num(values[6], style.copyWith(fontWeight: FontWeight.w700), width: 44),
       if (wide) ...[const SizedBox(width: 14), SizedBox(width: 146, child: form), SizedBox(width: 60, child: Center(child: next))],
     ],
   );
 
-  Widget _head(bool wide) {
+  Widget _head(bool wide, ({bool p, bool d, bool f}) cols) {
     final style = ts(13, w: FontWeight.w600, c: Ink0.faint);
     // The same edge as the lines' color bar, so the columns line up.
     return Container(
@@ -153,6 +161,7 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
         next: Text('Next', style: style),
         style: style,
         wide: wide,
+        cols: cols,
         ),
       ),
     );
@@ -167,7 +176,7 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
     child: Text(r, style: ts(12, w: FontWeight.w700, c: Colors.white)),
   );
 
-  Widget _line(TableLine l, bool wide) {
+  Widget _line(TableLine l, bool wide, ({bool p, bool d, bool f}) cols, int at) {
     final mine = widget.teams.contains(l.team);
     final hex = _colors[l.team];
     final style = ts(14.5, w: mine ? FontWeight.w700 : FontWeight.w500, c: hex != null || mine ? Ink0.text : Ink0.dim);
@@ -184,7 +193,8 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
       ),
       child: partRow(
         _cells(
-          rank: Text('${l.rank}', style: style.copyWith(fontWeight: FontWeight.w600)),
+          // a feed with no rank (all 0, the NBA's): the place in the list
+          rank: Text('${l.rank > 0 ? l.rank : at}', style: style.copyWith(fontWeight: FontWeight.w600)),
           // Only the crest and name open the team's game, not the whole line.
           team: Align(alignment: Alignment.centerLeft, child: _teamKey(l, style)),
           values: ['${l.played}', '${l.won}', '${l.drawn}', '${l.lost}', '${l.goalsFor}-${l.goalsAgainst}', l.difference > 0 ? '+${l.difference}' : '${l.difference}', '${l.points}'],
@@ -193,6 +203,7 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
           next: l.next == null ? const SizedBox.shrink() : Tooltip(message: l.next!, child: TeamCrest(l.nextLogo, l.next!, size: 24)),
           style: style,
           wide: wide,
+          cols: cols,
         ),
       ),
     );

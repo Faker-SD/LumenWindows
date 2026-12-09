@@ -18,6 +18,7 @@ import 'game_card.dart';
 import 'match_table.dart';
 import 'sports_board_side.dart';
 import 'sports_board_card.dart';
+import 'sports_row_card.dart';
 import 'sports_board_edit.dart';
 import 'sports_days.dart';
 
@@ -184,6 +185,16 @@ class _SportsBoardState extends State<SportsBoard> {
               ),
             ),
             const SizedBox(width: 6),
+            Tooltip(
+              message: s.pref(_cardPref) == 'rows' ? 'Cards in the teams\' colours' : 'The phone\'s cards',
+              child: Card0(
+                onTap: () => s.setPref(_cardPref, s.pref(_cardPref) == 'rows' ? 'colors' : 'rows'),
+                radius: 20,
+                pad: const EdgeInsets.all(9),
+                child: Icon(s.pref(_cardPref) == 'rows' ? Icons.palette_outlined : Icons.view_list_rounded, size: 20),
+              ),
+            ),
+            const SizedBox(width: 6),
             const RefreshScoresKey(),
             const SizedBox(width: 6),
             Tooltip(
@@ -321,11 +332,19 @@ class _SportsBoardState extends State<SportsBoard> {
         openGame(context, '${g['id']}');
       },
       onLongPress: () => setState(() => _picked = _previewId = '${g['id']}'),
-      child: MouseRegion(cursor: SystemMouseCursors.click, child: BoardCard(g, on: on, narrow: narrow, colors: colors, records: _records)),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: context.store.pref(_cardPref) == 'rows'
+            ? RowCard(g, on: on, colors: colors, records: _records)
+            : BoardCard(g, on: on, narrow: narrow, colors: colors, records: _records),
+      ),
     ),
   );
 
   static const _colsPref = 'sports.board_cols';
+
+  /// The cards: in their teams' colours (as before), or 'rows', the phone's dark ones (the owner, 2026-12-08).
+  static const _cardPref = 'sports.board_card';
 
   /// The game held down, previewing at the right.
   String? _previewId;
