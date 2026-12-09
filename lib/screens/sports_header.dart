@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'page_search.dart';
-import 'sports_board.dart' show sportsLookPref;
+import 'sports_look_key.dart';
 import 'sports_competitions.dart';
 import 'sports_refresh.dart';
 
@@ -155,7 +155,8 @@ class _SportsHeaderState extends State<SportsHeader> {
                     : _round(Icons.tune_rounded, 'Customize', () => _menu(c, _customize), on: widget.hidden > 0),
               ),
               const SizedBox(width: 8),
-              _round(Icons.swap_horiz_rounded, 'The new look', widget.onLook ?? () => context.storeOnce.setPref(sportsLookPref, 'board')),
+              // every look behind one key (the owner, 2026-12-08)
+              const SportsLookKey(radius: 19),
             ],
           );
         },

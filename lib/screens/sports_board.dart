@@ -12,6 +12,7 @@ import '../core/data/team_colors.dart';
 import '../core/data/sports_layout_data.dart';
 import '../core/db.dart';
 import '../ui/look.dart';
+import 'sports_look_key.dart';
 import '../core/device.dart' show isTv;
 import 'sports.dart' show SportsScreen;
 import 'game_card.dart';
@@ -175,32 +176,10 @@ class _SportsBoardState extends State<SportsBoard> {
             // Multi for the addons' games, as the phone's (the owner, 2026-12-06)
             AddonMultiKey(before: () => setState(() => _previewId = null)),
             const SizedBox(width: 6),
-            Tooltip(
-              message: cols == 2 ? 'One game a row' : 'Two games a row',
-              child: Card0(
-                onTap: () => s.setPref(_colsPref, cols == 2 ? '1' : '2'),
-                radius: 20,
-                pad: const EdgeInsets.all(9),
-                child: Icon(cols == 2 ? Icons.view_agenda_rounded : Icons.grid_view_rounded, size: 20),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Tooltip(
-              message: s.pref(_cardPref) == 'rows' ? 'Cards in the teams\' colours' : 'The phone\'s cards',
-              child: Card0(
-                onTap: () => s.setPref(_cardPref, s.pref(_cardPref) == 'rows' ? 'colors' : 'rows'),
-                radius: 20,
-                pad: const EdgeInsets.all(9),
-                child: Icon(s.pref(_cardPref) == 'rows' ? Icons.palette_outlined : Icons.view_list_rounded, size: 20),
-              ),
-            ),
+            // every look behind one key (the owner, 2026-12-08)
+            const SportsLookKey(),
             const SizedBox(width: 6),
             const RefreshScoresKey(),
-            const SizedBox(width: 6),
-            Tooltip(
-              message: 'The classic look',
-              child: Card0(onTap: widget.onClassic, radius: 20, pad: const EdgeInsets.all(9), child: const Icon(Icons.swap_horiz_rounded, size: 20)),
-            ),
           ],
         ),
         const SizedBox(height: 12),
