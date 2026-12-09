@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/brain/addon_events.dart';
+import '../core/data/live_everywhere_data.dart';
 import '../core/data/sports_data.dart';
+import '../core/db.dart' show Row0;
 import '../core/engine.dart';
 import '../core/store.dart';
 import '../ui/look.dart';
@@ -102,11 +104,9 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
   Future<void> _add() async {
     final s = context.storeOnce;
     // a game in already isn't offered again (the owner, 2026-12-07)
-    final live = [
-      for (final x in s.dayBoard(dayOnly(DateTime.now())).live)
-        if (!_tiles.any((t) => t.label == '${x['home'] ?? ''} v ${x['away'] ?? ''}')) x,
-    ];
-    final g = await pickLiveGame(context, live);
+    bool free(Row0 x) => !_tiles.any((t) => t.label == '${x['home'] ?? ''} v ${x['away'] ?? ''}');
+    // every league's games on now, followed or not (the owner, 2026-12-08)
+    final g = await pickLiveGame(context, s.dayBoard(dayOnly(DateTime.now())).live, more: s.liveElsewhere(), free: free);
     if (g == null || !mounted) return;
     final name = '${g['home'] ?? ''} v ${g['away'] ?? ''}';
     final inAlready = {for (final t in _tiles) t.url};

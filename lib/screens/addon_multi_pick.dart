@@ -46,7 +46,7 @@ Future<AddonEvent?> pickAddonEvent(BuildContext context, List<AddonEvent> all, S
                           children: [
                             for (final e in l)
                               ListTile(
-                                title: Text(e.meta.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                title: Text(e.meta.name.trim().isNotEmpty ? e.meta.name : ((e.meta.description ?? '').trim().isNotEmpty ? e.meta.description! : 'An event'), maxLines: 2, overflow: TextOverflow.ellipsis),
                                 subtitle: Text(
                                   [e.addonName, if ((e.meta.description ?? '').isNotEmpty) e.meta.description!].join('  ·  '),
                                   maxLines: 1,
@@ -91,39 +91,62 @@ Future<WatchStream?> pickStream(BuildContext context, List<WatchStream> l, Strin
   ),
 );
 
-/// The games on now to add one, each with both crests (the owner, 2026-12-08): the one picked, or null.
-Future<Row0?> pickLiveGame(BuildContext context, List<Row0> live) => showDialog<Row0>(
+/// The games on now to add one, each with both crests (the owner, 2026-12-08): the board's at once, then every
+/// other league's as [more] brings them, with a spinner till then. [free] leaves out a game in already.
+Future<Row0?> pickLiveGame(BuildContext context, List<Row0> live, {Future<List<Row0>>? more, bool Function(Row0)? free}) => showDialog<Row0>(
   context: context,
   builder: (c) => AlertDialog(
     backgroundColor: Ink0.panel,
     title: Text('Add a game on now', style: ts(18, w: FontWeight.w800)),
     content: SizedBox(
-      width: 520,
-      child: live.isEmpty
-          ? Text('No game on right now.', style: ts(14, c: Ink0.dim))
-          : ListView(
-              shrinkWrap: true,
-              children: [
-                for (final x in live)
-                  ListTile(
-                    leading: SizedBox(
-                      width: 68,
-                      child: Row(children: [
-                        TeamCrest(x['home_logo'] as String?, '${x['home'] ?? ''}', short: x['home_short'] as String?, size: 30),
-                        const SizedBox(width: 6),
-                        TeamCrest(x['away_logo'] as String?, '${x['away'] ?? ''}', short: x['away_short'] as String?, size: 30),
-                      ]),
-                    ),
-                    title: Text('${x['home'] ?? ''} v ${x['away'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text(
-                      [if ('${x['clock'] ?? ''}'.isNotEmpty) '${x['clock']}', '${x['league'] ?? ''}'].join('  ·  '),
-                      style: ts(12.5, c: Ink0.dim),
-                    ),
-                    trailing: const Icon(Icons.add_rounded, color: Color(0xFFFF6A3D)),
-                    onTap: () => Navigator.pop(c, x),
-                  ),
-              ],
+      width: 560,
+      height: 460,
+      child: FutureBuilder<List<Row0>>(
+        future: more,
+        builder: (c, snap) {
+          final waiting = more != null && snap.connectionState != ConnectionState.done;
+          final seen = <String>{};
+          final l = [
+            for (final x in [...live, ...?snap.data])
+              if ((free?.call(x) ?? true) && seen.add('${x['home']}|${x['away']}')) x,
+          ];
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (waiting)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(children: [
+                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2.2, color: Color(0xFFFF6A3D))),
+                  const SizedBox(width: 10),
+                  Text('Finding the games in every league…', style: ts(13.5, c: Ink0.dim)),
+                ]),
+              ),
+            Expanded(
+              child: l.isEmpty
+                  ? Center(child: Text(waiting ? '' : 'No game on right now.', style: ts(14, c: Ink0.dim)))
+                  : ListView(children: [
+                      for (final x in l)
+                        ListTile(
+                          leading: SizedBox(
+                            width: 68,
+                            child: Row(children: [
+                              TeamCrest(x['home_logo'] as String?, '${x['home'] ?? ''}', short: x['home_short'] as String?, size: 30),
+                              const SizedBox(width: 6),
+                              TeamCrest(x['away_logo'] as String?, '${x['away'] ?? ''}', short: x['away_short'] as String?, size: 30),
+                            ]),
+                          ),
+                          title: Text('${x['home'] ?? ''} v ${x['away'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(
+                            [if ('${x['clock'] ?? ''}'.isNotEmpty) '${x['clock']}', '${x['league'] ?? ''}'].join('  ·  '),
+                            style: ts(12.5, c: Ink0.dim),
+                          ),
+                          trailing: const Icon(Icons.add_rounded, color: Color(0xFFFF6A3D)),
+                          onTap: () => Navigator.pop(c, x),
+                        ),
+                    ]),
             ),
+          ]);
+        },
+      ),
     ),
   ),
 );

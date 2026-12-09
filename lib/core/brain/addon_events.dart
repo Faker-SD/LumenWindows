@@ -14,7 +14,33 @@ typedef AddonEvent = ({int addonId, String addonName, MetaPreview meta});
 /// their nicknames or their short names.
 /// Every live event the addons list today, to pick one by hand when a game's names don't match its event
 /// (the owner, 2026-12-08: Multi said there was nothing, and there was).
-Future<List<AddonEvent>> allAddonEvents(Store s) async {
+Future<List<AddonEvent>> allAddonEvents(Store s) async => _named(s, await _allEvents(s));
+
+/// An event listed without its name (the owner's Sports Streams, 2026-12-08: the list showed only the addon) is
+/// asked for its page, which has it, so it can be matched to its game and shown by name. At most 60, none waited
+/// on past 6 seconds.
+Future<List<AddonEvent>> _named(Store s, List<AddonEvent> l) async {
+  final out = List.of(l);
+  final blank = [for (var k = 0; k < out.length; k++) if (out[k].meta.name.trim().isEmpty) k].take(60).toList();
+  await Future.wait([
+    for (final k in blank)
+      s
+          .watchFetch(out[k].addonId, AddonClient.metaPath(out[k].meta.type, out[k].meta.id), parseMeta, fresh: const Duration(minutes: 10))
+          .timeout(const Duration(seconds: 6), onTimeout: () => null)
+          .then((m) {
+            if (m == null || m.name.trim().isEmpty) return;
+            final e = out[k].meta;
+            out[k] = (
+              addonId: out[k].addonId,
+              addonName: out[k].addonName,
+              meta: MetaPreview(id: e.id, type: e.type, name: m.name, poster: e.poster, background: e.background, logo: e.logo, description: (e.description ?? '').isEmpty ? m.description : e.description),
+            );
+          }, onError: (_) {}),
+  ]);
+  return out;
+}
+
+Future<List<AddonEvent>> _allEvents(Store s) async {
   final asks = <Future<List<AddonEvent>>>[
     for (final a in s.watchAddons(enabledOnly: true))
       for (final c in a.manifest.catalogs)
@@ -42,7 +68,7 @@ Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required
   ];
   final seen = <String>{};
   final out = <AddonEvent>[];
-  for (final e in (await Future.wait(asks)).expand((x) => x)) {
+  for (final e in await _named(s, (await Future.wait(asks)).expand((x) => x).toList())) {
     if (!eventIsGame('${e.meta.name} ${e.meta.description ?? ''}', home: home, away: away, homeShort: homeShort, awayShort: awayShort)) continue;
     if (seen.add('${e.addonId}|${e.meta.id}')) out.add(e);
   }
