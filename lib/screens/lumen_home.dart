@@ -98,7 +98,7 @@ class _LumenHomeState extends State<LumenHome> {
   List<Widget> _games(List<Row0> games, String title) => [
     _heading(title.isNotEmpty ? title : (games.any((g) => g['state'] == 'in') ? 'Live now' : 'Today\'s games'), more: () => context.go('/sports')),
     SizedBox(
-      height: LumenGameCard.height,
+      height: LumenGameCard.heightOf(context),
       child: dragRow(ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Shelf.gutter),
@@ -215,7 +215,7 @@ class _LumenHomeState extends State<LumenHome> {
           if (games.isNotEmpty) ...[
             _heading(games.any((g) => g['state'] == 'in') ? 'Live now' : 'Today\'s games', more: () => context.go('/sports')),
             SizedBox(
-              height: LumenGameCard.height,
+              height: LumenGameCard.heightOf(context),
               child: dragRow(ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: Shelf.gutter),

@@ -102,7 +102,8 @@ class RowCard extends StatelessWidget {
           top: 0,
           bottom: 0,
           width: k < 0.9 ? 5 : 7,
-          child: Column(children: [Expanded(child: ColoredBox(color: tint(a))), Expanded(child: ColoredBox(color: tint(b)))]),
+          // Containers: a ColoredBox with nothing in it takes no width, so the strip never showed (the owner, 2026-12-08)
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Container(color: tint(a))), Expanded(child: Container(color: tint(b)))]),
         ),
         IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

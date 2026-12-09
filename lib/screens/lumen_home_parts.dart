@@ -11,7 +11,7 @@ import '../ui/look.dart';
 import '../ui/team_split.dart';
 import 'game_card.dart' show openGame;
 import 'sports_fold.dart' show leagueBadge;
-import 'sports_row_card.dart' show rowLookCard;
+import 'sports_row_card.dart' show rowLook, rowLookCard;
 import 'watch/watch_go.dart' show watchOpenTitle, watchPlay;
 
 // Home on a PC as on the phone (the owner, 2026-12-08): a smaller spotlight turning game, film, game, film; and
@@ -356,6 +356,10 @@ class LumenGameCard extends StatelessWidget {
   const LumenGameCard(this.g, {super.key});
   final Row0 g;
   static const height = 186.0;
+
+  /// The row's height: lower with the board's dark cards, so they sit in it without room over and under them
+  /// (the owner, 2026-12-08).
+  static double heightOf(BuildContext context) => rowLook(context) ? 118.0 : height;
   static const width = 330.0;
 
   @override
