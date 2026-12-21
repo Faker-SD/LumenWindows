@@ -355,17 +355,18 @@ class _FilmSlide extends StatelessWidget {
 class LumenGameCard extends StatelessWidget {
   const LumenGameCard(this.g, {super.key});
   final Row0 g;
-  static const height = 186.0;
+  // a little bigger (the owner, 2026-12-21)
+  static const height = 212.0;
 
   /// The row's height: lower with the board's dark cards, so they sit in it without room over and under them
   /// (the owner, 2026-12-08).
-  static double heightOf(BuildContext context) => rowLook(context) ? 118.0 : height;
-  static const width = 330.0;
+  static double heightOf(BuildContext context) => rowLook(context) ? 140.0 : height;
+  static const width = 384.0;
 
   @override
   Widget build(BuildContext context) {
     if (g['home'] == null || g['away'] == null) return _event(context);
-    final row = rowLookCard(context, g, scale: 0.75, hide: context.store.hideScores, tap: true);
+    final row = rowLookCard(context, g, scale: 0.89, hide: context.store.hideScores, tap: true);
     if (row != null) return row;
     final (a, b) = sidesInOrder(g);
     String n(String side) => '${g[side] ?? ''}';
@@ -373,11 +374,11 @@ class LumenGameCard extends StatelessWidget {
     final scores = g['state'] != 'pre' && !context.store.hideScores && g['${a}_score'] != null;
     final league = '${g['league'] ?? ''}';
     Widget side(String s) => SizedBox(
-      width: 96,
+      width: 112,
       child: Column(children: [
-        TeamCrest(g['${s}_logo'] as String?, n(s), short: g['${s}_short'] as String?, size: 44),
-        const SizedBox(height: 6),
-        Text(n(s), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(13.5, w: FontWeight.w700)),
+        TeamCrest(g['${s}_logo'] as String?, n(s), short: g['${s}_short'] as String?, size: 54),
+        const SizedBox(height: 7),
+        Text(n(s), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(15, w: FontWeight.w700)),
       ]),
     );
     return _shell(
@@ -388,7 +389,7 @@ class LumenGameCard extends StatelessWidget {
         side(a),
         Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(scores ? '${g['${a}_score']} — ${g['${b}_score']}' : (g['state'] == 'pre' ? _when(g) : 'vs'), maxLines: 1, style: ts(scores ? 26 : 20, w: FontWeight.w800)),
+            Text(scores ? '${g['${a}_score']} — ${g['${b}_score']}' : (g['state'] == 'pre' ? _when(g) : 'vs'), maxLines: 1, style: ts(scores ? 31 : 23, w: FontWeight.w800)),
             if (scores || g['state'] != 'pre') Text(_when(g), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, w: FontWeight.w700, c: live ? _orange : Ink0.dim)),
           ]),
         ),

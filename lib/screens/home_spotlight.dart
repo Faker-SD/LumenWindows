@@ -210,7 +210,8 @@ class _SpotlightState extends State<Spotlight> {
             onEnter: (_) => _hover = true,
             onExit: (_) => _hover = false,
             child: Container(
-              height: (box.maxWidth * 0.34).clamp(372.0, 470.0),
+              // a fifth bigger (the owner, 2026-12-21)
+              height: (box.maxWidth * 0.41).clamp(446.0, 564.0),
               clipBehavior: Clip.antiAlias,
               decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(24)),
               child: Stack(
@@ -272,9 +273,28 @@ class _SlideView extends StatelessWidget {
     // A game: both teams' colours on a slant, the crests large and high, as a sports app's live card.
     if (s.kind == 'game') {
       String n(String side) => '${r[side] ?? ''}';
-      // Crests large and high in each half, as the game slide had them.
-      Widget crest(String side) => Align(alignment: const Alignment(0, -0.42), child: TeamCrest(r['${side}_logo'] as String?, n(side), short: r['${side}_short'] as String?, size: 128));
-      return TeamSplit(left: teamColor(r['away_color'] as String?, n('away')), right: teamColor(r['home_color'] as String?, n('home')), leftCrest: crest('away'), rightCrest: crest('home'), height: double.infinity);
+      // the two teams' colours flowing into each other on dark, their crests large and faint at the edges, as
+      // the phone's game card (the owner, 2026-12-21: the slant looked plain)
+      final a = teamColor(r['away_color'] as String?, n('away')), h = teamColor(r['home_color'] as String?, n('home'));
+      Color deep(Color c, double k) => Color.lerp(c, const Color(0xFF05060A), k)!;
+      Widget faint(String side) => Opacity(opacity: 0.13, child: TeamCrest(r['${side}_logo'] as String?, n(side), short: r['${side}_short'] as String?, size: 380));
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [deep(a, 0.25), deep(a, 0.7), deep(h, 0.7), deep(h, 0.25)],
+                stops: const [0, 0.42, 0.58, 1],
+              ),
+            ),
+          ),
+          Positioned(left: -70, top: -40, bottom: -40, child: Center(child: faint('away'))),
+          Positioned(right: -70, top: -40, bottom: -40, child: Center(child: faint('home'))),
+        ],
+      );
     }
     final wash = s.kind == 'game' ? CrestWash(r['away_logo'] as String?, r['home_logo'] as String?) : Wash(_art, cache: s.kind == 'channel' ? logoCache : posterCache, sigma: 34, opacity: s.kind == 'channel' ? 0.5 : 0.72);
     // Only what a title page already fetched. Home itself never asks TMDB.
@@ -285,13 +305,22 @@ class _SlideView extends StatelessWidget {
     );
   }
 
+  // a crest in a soft round plate, so a dark crest still shows on its team's colour
+  static Widget _ring(Widget crest) => Container(
+    width: 140,
+    height: 140,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.1), border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 1.5)),
+    child: crest,
+  );
+
   Widget _feature(BuildContext context) => switch (s.kind) {
     'game' => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TeamCrest(r['away_logo'] as String?, '${r['away']}', short: r['away_short'] as String?, size: 118),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Text('at', style: ts(18, w: FontWeight.w600, c: Ink0.dim))),
-        TeamCrest(r['home_logo'] as String?, '${r['home']}', short: r['home_short'] as String?, size: 118),
+        _ring(TeamCrest(r['away_logo'] as String?, '${r['away']}', short: r['away_short'] as String?, size: 96)),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: Text('VS', style: ts(20, w: FontWeight.w800, c: Ink0.dim))),
+        _ring(TeamCrest(r['home_logo'] as String?, '${r['home']}', short: r['home_short'] as String?, size: 96)),
       ],
     ),
     'channel' => Center(
@@ -374,7 +403,7 @@ class _SlideView extends StatelessWidget {
           ),
         ),
         // The title comes first, so in a narrow window the artwork gives way.
-        if (video == null && s.kind != 'game' && width - (width * 0.56).clamp(420.0, 680.0) - 144 >= 200) Positioned(right: 72, top: 30, bottom: 30, child: Center(child: _feature(context))),
+        if (video == null && width - (width * 0.56).clamp(420.0, 680.0) - 144 >= 200) Positioned(right: 72, top: 30, bottom: 30, child: Center(child: _feature(context))),
         Positioned(
           left: 72,
           bottom: 34,
