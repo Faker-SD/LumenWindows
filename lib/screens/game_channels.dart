@@ -33,7 +33,8 @@ enum _Sort { best, name, language }
 class _GameChannelsState extends State<GameChannels> {
   _Sort _sort = _Sort.best;
   String? _lang;
-  bool _addons = false;
+  // open from the start, and asked as the page opens: the owner watches the add-ons more than the channels (2026-12-20)
+  bool _addons = true;
 
   Widget _key(IconData icon, String label, VoidCallback onTap, {bool on = false}) => Padding(
     padding: const EdgeInsets.only(right: 8, bottom: 8),
@@ -106,7 +107,7 @@ class _GameChannelsState extends State<GameChannels> {
             _key(Icons.extension_rounded, 'Add-on', on: _addons, () => setState(() => _addons = !_addons)),
           ],
         ),
-        if (_addons) widget.addons,
+        Offstage(offstage: !_addons, child: widget.addons),
         const SizedBox(height: 4),
         if (widget.feeds.isEmpty && !widget.finding && widget.none != null)
           widget.none!

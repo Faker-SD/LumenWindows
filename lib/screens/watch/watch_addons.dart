@@ -166,7 +166,12 @@ class _WatchAddonsState extends State<WatchAddons> {
   }
 
   Future<void> _remove(WatchAddon a) async {
-    final ok = await askFirst(context, 'Remove ${a.manifest.name}?', 'Its lists leave Movies & Shows, and its link is deleted from this device. You can add it again later.', 'Remove addon');
+    final ok = await askFirst(
+      context,
+      'Remove ${a.manifest.name}?',
+      'Its lists leave Movies & Shows, and its link is deleted from this device. You can add it again later.',
+      'Remove addon',
+    );
     if (!ok || !mounted) return;
     await context.storeOnce.removeAddon(a.id);
     _notes.remove(a.id);
@@ -232,7 +237,10 @@ class _WatchAddonsState extends State<WatchAddons> {
                   decoration: InputDecoration(
                     hintText: 'Paste an addon link',
                     hintStyle: wt(16, c: W0.text3),
-                    prefixIcon: const Padding(padding: EdgeInsets.only(left: 16, right: 8), child: Icon(Icons.link_rounded, color: W0.text3, size: 22)),
+                    prefixIcon: const Padding(
+                      padding: EdgeInsets.only(left: 16, right: 8),
+                      child: Icon(Icons.link_rounded, color: W0.text3, size: 22),
+                    ),
                     prefixIconConstraints: const BoxConstraints(minWidth: 46, minHeight: 52),
                     filled: true,
                     fillColor: W0.card,
@@ -240,7 +248,10 @@ class _WatchAddonsState extends State<WatchAddons> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: BorderSide.none),
                     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: BorderSide.none),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: const BorderSide(color: W0.line, width: 1.5)),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(26),
+                      borderSide: const BorderSide(color: W0.line, width: 1.5),
+                    ),
                   ),
                 ),
               ),
@@ -249,8 +260,16 @@ class _WatchAddonsState extends State<WatchAddons> {
             WPlayPill(_busy ? 'Installing' : 'Install', icon: Icons.add_rounded, focusNode: _install, onTap: _add),
           ],
         ),
-        if (_fix != null) Padding(padding: const EdgeInsets.only(top: 10, left: 4), child: Text(_fix!, style: wt(14, c: _bad))),
-        if (_said != null) Padding(padding: const EdgeInsets.only(top: 10, left: 4), child: Text(_said!, style: wt(14, c: W0.text2))),
+        if (_fix != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10, left: 4),
+            child: Text(_fix!, style: wt(14, c: _bad)),
+          ),
+        if (_said != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10, left: 4),
+            child: Text(_said!, style: wt(14, c: W0.text2)),
+          ),
       ],
     ),
   );
@@ -274,13 +293,25 @@ class _WatchAddonsState extends State<WatchAddons> {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Flexible(child: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: wt(18, w: FontWeight.w700))),
+                    Flexible(
+                      child: Text(
+                        m.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: wt(18, w: FontWeight.w700),
+                      ),
+                    ),
                     if (m.version.isNotEmpty) ...[const SizedBox(width: 8), Text('v${m.version}', style: wt(13, c: W0.text3))],
                   ],
                 ),
                 if (m.description.trim().isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(m.description.trim(), maxLines: 2, overflow: TextOverflow.ellipsis, style: wt(14, c: W0.text2, height: 1.35)),
+                  Text(
+                    m.description.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: wt(14, c: W0.text2, height: 1.35),
+                  ),
                 ],
                 const SizedBox(height: 4),
                 Text(addonAbout(m), style: wt(13, c: W0.text3)),
@@ -298,12 +329,22 @@ class _WatchAddonsState extends State<WatchAddons> {
       children: [
         Semantics(
           toggled: a.enabled,
-          child: WPill(
-            a.enabled ? 'On' : 'Off',
-            icon: a.enabled ? Icons.toggle_on_rounded : Icons.toggle_off_outlined,
-            on: a.enabled,
-            focusNode: _node(a.id, 'switch'),
+          // a switch that slides, as on the TV and the phone (the owner, 2026-12-20)
+          child: GestureDetector(
             onTap: () => context.storeOnce.setAddonOn(a.id, !a.enabled),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Switch(
+                  value: a.enabled,
+                  activeTrackColor: W0.accent,
+                  focusNode: _node(a.id, 'switch'),
+                  onChanged: (v) => context.storeOnce.setAddonOn(a.id, v),
+                ),
+                const SizedBox(width: 6),
+                Text(a.enabled ? 'On' : 'Off', style: wt(14, c: a.enabled ? W0.text : W0.text3)),
+              ],
+            ),
           ),
         ),
         _key(a, 'up', Icons.arrow_upward_rounded, 'Move up', i == 0 ? null : () => _move(a, i - 1, 'up')),
@@ -324,10 +365,20 @@ class _WatchAddonsState extends State<WatchAddons> {
           // Wide, the keys sit on the right, under Install, so a remote goes straight down them.
           LayoutBuilder(
             builder: (_, box) => box.maxWidth >= 720
-                ? Row(children: [Expanded(child: info), const SizedBox(width: 16), keys])
+                ? Row(
+                    children: [
+                      Expanded(child: info),
+                      const SizedBox(width: 16),
+                      keys,
+                    ],
+                  )
                 : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [info, const SizedBox(height: 14), keys]),
           ),
-          if (note != null) Padding(padding: const EdgeInsets.only(top: 12, left: 4), child: Text(note.text, style: wt(14, c: note.bad ? _bad : W0.text2))),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12, left: 4),
+              child: Text(note.text, style: wt(14, c: note.bad ? _bad : W0.text2)),
+            ),
         ],
       ),
     );
@@ -341,18 +392,23 @@ class _WatchAddonsState extends State<WatchAddons> {
       ('Refresh', () => _check(a)),
       if (conf) ('Configure in Lumen', () => _configureHere(a)),
       if (conf) ('Configure in browser', () => _configure(a)),
-      (out ? 'Put back in Continue watching' : 'Keep out of Continue watching', () {
-        s.setNoResume(a.id, !out);
-        setState(() {});
-      }),
+      (
+        out ? 'Put back in Continue watching' : 'Keep out of Continue watching',
+        () {
+          s.setNoResume(a.id, !out);
+          setState(() {});
+        },
+      ),
       ('Remove', () => _remove(a)),
     ];
     final i = await showWatchMenu(anchor, labels: [for (final x in acts) x.$1], current: -1, name: a.manifest.name);
     if (i != null && mounted) acts[i].$2();
   }
 
-  Widget _key(WatchAddon a, String what, IconData icon, String tip, VoidCallback? onTap) =>
-      Opacity(opacity: onTap == null ? 0.35 : 1, child: WRound(icon, tip: tip, size: 44, focusNode: _node(a.id, what), onTap: onTap));
+  Widget _key(WatchAddon a, String what, IconData icon, String tip, VoidCallback? onTap) => Opacity(
+    opacity: onTap == null ? 0.35 : 1,
+    child: WRound(icon, tip: tip, size: 44, focusNode: _node(a.id, what), onTap: onTap),
+  );
 }
 
 /// The addon's logo, or its first letter when it has none.
@@ -365,7 +421,10 @@ class _Logo extends StatelessWidget {
     final letter = Container(
       color: W0.variant,
       alignment: Alignment.center,
-      child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(), style: wt(24, w: FontWeight.w800, c: W0.text2)),
+      child: Text(
+        name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+        style: wt(24, w: FontWeight.w800, c: W0.text2),
+      ),
     );
     final logo = m.logo;
     return ClipRRect(

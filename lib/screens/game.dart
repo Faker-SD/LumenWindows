@@ -261,13 +261,13 @@ class _GameScreenState extends State<GameScreen> {
             onWrong: () => _wrong(s, g, best),
           ),
         ),
+        // the addons' live events for this game before the other feeds (the owner, 2026-12-04; first, 2026-12-20)
+        GameAddonEvents(g, onOpen: () => _preview(null)),
         search,
         if (feeds.length > 1) ...[
           const Section('Other feeds'),
           for (final f in feeds.skip(1).take(20)) _dragged(s, g, f, feeds, _row(s, g, f, shown)),
         ],
-        // the addons' live events for this game (a "Live Sports" addon), the owner's ask, 2026-12-04
-        GameAddonEvents(g, onOpen: () => _preview(null)),
         RemovedFeedsBar(onChanged: () => setState(_kept.stale), league: '${g['league'] ?? ''}'),
       ],
     );
