@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kBackMouseButton;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:go_router/go_router.dart';
 
 import '../core/brain/finder.dart';
@@ -10,10 +12,9 @@ import '../core/db.dart';
 import '../core/device.dart' show isTv;
 import '../core/engine.dart';
 import '../core/store.dart';
-import '../ui/back_key.dart';
 import '../ui/look.dart';
 import '../ui/reorder.dart';
-import '../ui/tv.dart' show TvMenu, TvStart;
+import '../ui/tv.dart' show TvBackScope, TvMenu, TvStart;
 import 'feed_search.dart';
 import 'game_addon_events.dart';
 import 'game_board.dart';
@@ -110,6 +111,10 @@ class _GameScreenState extends State<GameScreen> {
 
   List<Feed> _load(Store s, Row0 g) => _kept.load(s, g);
 
+  Widget _backs(Widget child) => TvBackScope(
+    onBack: _back,
+    child: isTv ? child : Listener(onPointerDown: (e) => e.buttons & kBackMouseButton != 0 ? _back() : null, child: CallbackShortcuts(bindings: {const SingleActivator(LogicalKeyboardKey.escape): _back}, child: child)),
+  );
   void _back() => leavePage(() => context.canPop() ? context.pop() : context.go('/sports'));
 
   // A preview's stream carries on full screen with no new connection. Without
@@ -143,10 +148,11 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   // What plays in the page: the feed the user pressed Preview on, or the best
-  // feed by itself, two seconds after the page opens.
+  // match by itself (not a pick put first by hand), two seconds after the page opens.
   Feed? _shown(Store s, Row0 g, List<Feed> feeds) {
     if (feeds.isEmpty && _found.isEmpty) return null;
-    final id = _previewing ?? (feeds.isNotEmpty && _settled && !_stopped && s.previewsGame(g, feeds.first, nowS()) ? feeds.first.id : null);
+    final best = feeds.isEmpty ? null : bestMatchOf(feeds);
+    final id = _previewing ?? (best != null && _settled && !_stopped && s.previewsGame(g, best, nowS()) ? best.id : null);
     return [...feeds, ..._found].where((f) => f.id == id).firstOrNull;
   }
 
@@ -320,7 +326,8 @@ class _GameScreenState extends State<GameScreen> {
     final shelf = g['state'] != 'post';
     final shown = _released ? null : _shown(s, g, feeds);
     final board = GameBoard(g, hide: hide, onReveal: () => setState(() => _reveal = true));
-    return LayoutBuilder(
+    // no Back key (the owner, 2026-12-21): Esc, a remote's Back or the mouse's back button go back
+    return _backs(LayoutBuilder(
       builder: (_, box) {
         final room = box.maxWidth - 56;
         // Room for three across: the preview, the score between, and what else is on.
@@ -447,7 +454,7 @@ class _GameScreenState extends State<GameScreen> {
           final next = leftW >= 860;
           final w = next ? (leftW * 0.6 < leftW - 460 ? leftW * 0.6 : leftW - 460) : leftW;
           final pic = shelf ? picture(w) : SizedBox(width: w, height: w * 9 / 16, child: clips ? HighlightsCard(g) : DecoratedBox(decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(22))));
-          return gameTvLayout(onBack: _back, hideScores: s.hideScores, strip: spoils ? [...others, ...elsewhere] : stripGames(s, g), picture: pic, beside: next, board: hide ? board : GameFacts(g, key: ValueKey('f${widget.id}')), centre: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [TvStart(child: MatchCentre(g, key: ValueKey(widget.id), hide: hide, hideOthers: s.hideScores, momentumAside: true, inLeaders: soccerGame(g) || spoils ? null : NextGames(g, key: ValueKey('n${widget.id}'), top: false))), if (g['kind'] == 'team') ...[if (!spoils && soccerGame(g)) NextGames(g, key: ValueKey('n${widget.id}'))] else gameStripRow(comingTitle, coming, hideScores: s.hideScores)]), feeds: _channelsPart(s, g, shelf ? feeds : _load(s, g), shown), scroll: _scroll);
+          return gameTvLayout(hideScores: s.hideScores, strip: spoils ? [...others, ...elsewhere] : stripGames(s, g), picture: pic, beside: next, board: hide ? board : GameFacts(g, key: ValueKey('f${widget.id}')), centre: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [TvStart(child: MatchCentre(g, key: ValueKey(widget.id), hide: hide, hideOthers: s.hideScores, momentumAside: true, inLeaders: soccerGame(g) || spoils ? null : NextGames(g, key: ValueKey('n${widget.id}'), top: false))), if (g['kind'] == 'team') ...[if (!spoils && soccerGame(g)) NextGames(g, key: ValueKey('n${widget.id}'))] else gameStripRow(comingTitle, coming, hideScores: s.hideScores)]), feeds: _channelsPart(s, g, shelf ? feeds : _load(s, g), shown), scroll: _scroll);
         }
         // A scroll view of one column, not a list: a list lets go of rows that
         // scroll out of sight, which would stop the preview and cut its sound.
@@ -457,11 +464,6 @@ class _GameScreenState extends State<GameScreen> {
           child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: BackKey(onTap: _back),
-            ),
-            const SizedBox(height: 6),
             top,
             const SizedBox(height: 22),
             if (wide)
@@ -493,6 +495,6 @@ class _GameScreenState extends State<GameScreen> {
           ),
         );
       },
-    );
+    ));
   }
 }

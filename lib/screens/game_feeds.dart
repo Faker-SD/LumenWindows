@@ -117,6 +117,10 @@ class BestFeed extends StatelessWidget {
   );
 }
 
+/// The feed that plays by itself on a game's page: the surest match, the first of equals, and not a channel put
+/// first by hand, which can be wrong for this game (the owner, 2026-12-21).
+Feed bestMatchOf(List<Feed> l) => l.reduce((a, b) => b.score > a.score ? b : a);
+
 /// Pressing the row previews it at the top; pressing it again watches it full screen. As the phone's (the owner,
 /// 2026-12-06): the logo in a dark rounded square, a short name over where it comes from, no HD / SD; the one
 /// previewing in orange with a bar at its edge and moving bars.

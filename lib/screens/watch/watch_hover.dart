@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/addons/stremio.dart';
 import '../../core/data/addon_data.dart' show AddonData;
-import '../../core/data/watch_look_data.dart' show watchHoverNext;
 import '../../ui/look.dart';
 import '../../ui/net_image.dart' show warmNetImage;
 import '../../ui/strip_drag.dart';
@@ -93,8 +92,8 @@ class WatchHoverHostState extends State<WatchHoverHost> {
     // The profile chooses how long, or no card at all, in Settings, Look.
     final chosen = wlook(context).hoverAfter;
     if (chosen == Duration.zero) return;
-    // The first card waits; once one is open, the next comes quickly.
-    final after = _card != null && chosen > watchHoverNext ? watchHoverNext : chosen;
+    // every card waits the whole time, the next one too (the owner, 2026-12-21: passing over opened them)
+    final after = chosen;
     _dropEarly(null);
     _on = m.id;
     // What the card's preview needs is asked for now, and the preview itself

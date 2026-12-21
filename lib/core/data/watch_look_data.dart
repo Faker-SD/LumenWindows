@@ -54,8 +54,9 @@ enum WCorners {
 /// How long the pointer rests on a poster before its hover card grows, unless
 /// the profile chose otherwise. Tier 2: 1.5 s since 2026-11-09, the owner
 /// finding 0.15 s and then 0.5 s far too quick for the first card. A profile
-/// with either saved gets this too, as each was a default once.
-const watchHoverDefault = Duration(milliseconds: 1500);
+/// with either saved gets this too, as each was a default once. 3 s since 2026-12-21 (the owner: a card opened
+/// as the pointer only passed over), 1.5 s saved counting as the old default.
+const watchHoverDefault = Duration(milliseconds: 3000);
 
 /// Once a card is open, how long the next poster waits for its own, so
 /// moving along a row stays quick after the first one.
@@ -116,7 +117,7 @@ class WatchLook {
       banner: pick(WBanner.values, j['banner'], WBanner.changes),
       posters: pick(WPosterSize.values, j['posters'], WPosterSize.medium),
       names: j['names'] != false,
-      hoverAfter: hover is int && hover >= 0 && hover <= 5000 && hover != 150 && hover != 500 ? Duration(milliseconds: hover) : watchHoverDefault,
+      hoverAfter: hover is int && hover >= 0 && hover <= 5000 && hover != 150 && hover != 500 && hover != 1500 ? Duration(milliseconds: hover) : watchHoverDefault,
       corners: pick(WCorners.values, j['corners'], WCorners.round),
     );
   }

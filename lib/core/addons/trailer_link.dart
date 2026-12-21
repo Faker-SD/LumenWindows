@@ -4,7 +4,8 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 // (the owner, 2026-12-03): read from YouTube by youtube_explode_dart, no
 // YouTube player. Only the picture is wanted (a hover card plays muted, the
 // Trailer window turns the sound on for the film's own copy only), so a
-// video-only MP4, the sharpest up to 1080p, else one with sound. See
+// video-only MP4, the sharpest up to 720p (as the TV: a sharper one came slower than it played and
+// stopped, 2026-12-21), else one with sound. See
 // docs/SECURITY.md.
 
 final _found = <String, (String, DateTime)>{};
@@ -20,7 +21,7 @@ Future<String?> trailerLink(String ytId) async {
   final yt = YoutubeExplode();
   try {
     final m = await yt.videos.streams.getManifest(ytId).timeout(const Duration(seconds: 12));
-    final only = m.videoOnly.where((s) => s.container == StreamContainer.mp4 && s.videoResolution.height <= 1080).toList()
+    final only = m.videoOnly.where((s) => s.container == StreamContainer.mp4 && s.videoResolution.height <= 720).toList()
       ..sort((a, b) => b.videoResolution.height - a.videoResolution.height);
     final link = only.isNotEmpty
         ? only.first.url.toString()

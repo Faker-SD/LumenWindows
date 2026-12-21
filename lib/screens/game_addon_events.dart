@@ -35,6 +35,10 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
         away: '${g['away'] ?? ''}',
         homeShort: '${g['home_short'] ?? ''}',
         awayShort: '${g['away_short'] ?? ''}',
+        // shown as each addon answers, not once the slowest has
+        onSome: (l) {
+          if (mounted && _for == id) setState(() => _found = l);
+        },
       ).then((l) {
         if (mounted && _for == id) setState(() => _found = l);
       });
@@ -63,8 +67,18 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(e.meta.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: FontWeight.w500)),
-                        Text(e.addonName, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, c: Ink0.dim)),
+                        Text(
+                          e.meta.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(15, w: FontWeight.w500),
+                        ),
+                        Text(
+                          e.addonName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(13, c: Ink0.dim),
+                        ),
                       ],
                     ),
                   ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/brain/addon_events.dart' show warmAddonEvents;
 import '../core/sources/espn_scores.dart' show espnResting;
 import '../ui/look.dart';
 
@@ -19,6 +20,15 @@ class RefreshScoresKey extends StatefulWidget {
 
 class _RefreshScoresKeyState extends State<RefreshScoresKey> {
   bool _busy = false;
+
+  // the addons' live events read ahead as Sports opens, so a game's page has them at once (the owner, 2026-12-21)
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) warmAddonEvents(context.storeOnce);
+    });
+  }
 
   Future<void> _go() async {
     if (_busy) return;
@@ -48,7 +58,15 @@ class _RefreshScoresKeyState extends State<RefreshScoresKey> {
       pad: const EdgeInsets.all(9),
       color: Colors.transparent,
       edge: Ink0.line,
-      child: _busy ? const SizedBox.square(dimension: 18, child: Padding(padding: EdgeInsets.all(1), child: CircularProgressIndicator(strokeWidth: 2, color: Ink0.dim))) : const Icon(Icons.refresh_rounded, size: 18, color: Ink0.text),
+      child: _busy
+          ? const SizedBox.square(
+              dimension: 18,
+              child: Padding(
+                padding: EdgeInsets.all(1),
+                child: CircularProgressIndicator(strokeWidth: 2, color: Ink0.dim),
+              ),
+            )
+          : const Icon(Icons.refresh_rounded, size: 18, color: Ink0.text),
     ),
   );
 }

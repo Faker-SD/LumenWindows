@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/db.dart';
-import '../ui/back_key.dart';
 import '../ui/look.dart';
 import 'sports_board.dart' show BoardCard, MiniBoardCard;
 import 'sports_fold.dart' show leagueBadge;
@@ -12,7 +11,6 @@ import 'sports_fold.dart' show leagueBadge;
 /// top; the preview with the score beside it, and the match's tabs under them, on the left; the channels and
 /// the addons' events down the right. Only the parts under the preview scroll, so it stays in sight.
 Widget gameTvLayout({
-  required VoidCallback onBack,
   required List<Row0> strip,
   bool hideScores = false,
   required Widget picture,
@@ -26,13 +24,9 @@ Widget gameTvLayout({
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        children: [
-          BackKey(onTap: onBack),
-          const SizedBox(width: 14),
-          Expanded(child: SizedBox(height: 92, child: _Strip(strip, hideScores))),
-        ],
-      ),
+      // no Back key (the owner, 2026-12-21): the games start where the preview does; Esc, the mouse's back
+      // button or Sports at the side go back
+      SizedBox(height: 92, child: _Strip(strip, hideScores)),
       const SizedBox(height: 12),
       Expanded(
         child: Row(

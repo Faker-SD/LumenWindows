@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../addons/addon_client.dart';
 import '../addons/stremio.dart';
 import '../addons/watch_rows.dart' show liveCatalogType;
@@ -21,7 +23,10 @@ Future<List<AddonEvent>> allAddonEvents(Store s) async => _named(s, await _allEv
 /// on past 6 seconds.
 Future<List<AddonEvent>> _named(Store s, List<AddonEvent> l) async {
   final out = List.of(l);
-  final blank = [for (var k = 0; k < out.length; k++) if (out[k].meta.name.trim().isEmpty) k].take(60).toList();
+  final blank = [
+    for (var k = 0; k < out.length; k++)
+      if (out[k].meta.name.trim().isEmpty) k,
+  ].take(60).toList();
   await Future.wait([
     for (final k in blank)
       s
@@ -33,7 +38,15 @@ Future<List<AddonEvent>> _named(Store s, List<AddonEvent> l) async {
             out[k] = (
               addonId: out[k].addonId,
               addonName: out[k].addonName,
-              meta: MetaPreview(id: e.id, type: e.type, name: m.name, poster: e.poster, background: e.background, logo: e.logo, description: (e.description ?? '').isEmpty ? m.description : e.description),
+              meta: MetaPreview(
+                id: e.id,
+                type: e.type,
+                name: m.name,
+                poster: e.poster,
+                background: e.background,
+                logo: e.logo,
+                description: (e.description ?? '').isEmpty ? m.description : e.description,
+              ),
             );
           }, onError: (_) {}),
   ]);
@@ -56,23 +69,63 @@ Future<List<AddonEvent>> _allEvents(Store s) async {
   ];
 }
 
-Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required String away, String homeShort = '', String awayShort = ''}) async {
+/// Each catalog counted the moment it answers, not when the slowest has (the owner, 2026-12-21: the add-ons took
+/// too long on a game's page): [onSome] hears the list each time it grows, its events with names first, then
+/// those whose names had to be asked for.
+Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required String away, String homeShort = '', String awayShort = '', void Function(List<AddonEvent> sofar)? onSome}) async {
   if (norm(home).isEmpty || norm(away).isEmpty) return const [];
-  final asks = <Future<List<AddonEvent>>>[
-    for (final a in s.watchAddons(enabledOnly: true))
-      for (final c in a.manifest.catalogs)
-        if (liveCatalogType(c.type) && !c.needsExtra)
-          s
-              .watchFetch(a.id, AddonClient.catalogPath(c.type, c.id), parseMetas, fresh: const Duration(minutes: 2))
-              .then((l) => [for (final m in l ?? const <MetaPreview>[]) (addonId: a.id, addonName: a.manifest.name, meta: m)], onError: (_) => <AddonEvent>[]),
-  ];
   final seen = <String>{};
   final out = <AddonEvent>[];
-  for (final e in await _named(s, (await Future.wait(asks)).expand((x) => x).toList())) {
-    if (!eventIsGame('${e.meta.name} ${e.meta.description ?? ''}', home: home, away: away, homeShort: homeShort, awayShort: awayShort)) continue;
-    if (seen.add('${e.addonId}|${e.meta.id}')) out.add(e);
+  bool take(AddonEvent e) {
+    if (e.meta.name.trim().isEmpty) return false;
+    if (!eventIsGame('${e.meta.name} ${e.meta.description ?? ''}', home: home, away: away, homeShort: homeShort, awayShort: awayShort)) return false;
+    if (!seen.add('${e.addonId}|${e.meta.id}')) return false;
+    out.add(e);
+    return true;
   }
+
+  Future<void> one(WatchAddon a, AddonCatalog c) async {
+    final List<MetaPreview> l;
+    try {
+      l = await s.watchFetch(a.id, AddonClient.catalogPath(c.type, c.id), parseMetas, fresh: const Duration(minutes: 2)) ?? const [];
+    } catch (_) {
+      return;
+    }
+    final got = [for (final m in l) (addonId: a.id, addonName: a.manifest.name, meta: m)];
+    var grew = false;
+    for (final e in got) {
+      if (take(e)) grew = true;
+    }
+    if (grew) onSome?.call(List.of(out));
+    final blank = [
+      for (final e in got)
+        if (e.meta.name.trim().isEmpty) e,
+    ];
+    if (blank.isEmpty) return;
+    grew = false;
+    for (final e in await _named(s, blank)) {
+      if (take(e)) grew = true;
+    }
+    if (grew) onSome?.call(List.of(out));
+  }
+
+  await Future.wait([
+    for (final a in s.watchAddons(enabledOnly: true))
+      for (final c in a.manifest.catalogs)
+        if (liveCatalogType(c.type) && !c.needsExtra) one(a, c),
+  ]);
   return out;
+}
+
+DateTime? _warmedAt;
+
+/// Every addon's live events read ahead, names and all, when Sports opens, so a game's page finds them kept
+/// (the owner, 2026-12-21). At most once in 90 seconds; nothing waits on it.
+void warmAddonEvents(Store s) {
+  final now = DateTime.now();
+  if (_warmedAt != null && now.difference(_warmedAt!) < const Duration(seconds: 90)) return;
+  _warmedAt = now;
+  unawaited(allAddonEvents(s).then((_) {}, onError: (_) {}));
 }
 
 /// Whether an addon's event names this game, not too strictly (the owner, 2026-12-06: "Athletic Bilbao vs

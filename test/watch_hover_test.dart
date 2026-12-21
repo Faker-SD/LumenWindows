@@ -215,9 +215,9 @@ void main() {
     expect(inCard(find.byTooltip('Remove from Library')), findsOneWidget);
   });
 
-  testWidgets('the first card waits a second and a half while its preview already starts, and leaving first stops it', (t) async {
-    expect(watchHoverDefault, const Duration(milliseconds: 1500));
-    for (final old in [150, 500]) {
+  testWidgets('the first card waits three seconds while its preview already starts, and leaving first stops it', (t) async {
+    expect(watchHoverDefault, const Duration(milliseconds: 3000));
+    for (final old in [150, 500, 1500]) {
       expect(WatchLook.fromJson({'hover': old}).hoverAfter, watchHoverDefault, reason: 'an old default moves to the new one');
     }
     expect(WatchLook.fromJson({'hover': 1000}).hoverAfter, const Duration(seconds: 1));
@@ -230,7 +230,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 160));
     expect(find.byKey(_card), findsNothing, reason: '0.15 s is no longer enough');
     expect(deck.opens, isEmpty, reason: 'nothing plays from a pointer passing by');
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < 15; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(find.byKey(_card), findsNothing);
@@ -241,11 +241,11 @@ void main() {
     await mouse.moveTo(const Offset(1590, 1290));
     await t.pump(const Duration(milliseconds: 10));
     expect(deck.stops, greaterThan(stops));
-    await t.pump(const Duration(milliseconds: 1600));
+    await t.pump(const Duration(milliseconds: 3100));
     expect(find.byKey(_card), findsNothing);
   });
 
-  testWidgets('the card opens after a second and a half on the preview already started, the streams are asked the moment the pointer lands, and a sweep opens nothing', (t) async {
+  testWidgets('the card opens after three seconds on the preview already started, the streams are asked the moment the pointer lands, and a sweep opens nothing', (t) async {
     await boot(t);
     final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: const Offset(1590, 1290));
@@ -260,12 +260,12 @@ void main() {
     await t.pump(const Duration(milliseconds: 10));
     expect(asked, contains('movie/tt9000001.json'), reason: 'asked as the pointer lands, before the card');
     expect(find.byKey(_card), findsNothing);
-    for (var i = 0; i < 14; i++) {
+    for (var i = 0; i < 29; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(find.byKey(_card), findsNothing);
     await t.pump(const Duration(milliseconds: 100));
-    expect(find.byKey(_card), findsOneWidget, reason: 'open a second and a half after the pointer rests');
+    expect(find.byKey(_card), findsOneWidget, reason: 'open three seconds after the pointer rests');
 
     // The card takes over the preview its poster started: opened once, asked once.
     for (var i = 0; i < 6; i++) {

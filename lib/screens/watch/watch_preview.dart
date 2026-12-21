@@ -322,7 +322,7 @@ Future<int> askPreview(Store s, MetaPreview m, bool Function() still, {bool trai
   final what = previewOf(m, videoId: videoId);
   final made = details.then((full) => titleLanguage(full ?? m)).timeout(previewLanguageWait, onTimeout: () => titleLanguage(m));
   // the trailer's YouTube id from its details, a moment allowed for them
-  final youtube = details.then((full) => full?.trailers.firstOrNull).timeout(const Duration(seconds: 3), onTimeout: () => null);
+  final youtube = details.then((full) => full?.trailers.firstOrNull).timeout(const Duration(seconds: 5), onTimeout: () => null);
   return what == null || !still() ? 0 : watchPreviews.start(s, what, show: m.id, title: m.name, made: made, trailer: trailer, youtube: youtube);
 }
 

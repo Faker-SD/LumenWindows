@@ -32,7 +32,7 @@ void main() {
     expect(l.posters, WPosterSize.medium);
     expect(l.names, isTrue, reason: 'names and years under posters, as Nuvio');
     expect(WatchLook.fromJson({'accent': 'ocean'}).names, isTrue, reason: 'a look saved before names had a say keeps them on');
-    expect(l.hoverAfter, const Duration(milliseconds: 1500), reason: 'the first card waits a second and a half, as the owner asked on 2026-11-09');
+    expect(l.hoverAfter, const Duration(milliseconds: 3000), reason: 'a card waits three seconds, as the owner asked on 2026-12-21');
     expect(WatchLook.fromJson({'hover': 2000}).hoverAfter, const Duration(seconds: 2), reason: 'a time a profile saved is kept');
     expect(WatchLook.fromJson({'hover': 150}).hoverAfter, watchHoverDefault, reason: 'the old default moves to the new one');
     expect(l.corners, WCorners.round);
