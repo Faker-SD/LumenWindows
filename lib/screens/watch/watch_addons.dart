@@ -77,7 +77,9 @@ class _WatchAddonsState extends State<WatchAddons> {
       final id = await store.addAddon(_field.text);
       // The link can hold a key, so it leaves the field once it is saved.
       _field.clear();
-      if (had.contains(id)) said = 'That addon is already installed.';
+      final name = store.watchAddons().where((a) => a.id == id).firstOrNull?.manifest.name ?? 'The addon';
+      // a word either way, so it's plain it went in (the owner, 2026-12-21)
+      said = had.contains(id) ? 'That addon is already installed.' : '$name is installed.';
     } on AddonFailure catch (e) {
       fix = e.message;
     } catch (_) {
@@ -89,6 +91,8 @@ class _WatchAddonsState extends State<WatchAddons> {
       _fix = fix;
       _said = said;
     });
+    final word = fix == null ? said : 'Not installed. $fix';
+    if (word != null) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(word), width: 460, behavior: SnackBarBehavior.floating));
   }
 
   void _move(WatchAddon a, int to, String key) {
