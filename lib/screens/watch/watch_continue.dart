@@ -149,7 +149,10 @@ class _CardState extends State<_Card> {
     final ask = ++_ask;
     _wait?.cancel();
     _still = null;
-    _waiting = !widget.posters && w.type != 'movie' && w.videoId != w.id;
+    // a film asks its details for its wide picture: the one kept was often its poster, cut down to fit (the owner,
+    // 2026-12-21)
+    final film = !widget.posters && w.type == 'movie';
+    _waiting = film || !widget.posters && w.type != 'movie' && w.videoId != w.id;
     if (!_waiting) return;
     void done(String? still) {
       if (!mounted || ask != _ask || !_waiting) return;
@@ -160,8 +163,13 @@ class _CardState extends State<_Card> {
       });
     }
 
-    _wait = Timer(_stillWait, () => done(null));
-    context.storeOnce.loadMeta(w.type, w.id).then((m) => done(watchStillArt(watchSolidArt(m?.videos.where((v) => v.id == w.videoId).firstOrNull?.thumbnail))), onError: (Object _) => done(null));
+    _wait = Timer(film ? const Duration(seconds: 4) : _stillWait, () => done(null));
+    context.storeOnce
+        .loadMeta(w.type, w.id)
+        .then(
+          (m) => done(film ? webArt(watchArt(watchSolidArt(m?.background), wide: true)) : watchStillArt(watchSolidArt(m?.videos.where((v) => v.id == w.videoId).firstOrNull?.thumbnail))),
+          onError: (Object _) => done(null),
+        );
   }
 
   // Opens the streams with the title's page under them, so Back goes there.
