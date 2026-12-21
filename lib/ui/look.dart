@@ -164,7 +164,6 @@ const slide = Duration(milliseconds: 130);
 Duration motion(BuildContext c, Duration d) => MediaQuery.disableAnimationsOf(c) ? Duration.zero : d;
 
 const pageIn = Duration(milliseconds: 100);
-const _pageStart = 0.6;
 
 /// New content firming up as it arrives. Give it a key that changes with what it
 /// shows. Panels are see-through, so a cross-fade or a route transition would show
@@ -172,14 +171,9 @@ const _pageStart = 0.6;
 class PageEnter extends StatelessWidget {
   const PageEnter({super.key, required this.child});
   final Widget child;
+  // shown at once, no fade up from dim: going to Movies or Live TV flashed dark first (the owner, 2026-12-21)
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: _pageStart, end: 1),
-    duration: motion(context, pageIn),
-    curve: ease,
-    child: RepaintBoundary(child: child),
-    builder: (_, t, c) => Opacity(opacity: t, child: c),
-  );
+  Widget build(BuildContext context) => RepaintBoundary(child: child);
 }
 
 /// Slides a panel in from the side the first time it is shown.
