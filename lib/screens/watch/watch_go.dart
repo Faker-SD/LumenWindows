@@ -158,21 +158,17 @@ class _WatchGoPageState extends State<WatchGoPage> {
     _go();
   }
 
-  bool get _live => widget.from != null || liveCatalogType(widget.type);
+  /// A game's event with the addon that listed it known (from its page) and asked for its streams.
+  bool get _live => widget.from != null && _groups.any((g) => g.addonId == widget.from && (g.loading || g.streams.any((x) => x.playable)));
 
   WatchStream? _choice() {
-    // a live event: the addon that listed it first, the moment it answers; else whichever has one first, none
-    // above it waited for (the owner, 2026-12-21: two of his three addons' games took long, waiting on another)
-    if (_live) {
-      final own = _groups.where((g) => g.addonId == widget.from).firstOrNull;
-      final mine = own?.streams.where((x) => x.playable).firstOrNull;
-      if (mine != null) return mine;
-      if (own == null || !own.loading) {
-        for (final g in _groups) {
-          if (g.streams.where((x) => x.playable).firstOrNull case final x?) return x;
-        }
-      }
-      return null;
+    // a game's event: the addon that listed it, the moment it answers, never waiting on addons above it (the owner,
+    // 2026-12-21: two of his three addons' games took long); its best stream by the person's settings, as before.
+    // When it has none, or isn't asked, the usual choice below.
+    final own = widget.from == null ? null : _groups.where((g) => g.addonId == widget.from).firstOrNull;
+    if (own != null && (own.loading || own.streams.any((x) => x.playable))) {
+      final ready = [for (final x in own.streams) if (x.playable) x];
+      return ready.isEmpty ? null : bestStream(rankStreams(prefs: _prefs, ready), prefs: _prefs) ?? ready.first;
     }
     final mode = watchAutoplay(_s);
     if (mode == 'last') {
