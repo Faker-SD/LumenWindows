@@ -19,7 +19,6 @@ import 'watch_release.dart';
 import 'watch_episodes.dart';
 import 'watch_go.dart';
 import 'watch_next.dart';
-import 'watch_panel.dart' show WatchPanel;
 import 'watch_streams_ahead.dart';
 import 'watch_title_more.dart';
 import 'watch_title_parts.dart';
@@ -167,7 +166,8 @@ class _WatchTitleState extends State<WatchTitle> {
 
   // On a PC the page lies under the folded panel too, so the picture reaches
   // the window's left edge; everything else keeps clear of the panel.
-  double get _inset => isTv ? 0 : WatchPanel.narrow;
+  // Movies' own folded panel is gone (Lumen's bar is beside the page): no room kept for it (the owner, 2026-12-21)
+  double get _inset => 0;
 
   double get _offset => _scroll.hasClients ? _scroll.offset : 0;
 

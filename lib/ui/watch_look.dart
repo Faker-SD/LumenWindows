@@ -35,7 +35,8 @@ abstract final class W0 {
   static const curve = Cubic(0.2, 0, 0, 1);
 
   /// Page margin: wider on a TV, where the edges can be cut off.
-  static double side(BuildContext c) => isTv ? 64 : 64;
+  // a PC's narrower: Lumen's bar at the left already keeps the page off the edge (the owner, 2026-12-21)
+  static double side(BuildContext c) => isTv ? 64 : 32;
 
   /// A PC page's top margin. The left panel holds the keys, so nothing sits above
   /// the page but the window's own keys.
