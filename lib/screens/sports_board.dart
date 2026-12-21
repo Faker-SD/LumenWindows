@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'sports_board_sort.dart';
 import 'addon_multi_keys.dart';
+import '../core/brain/teams.dart' show leagueList;
 import '../core/data/sports_data.dart';
 import '../core/data/table_data.dart';
 import '../core/data/team_colors.dart';
@@ -266,7 +267,15 @@ class _SportsBoardState extends State<SportsBoard> {
   }
 
   List<Widget> _tables(Set<String> leagues, DateTime today) {
-    final l = leagues.toList()..sort();
+    // every competition switched on, not only the day's, in the owner's order: his sports, then each one's
+    // competitions as he put them (the owner, 2026-12-21: Serie A and the rest missing, the order alphabetical)
+    final s = context.store;
+    final hid = s.hiddenSports.toSet();
+    final l = <String>[
+      for (final sp in boardSportOrder(s))
+        if (!hid.contains(sp) && (_sport == null || _sport == sp))
+          ...s.leagueOrder(sp, [for (final x in leagueList) if (x.sport == sp && s.leagueChosen(x.name)) x.name]),
+    ];
     if (l.isEmpty) return [Padding(padding: const EdgeInsets.all(30), child: Text('No games here.', style: ts(14, c: Ink0.dim)))];
     final pick = l.contains(_tableLeague) ? _tableLeague! : l.first;
     return [
