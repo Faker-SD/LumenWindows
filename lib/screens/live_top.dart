@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
 import '../core/data/channel_data.dart';
@@ -15,8 +16,11 @@ import 'live_side.dart';
 const livePrefTop = 'live.layout';
 
 class LiveTopBar extends StatefulWidget {
-  const LiveTopBar({super.key, required this.side, required this.view, required this.onPick});
+  const LiveTopBar({super.key, required this.side, required this.view, required this.onPick, this.onCustomized});
   final LiveSide side;
+
+  /// Countries or groups shown or hidden in Customize: the list read again.
+  final VoidCallback? onCustomized;
   final ChannelView view;
   final ValueChanged<ChannelView> onPick;
   @override
@@ -76,16 +80,34 @@ class _LiveTopBarState extends State<LiveTopBar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: [key(0, Icons.public_rounded, 'Countries'), key(1, Icons.live_tv_rounded, 'Categories'), key(2, Icons.star_rounded, 'Favorites')]),
-        const SizedBox(height: 12),
-        SizedBox(height: 132, child: ListView(scrollDirection: Axis.horizontal, children: cards)),
+        Row(children: [
+          key(0, Icons.public_rounded, 'Countries'),
+          key(1, Icons.live_tv_rounded, 'Categories'),
+          key(2, Icons.star_rounded, 'Favorites'),
+          // which countries show, and which groups inside each (the owner, 2026-12-21)
+          if (!widget.side.kids) Tag('Customize', icon: Icons.tune_rounded, onTap: () => _customize(context)),
+        ]),
+        const SizedBox(height: 8),
+        // taken with the mouse and pulled, as well as the wheel and the arrows (the owner, 2026-12-21: it didn't drag);
+        // room over and under each card, so the ring of the one under the mouse goes all the way round
+        _draggable(SizedBox(height: 144, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2), children: cards))),
         if (pills.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          SizedBox(height: 38, child: ListView(scrollDirection: Axis.horizontal, children: pills)),
+          const SizedBox(height: 6),
+          _draggable(SizedBox(height: 46, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2), children: pills))),
         ],
         const SizedBox(height: 12),
       ],
     );
+  }
+
+  static Widget _draggable(Widget child) => ScrollConfiguration(
+    behavior: const MaterialScrollBehavior().copyWith(dragDevices: {PointerDeviceKind.mouse, PointerDeviceKind.touch, PointerDeviceKind.trackpad}),
+    child: child,
+  );
+
+  Future<void> _customize(BuildContext context) async {
+    await showDialog<void>(context: context, builder: (_) => const _Customize());
+    widget.onCustomized?.call();
   }
 
   static bool _lit((Fold?, List<Row0>) u, ChannelView v) =>
@@ -134,4 +156,88 @@ class _LiveTopBarState extends State<LiveTopBar> {
       ),
     ),
   );
+}
+
+
+/// Customize: every country with a switch (all its groups shown or hidden), opening to its groups, each with its own
+/// switch. Hidden groups are the same ones Edit channels and Settings hide.
+class _Customize extends StatefulWidget {
+  const _Customize();
+  @override
+  State<_Customize> createState() => _CustomizeState();
+}
+
+class _CustomizeState extends State<_Customize> {
+  String? _open;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    final shown = s.categories('live');
+    final hidden = s.hiddenGroups();
+    final off = {for (final g in hidden) g['id'] as int};
+    final folds = foldGroups([...shown, ...hidden]).where((u) => u.$1?.country != null).toList()..sort((a, b) => a.$1!.name.compareTo(b.$1!.name));
+    void set(Iterable<int> ids, bool show) => setState(() => show ? s.restoreGroups(ids) : s.hideGroups(ids));
+    return Dialog(
+      backgroundColor: Ink0.bg,
+      child: SizedBox(
+        width: 560,
+        height: 620,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Customize', style: ts(22, w: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text('Switch a country off to hide it. Open one to hide only some of its groups.', style: ts(13, c: Ink0.dim)),
+            const SizedBox(height: 12),
+            Expanded(
+              child: ListView(children: [
+                for (final u in folds) ...[
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    leading: SizedBox(width: 36, height: 24, child: LiveTopBarFlag(u.$1!)),
+                    title: Text(_nicer(u.$1!.name), style: ts(15, w: FontWeight.w600)),
+                    subtitle: Text('${u.$2.where((g) => !off.contains(g['id'])).length} of ${u.$2.length} groups shown', style: ts(12, c: Ink0.dim)),
+                    onTap: () => setState(() => _open = _open == u.$1!.key ? null : u.$1!.key),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(_open == u.$1!.key ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Ink0.dim),
+                      Switch(activeTrackColor: context.accent, activeThumbColor: Colors.white, value: u.$2.any((g) => !off.contains(g['id'])), onChanged: (v) => set([for (final g in u.$2) g['id'] as int], v)),
+                    ]),
+                  ),
+                  if (_open == u.$1!.key)
+                    for (final g in u.$2)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 44),
+                        child: SwitchListTile(
+                          dense: true,
+                          activeTrackColor: context.accent,
+                          activeThumbColor: Colors.white,
+                          title: Text('${g['name']}', style: ts(13.5)),
+                          value: !off.contains(g['id']),
+                          onChanged: (v) => set([g['id'] as int], v),
+                        ),
+                      ),
+                ],
+              ]),
+            ),
+            Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  static String _nicer(String s) => s.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
+}
+
+/// A country's flag, small, for lists.
+class LiveTopBarFlag extends StatelessWidget {
+  const LiveTopBarFlag(this.f, {super.key});
+  final Fold f;
+  @override
+  Widget build(BuildContext context) {
+    final url = f.flagUrl;
+    if (url == null) return foldMark(f);
+    return ClipRRect(borderRadius: BorderRadius.circular(3), child: Art(url, cache: 96, fit: BoxFit.cover, fallback: const SizedBox()));
+  }
 }

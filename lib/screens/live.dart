@@ -359,7 +359,7 @@ class _LiveScreenState extends State<LiveScreen> {
             ),
             const SizedBox(height: 14),
           ],
-          if (topBar) LiveTopBar(side: side, view: _view, onPick: _pick),
+          if (topBar) LiveTopBar(side: side, view: _view, onPick: _pick, onCustomized: () => setState(() => _side = null)),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
