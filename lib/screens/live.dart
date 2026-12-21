@@ -16,6 +16,7 @@ import 'live_edit.dart';
 import 'live_preview.dart';
 import 'live_side.dart';
 import 'live_tile.dart';
+import 'live_top.dart';
 import 'player.dart';
 export 'live_side.dart' show pressedAgain;
 
@@ -336,6 +337,7 @@ class _LiveScreenState extends State<LiveScreen> {
     final total = sec?.count(_shut) ?? all;
     // Too narrow for a preview beside the list, so a press opens the channel.
     final tight = MediaQuery.sizeOf(context).width < _tightBelow;
+    final topBar = !isTv && s.pref(livePrefTop) != 'side';
     Widget tile(Row0 c, {bool guess = false, Country? country}) => LiveChannelTile(c, country: country, selected: _sel?['id'] == c['id'], sourceBar: side.sources > 1, onTap: () => tight ? playChannel(context, c['id'] as String, within: _view) : _press(c), onFocus: isTv && !guess ? (on) => _focused(c, on) : null, focusNode: _landOn == c['id'] ? _landing : null);
     return Padding(
       padding: EdgeInsets.fromLTRB(28, isTv ? 0 : 8, 28, isTv ? 6 : 20),
@@ -349,16 +351,23 @@ class _LiveScreenState extends State<LiveScreen> {
                 Text('Live', style: titleStyle),
                 const Spacer(),
                 if (!tight) Text('Type a number to jump', style: ts(13, c: Ink0.faint)),
+                const SizedBox(width: 14),
+                // the phone's layout at the top, or the column at the left (the owner, 2026-12-21)
+                Tag(topBar ? 'Countries at the left' : 'Countries at the top', icon: topBar ? Icons.view_sidebar_rounded : Icons.view_day_rounded,
+                    onTap: () => setState(() => s.setPref(livePrefTop, topBar ? 'side' : 'top'))),
               ],
             ),
             const SizedBox(height: 14),
           ],
+          if (topBar) LiveTopBar(side: side, view: _view, onPick: _pick),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                LiveSidebar(width: isTv ? 224 : (MediaQuery.sizeOf(context).width < _narrowBelow ? 176 : 232), side: side, view: _view, onPick: _pick),
-                const SizedBox(width: _gap),
+                if (!topBar) ...[
+                  LiveSidebar(width: isTv ? 224 : (MediaQuery.sizeOf(context).width < _narrowBelow ? 176 : 232), side: side, view: _view, onPick: _pick),
+                  const SizedBox(width: _gap),
+                ],
                 Expanded(
                   flex: isTv ? 6 : 5,
                   child: Pane0(
