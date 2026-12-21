@@ -117,7 +117,7 @@ class BestFeed extends StatelessWidget {
   );
 }
 
-/// Pressing the row watches; its Preview plays it at the top of the page instead. As the phone's (the owner,
+/// Pressing the row previews it at the top; pressing it again watches it full screen. As the phone's (the owner,
 /// 2026-12-06): the logo in a dark rounded square, a short name over where it comes from, no HD / SD; the one
 /// previewing in orange with a bar at its edge and moving bars.
 class FeedRow extends StatelessWidget {
@@ -132,8 +132,10 @@ class FeedRow extends StatelessWidget {
     final (title, from) = feedTitle(f.title);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
+      // first press plays it in the preview at the top, the next press on the same row goes full screen
+      // (the owner, 2026-12-21); a press on the preview itself goes full screen too
       child: Card0(
-        onTap: onWatch,
+        onTap: previewing ? onWatch : onPreview,
         color: previewing ? const Color(0x24FF6A3D) : Ink0.panel,
         pad: EdgeInsets.zero,
         child: Container(

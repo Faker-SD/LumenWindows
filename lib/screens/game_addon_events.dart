@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../core/brain/addon_events.dart';
 import '../core/db.dart';
 import '../ui/look.dart';
-import 'watch/watch_next.dart' show watchTitlePath;
+import 'watch/watch_go.dart' show watchGoPath;
 
-/// This game in the addons' live events (a "Live Sports" addon), under the channels: each opens its page,
+/// This game in the addons' live events (a "Live Sports" addon), under the channels: each plays at once,
 /// where its links are (the owner, 2026-12-04). Nothing shows when no addon lists it.
 class GameAddonEvents extends StatefulWidget {
   const GameAddonEvents(this.g, {super.key, required this.onOpen});
@@ -50,7 +50,9 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
             child: Card0(
               onTap: () {
                 widget.onOpen();
-                context.push(watchTitlePath(e.meta.type, e.meta.id));
+                // straight to its best stream, full size, as on the phone and the TV (the owner, 2026-12-21);
+                // when none plays, the go page opens the list to choose by hand
+                context.push(watchGoPath(e.meta.type, e.meta.id));
               },
               pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               child: Row(
