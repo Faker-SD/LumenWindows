@@ -8,8 +8,8 @@ import '../core/data/sports_data.dart';
 import '../core/db.dart' show Row0;
 import '../ui/art.dart';
 import '../ui/look.dart';
-import '../ui/team_split.dart';
 import 'game_card.dart' show openGame;
+import 'home_spotlight_game.dart';
 import 'sports_fold.dart' show leagueBadge;
 import 'sports_row_card.dart' show rowLook, rowLookCard;
 import 'watch/watch_go.dart' show watchOpenTitle, watchPlay;
@@ -111,7 +111,8 @@ class _LumenSpotState extends State<LumenSpot> {
       child: Column(
         children: [
           SizedBox(
-            height: 390, // a quarter larger (the owner, 2026-12-08)
+            // a fifth larger, twice (the owner, 2026-12-21: it hadn't grown here, Home's other spotlight had)
+            height: 562,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(22),
               child: Stack(
@@ -181,93 +182,22 @@ Widget _key(IconData i, String t, VoidCallback tap, {bool main = false}) => main
         label: Text(t, style: ts(15, w: FontWeight.w700)),
       );
 
-/// A game, as the owner's banner (2026-12-08): dark, each side's colour glowing from its edge with its crest large
-/// there like a flag, the competition and LIVE at the top, both crests either side of a large score with the minute
-/// under it in orange, where it's on, Watch now.
+/// A game, as a broadcast's scoreboard (home_spotlight_game.dart): each team's colour on its side, the crests big
+/// with the names under them, the score in a glass board, the competition over it, Watch and Details under it
+/// (the owner, 2026-12-21: the old banner didn't look good).
 class _GameSlide extends StatelessWidget {
   const _GameSlide(this.g);
   final Row0 g;
   @override
   Widget build(BuildContext context) {
-    final (a, b) = sidesInOrder(g);
-    String n(String side) => '${g[side] ?? ''}';
-    final live = g['state'] == 'in';
-    final scores = g['state'] != 'pre' && !context.store.hideScores && g['${a}_score'] != null;
-    Widget crest(String side, double size) => TeamCrest(g['${side}_logo'] as String?, n(side), short: g['${side}_short'] as String?, size: size);
-    final ca = teamColor(g['${a}_color'] as String?, n(a)), cb = teamColor(g['${b}_color'] as String?, n(b));
-    final league = '${g['league'] ?? g['event'] ?? ''}';
-    final on = '${g['networks'] ?? ''}';
     void open() => openGame(context, g['id'] as String);
-    Widget side(String s) => SizedBox(
-      width: 260,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        crest(s, 104),
-        const SizedBox(height: 12),
-        Text(n(s), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(24, w: FontWeight.w800)),
-      ]),
-    );
     return GestureDetector(
       onTap: open,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: Stack(fit: StackFit.expand, children: [
-          const ColoredBox(color: Color(0xFF0C0E14)),
-          // each side's colour from its own edge, and a pitch's green along the foot
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [ca.withValues(alpha: 0.75), ca.withValues(alpha: 0.12), cb.withValues(alpha: 0.12), cb.withValues(alpha: 0.75)], stops: const [0, 0.32, 0.68, 1]),
-            ),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0x55207A3A), Color(0x00207A3A)], stops: [0, 0.45]),
-            ),
-          ),
-          // the crests large at the edges, like flags
-          Positioned(left: -70, top: 40, bottom: 40, child: Opacity(opacity: 0.5, child: crest(a, 300))),
-          Positioned(right: -70, top: 40, bottom: 40, child: Opacity(opacity: 0.5, child: crest(b, 300))),
-          // the middle kept dark so the words read
-          const DecoratedBox(
-            decoration: BoxDecoration(gradient: RadialGradient(radius: 0.75, colors: [Color(0xE60C0E14), Color(0x000C0E14)])),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(40, 22, 40, 22),
-            child: Column(children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-                decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white24)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  leagueBadge(league, size: 40) ?? Text(league.toUpperCase(), style: ts(15, w: FontWeight.w800).copyWith(letterSpacing: 0.5)),
-                  if (live) ...[const SizedBox(width: 10), Text('●  LIVE', style: ts(15, w: FontWeight.w800, c: _red))],
-                ]),
-              ),
-              const Spacer(),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                side(a),
-                SizedBox(
-                  width: 300,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(scores ? '${g['${a}_score']} — ${g['${b}_score']}' : 'VS',
-                        style: ts(scores ? 72 : 52, w: FontWeight.w900).copyWith(height: 1.0, letterSpacing: -1)),
-                    const SizedBox(height: 8),
-                    Text(_when(g), style: ts(20, w: FontWeight.w800, c: _orange)),
-                  ]),
-                ),
-                side(b),
-              ]),
-              const Spacer(),
-              if (on.isNotEmpty) ...[
-                Text(live ? '$on  |  Live now' : on, style: ts(15, c: Colors.white70)),
-                const SizedBox(height: 12),
-              ],
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                _key(Icons.play_arrow_rounded, live ? 'Watch now' : 'Open the game', open, main: true),
-                const SizedBox(width: 14),
-                _key(Icons.bar_chart_rounded, 'Details', open),
-              ]),
-            ]),
-          ),
-        ]),
+        child: LayoutBuilder(
+          builder: (_, c) => SpotlightGame(g, height: c.maxHeight, sides: sidesInOrder(g), watch: g['state'] == 'in' ? 'Watch now' : 'Open the game', onWatch: open, onDetails: open),
+        ),
       ),
     );
   }

@@ -11,15 +11,20 @@ import '../ui/team_split.dart';
 /// the names under them, the score in a glass board in the middle, the competition over it and Watch under it
 /// (the owner, 2026-12-21: the old one, names at the left, didn't look good).
 class SpotlightGame extends StatelessWidget {
-  const SpotlightGame(this.r, {super.key, required this.height, required this.onWatch});
+  const SpotlightGame(this.r, {super.key, required this.height, required this.onWatch, this.sides = const ('away', 'home'), this.watch = 'Watch live', this.onDetails});
   final Row0 r;
   final double height;
   final VoidCallback onWatch;
 
+  /// Which side shows at the left and which at the right (soccer: the home side first).
+  final (String, String) sides;
+  final String watch;
+  final VoidCallback? onDetails;
+
   String _n(String side) => '${r[side] ?? ''}';
 
   Widget _backdrop() {
-    final a = teamColor(r['away_color'] as String?, _n('away')), h = teamColor(r['home_color'] as String?, _n('home'));
+    final a = teamColor(r['${sides.$1}_color'] as String?, _n(sides.$1)), h = teamColor(r['${sides.$2}_color'] as String?, _n(sides.$2));
     Color deep(Color c, double k) => Color.lerp(c, const Color(0xFF05060A), k)!;
     Widget faint(String side) => Opacity(
       opacity: 0.1,
@@ -38,13 +43,13 @@ class SpotlightGame extends StatelessWidget {
           left: -height * 0.28,
           top: 0,
           bottom: 0,
-          child: Center(child: faint('away')),
+          child: Center(child: faint(sides.$1)),
         ),
         Positioned(
           right: -height * 0.28,
           top: 0,
           bottom: 0,
-          child: Center(child: faint('home')),
+          child: Center(child: faint(sides.$2)),
         ),
         // light from above, dark below, so the words read
         const DecoratedBox(
@@ -86,15 +91,15 @@ class SpotlightGame extends StatelessWidget {
   Widget _board(BuildContext context) {
     final state = '${r['state'] ?? ''}';
     final hide = context.store.hideScores;
-    final scored = state != 'pre' && !hide && r['away_score'] != null && r['home_score'] != null;
+    final scored = state != 'pre' && !hide && r['${sides.$1}_score'] != null && r['${sides.$2}_score'] != null;
     final big = ts(height * 0.15, w: FontWeight.w900).copyWith(height: 1, fontFeatures: const [FontFeature.tabularFigures()]);
     final Widget middle = scored
         ? Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('${r['away_score']}', style: big),
+              Text('${r['${sides.$1}_score']}', style: big),
               Container(width: 2, height: height * 0.11, margin: const EdgeInsets.symmetric(horizontal: 26), color: Colors.white.withValues(alpha: 0.25)),
-              Text('${r['home_score']}', style: big),
+              Text('${r['${sides.$2}_score']}', style: big),
             ],
           )
         : Text(state == 'pre' && r['start_at'] is int ? clock(r['start_at'] as int) : 'VS', style: ts(height * 0.085, w: FontWeight.w800).copyWith(height: 1));
@@ -168,7 +173,7 @@ class SpotlightGame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final over = r['state'] == 'post' && !context.store.hideScores;
-    final a = int.tryParse('${r['away_score'] ?? ''}'), h = int.tryParse('${r['home_score'] ?? ''}');
+    final a = int.tryParse('${r['${sides.$1}_score'] ?? ''}'), h = int.tryParse('${r['${sides.$2}_score'] ?? ''}');
     final nets = '${r['networks'] ?? ''}';
     return Stack(
       fit: StackFit.expand,
@@ -184,13 +189,13 @@ class SpotlightGame extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Flexible(
-                      child: SizedBox(width: height * 0.6, child: _team('away', over && a != null && h != null && a < h)),
+                      child: SizedBox(width: height * 0.6, child: _team(sides.$1, over && a != null && h != null && a < h)),
                     ),
                     const SizedBox(width: 24),
                     _board(context),
                     const SizedBox(width: 24),
                     Flexible(
-                      child: SizedBox(width: height * 0.6, child: _team('home', over && a != null && h != null && h < a)),
+                      child: SizedBox(width: height * 0.6, child: _team(sides.$2, over && a != null && h != null && h < a)),
                     ),
                   ],
                 ),
@@ -198,7 +203,8 @@ class SpotlightGame extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Action0('Watch live', main: true, start: true, icon: Icons.play_arrow_rounded, onTap: onWatch),
+                  Action0(watch, main: true, start: true, icon: Icons.play_arrow_rounded, onTap: onWatch),
+                  if (onDetails != null) ...[const SizedBox(width: 12), Action0('Details', icon: Icons.bar_chart_rounded, onTap: onDetails)],
                   if (nets.isNotEmpty) ...[const SizedBox(width: 16), Text(nets, style: ts(14, c: Ink0.dim))],
                 ],
               ),
