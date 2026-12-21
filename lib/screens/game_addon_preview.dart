@@ -1,0 +1,112 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../ui/look.dart';
+import 'watch/watch_preview_deck.dart';
+
+// An addon's event played full screen from a game's page goes on in that page's preview when the player closes
+// (the owner, 2026-12-21: "si le doy atrás en el add-on, que siga en el preview"), as a channel does. The link can
+// hold a key, so it stays in memory only, never logged or kept.
+
+/// The stream the go page last started for an addon's event: the event's id, the link, and how to open it again.
+({String id, String url, String path})? lastAddonPlay;
+
+/// Each game's addon event left playing, by game id.
+final addonPreviews = ValueNotifier<Map<String, ({String name, String url, String path})>>(const {});
+
+/// [game]'s preview shows [name] again, playing [url]; [path] opens it full screen again.
+void keepAddonPreview(String game, String name, String url, String path) => addonPreviews.value = {...addonPreviews.value, game: (name: name, url: url, path: path)};
+
+/// [game]'s addon preview stops (a channel was picked, or it was closed).
+void stopAddonPreview(String game) {
+  if (!addonPreviews.value.containsKey(game)) return;
+  addonPreviews.value = {...addonPreviews.value}..remove(game);
+}
+
+/// [game]'s addon event in the preview while one is left playing, else [otherwise].
+Widget withAddonPreview(String game, Widget Function() otherwise, {required void Function(String path) onFull}) => ValueListenableBuilder(
+  valueListenable: addonPreviews,
+  builder: (_, m, _) {
+    final a = m[game];
+    return a == null ? otherwise() : AddonGamePreview(a.url, a.name, key: ValueKey(a.url), onFull: () => onFull(a.path), onClose: () => stopAddonPreview(game));
+  },
+);
+
+/// An addon's stream in a game page's preview, with sound, as it was left. It plays only while the page is on
+/// screen, so it never sounds under the full player.
+class AddonGamePreview extends StatefulWidget {
+  const AddonGamePreview(this.url, this.name, {super.key, required this.onFull, required this.onClose});
+  final String url;
+  final String name;
+  final VoidCallback onFull;
+  final VoidCallback onClose;
+  @override
+  State<AddonGamePreview> createState() => _AddonGamePreviewState();
+}
+
+class _AddonGamePreviewState extends State<AddonGamePreview> {
+  PreviewDeck? _deck;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final on = TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
+    if (on && _deck == null) {
+      final d = _deck = makePreviewDeck()..showing.addListener(_seen);
+      unawaited(d.setSound(true).then((_) => d.open(widget.url, 0)));
+    } else if (!on && _deck != null) {
+      _let();
+    }
+  }
+
+  void _seen() {
+    if (mounted) setState(() {});
+  }
+
+  void _let() {
+    final d = _deck;
+    _deck = null;
+    d?.showing.removeListener(_seen);
+    if (d != null) unawaited(d.stop().then((_) => d.dispose()));
+  }
+
+  @override
+  void dispose() {
+    _let();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _deck;
+    final on = d?.showing.value ?? false;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const ColoredBox(color: Colors.black),
+          if (d != null) GestureDetector(onTap: widget.onFull, child: d.view()),
+          if (!on) const Center(child: SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 2.5, color: Ink0.dim))),
+          Positioned(
+            left: 12,
+            bottom: 10,
+            right: 90,
+            child: Text(widget.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, w: FontWeight.w600)),
+          ),
+          Positioned(
+            right: 8,
+            top: 8,
+            child: Row(
+              children: [
+                IconButton(tooltip: 'Watch full screen', onPressed: widget.onFull, icon: const Icon(Icons.fullscreen_rounded, color: Colors.white)),
+                IconButton(tooltip: 'Stop preview', onPressed: widget.onClose, icon: const Icon(Icons.close_rounded, color: Colors.white)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

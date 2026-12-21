@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/brain/addon_events.dart';
 import '../core/db.dart';
 import '../ui/look.dart';
+import 'game_addon_preview.dart';
 import 'watch/watch_go.dart' show watchGoPath;
 
 /// This game in the addons' live events (a "Live Sports" addon), under the channels: each plays at once,
@@ -55,8 +58,16 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
               onTap: () {
                 widget.onOpen();
                 // straight to its best stream, full size, as on the phone and the TV (the owner, 2026-12-21);
-                // when none plays, the go page opens the list to choose by hand
-                context.push(watchGoPath(e.meta.type, e.meta.id, from: e.addonId));
+                // when none plays, the go page opens the list to choose by hand. What it played is kept for the
+                // preview, which plays it once the page is on screen again (game_addon_preview.dart).
+                lastAddonPlay = null;
+                stopAddonPreview(id);
+                unawaited(
+                  context.push(watchGoPath(e.meta.type, e.meta.id, from: e.addonId)).then((_) {
+                    final p = lastAddonPlay;
+                    if (p != null && p.id == e.meta.id) keepAddonPreview(id, e.meta.name, p.url, p.path);
+                  }),
+                );
               },
               pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               child: Row(

@@ -17,6 +17,7 @@ import '../ui/reorder.dart';
 import '../ui/tv.dart' show TvBackScope, TvMenu, TvStart;
 import 'feed_search.dart';
 import 'game_addon_events.dart';
+import 'game_addon_preview.dart';
 import 'game_board.dart';
 import 'game_channels.dart';
 import 'game_facts.dart';
@@ -105,6 +106,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _preview(String? id) => setState(() {
+    if (id != null) stopAddonPreview(widget.id);
     _previewing = id;
     _stopped = id == null;
   });
@@ -117,8 +119,7 @@ class _GameScreenState extends State<GameScreen> {
   );
   void _back() => leavePage(() => context.canPop() ? context.pop() : context.go('/sports'));
 
-  // A preview's stream carries on full screen with no new connection. Without
-  // one, the preview lets go first, since many accounts allow one stream.
+  // A preview's stream carries on full screen; without one the preview lets go first (one stream accounts).
   Future<void> _watch(Store s, Row0 g, Feed f, [Engine? warm, bool whole = false]) async {
     s.voteFeed(gameKeys(g), f.id, 1);
     if (!_released) {
@@ -147,8 +148,7 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
-  // What plays in the page: the feed the user pressed Preview on, or the best
-  // match by itself (not a pick put first by hand), two seconds after the page opens.
+  // What plays: the feed pressed Preview on, or the best match (not a hand pick) two seconds after opening.
   Feed? _shown(Store s, Row0 g, List<Feed> feeds) {
     if (feeds.isEmpty && _found.isEmpty) return null;
     final best = feeds.isEmpty ? null : bestMatchOf(feeds);
@@ -228,8 +228,7 @@ class _GameScreenState extends State<GameScreen> {
   Widget _player(Store s, Row0 g, Feed f) =>
       GamePreview(f.id, key: ValueKey(f.id), onFull: (warm) => _watch(s, g, f, warm, true), onClose: () => _preview(null), onFailed: () => _previewNext(s, g, f), game: () => WatchingGame(gameTitle(g), _load(s, g), '${g['id']}'));
 
-  // A feed that does not play hands the preview to the next one in the list,
-  // so a run of dead channels can be passed over without pressing each.
+  // A feed that does not play hands the preview to the next one, so dead channels are passed over.
   void _previewNext(Store s, Row0 g, Feed f) {
     final list = [..._load(s, g), ..._found];
     final at = list.indexWhere((x) => x.id == f.id);
@@ -343,11 +342,12 @@ class _GameScreenState extends State<GameScreen> {
         Widget picture([double? w]) => SizedBox(
           width: w ?? previewW,
           height: (w == null ? previewH : w * 9 / 16) + keysH,
-          child: shown != null
+          // an addon's event left playing full screen goes on here (game_addon_preview.dart)
+          child: withAddonPreview('${g['id']}', onFull: (p) => context.push(p), () => shown != null
               ? _player(s, g, shown)
               : feeds.isEmpty
               ? DecoratedBox(decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(22)))
-              : PreviewSlot(feeds.first, onPreview: () => _preview(feeds.first.id)),
+              : PreviewSlot(feeds.first, onPreview: () => _preview(feeds.first.id))),
         );
         // As many other games as stand beside the preview; the rest go below.
         final fit = trio && others.isNotEmpty ? ((previewH - _onNowTitleH + 10) / (GameCard.height + 10)).floor().clamp(1, others.length) : 0;
