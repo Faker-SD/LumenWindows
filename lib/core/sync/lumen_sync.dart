@@ -355,8 +355,11 @@ class LumenSync {
       final id = '${r['id']}';
       if (out.containsKey(id)) continue;
       final pos = (r['pos_ms'] as num).toInt(), len = (r['len_ms'] as num).toInt();
-      // finished (or marked watched): not in Continue watching
-      if (len > 0 && pos >= len * 0.92) {
+      // a film finished (or marked watched): not in Continue watching. A series stays, its next episode waiting, as
+      // the TV and the phone keep it: taken off here, it went off the TV too (the owner, 2026-12-21: Friends gone
+      // from the TV's row when an episode ended)
+      final show = r['type'] == 'series' || r['type'] == 'anime';
+      if (len > 0 && pos >= len * 0.92 && !show) {
         out[id] = null;
         continue;
       }
