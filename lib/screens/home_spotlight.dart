@@ -11,8 +11,8 @@ import '../core/db.dart';
 import '../core/engine.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
-import '../ui/team_split.dart';
 import '../ui/tv.dart';
+import 'home_spotlight_game.dart';
 import 'player.dart';
 import 'popout.dart';
 import 'sports.dart';
@@ -210,8 +210,8 @@ class _SpotlightState extends State<Spotlight> {
             onEnter: (_) => _hover = true,
             onExit: (_) => _hover = false,
             child: Container(
-              // a fifth bigger (the owner, 2026-12-21)
-              height: (box.maxWidth * 0.41).clamp(446.0, 564.0),
+              // a fifth bigger, and again (the owner, 2026-12-21)
+              height: (box.maxWidth * 0.49).clamp(535.0, 677.0),
               clipBehavior: Clip.antiAlias,
               decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(24)),
               child: Stack(
@@ -270,33 +270,7 @@ class _SlideView extends StatelessWidget {
   String? get _art => r['logo'] as String?;
 
   Widget _backdrop(BuildContext context) {
-    // A game: both teams' colours on a slant, the crests large and high, as a sports app's live card.
-    if (s.kind == 'game') {
-      String n(String side) => '${r[side] ?? ''}';
-      // the two teams' colours flowing into each other on dark, their crests large and faint at the edges, as
-      // the phone's game card (the owner, 2026-12-21: the slant looked plain)
-      final a = teamColor(r['away_color'] as String?, n('away')), h = teamColor(r['home_color'] as String?, n('home'));
-      Color deep(Color c, double k) => Color.lerp(c, const Color(0xFF05060A), k)!;
-      Widget faint(String side) => Opacity(opacity: 0.13, child: TeamCrest(r['${side}_logo'] as String?, n(side), short: r['${side}_short'] as String?, size: 380));
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [deep(a, 0.25), deep(a, 0.7), deep(h, 0.7), deep(h, 0.25)],
-                stops: const [0, 0.42, 0.58, 1],
-              ),
-            ),
-          ),
-          Positioned(left: -70, top: -40, bottom: -40, child: Center(child: faint('away'))),
-          Positioned(right: -70, top: -40, bottom: -40, child: Center(child: faint('home'))),
-        ],
-      );
-    }
-    final wash = s.kind == 'game' ? CrestWash(r['away_logo'] as String?, r['home_logo'] as String?) : Wash(_art, cache: s.kind == 'channel' ? logoCache : posterCache, sigma: 34, opacity: s.kind == 'channel' ? 0.5 : 0.72);
+    final wash = Wash(_art, cache: s.kind == 'channel' ? logoCache : posterCache, sigma: 34, opacity: s.kind == 'channel' ? 0.5 : 0.72);
     // Only what a title page already fetched. Home itself never asks TMDB.
     final wide = s.kind == 'movie' || s.kind == 'series' ? context.storeOnce.backdropOf(r['id'] as String) : null;
     return ColoredBox(
@@ -305,24 +279,7 @@ class _SlideView extends StatelessWidget {
     );
   }
 
-  // a crest in a soft round plate, so a dark crest still shows on its team's colour
-  static Widget _ring(Widget crest) => Container(
-    width: 140,
-    height: 140,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.1), border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 1.5)),
-    child: crest,
-  );
-
   Widget _feature(BuildContext context) => switch (s.kind) {
-    'game' => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _ring(TeamCrest(r['away_logo'] as String?, '${r['away']}', short: r['away_short'] as String?, size: 96)),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: Text('VS', style: ts(20, w: FontWeight.w800, c: Ink0.dim))),
-        _ring(TeamCrest(r['home_logo'] as String?, '${r['home']}', short: r['home_short'] as String?, size: 96)),
-      ],
-    ),
     'channel' => Center(
       child: SizedBox.square(
         dimension: 180,
@@ -379,6 +336,10 @@ class _SlideView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // a game: its own scoreboard look (home_spotlight_game.dart)
+    if (s.kind == 'game') {
+      return LayoutBuilder(builder: (_, box) => SpotlightGame(r, height: box.maxHeight, onWatch: () => onLeave(() => openGame(context, r['id'] as String))));
+    }
     final (kicker, title, facts) = _copy();
     final start = r['now_start'] as int?;
     final end = r['now_end'] as int?;
