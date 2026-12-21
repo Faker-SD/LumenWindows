@@ -22,6 +22,7 @@ import 'sports_board_side.dart';
 import 'sports_board_card.dart';
 import 'sports_row_card.dart';
 import 'sports_board_edit.dart';
+import 'sports_fold.dart' show leagueBadge;
 import 'sports_days.dart';
 
 export 'sports_board_card.dart';
@@ -191,8 +192,11 @@ class _SportsBoardState extends State<SportsBoard> {
             _chip('Tables', _mode == 2, () => setState(() => _mode = 2), icon: Icons.emoji_events_outlined),
           ],
         ),
-        const SizedBox(height: 10),
-        DayBar(value: _day, withAll: false, onPick: _pickDay),
+        // a table has nothing to do with the day: no days over it (the owner, 2026-12-21)
+        if (_mode != 2) ...[
+          const SizedBox(height: 10),
+          DayBar(value: _day, withAll: false, onPick: _pickDay),
+        ],
         const SizedBox(height: 8),
         Wrap(
           runSpacing: 8,
@@ -278,11 +282,36 @@ class _SportsBoardState extends State<SportsBoard> {
     ];
     if (l.isEmpty) return [Padding(padding: const EdgeInsets.all(30), child: Text('No games here.', style: ts(14, c: Ink0.dim)))];
     final pick = l.contains(_tableLeague) ? _tableLeague! : l.first;
+    // the competitions in a list at the left, the picked one's table at the right (the owner, 2026-12-21: all of
+    // them across the top, the table under them, looked bad)
+    Widget row(String x) {
+      final on = x == pick;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Card0(
+          onTap: () => setState(() => _tableLeague = x),
+          instant: true,
+          radius: 10,
+          color: on ? context.accent.withValues(alpha: 0.22) : Ink0.panel,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Row(children: [
+              SizedBox(width: 24, height: 24, child: Center(child: leagueBadge(x, size: 22) ?? const Icon(Icons.emoji_events_rounded, size: 18, color: Ink0.dim))),
+              const SizedBox(width: 10),
+              Expanded(child: Text(x, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, w: on ? FontWeight.w700 : FontWeight.w500))),
+            ]),
+          ),
+        ),
+      );
+    }
+
     return [
       const SizedBox(height: 14),
-      Wrap(runSpacing: 8, children: [for (final x in l) _chip(x, x == pick, () => setState(() => _tableLeague = x), plain: true)]),
-      const SizedBox(height: 14),
-      LeagueTablePart(key: ValueKey(pick), league: pick, teams: const {}, fallback: Text('No table for this competition.', style: ts(14, c: Ink0.dim))),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: 250, child: Column(children: [for (final x in l) row(x)])),
+        const SizedBox(width: 18),
+        Expanded(child: LeagueTablePart(key: ValueKey(pick), league: pick, teams: const {}, fallback: Text('No table for this competition.', style: ts(14, c: Ink0.dim)))),
+      ]),
     ];
   }
 

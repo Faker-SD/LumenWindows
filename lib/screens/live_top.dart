@@ -4,6 +4,7 @@ import '../core/data/channel_data.dart';
 import '../core/data/explore_data.dart';
 import '../core/data/for_you_data.dart' show forYouGroup;
 import '../core/db.dart';
+import '../ui/art.dart';
 import '../ui/look.dart';
 import 'live_explore.dart' show foldMark;
 import 'live_side.dart';
@@ -51,7 +52,7 @@ class _LiveTopBarState extends State<LiveTopBar> {
     );
     final cards = <Widget>[
       if (tab == 0)
-        for (final u in countries) _card(context, lead: foldMark(u.$1!), name: _nice(u.$1!.name), n: _count(u.$2), on: _lit(u, v), tap: () => _open(u)),
+        for (final u in countries) _card(context, lead: _flag(u.$1!), name: _nice(u.$1!.name), n: _count(u.$2), on: _lit(u, v), tap: () => _open(u)),
       if (tab == 1)
         for (final u in other) _card(context, icon: Icons.live_tv_rounded, name: u.$1?.name ?? '${u.$2.single['name']}', n: _count(u.$2), on: _lit(u, v), tap: () => _open(u)),
       if (tab == 2) ...[
@@ -77,7 +78,7 @@ class _LiveTopBarState extends State<LiveTopBar> {
       children: [
         Row(children: [key(0, Icons.public_rounded, 'Countries'), key(1, Icons.live_tv_rounded, 'Categories'), key(2, Icons.star_rounded, 'Favorites')]),
         const SizedBox(height: 12),
-        SizedBox(height: 124, child: ListView(scrollDirection: Axis.horizontal, children: cards)),
+        SizedBox(height: 132, child: ListView(scrollDirection: Axis.horizontal, children: cards)),
         if (pills.isNotEmpty) ...[
           const SizedBox(height: 10),
           SizedBox(height: 38, child: ListView(scrollDirection: Axis.horizontal, children: pills)),
@@ -93,6 +94,13 @@ class _LiveTopBarState extends State<LiveTopBar> {
   void _open((Fold?, List<Row0>) u) {
     final f = u.$1;
     widget.onPick(f == null ? ChannelView(group: u.$2.single['id'] as int) : ChannelView(where: foldWhere(f, u.$2)));
+  }
+
+  // the country's flag large on its card (the owner, 2026-12-21: bigger flags)
+  static Widget _flag(Fold f) {
+    final url = f.flagUrl;
+    if (url == null) return foldMark(f);
+    return ClipRRect(borderRadius: BorderRadius.circular(5), child: SizedBox(width: 54, height: 36, child: Art(url, cache: 160, fit: BoxFit.cover, fallback: const SizedBox())));
   }
 
   static int _count(List<Row0> l) => l.fold<int>(0, (t, x) => t + ((x['n'] as int?) ?? 0));
@@ -117,7 +125,7 @@ class _LiveTopBarState extends State<LiveTopBar> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-            SizedBox(height: 30, child: Center(child: lead ?? Icon(icon, size: 26, color: on ? context.accent : Colors.white70))),
+            SizedBox(height: 38, child: Center(child: lead ?? Icon(icon, size: 30, color: on ? context.accent : Colors.white70))),
             const SizedBox(height: 6),
             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, w: FontWeight.w700)),
             Text('$n channels', style: ts(11.5, c: Ink0.dim)),

@@ -329,7 +329,6 @@ const _mainLeagues = [
   League('hockey/mens-college-hockey', 'NCAA Hockey', 'Hockey'),
   League('hockey/womens-college-hockey', 'NCAA Women\'s Hockey', 'Hockey'),
   // The big competitions first, then the other top leagues, then cups and the rest.
-  League('soccer/fifa.world', 'World Cup', 'Soccer'),
   League('soccer/uefa.champions', 'Champions League', 'Soccer'),
   League('soccer/eng.1', 'Premier League', 'Soccer'),
   League('soccer/esp.1', 'La Liga', 'Soccer'),

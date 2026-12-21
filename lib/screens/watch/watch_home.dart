@@ -10,6 +10,7 @@ import '../../core/addons/watch_preview.dart' show previewTvAfter;
 import '../../core/addons/watch_collections.dart';
 import '../../core/addons/watch_rows.dart';
 import '../../core/data/addon_data.dart';
+import '../../core/data/profile_data.dart' show ProfileData;
 import '../../core/data/watch_progress_data.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';
@@ -56,6 +57,10 @@ class WatchHome extends StatefulWidget {
 }
 
 class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
+  /// The rows as last shown, kept while the app runs: Movies opened again shows them at once while they're read
+  /// again, not an empty page first (the owner, 2026-12-21: dark, then the films, each time).
+  static List<WatchRow>? _last;
+  static Object? _lastFor;
   List<WatchRow>? _rows;
   bool _ready = false;
   final _pages = <String, _Pages>{};
@@ -83,6 +88,11 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
   @override
   void initState() {
     super.initState();
+    // another profile's rows are never shown here
+    final me = context.storeOnce.openProfile.id;
+    if (_lastFor != me) _last = null;
+    _lastFor = me;
+    _rows = _last;
     unawaited(_start());
     _ready = true;
   }
@@ -181,6 +191,10 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
 
   void _got(List<WatchRow> rows) {
     if (!mounted) return;
+    // a row still being read keeps what it showed last time
+    final was = {for (final r in _last ?? const <WatchRow>[]) r.key: r};
+    rows = [for (final r in rows) r.items.isEmpty && r.problem == null && (was[r.key]?.items.isNotEmpty ?? false) ? was[r.key]! : r];
+    _last = rows;
     // The first answer comes while the page is still being set up.
     if (!_ready) {
       _rows = rows;
