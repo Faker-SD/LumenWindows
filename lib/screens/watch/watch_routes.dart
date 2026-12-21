@@ -118,7 +118,7 @@ final watchGoRoute = GoRoute(
   pageBuilder: (_, s) => NoTransitionPage<void>(
     key: s.pageKey,
     child: _PerProfile(
-      child: WatchGoPage(type: s.pathParameters['type']!, id: s.pathParameters['id']!, videoId: s.uri.queryParameters['video']),
+      child: WatchGoPage(type: s.pathParameters['type']!, id: s.pathParameters['id']!, videoId: s.uri.queryParameters['video'], from: int.tryParse(s.uri.queryParameters['from'] ?? '')),
     ),
   ),
 );

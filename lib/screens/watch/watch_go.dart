@@ -41,9 +41,11 @@ String watchAutoplay(Store s) => switch (s.watchPref(watchAutoplayPref)) {
 const goGrace = Duration(milliseconds: 700);
 
 /// The address that finds and plays the best stream.
-String watchGoPath(String type, String id, {String? videoId}) {
+/// [from]: the addon that listed it (a game's event), whose streams are taken the moment they come.
+String watchGoPath(String type, String id, {String? videoId, int? from}) {
   final at = '/watch/go/${Uri.encodeComponent(type)}/${Uri.encodeComponent(id)}';
-  return videoId == null || videoId == id ? at : '$at?video=${Uri.encodeQueryComponent(videoId)}';
+  final q = [if (videoId != null && videoId != id) 'video=${Uri.encodeQueryComponent(videoId)}', if (from != null) 'from=$from'];
+  return q.isEmpty ? at : '$at?${q.join('&')}';
 }
 
 /// The streams page to choose a source by hand, with no autoplay of its own.
@@ -85,10 +87,11 @@ void watchOpenTitle(BuildContext context, String type, String id) {
 }
 
 class WatchGoPage extends StatefulWidget {
-  const WatchGoPage({super.key, required this.type, required this.id, this.videoId});
+  const WatchGoPage({super.key, required this.type, required this.id, this.videoId, this.from});
   final String type;
   final String id;
   final String? videoId;
+  final int? from;
   @override
   State<WatchGoPage> createState() => _WatchGoPageState();
 }
@@ -148,14 +151,29 @@ class _WatchGoPageState extends State<WatchGoPage> {
               if (s.playable) s,
         ]);
         // By addon order there is nothing better to wait for once it is known.
-        if (_choice() != null) watchAutoplay(_s) == 'first' ? _go() : _grace ??= Timer(goGrace, _go);
+        if (_choice() != null) watchAutoplay(_s) == 'first' || _live ? _go() : _grace ??= Timer(goGrace, _go);
       });
     } catch (_) {}
     // Every addon has answered, or given up.
     _go();
   }
 
+  bool get _live => widget.from != null || liveCatalogType(widget.type);
+
   WatchStream? _choice() {
+    // a live event: the addon that listed it first, the moment it answers; else whichever has one first, none
+    // above it waited for (the owner, 2026-12-21: two of his three addons' games took long, waiting on another)
+    if (_live) {
+      final own = _groups.where((g) => g.addonId == widget.from).firstOrNull;
+      final mine = own?.streams.where((x) => x.playable).firstOrNull;
+      if (mine != null) return mine;
+      if (own == null || !own.loading) {
+        for (final g in _groups) {
+          if (g.streams.where((x) => x.playable).firstOrNull case final x?) return x;
+        }
+      }
+      return null;
+    }
     final mode = watchAutoplay(_s);
     if (mode == 'last') {
       if (_pick?.find(_ranked) case final s?) return s;

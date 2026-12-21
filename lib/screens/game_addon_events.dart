@@ -56,7 +56,7 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
                 widget.onOpen();
                 // straight to its best stream, full size, as on the phone and the TV (the owner, 2026-12-21);
                 // when none plays, the go page opens the list to choose by hand
-                context.push(watchGoPath(e.meta.type, e.meta.id));
+                context.push(watchGoPath(e.meta.type, e.meta.id, from: e.addonId));
               },
               pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               child: Row(
