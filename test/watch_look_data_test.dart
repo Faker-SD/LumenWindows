@@ -27,7 +27,7 @@ void main() {
   test('starts like the mockup', () {
     final l = s.watchLook;
     expect(l.accent, WAccent.white);
-    expect(l.pureBlack, isFalse);
+    expect(l.pureBlack, isTrue, reason: 'Movies is black as the rest of Lumen (the owner, 2026-12-21)');
     expect(l.banner, WBanner.changes);
     expect(l.posters, WPosterSize.medium);
     expect(l.names, isTrue, reason: 'names and years under posters, as Nuvio');
@@ -36,7 +36,7 @@ void main() {
     expect(WatchLook.fromJson({'hover': 2000}).hoverAfter, const Duration(seconds: 2), reason: 'a time a profile saved is kept');
     expect(WatchLook.fromJson({'hover': 150}).hoverAfter, watchHoverDefault, reason: 'the old default moves to the new one');
     expect(l.corners, WCorners.round);
-    expect(l.background, const Color(0xFF0D0D0D));
+    expect(l.background, const Color(0xFF000000));
     expect(l.posterWidth(tv: false), 176);
   });
 

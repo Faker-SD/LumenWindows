@@ -89,8 +89,8 @@ void main() {
     expect(store.watchLook.accent, WAccent.crimson);
     await t.tap(find.byKey(const ValueKey('switch Pure black')));
     await t.pump(const Duration(milliseconds: 300));
-    expect(store.watchLook.pureBlack, isTrue);
-    expect(t.widget<Scaffold>(find.descendant(of: find.byType(WatchShell), matching: find.byType(Scaffold)).first).backgroundColor, const Color(0xFF000000));
+    expect(store.watchLook.pureBlack, isFalse, reason: 'black is the default now, so the switch turns it off');
+    expect(t.widget<Scaffold>(find.descendant(of: find.byType(WatchShell), matching: find.byType(Scaffold)).first).backgroundColor, const Color(0xFF0D0D0D));
     await t.tap(find.text('Large'));
     await t.pump(const Duration(milliseconds: 300));
     expect(store.watchLook.posters, WPosterSize.large);

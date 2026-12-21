@@ -66,7 +66,7 @@ const watchHoverNext = Duration(milliseconds: 150);
 class WatchLook {
   const WatchLook({
     this.accent = WAccent.white,
-    this.pureBlack = false,
+    this.pureBlack = true,
     this.banner = WBanner.changes,
     this.posters = WPosterSize.medium,
     this.names = true,
@@ -99,7 +99,8 @@ class WatchLook {
 
   Map<String, Object> toJson() => {
     'accent': accent.name,
-    'black': pureBlack,
+    // its own key since 2026-12-21, when black became the default (the owner: Movies wasn't black as the rest)
+    'black2': pureBlack,
     'banner': banner.name,
     'posters': posters.name,
     'names': names,
@@ -113,7 +114,7 @@ class WatchLook {
     final hover = j['hover'];
     return WatchLook(
       accent: pick(WAccent.values, j['accent'], WAccent.white),
-      pureBlack: j['black'] == true,
+      pureBlack: j['black2'] is bool ? j['black2'] as bool : true,
       banner: pick(WBanner.values, j['banner'], WBanner.changes),
       posters: pick(WPosterSize.values, j['posters'], WPosterSize.medium),
       names: j['names'] != false,
