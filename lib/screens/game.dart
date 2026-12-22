@@ -346,7 +346,7 @@ class _GameScreenState extends State<GameScreen> {
           child: withAddonPreview('${g['id']}', onFull: (p) => context.push(p), () => shown != null
               ? _player(s, g, shown)
               : feeds.isEmpty
-              ? DecoratedBox(decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(22)))
+              ? const NoPreview()
               : PreviewSlot(feeds.first, onPreview: () => _preview(feeds.first.id))),
         );
         // As many other games as stand beside the preview; the rest go below.

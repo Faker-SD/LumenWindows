@@ -23,20 +23,22 @@ const appNav = [
 /// Lumen on a PC (the owner's ask, 2026-12-02): Movies is a tab under Watch, as on
 /// the phone and the TV, rather than an app of its own above the menu. The
 /// provider's own films and series keep their place under Library.
+// In the owner's order (2026-12-21): Home, Sports, Movies, Live TV, Guide; then Library and Downloads.
 const pcNav = [
   ('Watch', [
     ('/home', 'Home', Icons.home_outlined, Icons.home_rounded),
-    ('/live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
     ('/sports', 'Sports', Icons.sports_soccer_outlined, Icons.sports_soccer_rounded),
     ('/watch', 'Movies', Icons.local_movies_outlined, Icons.local_movies_rounded),
+    ('/live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
     ('/guide', 'Guide', Icons.calendar_view_day_outlined, Icons.calendar_view_day_rounded),
     ('/multiview', 'Multi', Icons.grid_view_outlined, Icons.grid_view_rounded),
   ]),
   ('Library', [
+    ('/saved', 'Saved', Icons.bookmark_outline_rounded, Icons.bookmark_rounded),
+    ('/watch/downloads', 'Downloads', Icons.download_outlined, Icons.download_rounded),
+    ('/recordings', 'Recordings', Icons.fiber_smart_record_outlined, Icons.fiber_smart_record_rounded),
     ('/movies', 'IPTV movies', Icons.movie_outlined, Icons.movie_rounded),
     ('/series', 'IPTV series', Icons.video_library_outlined, Icons.video_library_rounded),
-    ('/saved', 'Saved', Icons.bookmark_outline_rounded, Icons.bookmark_rounded),
-    ('/recordings', 'Recordings', Icons.fiber_smart_record_outlined, Icons.fiber_smart_record_rounded),
   ]),
 ];
 

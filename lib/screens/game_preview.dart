@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/brain/finder.dart';
 import '../core/device.dart' show isTv;
 import '../core/data/play_data.dart';
+import '../core/data/settings_data.dart' show SettingsData;
+import '../core/data/sports_data.dart' show SportsData;
 import '../core/engine.dart';
 import '../core/store.dart';
 import '../ui/art.dart';
@@ -218,4 +220,35 @@ class PreviewSlot extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The preview's place with nothing to show: what would put a game there, in plain words (the owner,
+/// 2026-12-21: it stayed an empty box for someone with no list).
+class NoPreview extends StatelessWidget {
+  const NoPreview({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    final lists = s.sourceList().isNotEmpty && !s.listsOff;
+    return DecoratedBox(
+      decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(22)),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.live_tv_rounded, size: 34, color: Ink0.dim),
+              const SizedBox(height: 10),
+              Text(
+                lists ? 'None of your channels carries this game right now.' : 'Add a TV list or a sports addon to watch games here.',
+                textAlign: TextAlign.center,
+                style: ts(15, c: Ink0.dim),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
