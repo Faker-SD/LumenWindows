@@ -10,7 +10,7 @@ import 'package:path/path.dart' as p;
 
 import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
 import '../addons/watch_collections.dart' show CollectionSource, WatchCollection, WatchCollections, watchCollectionList, watchCollectionsPref;
-import '../addons/watch_rows.dart' show watchRowsPref, watchRowNamesPref;
+import '../addons/watch_rows.dart' show watchRowsPref, watchRowNamesPref, watchRowShapesPref;
 import '../brain/lumen_picks.dart' show byCard, byName, channelCountry, lumenLeague, lumenSportsPref;
 import '../data/addon_data.dart';
 import '../data/catalog_data.dart' show CatalogData;

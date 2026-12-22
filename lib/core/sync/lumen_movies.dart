@@ -57,6 +57,8 @@ extension LumenMovies on LumenSync {
         for (final e in names.entries)
           if (phoneKey('${e.key}') case final k?) k: '${e.value}',
       }),
+      // the rows set to wide cards (the owner, 2026-12-22: lost on signing out and in again)
+      'row_shapes': jsonEncode({for (final k in _wideRows()) if (phoneKey(k) case final pk?) pk: 'wide'}),
       // the account's as they are while this PC only took them; this PC's, in their form, once changed here
       'collections': s.watchPref(watchCollectionsPref) != null && s.watchPref(watchCollectionsPref) == s.pref('lumen.collections_seen') && '${theirs['collections'] ?? ''}'.contains('tileShape')
           ? theirs['collections']
@@ -87,6 +89,14 @@ extension LumenMovies on LumenSync {
         any = true;
       }
     }
+    final shapes = s.watchPref(watchRowShapesPref) ?? '';
+    if (shapes != s.pref('lumen.shapes_sent')) {
+      s.setPref('lumen.shapes_sent', shapes);
+      if (shapes.isNotEmpty) {
+        out['row_shapes'] = mine['row_shapes'];
+        any = true;
+      }
+    }
     final theirCols = '${theirs['collections'] ?? ''}';
     final readable = theirCols.trim().startsWith('[') && (theirCols.contains('tileShape') || theirCols.trim() == '[]');
     final changedHere = s.watchPref(watchCollectionsPref) != null && s.watchPref(watchCollectionsPref) != s.pref('lumen.collections_seen');
@@ -101,6 +111,34 @@ extension LumenMovies on LumenSync {
       }
     }
     return any ? out : null;
+  }
+
+  /// The rows set to wide here, by their shared keys.
+  List<String> _wideRows() {
+    try {
+      final j = jsonDecode(s.watchPref(watchRowShapesPref) ?? '[]');
+      return j is List ? [for (final k in j) '$k'] : const [];
+    } on Object {
+      return const [];
+    }
+  }
+
+  /// Each add-on's link, read loosely, to its shared head (x, x#2).
+  Future<Map<String, String>> _rowHeads() async {
+    final me = activeProfile(s.db);
+    final keyOf = <String, String>{};
+    final seen = <String, int>{};
+    for (final a in s.watchAddons()) {
+      final n = seen[a.manifest.id] = (seen[a.manifest.id] ?? 0) + 1;
+      String? link;
+      try {
+        link = await s.readSecret(addonSecretName(me, a.id));
+      } on Object {
+        link = null;
+      }
+      if (link != null) keyOf[_looseLink('$link/manifest.json')] = n == 1 ? a.manifest.id : '${a.manifest.id}#$n';
+    }
+    return keyOf;
   }
 
 }
@@ -238,6 +276,25 @@ extension LumenMirror on LumenSync {
         s.setPref(_moviesSentPref, jsonEncode([s.watchPref(watchRowsPref) ?? '', s.watchPref(watchRowNamesPref) ?? '']));
       }
       s.setPref('lumen.layout_seen', rowsText);
+    }
+    final shapesText = '${theirs['row_shapes'] ?? ''}';
+    if (layout is List && shapesText.isNotEmpty && shapesText != s.pref('lumen.shapes_seen')) {
+      final keyOf = await _rowHeads();
+      try {
+        final j = jsonDecode(shapesText);
+        final wide = [
+          if (j is Map)
+            for (final e in j.entries)
+              if ('${e.value}' == 'wide' && '${e.key}'.startsWith('cat:'))
+                if ('${e.key}'.substring(4).split('|') case final p when p.length >= 3)
+                  if (keyOf[_looseLink(p[0])] case final head?) '$head ${p[1]} ${p.sublist(2).join('|')}',
+        ];
+        s.setWatchPref(watchRowShapesPref, jsonEncode(wide));
+        s.setPref('lumen.shapes_sent', s.watchPref(watchRowShapesPref) ?? '');
+      } on Object {
+        // left as it is here
+      }
+      s.setPref('lumen.shapes_seen', shapesText);
     }
     // the looks
     final looksText = jsonEncode([for (final k in _lookKeys) theirs[k]]);
