@@ -53,7 +53,9 @@ class WatchCollectionRow extends StatelessWidget {
     if (c.folders.isEmpty) {
       // Its lists come through Vesper Catalog, which needs a TMDB key: say so, not hide it (the owner, 2026-12-02)
       final tmdb = collection.folders.any((f) => f.sources.any((x) => x.addon == 'vesper.catalog'));
-      if (!tmdb) return const SizedBox.shrink();
+      // the starting ones (Discover, Platform Streaming, Genres) left out until there's a key: someone new sees
+      // Movies plain, with the catalog's rows, not three notes (the owner, 2026-12-21)
+      if (!tmdb || defaultCollections.any((d) => d.id == collection.id)) return const SizedBox.shrink();
       return Padding(
         padding: EdgeInsets.symmetric(horizontal: side),
         child: Column(

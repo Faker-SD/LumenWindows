@@ -144,7 +144,8 @@ extension LookData on Store {
   bool get bottomMenu => !isTv && pref(bottomMenuPref) == '1';
 
   /// The menu as a thin rail of icons on the left, its names sliding out under the mouse (the owner, 2026-12-02).
-  bool get railMenu => !isTv && pref(bottomMenuPref) == '2';
+  /// The default too, as the owner keeps it (2026-12-21): what someone new sees.
+  bool get railMenu => !isTv && (pref(bottomMenuPref) ?? '2') == '2';
 
   String get railOpen => switch (pref(railOpenPref)) { 'names' => 'names', 'icons' => 'icons', _ => 'hover' };
 
