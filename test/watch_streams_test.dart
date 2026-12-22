@@ -176,4 +176,11 @@ void preferences() {
     expect([hdr, waiting, hd].where(const StreamFilter(hdr: true, instant: true).keep), [hdr]);
     expect(const StreamFilter().isEmpty, isTrue);
   });
+
+  test('a locked source (a premium one not paid for) goes after the rest', () {
+    final shut = _one('Leaf (Strong) \u{1F512}', 'Film.1080p');
+    final open = _one('Leaf', 'Film.720p');
+    expect(rankStreams([shut, open]), [open, shut]);
+    expect(sortStreams([shut, open], StreamSort.quality), [open, shut]);
+  });
 }

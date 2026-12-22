@@ -215,12 +215,13 @@ class StreamPrefs {
 /// language counts before quality, and the file size can favor small.
 List<WatchStream> rankStreams(List<WatchStream> all, {int maxQuality = 2160, StreamPrefs? prefs}) {
   final cap = prefs?.maxQuality ?? maxQuality;
+  int shut(WatchStream s) => lockedStream(s) ? 1 : 0;
   int over(WatchStream s) => (s.quality ?? 0) > cap ? 1 : 0;
   int cam(WatchStream s) => prefs != null && prefs.skipCam && s.cam ? 1 : 0;
   int lang(WatchStream s) => prefs?._speaks(s) ?? 0;
   final small = prefs?.smaller ?? false;
   return List.of(all)..sort((a, b) {
-    for (final d in [_tier(a) - _tier(b), cam(a) - cam(b), over(a) - over(b), lang(a) - lang(b), (b.quality ?? 0) - (a.quality ?? 0)]) {
+    for (final d in [shut(a) - shut(b), _tier(a) - _tier(b), cam(a) - cam(b), over(a) - over(b), lang(a) - lang(b), (b.quality ?? 0) - (a.quality ?? 0)]) {
       if (d != 0) return d;
     }
     // A file of unknown size goes after those that say.
@@ -245,7 +246,15 @@ List<WatchStream> sortStreams(List<WatchStream> all, StreamSort by, {StreamPrefs
   if (by == StreamSort.best) return ranked;
   final at = {for (final (i, s) in ranked.indexed) s: i};
   int key(WatchStream s) => by == StreamSort.quality ? (s.quality ?? 0) : (s.sizeBytes ?? -1);
-  return ranked..sort((a, b) => switch (key(b).compareTo(key(a))) { 0 => at[a]! - at[b]!, final d => d });
+  int shut(WatchStream s) => lockedStream(s) ? 1 : 0;
+  return ranked..sort((a, b) => switch (shut(a) - shut(b) != 0 ? shut(a) - shut(b) : key(b).compareTo(key(a))) { 0 => at[a]! - at[b]!, final d => d });
+}
+
+/// A stream its addon marks locked (🔒: a premium one not paid for), which goes after the rest (the owner,
+/// 2026-12-21).
+bool lockedStream(WatchStream s) {
+  final t = '${s.label} ${s.lines.join(' ')}';
+  return t.contains('\u{1F512}') || t.contains('\u{1F510}');
 }
 
 /// The stream list's filter chips. Qualities are either-or; the rest add up.
