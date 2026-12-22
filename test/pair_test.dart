@@ -675,7 +675,8 @@ console.log(pad(new Uint8Array(0)).length,pad(new Uint8Array(511)).length,pad(ne
       final plate = find.ancestor(of: find.byWidgetPredicate((w) => w is CustomPaint && '${w.painter.runtimeType}' == '_QrPainter'), matching: find.byType(RepaintBoundary)).first;
       final box = t.renderObject<RenderRepaintBoundary>(plate);
       final side = box.size.width.toInt();
-      expect(side, greaterThan(500), reason: 'large enough to read across a room');
+      // a PC's at most 300 across (the owner, 2026-12-21: it filled the screen); still plenty for a phone's camera
+      expect(side, inInclusiveRange(220, 300), reason: 'large enough for a phone held up to the screen, not the whole screen');
       final rgba = (await t.runAsync(() async {
         final image = await box.toImage();
         final bytes = await image.toByteData();
@@ -686,7 +687,7 @@ console.log(pad(new Uint8Array(0)).length,pad(new Uint8Array(511)).length,pad(ne
       final code = QrImage(QrCode(payload: QrPayload.fromTypedData(Uint8List.fromList(utf8.encode(phone.s.url)))));
       final n = code.moduleCount;
       final cell = side ~/ (n + 8);
-      expect(cell, greaterThanOrEqualTo(8));
+      expect(cell, greaterThanOrEqualTo(5));
       final origin = ((side - cell * n) / 2).round();
       expect(origin, greaterThanOrEqualTo(cell * 4), reason: 'four squares of quiet zone');
       for (var row = 0; row < n; row++) {

@@ -325,7 +325,9 @@ class _PairScreenState extends State<PairScreen> {
     if (_stage == _Stage.showing && server != null && code != null) {
       // As large as the window allows, for reading across a room.
       final wide = box.maxWidth >= box.maxHeight * 1.15;
-      final side = max(220.0, wide ? min(box.maxHeight - 56, box.maxWidth * 0.52) : min(box.maxWidth - 56, box.maxHeight * 0.52));
+      // a PC's at most 300 across: it filled the screen (the owner, 2026-12-21); a TV's as large as it can be
+      final most = isTv ? double.infinity : 300.0;
+      final side = min(most, max(220.0, wide ? min(box.maxHeight - 56, box.maxWidth * 0.52) : min(box.maxWidth - 56, box.maxHeight * 0.52)));
       final plate = _QrPlate(code, side: side);
       final words = ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: _showing(server));
       return wide

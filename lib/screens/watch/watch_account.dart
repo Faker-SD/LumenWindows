@@ -192,8 +192,11 @@ class _WatchAccountState extends State<WatchAccount> {
     ),
     _big(_busy ? 'Signing in…' : 'Sign in', _busy ? null : () => _go(() => context.storeOnce.signIn(_email.text, _password.text))),
     const SizedBox(height: 10),
-    _big('Sign in with your phone', _busy ? null : () => showAccountPairScreen(context, onSignedIn: () => mounted ? setState(() {}) : null), quiet: true),
-    const SizedBox(height: 10),
+    // Sign in with your phone taken off on a PC: the phone often couldn't reach it (the owner, 2026-12-21)
+    if (isTv) ...[
+      _big('Sign in with your phone', _busy ? null : () => showAccountPairScreen(context, onSignedIn: () => mounted ? setState(() {}) : null), quiet: true),
+      const SizedBox(height: 10),
+    ],
     _big('Create an account', _busy ? null : () => _go(() => context.storeOnce.signUp(_email.text, _password.text)), quiet: true),
   ];
 

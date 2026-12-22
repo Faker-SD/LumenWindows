@@ -147,7 +147,8 @@ extension LookData on Store {
   /// The default too, as the owner keeps it (2026-12-21): what someone new sees.
   bool get railMenu => !isTv && (pref(bottomMenuPref) ?? '2') == '2';
 
-  String get railOpen => switch (pref(railOpenPref)) { 'names' => 'names', 'icons' => 'icons', _ => 'hover' };
+  /// Icons only unless another is chosen, as the owner keeps it (2026-12-21): what someone new sees.
+  String get railOpen => switch (pref(railOpenPref)) { 'names' => 'names', 'hover' => 'hover', _ => 'icons' };
 
   Set<String> get menuHidden => (pref(menuHiddenPref) ?? '').split(',').where((s) => s.isNotEmpty).toSet();
   List<String> get menuOrder => (pref(menuOrderPref) ?? '').split(',').where((s) => s.isNotEmpty).toList();
