@@ -36,7 +36,8 @@ class _LiveTopBarState extends State<LiveTopBar> {
     super.initState();
     // the first country picked as Live opens, as the phone's
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !widget.view.isAll) return;
+      // not over a country picked on Home (the owner, 2026-12-22: Portugal opened France)
+      if (!mounted || !widget.view.isAll || liveOpenCountry.value != null) return;
       final first = foldGroups(widget.side.groups).where((u) => u.$1?.country != null).firstOrNull;
       if (first != null) _open(first);
     });

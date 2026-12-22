@@ -96,7 +96,8 @@ class _LiveScreenState extends State<LiveScreen> {
   void _country() {
     final code = liveOpenCountry.value;
     if (!mounted || code == null) return;
-    liveOpenCountry.value = null;
+    // let go a frame later: the top bar's own first pick (the first country) waits for it
+    WidgetsBinding.instance.addPostFrameCallback((_) => liveOpenCountry.value = null);
     final s = context.storeOnce, groups = s.categories('live');
     s.rankGroups(groups);
     for (final (f, mine) in foldGroups(groups)) {
