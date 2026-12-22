@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../core/data/settings_data.dart' show SettingsData;
-import '../core/sync/lumen_sync.dart' show LumenSync, lumenCodeSecret;
+import '../core/sync/lumen_sync.dart' show LumenSync;
+import '../core/sync/vesper_account.dart';
 import '../core/sync/vesper_sync.dart' show SyncState, syncState;
 import '../ui/look.dart';
 
 /// By the window's keys: "Bringing your things…" while the first sync since Lumen opened runs (signed in
-/// again, it can take a while: the owner, 2026-12-21), and the sync code asked for when the account's Live
-/// TV lists are locked and this PC has no code (signing out clears it with the rest).
+/// again, it can take a while: the owner, 2026-12-21), and the Lumen password asked for once when the account's
+/// Live TV lists are locked and this PC has no key for them (no sync code since 2026-12-22).
 class SyncCorner extends StatefulWidget {
   const SyncCorner({super.key});
   @override
@@ -17,7 +18,7 @@ class SyncCorner extends StatefulWidget {
 class _SyncCornerState extends State<SyncCorner> {
   static bool _asked = false;
 
-  bool _locked(SyncState st) => (st.problem ?? '').contains('sync code');
+  bool _locked(SyncState st) => (st.problem ?? '').contains('Lumen password');
 
   @override
   void initState() {
@@ -46,14 +47,14 @@ class _SyncCornerState extends State<SyncCorner> {
     final code = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Your sync code'),
+        title: const Text('Your Lumen password'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Your Live TV lists are on your account, locked with the sync code you chose on your TV or phone. Type it to bring them here.', style: ts(14, c: Ink0.dim)),
+            Text('Your Live TV lists are on your account, locked. Type your Lumen password once to bring them here.', style: ts(14, c: Ink0.dim)),
             const SizedBox(height: 12),
-            TextField(controller: box, obscureText: true, autofocus: true, decoration: const InputDecoration(labelText: 'Sync code'), onSubmitted: (v) => Navigator.of(d).pop(v)),
+            TextField(controller: box, obscureText: true, autofocus: true, decoration: const InputDecoration(labelText: 'Password'), onSubmitted: (v) => Navigator.of(d).pop(v)),
           ],
         ),
         actions: [
@@ -63,9 +64,15 @@ class _SyncCornerState extends State<SyncCorner> {
       ),
     );
     box.dispose();
-    final c = code?.trim() ?? '';
-    if (c.length < 6 || !mounted) return;
-    await context.storeOnce.writeSecret(lumenCodeSecret, c);
+    final c = code ?? '';
+    final s = context.storeOnce, who = s.accountNow?.email;
+    if (c.isEmpty || who == null || !mounted) return;
+    // signed in again with it, which keeps the lists' key from it (vesper_account.dart)
+    final problem = await s.signIn(who, c);
+    if (problem != null) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(problem)));
+      return;
+    }
     if (mounted) setState(() => _bringing = true);
     await LumenSync.running?.syncNow();
     // the lists come, then their channels are read: said until they're in, then that they are, for a moment
@@ -93,7 +100,7 @@ class _SyncCornerState extends State<SyncCorner> {
     if (_locked(st)) {
       return Padding(
         padding: const EdgeInsets.only(right: 8),
-        child: TextButton.icon(onPressed: _ask, icon: const Icon(Icons.lock_rounded, size: 15), label: Text('Type your sync code', style: ts(12.5))),
+        child: TextButton.icon(onPressed: _ask, icon: const Icon(Icons.lock_rounded, size: 15), label: Text('Type your Lumen password', style: ts(12.5))),
       );
     }
     if (_ready) return _say('Your Live TV list is here.', done: true);

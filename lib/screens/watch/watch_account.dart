@@ -42,9 +42,6 @@ class _WatchAccountState extends State<WatchAccount> {
   final _passwordNode = FocusNode(debugLabel: 'account password');
   final _url = TextEditingController();
   final _key = TextEditingController();
-  // The sync code that locks the Live TV lists on the account, as on the TV and the phone.
-  final _code = TextEditingController();
-  bool _hasCode = false;
   bool _busy = false;
   bool _read = false;
   String? _note;
@@ -54,11 +51,6 @@ class _WatchAccountState extends State<WatchAccount> {
     super.initState();
     context.storeOnce.accountSession().then((_) {
       if (mounted) setState(() => _read = true);
-    });
-    context.storeOnce.readSecret(lumenCodeSecret).then((c) {
-      if (mounted) setState(() => _hasCode = (c ?? '').trim().length >= 6);
-    }, onError: (Object _) {
-      // no keystore (tests): no code yet
     });
   }
 
@@ -70,7 +62,6 @@ class _WatchAccountState extends State<WatchAccount> {
     _passwordNode.dispose();
     _url.dispose();
     _key.dispose();
-    _code.dispose();
     super.dispose();
   }
 
@@ -265,31 +256,6 @@ class _WatchAccountState extends State<WatchAccount> {
           ]),
         ],
       ),
-    ),
-    watchCard(
-      title: 'Sync code',
-      about: _hasCode
-          ? 'Set. Your Live TV lists come locked with it from your TV and phone, and go back the same way.'
-          : 'Your Live TV lists travel locked with the sync code you chose on your TV or phone. Type the same code here to bring them.',
-      children: [
-        _box(TextField(controller: _code, obscureText: true, style: wt(15), decoration: watchField(_hasCode ? 'A new sync code' : 'Sync code'))),
-        const SizedBox(height: 10),
-        WPill('Save code', icon: Icons.lock_rounded, onTap: () async {
-          final c = _code.text.trim();
-          if (c.length < 6) {
-            setState(() => _note = 'The sync code has at least 6 characters, as on your TV or phone.');
-            return;
-          }
-          await context.storeOnce.writeSecret(lumenCodeSecret, c);
-          _code.clear();
-          if (!mounted) return;
-          setState(() {
-            _hasCode = true;
-            _note = null;
-          });
-          await LumenSync.running?.syncNow();
-        }),
-      ],
     ),
     const SizedBox(height: 10),
     _big('Sign out', _busy ? null : _signOut),

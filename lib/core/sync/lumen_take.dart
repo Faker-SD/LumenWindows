@@ -96,3 +96,13 @@ extension LumenKeysUp on LumenSync {
     return out.isEmpty ? null : out;
   }
 }
+
+/// The lists on the account opened with the sync code used before the password's key (the owner, 2026-12-22), and
+/// whether that worked, so they're locked again with the key.
+extension LumenOldCode on LumenSync {
+  Future<(String?, bool)> _withOldCode(Map locked) async {
+    final old = (await s.readSecret(oldListCodeSecret))?.trim() ?? '';
+    final plain = old.length < 6 ? null : await LumenSync._unlock(locked, old);
+    return (plain, plain != null);
+  }
+}

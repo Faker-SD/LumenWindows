@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:http/http.dart' as http;
 
 import '../log.dart';
@@ -42,6 +43,13 @@ String accountLogin(String typed) {
   final t = typed.trim();
   return t.contains('@') ? t : '${t.toLowerCase()}@$usernameDomain';
 }
+
+/// The key the Live TV lists are locked with on the account, from its password, the same on the PC, the phone and
+/// the TV (the owner, 2026-12-22: no sync code to type). The server never has the password, so it can't open them.
+String listCodeFor(String login, String password) => sha256.convert(utf8.encode('lumen-lists|${login.trim().toLowerCase()}|$password')).toString();
+
+/// Where the lists' key is kept, and the sync code used before it, kept until the lists are locked again.
+const listCodeSecret = 'lumen-sync-code', oldListCodeSecret = 'lumen-sync-code-old';
 
 /// How an account is shown: its username, or its email if it was made with one.
 String accountName(String email) => email.toLowerCase().endsWith('@$usernameDomain') ? email.substring(0, email.length - usernameDomain.length - 1) : email;
@@ -101,6 +109,15 @@ AccountSession? _session;
 bool _read = false;
 
 extension VesperAccount on Store {
+  /// Keeps the lists' key for [login] and [password]; a sync code here before stays aside, to open lists still locked
+  /// with it and lock them again with the key.
+  Future<void> takeListCode(String login, String password) async {
+    final code = listCodeFor(login, password);
+    final had = (await readSecret(listCodeSecret))?.trim() ?? '';
+    if (had.isNotEmpty && had != code) await writeSecret(oldListCodeSecret, had);
+    await writeSecret(listCodeSecret, code);
+  }
+
   String get syncUrl {
     final u = builtInSyncUrl.isNotEmpty ? builtInSyncUrl : (pref(syncUrlPref) ?? '');
     return u.trim().replaceAll(RegExp(r'/+$'), '');
@@ -195,6 +212,7 @@ extension VesperAccount on Store {
       final j = await _post('/auth/v1/token?grant_type=password', {'email': accountLogin(email), 'password': password});
       if (j is! Map) return 'The account server gave an answer Lumen does not read.';
       await _keep(AccountSession._read(j));
+      await takeListCode(accountLogin(email), password);
       vlog.info('account', 'Signed in');
       return null;
     } on AccountFailure catch (e) {
@@ -211,6 +229,7 @@ extension VesperAccount on Store {
       final j = await _post('/auth/v1/signup', {'email': accountLogin(email), 'password': password});
       if (j is Map && j['access_token'] != null) {
         await _keep(AccountSession._read(j));
+        await takeListCode(accountLogin(email), password);
         return null;
       }
       if (!email.contains('@')) return _confirmOff;

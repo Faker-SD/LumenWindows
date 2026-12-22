@@ -47,7 +47,7 @@ part 'lumen_take.dart';
 // never taken away from the others.
 
 /// The sync code, kept in the keystore only.
-const lumenCodeSecret = 'lumen-sync-code';
+const lumenCodeSecret = listCodeSecret;
 const _listsBaseSecret = 'lumen-base-lists';
 const _listsPlainSecret = 'lumen-lists-plain';
 
@@ -398,7 +398,7 @@ class LumenSync {
     }
   }
 
-  // ── The Live TV lists, locked with the sync code ────────────────────────
+  // ── The Live TV lists, locked with a key from the account's password (a sync code before) ──
 
   static final _gcm = AesGcm.with256bits();
 
@@ -456,13 +456,13 @@ class LumenSync {
   Future<String?> _lists(Map<String, Object?> remote, List<Map<String, Object?>> up) async {
     final code = (await s.readSecret(lumenCodeSecret))?.trim() ?? '';
     final locked = remote['lists'];
-    if (code.length < 6) return locked is Map ? 'Your Live TV lists are on your Lumen account, locked: type your sync code in Account.' : null;
-    List? theirs;
+    if (code.length < 6) return locked is Map ? 'Your Live TV lists are on your Lumen account, locked: type your Lumen password in Account.' : null;
+    List? theirs; var relock = false; // relock: opened with the sync code used before, locked again with the key
     if (locked is Map) {
       final seen = '${locked['iv']}${locked['data']}';
       var plain = s.pref('lumen.lists_seen') == seen ? await s.readSecret(_listsPlainSecret) : null;
-      plain ??= await _unlock(locked, code);
-      if (plain == null) return 'Your lists on the Lumen account are locked with another sync code. Type the same code as on your TV or phone.';
+      if ((plain ??= await _unlock(locked, code)) == null) (plain, relock) = await _withOldCode(locked);
+      if (plain == null) return 'Your Live TV lists on the Lumen account are still locked with a sync code. Open Lumen on your TV or phone, signed in, to unlock them.';
       s.setPref('lumen.lists_seen', seen);
       await s.writeSecret(_listsPlainSecret, plain);
       theirs = jsonDecode(plain) as List;
@@ -514,7 +514,7 @@ class LumenSync {
       }
     }
     final value = result.values.toList();
-    if (theirs == null || _same(value) != _same(theirs)) {
+    if (theirs == null || relock || _same(value) != _same(theirs)) {
       final plain = jsonEncode(value);
       final box = await _lock(plain, code);
       up.add({'key': 'lists', 'value': box});
