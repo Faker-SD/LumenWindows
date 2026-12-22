@@ -71,6 +71,11 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
           value: 'rename',
           child: Text('Rename', style: wt(14)),
         ),
+        // posters or wide cards, the row's own choice (the owner, 2026-12-21)
+        PopupMenuItem(
+          value: 'shape',
+          child: Text(context.storeOnce.homeRowWide(r.key) ? 'Show as posters' : 'Show as wide cards', style: wt(14)),
+        ),
         if (i > 0)
           PopupMenuItem(
             value: 'top',
@@ -91,6 +96,11 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
     switch (pick) {
       case 'rename':
         await _rename(r);
+      case 'shape':
+        if (!mounted) return;
+        final s = context.storeOnce;
+        s.setHomeRowWide(r.key, !s.homeRowWide(r.key));
+        _done();
       case 'top':
         move(i, -i);
       case 'up':
@@ -112,11 +122,6 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
       for (final r in all)
         if (r.hidden) r,
     ];
-    void put(List<HomeRowChoice> order) {
-      s.reorderHomeRows([for (final r in order) r.key]);
-      _done();
-    }
-
     // collections among the rows, in Home's one order (one never placed: before the rows)
     final cols = s.watchCollections;
     final order = s.homeOrder;
@@ -125,10 +130,21 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
       for (final (i, r) in shown.indexed) (switch (order.indexOf(r.key)) { -1 => 100000.0 + i, final at => at.toDouble() }, r),
     ];
     final idx = [for (var i = 0; i < ranked.length; i++) i]..sort((a, b) => ranked[a].$1 == ranked[b].$1 ? a - b : ranked[a].$1.compareTo(ranked[b].$1));
-    final mixed = [for (final i in idx) ranked[i].$2];
+    // the ones on always above the ones off (the owner, 2026-12-21)
+    bool isOn(Object e) => e is WatchCollection ? !e.hidden : !(e as HomeRowChoice).hidden;
+    final sorted = [for (final i in idx) ranked[i].$2];
+    final mixed = [...sorted.where(isOn), ...sorted.where((e) => !isOn(e))];
     void putAll(List<Object> list) {
       s.reorderHomeRows([for (final e in list) e is WatchCollection ? watchCollectionKey(e.id) : (e as HomeRowChoice).key]);
       _done();
+    }
+
+    // switched on: to the end of the ones on; off: to the very bottom
+    void settle(Object e, bool on) {
+      final rest = [...mixed]..remove(e);
+      final ons = rest.where(isOn).toList(), offs = rest.where((x) => !isOn(x)).toList();
+      final list = on ? [...ons, e, ...offs] : [...ons, ...offs, e];
+      s.reorderHomeRows([for (final x in list) x is WatchCollection ? watchCollectionKey(x.id) : (x as HomeRowChoice).key]);
     }
 
     void putCols(List<WatchCollection> list) {
@@ -136,11 +152,12 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
       _done();
     }
 
+    // by the list as it shows, collections and rows together
     void move(int i, int by) {
-      final order = [...shown];
+      final order = [...mixed];
       final j = (i + by).clamp(0, order.length - 1);
       order.insert(j, order.removeAt(i));
-      put(order);
+      putAll(order);
     }
 
     // See-through, with Home softly blurred behind it, so the rows show
@@ -257,7 +274,10 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                                 title: e.title,
                                 note: 'Collection · ${e.folders.length} folders',
                                 on: !e.hidden,
-                                onChanged: (v) => putCols([for (final x in cols) x.id == e.id ? x.copyWith(hidden: !v) : x]),
+                                onChanged: (v) {
+                                  settle(e, v);
+                                  putCols([for (final x in cols) x.id == e.id ? x.copyWith(hidden: !v) : x]);
+                                },
                                 more: IconButton(
                                   tooltip: 'Rename ${e.title}',
                                   visualDensity: VisualDensity.compact,
@@ -273,7 +293,6 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                               );
                             }
                             final r = e as HomeRowChoice;
-                            final ri = shown.indexOf(r);
                             return watchArrangeCard(
                               key: ValueKey(r.key),
                               lead: grip,
@@ -281,6 +300,7 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                               note: r.addon,
                               on: !r.hidden,
                               onChanged: (v) {
+                                settle(r, v);
                                 s.setHomeRowHidden(r.key, !v);
                                 _done();
                               },
@@ -288,7 +308,7 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                                 builder: (at) => IconButton(
                                   tooltip: 'More for ${r.title}',
                                   visualDensity: VisualDensity.compact,
-                                  onPressed: () => _more(at, r, ri, shown.length, move),
+                                  onPressed: () => _more(at, r, i, mixed.length, move),
                                   icon: const Icon(Icons.more_horiz_rounded, size: 20, color: W0.text3),
                                 ),
                               ),

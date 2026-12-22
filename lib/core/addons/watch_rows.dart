@@ -70,6 +70,10 @@ const watchRowsPref = 'watch.rows';
 const watchRowNamesPref = 'watch.row_names';
 const watchContinuePref = 'watch.continue';
 
+/// The rows the owner set to wide cards (the film's backdrop, 16:9) in place of posters, by [WatchRow.key]
+/// (the owner, 2026-12-21: some lists look better wide).
+const watchRowShapesPref = 'watch.row_shapes';
+
 /// One Home row as Settings lists it, before anything is fetched.
 typedef HomeRowChoice = ({String key, String title, String addon, bool hidden});
 
@@ -161,6 +165,31 @@ extension WatchRows on Store {
     } catch (_) {
       return const {};
     }
+  }
+
+  /// Whether row [key] shows wide cards rather than posters.
+  bool homeRowWide(String key) {
+    try {
+      final j = jsonDecode(watchPref(watchRowShapesPref) ?? '[]');
+      final h = _heads().toLocal;
+      return j is List && j.any((k) => _swap('$k', h) == key);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Row [key] as wide cards ([wide]) or posters.
+  void setHomeRowWide(String key, bool wide) {
+    final h = _heads().toShared, back = _heads().toLocal;
+    List<String> was;
+    try {
+      final j = jsonDecode(watchPref(watchRowShapesPref) ?? '[]');
+      was = j is List ? [for (final k in j) _swap('$k', back)] : [];
+    } catch (_) {
+      was = [];
+    }
+    final all = [...was.where((k) => k != key), if (wide) key];
+    setWatchPref(watchRowShapesPref, jsonEncode([for (final k in all) _swap(k, h)]));
   }
 
   /// Names row [key] [name]; an empty name gives it back its own.

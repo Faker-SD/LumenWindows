@@ -117,7 +117,10 @@ class _WatchRowViewState extends State<WatchRowView> {
   @override
   Widget build(BuildContext context) {
     final row = widget.row;
-    final size = watchPosterSize(context);
+    // a row set to wide shows the films' backdrops, 16:9 (the owner, 2026-12-21)
+    final wide = context.storeOnce.homeRowWide(row.key);
+    final tall = watchPosterSize(context);
+    final size = wide ? Size((tall.width * 1.9).roundToDouble(), (tall.width * 1.9 * 9 / 16).roundToDouble()) : tall;
     final Widget body;
     if (row.problem != null) {
       body = Padding(
@@ -170,7 +173,7 @@ class _WatchRowViewState extends State<WatchRowView> {
                 padding: EdgeInsets.symmetric(horizontal: widget.side, vertical: _lift),
                 itemCount: widget.items.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (_, i) => WatchPoster(widget.items[i], size: size, named: names, node: i == 0 ? widget.firstNode : null, onTap: () => widget.onOpen(widget.items[i]), onFocus: widget.onFocusItem),
+                itemBuilder: (_, i) => WatchPoster(widget.items[i], size: size, wide: wide, named: names, node: i == 0 ? widget.firstNode : null, onTap: () => widget.onOpen(widget.items[i]), onFocus: widget.onFocusItem),
               );
             },
           ),
@@ -241,8 +244,10 @@ String? watchSparePoster(String id) => _imdb.hasMatch(id) ? 'https://images.meta
 /// One poster that opens its title. Right-click (a TV's long press or menu
 /// key) offers Save to Library. With [named], its name and year sit under it.
 class WatchPoster extends StatelessWidget {
-  const WatchPoster(this.m, {super.key, required this.size, required this.onTap, this.named = false, this.node, this.onFocus});
+  const WatchPoster(this.m, {super.key, required this.size, required this.onTap, this.named = false, this.wide = false, this.node, this.onFocus});
   final MetaPreview m;
+  /// The film's backdrop in place of its poster, for a wide row.
+  final bool wide;
   final Size size;
   final VoidCallback onTap;
   final bool named;
@@ -286,7 +291,7 @@ class WatchPoster extends StatelessWidget {
   }
 
   Widget _art(BuildContext context) {
-    final url = webArt(watchArt(m.poster));
+    final url = webArt(watchArt(wide && (m.background ?? '').isNotEmpty ? m.background : m.poster));
     // A poster that fails, or a list that sends none, falls back to
     // Cinemeta's poster for the same IMDb title before showing just its name.
     final spare = watchSparePoster(m.id);
