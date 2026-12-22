@@ -2,13 +2,20 @@ import '../brain/lumen_picks.dart' show byName;
 import '../db.dart';
 import '../store.dart';
 import 'channel_edit_data.dart';
-import 'explore_data.dart' show foldGroups;
+import 'explore_data.dart' show foldGroups, foldOf;
 
-/// A folder's country as the phone and the TV name it: the tag its name starts with (FR| France: "FR").
+/// A folder's country as the TV names it: its fold's code (US for "USA| News", "|MX| Deportes" or "MEXICO
+/// SPORTS"), else the tag its name starts with. The TV reads countries the same way (the owner, 2026-12-22:
+/// moves on the TV never reached this PC, its folders' names had no plain "MX|" at their start).
 String? shareCountryOf(String group) {
-  final m = RegExp(r'^\s*(LATAM|[A-Za-z]{2,4})\s*[|:\-–]').firstMatch(group);
+  final f = foldOf(group);
+  if (f?.country != null) return f!.key;
+  final m = RegExp(r'^\s*[\[(|#]?\s*(LATAM|[A-Za-z]{2,4})\s*[\])|:\-–]').firstMatch(group);
   return m?.group(1)?.toUpperCase();
 }
+
+/// A country's tag as the phone may still name it (USA), for an order sent by it.
+String? _rawTag(String group) => RegExp(r'^\s*[\[(|#]?\s*(LATAM|[A-Za-z]{2,4})\s*[\])|:\-–]').firstMatch(group)?.group(1)?.toUpperCase();
 
 /// The TV's name for a country whose folders use another tag (USA| is the TV's US).
 const _sameCountry = {
@@ -63,8 +70,11 @@ extension LiveShareData on Store {
   }
 
   int _rankOf(Map<String, int> rank, Row0 g) {
-    final c = shareCountryOf('${g['name']}');
-    return c == null ? 1 << 20 : rank[c] ?? rank[_sameCountry[c] ?? c] ?? 1 << 20;
+    for (final c in [shareCountryOf('${g['name']}'), _rawTag('${g['name']}')]) {
+      if (c == null) continue;
+      if (rank[c] ?? rank[_sameCountry[c] ?? c] case final r?) return r;
+    }
+    return 1 << 20;
   }
 
   /// Every live channel's name key here.

@@ -1,8 +1,12 @@
+import 'package:http/http.dart' as http;
+
 import '../../core/addons/stremio.dart';
-import '../../core/addons/vesper_catalog_meta.dart' show imdbIdPattern;
+import '../../core/addons/vesper_catalog_meta.dart' show imdbIdPattern, spotlightCount;
 import '../../core/addons/watch_release.dart';
 import '../../core/addons/watch_rows.dart';
 import '../../core/data/addon_data.dart';
+import '../../core/data/catalog_data.dart';
+import '../../core/data/profile_data.dart';
 import '../../core/data/release_data.dart';
 import '../../core/store.dart';
 
@@ -91,4 +95,43 @@ List<MetaPreview> heroItems(String from, List<WatchRow> shown, List<MetaPreview>
   }
   final one = from.isEmpty ? null : full.where((r) => r.key == from).firstOrNull;
   return itemsOf(one ?? full.first);
+}
+
+// The spotlight's films, kept a few hours, and when they were asked for.
+List<MetaPreview>? _spot;
+DateTime? _spotAt;
+var _spotBusy = false;
+
+/// Movies' spotlight, the same on the PC, the TV and the phone (the owner, 2026-12-22): the newest films most
+/// watched, 10 of them, from Lumen Catalog; [rows] until they come, with no TMDB key, or on a Kids profile.
+/// [changed] is told once they have come.
+List<MetaPreview> spotlightOr(Store s, void Function() changed, List<MetaPreview> rows) {
+  if (s.kidsMode) return rows;
+  if (!_spotBusy && (_spotAt == null || DateTime.now().difference(_spotAt!) > const Duration(hours: 3))) {
+    _spotBusy = true;
+    _loadSpot(s).then((got) {
+      _spotBusy = false;
+      _spotAt = DateTime.now();
+      if (got.isNotEmpty) {
+        _spot = got;
+        changed();
+      }
+    });
+  }
+  final kept = _spot;
+  return kept == null || kept.isEmpty ? rows : kept;
+}
+
+Future<List<MetaPreview>> _loadSpot(Store s) async {
+  final web = http.Client();
+  try {
+    final c = await s.vesperCatalog(web);
+    if (c == null) return const [];
+    final (json, _) = await c.fetchText('catalog/movie/vc.spotlight.json');
+    return parseMetas(json).where((m) => m.background != null).take(spotlightCount).toList();
+  } catch (_) {
+    return const [];
+  } finally {
+    web.close();
+  }
 }

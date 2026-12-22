@@ -297,7 +297,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     ];
     final lead = shown.where((r) => _items(r).isNotEmpty).firstOrNull;
     // Look, Banner from: the first row, one the person chose, or all of them.
-    final hero = heroItems(context.store.heroFrom, shown, _items);
+    final hero = spotlightOr(context.store, () => mounted ? setState(() {}) : null, heroItems(context.store.heroFrom, shown, _items));
     // Posters open their hover cards over this, and a TV's banner plays its preview.
     final page = WatchHoverHost(key: _hover, onOpen: _open, child: isTv ? _tv(shown, lead, hero) : _pc(shown, lead, hero));
     if (isTv) return page;
@@ -433,7 +433,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
           banner != WBanner.off && hero.isNotEmpty
               ? KeyedSubtree(
                   key: const ValueKey('watch hero'),
-                  child: PcHero(items: hero.take(banner == WBanner.still ? 1 : 8).toList(), height: heroH, side: side, onOpen: _open),
+                  child: PcHero(items: hero.take(banner == WBanner.still ? 1 : 10).toList(), height: heroH, side: side, onOpen: _open),
                 )
               // Rows still on their way keep the banner's room, so nothing jumps.
               : SizedBox(height: banner != WBanner.off && shown.any((r) => r.loading) ? heroH : (plan.shown ? W0.top + _menusRoom : W0.top)),

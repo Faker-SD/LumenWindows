@@ -31,14 +31,14 @@ void main() {
   });
 
   test('what this PC hides and stars is shared by name, every copy put back by name', () {
-    expect(s.liveShareHere(), isEmpty);
+    expect(s.liveShareHere().keys.where((k) => k != 'order'), isEmpty);
     s.liveSharePut({'hid:n:sky sports f1', 'fav:n:espn', 'grp:UK Sports'}, {});
     final now = s.liveShareHere();
     expect(now.keys, containsAll(['hid:n:sky sports f1', 'fav:n:espn', 'grp:UK Sports']));
     // both copies of the channel hidden, whatever their spacing
     expect(s.hiddenChannelCount(), 2);
     s.liveSharePut({}, {'hid:n:sky sports f1', 'fav:n:espn', 'grp:UK Sports'});
-    expect(s.liveShareHere(), isEmpty);
+    expect(s.liveShareHere().keys.where((k) => k != 'order'), isEmpty);
     expect(s.hiddenChannelCount(), 0);
   });
 
@@ -47,19 +47,22 @@ void main() {
       s.db.execute("INSERT INTO category (id, source_id, kind, name, pos) VALUES (?, 1, 'live', ?, ?)", [id, name, id]);
       s.db.execute("INSERT INTO item (id, source_id, kind, category_id, name, title, seen_at) VALUES (?, 1, 'live', ?, ?, ?, 0)", ['c$id', id, 'Ch $id', 'Ch $id']);
     }
-    expect(s.liveShareOrder(), ['FR', 'ES', 'MX']);
+    // UK Sports is the UK's, as the TV reads it
+    expect(s.liveShareOrder(), ['UK', 'FR', 'ES', 'MX']);
     s.liveSharePutOrder(['MX', 'FR']);
-    expect(s.liveShareOrder(), ['MX', 'FR', 'ES']);
+    expect(s.liveShareOrder(), ['MX', 'FR', 'UK', 'ES']);
   });
 
   test("the TV's country order is read with its own codes: its US is this PC's USA", () {
     s.db.execute("INSERT INTO category (id, source_id, kind, name, pos) VALUES (21, 1, 'live', 'USA| NEWS', 1), (22, 1, 'live', 'MX| DEPORTES', 2)");
     s.db.execute("INSERT INTO item (id, source_id, kind, category_id, name, title, seen_at) VALUES ('u1', 1, 'live', 21, 'CNN', 'CNN', 0), ('m1', 1, 'live', 22, 'TUDN', 'TUDN', 0)");
     s.liveSharePutOrder(['MX', 'US']);
+    // the phone's USA lands the same as the TV's US
     final o = s.liveShareOrder();
-    expect(o.indexOf('MX'), lessThan(o.indexOf('USA')));
+    expect(o, isNot(contains('USA')));
+    expect(o.indexOf('MX'), lessThan(o.indexOf('US')));
     s.liveSharePutOrder(['US', 'MX']);
     final o2 = s.liveShareOrder();
-    expect(o2.indexOf('USA'), lessThan(o2.indexOf('MX')));
+    expect(o2.indexOf('US'), lessThan(o2.indexOf('MX')));
   });
 }

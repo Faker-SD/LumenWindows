@@ -22,7 +22,8 @@ import 'vesper_account.dart';
 
 /// Where the last round's things are kept, with their times.
 const _statePref = 'lumen.live_share';
-const _orderPref = 'lumen.live_order_own';
+// v2: countries named by their fold's code since 3.38; a new name so the first round takes the account's order
+const _orderPref = 'lumen.live_order_own2';
 
 class LumenLive {
   LumenLive._(this.s);

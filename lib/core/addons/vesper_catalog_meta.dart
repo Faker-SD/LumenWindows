@@ -2,6 +2,7 @@
 // Catalog. Pure, so tests can feed it hand-written replies. TMDB's API is
 // public: developer.themoviedb.org.
 
+import 'vesper_catalog.dart' show CatalogList;
 import 'vesper_catalog_anime.dart';
 
 const _img = 'https://image.tmdb.org/t/p/';
@@ -282,4 +283,22 @@ List<Map<String, Object?>?> _seasonPosters(Map d, [Map<int, int>? from]) {
   return [
     for (var n = 0; n <= last; n++) art[n] == null ? null : {'season': n, 'poster': art[n]},
   ];
+}
+
+
+/// Days back the spotlight looks, and how many films it shows.
+const spotlightDays = 60, spotlightCount = 10;
+
+/// The spotlight, the same on the PC, the TV and the phone (the owner, 2026-12-22): the most watched films that
+/// came out in the last [spotlightDays] days, by TMDB. Not one of Home's rows; Movies' spotlight asks for it.
+CatalogList get spotlightList {
+  String day(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  final now = DateTime.now();
+  return CatalogList('vc.spotlight', 'movie', 'New movies', '/discover/movie', genres: false, params: {
+    'sort_by': 'popularity.desc',
+    'include_adult': 'false',
+    'primary_release_date.gte': day(now.subtract(const Duration(days: spotlightDays))),
+    'primary_release_date.lte': day(now),
+    'vote_count.gte': '20',
+  });
 }

@@ -351,7 +351,7 @@ class VesperCatalogClient extends AddonClient {
   }
 
   Future<Object?> _catalog(String type, String id, Map<String, String> extra, {bool asked = false}) async {
-    final list = catalogLists.where((l) => l.type == type && l.id == id).firstOrNull;
+    final list = [...catalogLists, spotlightList].where((l) => l.type == type && l.id == id).firstOrNull;
     if (list == null) throw const AddonFailure(AddonProblem.notAddon);
     // A title with no IMDb id is left out, so a page can hold fewer than 20.
     // Rounding up still finds the next page after a few such gaps.
