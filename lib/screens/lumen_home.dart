@@ -16,6 +16,7 @@ import '../core/sync/lumen_sync.dart' show lumenHomePref;
 import '../ui/look.dart';
 import '../ui/shelf.dart';
 import 'lumen_home_parts.dart';
+import 'sports_board_edit.dart' show boardSportOrder;
 import 'watch/watch_collections_view.dart' show WatchCollectionRow;
 import 'watch/watch_continue.dart' show WatchContinueRow;
 import 'watch/watch_go.dart' show watchOpenTitle;
@@ -136,10 +137,8 @@ class _LumenHomeState extends State<LumenHome> {
     final offSports = s.hiddenSports.toSet();
     final games = inSportOrder([
       ...s.sportsShelf(limit: 60, keep: (g) => !offSports.contains(g['sport']) && s.leagueChosen('${g['league'] ?? ''}')),
-    ], [
-      for (final x in allSections(p.shown, sportsInOrder(p.liked), p.allOrder))
-        if (x.startsWith('sport:')) x.substring('sport:'.length),
-    ], p.leagueOrder).take(20).toList();
+    // the sports in the order Sports shows them, its bar and board (the owner, 2026-12-22: Soccer first there, NBA first here)
+    ], boardSportOrder(s), p.leagueOrder).take(20).toList();
     final slides = <MetaPreview>[
       for (var k = 0; k < 6; k++) ...[
         if (k < _movies.length) _movies[k],

@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:crypto/crypto.dart' show sha1;
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/log.dart';
 
@@ -303,6 +304,11 @@ class _NetImageState extends State<NetImage> {
       });
       return widget.failed;
     }
+    // an SVG drawing is drawn as one (the owner, 2026-12-22: a collection's streaming logos showed none)
+    if (error is _NotAPicture && error.svg) {
+      _svgs.add(_at);
+      return _svg;
+    }
     // A site that answered with an error (404, say) or with something that is
     // not a picture has nothing to give, so only a failed connection is tried again.
     final gone = error is NetworkImageLoadException || error is _NotAPicture;
@@ -313,7 +319,7 @@ class _NetImageState extends State<NetImage> {
     if (_hostsTold.add(host)) vlog.info('image', 'A picture from $host did not load (${error is NetworkImageLoadException ? 'it answered ${error.statusCode}' : error.runtimeType})');
     if (error is _NotAPicture && !_told) {
       _told = true;
-      vlog.info('image', error.svg ? 'A logo is an SVG drawing, which Lumen cannot show' : 'A logo address gave back something that is not a picture');
+      vlog.info('image', 'A logo address gave back something that is not a picture');
     }
     if (!gone && _tries < _retries && !(_timer?.isActive ?? false)) {
       vlog.info('image', 'A logo did not load (${error.runtimeType}); trying again');
@@ -333,8 +339,12 @@ class _NetImageState extends State<NetImage> {
   bool _restGone = false;
   Widget get _meanwhile => _restGone ? widget.failed : (widget.retrying ?? widget.failed);
 
+  static final _svgs = <String>{};
+  Widget get _svg => SvgPicture.network(_at, fit: widget.fit, width: widget.width, height: widget.height, placeholderBuilder: (_) => _meanwhile, errorBuilder: (_, _, _) => widget.failed);
+
   @override
   Widget build(BuildContext context) {
+    if (_svgs.contains(_at)) return _svg;
     if (_waiting) return _meanwhile;
     return Image(
       image: ResizeImage.resizeIfNeeded(widget.cacheWidth, null, _Picture(_at)),
