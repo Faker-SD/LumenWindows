@@ -58,7 +58,8 @@ String? _leader(List<Map> field, String state) {
 Map<String, Object?>? _row(League l, Map e, Map c, {required bool many, String? round, String? draw}) {
   final status = ((c['status'] ?? e['status']) as Map?) ?? const {};
   final type = (status['type'] as Map?) ?? const {};
-  final state = '${type['state'] ?? 'pre'}';
+  // a game put off or called off is 'off': kept over what was saved of it, on no board (the owner, 2026-12-22)
+  final state = RegExp('POSTPONED|CANCEL').hasMatch('${type['name'] ?? ''}'.toUpperCase()) ? 'off' : '${type['state'] ?? 'pre'}';
   final sides = (c['competitors'] as List? ?? const []).cast<Map>();
   if (sides.isEmpty) return null;
   final team = sides.any((s) => s['team'] != null);

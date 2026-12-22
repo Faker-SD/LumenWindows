@@ -597,8 +597,8 @@ class Store extends ChangeNotifier {
     try {
       for (final r in rows) {
         add.execute([for (final c in gameColumns) r[c]]);
-      }
-      db.execute('COMMIT');
+      } // a game put off or called off ('off') is on no board (the owner, 2026-12-22)
+      db.execute("DELETE FROM game WHERE state = 'off'"); db.execute('COMMIT');
     } catch (_) {
       db.execute('ROLLBACK');
       rethrow;
