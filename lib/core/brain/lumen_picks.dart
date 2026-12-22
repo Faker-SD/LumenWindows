@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:sqlite3/sqlite3.dart';
 
+import 'teams.dart' show leagueList;
+
 // Lumen's own (the owner's ask, 2026-12-02): the channels the owner put first for a
 // competition on the phone or the TV ("Your pick"), the ones pinned to a competition
 // or a sport, and the ones taken off. They come with the account's "sports" part
@@ -16,11 +18,30 @@ const _theirs = {'La Liga': 'LaLiga', 'Brasileirao': 'Brasileirão', 'Argentine 
 String lumenLeague(String league) => _theirs[league] ?? league;
 
 class LumenPicks {
-  LumenPicks(this.order, this.off, this.pins);
+  LumenPicks(this.order, this.off, this.pins, [this.leagues = const [], this.teamSports = const []]);
   final Map<String, List<String>> order;
   final Set<String> off;
   final Map<String, Set<String>> pins;
+
+  /// The competitions in the order the phone or the TV put them, by this app's names.
+  final List<String> leagues;
+
+  /// The sports of the teams followed on the phone or the TV, first followed first.
+  final List<String> teamSports;
   static final none = LumenPicks(const {}, const {}, const {});
+
+  /// The sports in the order the account has them (the owner, 2026-12-22: after signing in
+  /// again, Soccer first as on his phone, not Basketball): as the competitions were put,
+  /// else the followed teams' sports first. Empty when the account says nothing.
+  List<String> get sportOrder {
+    final out = <String>[];
+    for (final n in leagues) {
+      for (final l in leagueList) {
+        if (l.name == n && !out.contains(l.sport)) out.add(l.sport);
+      }
+    }
+    return out.isNotEmpty ? out : teamSports;
+  }
 
   static String? _seen;
   static LumenPicks _last = none;
@@ -43,13 +64,27 @@ class LumenPicks {
         final t = e.indexOf('\t');
         if (t > 0) (pins[e.substring(0, t)] ??= {}).add(e.substring(t + 1));
       }
-      return _last = LumenPicks(order, list(m['sports_blocked']).toSet(), pins);
+      final ours = {for (final e in _theirs.entries) e.value: e.key};
+      final teamSports = <String>[];
+      Object? paths = m['team_paths'];
+      if (paths is String) paths = jsonDecode(paths);
+      if (paths is Map) {
+        for (final ps in paths.values) {
+          for (final path in ps is List ? ps : const []) {
+            for (final l in leagueList) {
+              if (l.path == '$path' && !teamSports.contains(l.sport)) teamSports.add(l.sport);
+            }
+          }
+        }
+      }
+      final leagues = [for (final n in list(m['league_order'])) ours[n] ?? n];
+      return _last = LumenPicks(order, list(m['sports_blocked']).toSet(), pins, leagues, teamSports);
     } catch (_) {
       return _last = none;
     }
   }
 
-  bool get isEmpty => order.isEmpty && off.isEmpty && pins.isEmpty;
+  bool get isEmpty => order.isEmpty && off.isEmpty && pins.isEmpty; // the order of sports and competitions aside
 }
 
 // ---- a channel's keys, as the phone makes them (sports_brain.dart) ----

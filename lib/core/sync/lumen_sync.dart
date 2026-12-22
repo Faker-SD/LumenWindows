@@ -231,7 +231,7 @@ class LumenSync {
     if (m is! Map) return;
     final keep = {
       for (final e in m.entries)
-        if ('${e.key}'.startsWith('sports_order:') || e.key == 'sports_pins' || e.key == 'sports_blocked') '${e.key}': e.value,
+        if ('${e.key}'.startsWith('sports_order:') || const ['sports_pins', 'sports_blocked', 'league_order', 'team_paths'].contains(e.key)) '${e.key}': e.value,
     };
     final text = jsonEncode(keep);
     if (s.pref(lumenSportsPref) != text) s.setPref(lumenSportsPref, text);

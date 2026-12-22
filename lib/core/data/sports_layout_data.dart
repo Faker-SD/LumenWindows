@@ -1,3 +1,4 @@
+import '../brain/lumen_picks.dart' show LumenPicks;
 import '../brain/teams.dart' show leagueList, sports;
 import '../db.dart' show Row0;
 import '../store.dart';
@@ -93,7 +94,12 @@ extension SportsLayout on Store {
 
   /// The sports bar's order, as the person dragged it (2026-11-17). Empty
   /// until then, which leaves favorites first and the usual order.
-  List<String> get sportTabOrder => [for (final x in (pref(sportTabOrderPref) ?? '').split('\n')) if (x.isNotEmpty) x];
+  /// Until then, the account's order: what was set on the phone or the TV, which
+  /// signing out here and in again keeps (the owner, 2026-12-22).
+  List<String> get sportTabOrder {
+    final mine = _lines(pref(sportTabOrderPref));
+    return mine.isNotEmpty ? mine : LumenPicks.read(db).sportOrder;
+  }
   void setSportTabOrder(List<String> sports) => setPref(sportTabOrderPref, sports.join('\n'));
 
   void saveSportsLayout(List<SportsSection> list) => setPref(_layoutPref, list.map((s) => s.on ? s.id : '-${s.id}').join(','));
@@ -117,7 +123,11 @@ extension SportsLayout on Store {
 
   /// The order of a sport's league titles, such as Premier League over La
   /// Liga, as last dragged. [usual] is the order before any drag.
-  List<String> leagueOrder(String sport, List<String> usual) => orderedLike(usual, _lines(pref('$leagueOrderPref$sport')));
+  /// Never dragged here, the account's order from the phone or the TV.
+  List<String> leagueOrder(String sport, List<String> usual) {
+    final mine = _lines(pref('$leagueOrderPref$sport'));
+    return orderedLike(usual, mine.isNotEmpty ? mine : LumenPicks.read(db).leagues);
+  }
   void saveLeagueOrder(String sport, List<String> keys) => setPref('$leagueOrderPref$sport', keys.join('\n'));
   void resetLeagueOrder(String sport) => setPref('$leagueOrderPref$sport', '');
 
