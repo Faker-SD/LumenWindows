@@ -86,6 +86,9 @@ bool liveCatalogType(String type) => !const {'movie', 'series', 'anime'}.contain
 /// How long a live row's reply is kept before it's asked again.
 const _liveFresh = Duration(minutes: 2);
 
+/// What each Home row showed last, by [WatchRow.key], kept while it is asked again.
+final _lastRowItemsOf = Expando<Map<String, List<MetaPreview>>>();
+
 final _liveTimers = <Function, Timer>{};
 
 extension WatchRows on Store {
@@ -275,12 +278,17 @@ extension WatchRows on Store {
     pruneAddonCache();
     shareHomeRowKeys();
     final hidden = _plan.hidden;
+    final lastItems = _lastRowItemsOf[this] ??= {};
+    // each row with what it showed last time, while it's asked again: a change in Customize made every row again,
+    // empty, and a live one whose addon then answered nothing or failed stayed empty (the owner, 2026-12-21: Live
+    // Sports showed one game, then none, after it was set to wide)
     final rows = [
       for (final r in _allRows())
-        if (!hidden.contains(r.key)) r,
+        if (!hidden.contains(r.key))
+          if (lastItems[r.key] case final l? when l.isNotEmpty) r._with(items: l) else r,
     ];
     onRows(List.of(rows));
-    await _fill(rows, (r) => AddonClient.catalogPath(r.catalog.type, r.catalog.id), onRows);
+    await _fill(rows, (r) => AddonClient.catalogPath(r.catalog.type, r.catalog.id), onRows, keep: true);
     _liveAgain(rows, onRows);
   }
 
@@ -324,9 +332,19 @@ extension WatchRows on Store {
     }
   }
 
-  Future<void> _fill(List<WatchRow> rows, String Function(WatchRow) path, void Function(List<WatchRow>) onRows, {Duration fresh = const Duration(hours: 6)}) async {
+  Future<void> _fill(List<WatchRow> rows, String Function(WatchRow) path, void Function(List<WatchRow>) onRows, {Duration fresh = const Duration(hours: 6), bool keep = false}) async {
     void put(int i, WatchRow r) {
       if (closed) return;
+      if (keep) {
+        final last = _lastRowItemsOf[this] ??= {};
+        final had = last[r.key];
+        // nothing, or a failure, in place of what it had a moment ago: what it had stays till the next answer
+        if (r.items.isEmpty && had != null && had.isNotEmpty) {
+          r = r._with(items: had);
+        } else if (r.items.isNotEmpty) {
+          last[r.key] = r.items;
+        }
+      }
       rows[i] = r;
       onRows(List.of(rows));
     }
