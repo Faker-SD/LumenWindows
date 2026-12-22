@@ -1,5 +1,6 @@
 import 'core/sync/vesper_account.dart';
 import 'core/sync/lumen_sync.dart';
+import 'core/sync/lumen_live.dart';
 import 'dart:async' show Timer, unawaited;
 import 'dart:io' show Platform, exit;
 
@@ -216,6 +217,8 @@ Future<void> main(List<String> args) async {
   watchForUpdates(() => store.pref(updateCheckPref) != '0');
   // A signed-in Vesper account keeps this device in step with the others.
   LumenSync.start(store);
+  // Live TV the same on every device, change by change (the owner, 2026-12-21)
+  LumenLive.start(store);
   // Home sits underneath, so leaving the player or a channel that fails has somewhere to land.
   // The launch picker comes first, so nothing plays for the wrong person.
   final last = store.needsProfilePick ? null : store.startChannel();
