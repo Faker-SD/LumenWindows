@@ -172,8 +172,12 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
             // a picture that won't load: its color and its name, never a black card (the owner, 2026-12-22)
             // else its animation or its logo, when one of those still loads (the owner, 2026-12-22: covers gone at their site)
             // the animation stands still until the pointer or focus is on the card (the owner, 2026-12-22)
-            // its own copy of the animation, never moved, so it always stands at its first picture
-            failed: other != null ? TickerMode(enabled: _over && !moving, child: NetImage(other, fit: other == f.logo ? BoxFit.contain : BoxFit.cover, cacheWidth: cache + 1, failed: plain)) : plain,
+            // the animation: its first picture standing still, and played from its beginning while the pointer is on it
+            failed: other == null
+                ? plain
+                : other == f.gif && _over
+                ? NetImage(other, fit: BoxFit.cover, cacheWidth: cache + 2 + _hovers % 500, failed: plain)
+                : NetImage(other, fit: other == f.logo ? BoxFit.contain : BoxFit.cover, cacheWidth: cache, still: other == f.gif, failed: plain),
           ),
           // the cover alone, as made: its own picture already carries the name or the decade, so no logo
           // over its middle (the owner, 2026-12-02, beside another player's cards)

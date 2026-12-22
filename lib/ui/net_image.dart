@@ -148,14 +148,18 @@ class _NotAPicture implements Exception {
 }
 
 class _Picture extends ImageProvider<_Picture> {
-  const _Picture(this.url);
+  const _Picture(this.url, {this.still = false});
   final String url;
+
+  /// An animation's first picture alone, standing still.
+  final bool still;
 
   @override
   Future<_Picture> obtainKey(ImageConfiguration configuration) => SynchronousFuture(this);
 
   @override
-  ImageStreamCompleter loadImage(_Picture key, ImageDecoderCallback decode) => MultiFrameImageStreamCompleter(codec: _load(key, decode), scale: 1);
+  ImageStreamCompleter loadImage(_Picture key, ImageDecoderCallback decode) =>
+      MultiFrameImageStreamCompleter(codec: still ? _load(key, decode).then(_FirstFrame.new) : _load(key, decode), scale: 1);
 
   Future<ui.Codec> _load(_Picture key, ImageDecoderCallback decode) async {
     final kept = _kept(url);
@@ -205,9 +209,24 @@ class _Picture extends ImageProvider<_Picture> {
   }
 
   @override
-  bool operator ==(Object other) => other is _Picture && other.url == url;
+  bool operator ==(Object other) => other is _Picture && other.url == url && other.still == still;
   @override
-  int get hashCode => url.hashCode;
+  int get hashCode => Object.hash(url, still);
+}
+
+/// An animation as its first picture, which never moves on (a collection folder's, the owner, 2026-12-22).
+class _FirstFrame implements ui.Codec {
+  _FirstFrame(this._all);
+  final ui.Codec _all;
+  Future<ui.FrameInfo>? _first;
+  @override
+  int get frameCount => 1;
+  @override
+  int get repetitionCount => 0;
+  @override
+  Future<ui.FrameInfo> getNextFrame() => _first ??= _all.getNextFrame();
+  @override
+  void dispose() => _all.dispose();
 }
 
 /// Starts loading a picture into memory, decoded [cacheWidth] across, so a
@@ -222,8 +241,11 @@ void warmNetImage(BuildContext context, String url, {int? cacheWidth}) {
 /// over http; anything else that fails shows [failed], and the address rests a
 /// while before it is asked for again.
 class NetImage extends StatefulWidget {
-  const NetImage(this.url, {super.key, required this.failed, this.retrying, this.fit = BoxFit.cover, this.width, this.height, this.cacheWidth, this.frameBuilder});
+  const NetImage(this.url, {super.key, required this.failed, this.retrying, this.fit = BoxFit.cover, this.width, this.height, this.cacheWidth, this.frameBuilder, this.still = false});
   final String url;
+
+  /// An animation shown as its first picture, standing still.
+  final bool still;
   final Widget failed;
 
   /// What shows while a failed connection waits to be tried again, when not
@@ -347,7 +369,7 @@ class _NetImageState extends State<NetImage> {
     if (_svgs.contains(_at)) return _svg;
     if (_waiting) return _meanwhile;
     return Image(
-      image: ResizeImage.resizeIfNeeded(widget.cacheWidth, null, _Picture(_at)),
+      image: ResizeImage.resizeIfNeeded(widget.cacheWidth, null, _Picture(_at, still: widget.still)),
       // A new key on each try, so the image is asked for afresh.
       key: ValueKey(_tries),
       fit: widget.fit,

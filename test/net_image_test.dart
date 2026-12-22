@@ -123,6 +123,15 @@ void main() {
     expect(find.text('L'), findsNothing, reason: 'and the crest shows');
   });
 
+  testWidgets('an animation asked for still shows its first picture and stays there', (t) async {
+    final gif = base64Decode('R0lGODlhAgACAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQABQAAACwAAAAAAgACAAAIBgABCAQQEAAh+QQBBQABACwAAAAAAgACAIEAAP8AAAAAAAAAAAAIBgABCAQQEAA7');
+    _use((_, _) => (200, gif));
+    await t.pumpWidget(_page(const NetImage('https://a.example.test/move.gif', still: true, failed: Text('L'))));
+    await _settle(t);
+    expect(find.text('L'), findsNothing, reason: 'its first picture shows');
+    await t.pump(const Duration(seconds: 1));
+    expect(t.hasRunningAnimations, isFalse, reason: 'and nothing moves on');
+  });
   testWidgets('a site that has no such picture is not asked again and again', (t) async {
     const url = 'https://a.example.test/none.png';
     final net = _use((_, _) => (404, <int>[]));
