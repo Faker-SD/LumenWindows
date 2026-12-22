@@ -389,7 +389,8 @@ extension SportsData on Store {
   /// Games for Home: what is live, or failing that what is on later today.
   List<Row0> sportsShelf({int limit = 12}) {
     final b = board();
-    return (b.live.isNotEmpty ? b.live : b.later).take(limit).toList();
+    // always some sport on Home: on now; else today's results; else what's next (the owner, 2026-12-21)
+    return (b.live.isNotEmpty ? b.live : b.finished.isNotEmpty ? b.finished : b.later).take(limit).toList();
   }
 
   List<Row0> otherLive(String id, {int limit = 80}) => board().live.where((g) => g['id'] != id).take(limit).toList();

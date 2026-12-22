@@ -98,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget? _sports(BuildContext context, List<Row0> games) => games.isEmpty
       ? null
       : Shelf(
-          games.any((g) => g['state'] == 'in') ? 'Live sports' : 'Sports today',
+          games.any((g) => g['state'] == 'in') ? 'Live sports' : games.every((g) => g['state'] == 'post') ? 'Today\'s results' : 'Sports today',
           count: games.length,
           itemWidth: 340,
           height: GameCard.height,
