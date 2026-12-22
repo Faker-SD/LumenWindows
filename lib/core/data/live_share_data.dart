@@ -10,6 +10,14 @@ String? shareCountryOf(String group) {
   return m?.group(1)?.toUpperCase();
 }
 
+/// The TV's name for a country whose folders use another tag (USA| is the TV's US).
+const _sameCountry = {
+  'GB': 'UK', 'EN': 'UK', 'USA': 'US', 'SP': 'ES', 'GER': 'DE', 'ITA': 'IT', 'POR': 'PT', 'BRA': 'BR', 'NED': 'NL', 'TUR': 'TR',
+  'ARA': 'AR', 'KSA': 'SA', 'CARIB': 'CRB', 'CAR': 'CRB', 'MENA': 'AR', 'AFR': 'AF', 'YU': 'EXYU', 'LA': 'LAT', 'LATAM': 'LAT',
+  'COL': 'CO', 'CHI': 'CL', 'PER': 'PE', 'VEN': 'VE', 'ECU': 'EC', 'URU': 'UY', 'PAR': 'PY', 'BOL': 'BO', 'CRC': 'CR', 'DOM': 'DO',
+  'MEX': 'MX', 'FRA': 'FR', 'ESP': 'ES', 'JPN': 'JP', 'KOR': 'KR',
+};
+
 /// Live TV's shared things as this PC has them, and the others' put here (core/sync/lumen_live.dart):
 /// favourites and hidden channels by their name key ("fav:n:espn", "hid:n:espn"), hidden folders by
 /// their name ("grp:UK Sports").
@@ -41,13 +49,22 @@ extension LiveShareData on Store {
   /// The folders put in the countries' [order]: a country's folders where it stands, the rest after, as they were.
   void liveSharePutOrder(List<String> order) {
     final groups = _groupsInOrder();
-    final rank = {for (final (i, c) in order.indexed) c: i};
+    final rank = <String, int>{};
+    for (final (i, c) in order.indexed) {
+      rank.putIfAbsent(c, () => i);
+      rank.putIfAbsent(_sameCountry[c] ?? c, () => i);
+    }
     final at = {for (final (i, g) in groups.indexed) g['id'] as int: i};
     final sorted = [...groups]..sort((a, b) {
-      final ra = rank[shareCountryOf('${a['name']}')] ?? 1 << 20, rb = rank[shareCountryOf('${b['name']}')] ?? 1 << 20;
+      final ra = _rankOf(rank, a), rb = _rankOf(rank, b);
       return ra != rb ? ra - rb : at[a['id']]! - at[b['id']]!;
     });
     setGroupOrder([for (final g in sorted) g['id'] as int]);
+  }
+
+  int _rankOf(Map<String, int> rank, Row0 g) {
+    final c = shareCountryOf('${g['name']}');
+    return c == null ? 1 << 20 : rank[c] ?? rank[_sameCountry[c] ?? c] ?? 1 << 20;
   }
 
   /// Every live channel's name key here.

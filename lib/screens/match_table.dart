@@ -155,7 +155,8 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
       child: partRow(
       _cells(
         rank: Text('#', style: style),
-        team: const SizedBox.shrink(),
+        // over the names, past the crests (the owner, 2026-12-22: the space looked empty)
+        team: Padding(padding: const EdgeInsets.only(left: 34), child: Text('Team', style: style)),
         values: const ['P', 'W', 'D', 'L', '+/-', 'GD', 'PTS'],
         form: Text('Form', style: style),
         next: Text('Next', style: style),

@@ -22,6 +22,7 @@ import 'vesper_account.dart';
 
 /// Where the last round's things are kept, with their times.
 const _statePref = 'lumen.live_share';
+const _orderPref = 'lumen.live_order_own';
 
 class LumenLive {
   LumenLive._(this.s);
@@ -102,7 +103,11 @@ class LumenLive {
     // what changed here since the last round, stamped now (the first round as old as can be: the account's lead)
     final mine = _here(), was = _values(state);
     final known = _knownNames();
+    // the order counts as changed here only when it moved on this PC, not because this PC's countries
+    // differ from the TV's (that stamped it new every round and undid a move made there: owner, 2026-12-22)
+    final ownOrder = s.pref(_orderPref);
     for (final k in {...mine.keys, ...was.keys}) {
+      if (k == 'order' && (ownOrder == null || ownOrder == jsonEncode(mine[k]))) continue;
       if (!_mine(k) || jsonEncode(mine[k]) == jsonEncode(was[k])) continue;
       // a channel this PC doesn't have (another list) isn't taken off by not being here
       if (mine[k] == null && k != 'order' && !k.startsWith('grp:') && !known.contains(k.substring(4))) continue;
@@ -133,6 +138,7 @@ class LumenLive {
     } finally {
       _applying = false;
     }
+    s.setPref(_orderPref, jsonEncode(_here()['order']));
     _seen = jsonEncode(_sorted(_here()));
     if (send) {
       final w = await http
