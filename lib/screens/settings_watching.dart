@@ -13,6 +13,7 @@ import '../ui/art.dart';
 import '../ui/controls.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
+import 'game_addon_events.dart' show addonFullPref;
 import 'highlights_settings.dart';
 import 'photos_settings.dart';
 import 'settings_look.dart' show SettingHead;
@@ -243,6 +244,7 @@ class SportsSection extends StatelessWidget {
               below: Wrap(spacing: 6, runSpacing: 6, children: [for (final e in liveEvery.entries) Tag(e.value, on: e.key == s.liveEveryS, onTap: () => s.setPref(liveEveryPref, '${e.key}'))]),
             ),
             SettingLine('Preview games automatically', note: 'Two seconds after you open a game that is on, or starts within 15 minutes, its best feed plays muted on the game page.', trailing: Switch(value: s.autoPreview, onChanged: (v) => s.setPref(autoPreviewPref, v ? '1' : '0'))),
+            SettingLine('Addons open full screen', note: 'Off: a game\'s addon plays in its preview, and opens full screen when you click it again. On: straight to full screen.', trailing: Switch(value: s.pref(addonFullPref) == '1', onChanged: (v) => s.setPref(addonFullPref, v ? '1' : '0'))),
             SettingLine('Open a game\'s addon at once', note: 'With your lists off: a game plays its first addon instead of opening its page.', trailing: Switch(value: s.gameAddonAuto, onChanged: (v) => s.setPref(gameAddonAutoPref, v ? '1' : '0'))),
             SettingLine(
               'Scores and schedules',

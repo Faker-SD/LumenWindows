@@ -64,7 +64,7 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
     if (widget.lead && s.gameAddonAuto && _auto != id) {
       _auto = id;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _open(found.first, id);
+        if (mounted) _tap(found.first, id);
       });
     }
     return Column(
@@ -76,7 +76,7 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Card0(
               autofocus: widget.lead && e == found.first,
-              onTap: () => _open(e, id),
+              onTap: () => _tap(e, id),
               pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               child: _line(e),
             ),
@@ -86,6 +86,25 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
   }
 
   String _auto = '';
+
+  /// Played in the page's preview (the owner, 2026-12-22, as on the TV); clicked again, or with Settings → Sports
+  /// saying so, full screen. When it has nothing to play here, the full player looks further.
+  Future<void> _tap(AddonEvent e, String id) async {
+    final s = context.storeOnce;
+    final path = watchGoPath(e.meta.type, e.meta.id, from: e.addonId);
+    final now = addonPreviews.value[id];
+    if (s.pref(addonFullPref) == '1' || (now != null && now.path == path)) return _open(e, id);
+    s.setPref(_lastAddonPref, e.addonName);
+    setState(() => _starting = e.meta.id);
+    final url = await addonEventLink(s, e);
+    if (!mounted || _for != id) return;
+    setState(() => _starting = null);
+    if (url == null) return _open(e, id);
+    addonGamePlaying = (g: widget.g, events: List.of(_found));
+    keepAddonPreview(id, e.meta.name, url, path);
+  }
+
+  String? _starting;
 
   void _open(AddonEvent e, String id) {
     context.storeOnce.setPref(_lastAddonPref, e.addonName);
@@ -128,10 +147,13 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
         ),
       ),
       const SizedBox(width: 10),
-      const Icon(Icons.play_arrow_rounded, size: 21, color: Ink0.dim),
+      if (_starting == e.meta.id) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) else const Icon(Icons.play_arrow_rounded, size: 21, color: Ink0.dim),
     ],
   );
 }
+
+/// Settings → Sports: an addon's event opens full screen at once, in place of the game's preview first.
+const addonFullPref = 'sports.addon_full';
 
 /// The addon whose event for a game was opened last: listed first on the next game's page.
 const _lastAddonPref = 'lumen.game_addon_last';

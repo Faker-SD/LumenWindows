@@ -2,6 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/addons/streams.dart';
+import '../core/addons/watch_streams.dart';
+import '../core/brain/addon_events.dart' show AddonEvent;
+import '../core/data/addon_data.dart';
+import '../core/store.dart';
 import '../ui/look.dart';
 import 'watch/watch_preview_deck.dart';
 
@@ -11,6 +16,19 @@ import 'watch/watch_preview_deck.dart';
 
 /// The stream the go page last started for an addon's event: the event's id, the link, and how to open it again.
 ({String id, String url, String path})? lastAddonPlay;
+
+/// The link of [e]'s best stream from the addon that listed it, unlocked first; null when it has none. Asked here
+/// so a click plays the event in the game's preview (the owner, 2026-12-22, as on the TV).
+Future<String?> addonEventLink(Store s, AddonEvent e) async {
+  final prefs = StreamPrefs.read(s.watchPref);
+  var groups = const <StreamGroup>[];
+  await s.loadStreams(e.meta.type, e.meta.id, (g) => groups = g).timeout(const Duration(seconds: 25), onTimeout: () {});
+  List<WatchStream> from(Iterable<StreamGroup> gs) => [for (final g in gs) for (final x in g.streams) if (x.playable && !lockedStream(x)) x];
+  final own = from(groups.where((g) => g.addonId == e.addonId));
+  final ready = own.isNotEmpty ? own : from(groups);
+  if (ready.isEmpty) return null;
+  return (bestStream(rankStreams(prefs: prefs, ready), prefs: prefs) ?? ready.first).url;
+}
 
 /// Each game's addon event left playing, by game id.
 final addonPreviews = ValueNotifier<Map<String, ({String name, String url, String path})>>(const {});
