@@ -49,7 +49,7 @@ class _RailMenuState extends State<RailMenu> {
       if (!widget.kids) ('/watch/library', 'Library', Icons.bookmark_rounded, path.startsWith('/watch/library')),
       if (!widget.kids) ('/watch/downloads', 'Downloads', Icons.download_rounded, path.startsWith('/watch/downloads')),
     ].where((p) => !off.contains(p.$1)).toList();
-    void menu(Offset at, String? p) => _railMenu(context, at, p, places.length);
+    void menu(Offset at, String? p) => _railMenu(context, at, p, [for (final x in places) x.$1]);
     return MouseRegion(
       // opens as the mouse moves on it, not when a page comes up under a mouse already there (the owner,
       // 2026-12-03: going back from the player opened it)
@@ -102,7 +102,9 @@ class _RailMenuState extends State<RailMenu> {
   /// Right-click on the rail (the owner, 2026-12-03): take the place under the mouse off, or put back
   /// one taken off. Home, Sports, Live TV, Movies and Guide share what is off with the bottom menu;
   /// Settings and Exit stay, so Lumen can always be set and closed.
-  Future<void> _railMenu(BuildContext context, Offset at, String? path, int shown) async {
+  Future<void> _railMenu(BuildContext context, Offset at, String? path, List<String> order) async {
+    final shown = order.length;
+    final k = path == null ? -1 : order.indexOf(path);
     final s = context.storeOnce;
     List<String> list(String pref) => [for (final x in (s.pref(pref) ?? '').split(',')) if (x.isNotEmpty) x];
     const extraNames = {'/watch/search': 'Search', '/watch/library': 'Library', '/watch/downloads': 'Downloads'};
@@ -113,6 +115,9 @@ class _RailMenuState extends State<RailMenu> {
       position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
       color: const Color(0xF01C1C20),
       items: [
+        // moved up or down among the places (the owner, 2026-12-21: only Take off was there)
+        if (k > 0) PopupMenuItem(value: 'up   $path', child: Row(children: [const Icon(Icons.arrow_upward_rounded, size: 18), const SizedBox(width: 12), Text('Move ${name[path]} up', style: ts(14.5))])),
+        if (k >= 0 && k < shown - 1) PopupMenuItem(value: 'down $path', child: Row(children: [const Icon(Icons.arrow_downward_rounded, size: 18), const SizedBox(width: 12), Text('Move ${name[path]} down', style: ts(14.5))])),
         if (path != null && (extraNames.containsKey(path) || shown > 1))
           PopupMenuItem(value: 'hide $path', child: Row(children: [const Icon(Icons.visibility_off_rounded, size: 18), const SizedBox(width: 12), Text('Take ${name[path]} off the menu', style: ts(14.5))])),
         for (final h in [...offPlaces, ...offExtras])
@@ -122,6 +127,14 @@ class _RailMenuState extends State<RailMenu> {
     );
     if (pick == null) return;
     final p = pick.substring(5);
+    if (pick.startsWith('up') || pick.startsWith('down')) {
+      final next = [...order]..remove(p);
+      next.insert((k + (pick.startsWith('up') ? -1 : 1)).clamp(0, next.length), p);
+      // the places hidden keep their place after the shown ones
+      final rest = [for (final b in bottomPlaces) if (!next.contains(b.$1)) b.$1];
+      s.setPref(bottomOrderPref, [...next, ...rest].join(','));
+      return;
+    }
     final pref = extraNames.containsKey(p) ? railHiddenPref : bottomHiddenPref;
     final now = list(pref);
     s.setPref(pref, (pick.startsWith('hide') ? [...now, p] : [for (final h in now) if (h != p) h]).join(','));

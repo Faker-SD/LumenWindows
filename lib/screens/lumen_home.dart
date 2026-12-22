@@ -162,7 +162,7 @@ class _LumenHomeState extends State<LumenHome> {
             parts.add(Padding(padding: const EdgeInsets.only(top: 26), child: WatchContinueRow(items: going, side: Shelf.gutter)));
           case 'mylist' when saved.isNotEmpty:
             parts.add(_myList(name(k, 'My list'), saved));
-          case 'games' || 'live' || 'teams' when games.isNotEmpty && !gamesDone:
+          case 'games' || 'live' || 'teams' || 'sports_today' when games.isNotEmpty && !gamesDone:
             gamesDone = true;
             parts.addAll(_games(games, name(k, '')));
           case 'top_movies' when _movies.isNotEmpty:
@@ -204,16 +204,9 @@ class _LumenHomeState extends State<LumenHome> {
         children: [
           LumenSpot(films: slides, games: games),
           if (going.isNotEmpty && s.continueShown) Padding(padding: const EdgeInsets.only(top: 26), child: WatchContinueRow(items: going, side: Shelf.gutter)),
-          if (saved.isNotEmpty)
-            Shelf(
-              'My list',
-              count: saved.length,
-              itemWidth: 150,
-              height: 225 + 48,
-              item: (c, i) => WatchPoster(saved[i], size: const Size(150, 225), named: true, onTap: () => watchOpenTitle(c, saved[i].type, saved[i].id)),
-            ),
+          // to start: Continue watching, the games (on now, else today's results), a films row, then the rest (the owner, 2026-12-21)
           if (games.isNotEmpty) ...[
-            _heading(games.any((g) => g['state'] == 'in') ? 'Live now' : 'Today\'s games', more: () => context.go('/sports')),
+            _heading(games.any((g) => g['state'] == 'in') ? 'Live now' : games.every((g) => g['state'] == 'post') ? 'Today\'s results' : 'Today\'s games', more: () => context.go('/sports')),
             SizedBox(
               height: LumenGameCard.heightOf(context),
               child: dragRow(ListView.separated(
@@ -226,6 +219,14 @@ class _LumenHomeState extends State<LumenHome> {
             ),
           ],
           if (_movies.isNotEmpty) _TopTen('Top 10 movies', _movies),
+          if (saved.isNotEmpty)
+            Shelf(
+              'My list',
+              count: saved.length,
+              itemWidth: 150,
+              height: 225 + 48,
+              item: (c, i) => WatchPoster(saved[i], size: const Size(150, 225), named: true, onTap: () => watchOpenTitle(c, saved[i].type, saved[i].id)),
+            ),
           if (_series.isNotEmpty) _TopTen('Top 10 series', _series),
         ],
       ),
