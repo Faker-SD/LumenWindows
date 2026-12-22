@@ -17,6 +17,7 @@ import '../ui/tv.dart';
 import 'channel_dialogs.dart';
 import 'channel_menu.dart';
 import 'live_arrange.dart';
+import 'live_country_menu.dart';
 import 'live_explore.dart';
 import 'live_group_country.dart';
 
@@ -256,6 +257,7 @@ class _LiveSidebarState extends State<LiveSidebar> {
                     on: lit,
                     lead: foldMark(f),
                     trail: Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 17, color: Ink0.dim),
+                    menu: f.country == null || side.kids ? null : (c) => openCountryMenu(c, f.key),
                     onTap: () {
                       if (lit && open) return _flip(f.key);
                       if (!open) _flip(f.key);

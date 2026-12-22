@@ -51,4 +51,15 @@ void main() {
     s.liveSharePutOrder(['MX', 'FR']);
     expect(s.liveShareOrder(), ['MX', 'FR', 'ES']);
   });
+
+  test("the TV's country order is read with its own codes: its US is this PC's USA", () {
+    s.db.execute("INSERT INTO category (id, source_id, kind, name, pos) VALUES (21, 1, 'live', 'USA| NEWS', 1), (22, 1, 'live', 'MX| DEPORTES', 2)");
+    s.db.execute("INSERT INTO item (id, source_id, kind, category_id, name, title, seen_at) VALUES ('u1', 1, 'live', 21, 'CNN', 'CNN', 0), ('m1', 1, 'live', 22, 'TUDN', 'TUDN', 0)");
+    s.liveSharePutOrder(['MX', 'US']);
+    final o = s.liveShareOrder();
+    expect(o.indexOf('MX'), lessThan(o.indexOf('USA')));
+    s.liveSharePutOrder(['US', 'MX']);
+    final o2 = s.liveShareOrder();
+    expect(o2.indexOf('USA'), lessThan(o2.indexOf('MX')));
+  });
 }

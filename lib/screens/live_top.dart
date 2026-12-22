@@ -8,7 +8,9 @@ import '../core/data/for_you_data.dart' show forYouGroup;
 import '../core/db.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
+import '../ui/tv.dart' show TvMenu;
 import 'live_explore.dart' show foldMark;
+import 'live_country_menu.dart';
 import 'live_side.dart';
 
 /// Live's layout as the phone's (the owner, 2026-12-21): Countries, Categories and Favorites at the top, the cards
@@ -58,7 +60,7 @@ class _LiveTopBarState extends State<LiveTopBar> {
     );
     final cards = <Widget>[
       if (tab == 0)
-        for (final u in countries) _card(context, lead: _flag(u.$1!), name: _nice(u.$1!.name), n: _count(u.$2), on: _lit(u, v), tap: () => _open(u)),
+        for (final u in countries) _card(context, lead: _flag(u.$1!), name: _nice(u.$1!.name), n: _count(u.$2), on: _lit(u, v), tap: () => _open(u), menu: (c) => openCountryMenu(c, u.$1!.key)),
       if (tab == 1)
         for (final u in other) _card(context, icon: Icons.live_tv_rounded, name: u.$1?.name ?? '${u.$2.single['name']}', n: _count(u.$2), on: _lit(u, v), tap: () => _open(u)),
       if (tab == 2) ...[
@@ -138,7 +140,14 @@ class _LiveTopBarState extends State<LiveTopBar> {
     return _nice(m == null ? s : s.substring(m.end));
   }
 
-  Widget _card(BuildContext context, {Widget? lead, IconData? icon, required String name, required int n, required bool on, required VoidCallback tap}) => Padding(
+  Widget _card(BuildContext context, {Widget? lead, IconData? icon, required String name, required int n, required bool on, required VoidCallback tap, void Function(BuildContext)? menu}) {
+    final card = _plainCard(context, lead: lead, icon: icon, name: name, n: n, on: on, tap: tap);
+    if (menu == null) return card;
+    // right-click, or the remote's menu key: as the TV's long press
+    return Builder(builder: (c) => TvMenu(onMenu: () => menu(c), child: GestureDetector(behavior: HitTestBehavior.translucent, onSecondaryTap: () => menu(c), child: card)));
+  }
+
+  Widget _plainCard(BuildContext context, {Widget? lead, IconData? icon, required String name, required int n, required bool on, required VoidCallback tap}) => Padding(
     padding: const EdgeInsets.only(right: 10),
     child: SizedBox(
       width: 142,
