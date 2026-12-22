@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../ui/look.dart';
+import 'sync_corner.dart';
 
 /// Minimize, maximize and close, for a window drawn without the system's frame.
 class WindowKeys extends StatelessWidget {
@@ -11,6 +12,8 @@ class WindowKeys extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
+      // what the account is doing, when it's worth saying (sync_corner.dart)
+      const SyncCorner(),
       WindowKey(Icons.remove_rounded, 'Minimize', minimizeWindow, color: color),
       // the whole screen, the taskbar too (F does the same)
       WindowKey(Icons.fullscreen_rounded, 'Full screen (F)', () async => windowManager.setFullScreen(!await windowManager.isFullScreen()), color: color),

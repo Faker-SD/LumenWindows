@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/data/channel_data.dart';
+import '../core/data/settings_data.dart' show SettingsData;
+import '../core/data/sports_data.dart' show SportsData;
 import '../core/data/explore_data.dart' show Country, ExploreData;
 import '../core/data/for_you_data.dart';
 import '../core/data/live_sections_data.dart';
@@ -417,7 +419,12 @@ class _LiveScreenState extends State<LiveScreen> {
                               else if (forYou && _view.filter.isEmpty)
                                 TvStart(child: ForYouList(total: total, rowAt: _row, tile: (c, {guess = false}) => SizedBox(height: _rowH, child: tile(c, guess: guess)), scroll: _scroll))
                               else if (total == 0)
-                                const Blank('Nothing here', 'Try another group, or clear the filter.')
+                                // no list at all, or switched off: what to do, not "Nothing here" (the owner, 2026-12-21)
+                                context.store.sourceList().isEmpty
+                                    ? const Blank('No TV list yet', 'Add one in Settings, Sources: an M3U link or your provider\'s login.')
+                                    : context.store.listsOff
+                                    ? const Blank('Your lists are switched off', 'Turn on Use my lists in Settings, Sources.')
+                                    : const Blank('Nothing here', 'Try another group, or clear the filter.')
                               else
                                 TvStart(
                                   child: ListView.builder(
