@@ -41,4 +41,14 @@ void main() {
     expect(s.liveShareHere(), isEmpty);
     expect(s.hiddenChannelCount(), 0);
   });
+
+  test('the countries go in the side\'s order, and come back in the phone\'s', () {
+    for (final (id, name) in [(11, 'FR| SPORTS'), (12, 'ES| CINE'), (13, 'FR| NEWS'), (14, 'MX| FUTBOL')]) {
+      s.db.execute("INSERT INTO category (id, source_id, kind, name, pos) VALUES (?, 1, 'live', ?, ?)", [id, name, id]);
+      s.db.execute("INSERT INTO item (id, source_id, kind, category_id, name, title, seen_at) VALUES (?, 1, 'live', ?, ?, ?, 0)", ['c$id', id, 'Ch $id', 'Ch $id']);
+    }
+    expect(s.liveShareOrder(), ['FR', 'ES', 'MX']);
+    s.liveSharePutOrder(['MX', 'FR']);
+    expect(s.liveShareOrder(), ['MX', 'FR', 'ES']);
+  });
 }

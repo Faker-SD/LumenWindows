@@ -15,8 +15,8 @@ import 'vesper_account.dart';
 // thing, so two devices never undo each other, and one that missed a round sends its changes again on
 // the next. The row "live", shared with the TV (LiveShare.java) and the phone (live_share.dart).
 //
-// Things: "fav:" + channel name key, "hid:" + channel name key, "grp:" + folder; each {"v": value or null
-// (taken off), "at": ms}. The TV's and the phone's others (the countries' order and names, a country
+// Things: "fav:" + channel name key, "hid:" + channel name key, "grp:" + folder, "order" (the countries, since
+// 2026-12-22); each {"v": value or null (taken off), "at": ms}. The TV's and the phone's others (the names, a country
 // switched off) are kept as they come and not touched here: a country hidden there hides its folders,
 // which come here as "grp:". Nothing is read, sent or changed while a Kids profile is on.
 
@@ -54,7 +54,7 @@ class LumenLive {
     return _known;
   }
 
-  static bool _mine(String k) => k.startsWith('fav:') || k.startsWith('hid:') || k.startsWith('grp:');
+  static bool _mine(String k) => k.startsWith('fav:') || k.startsWith('hid:') || k.startsWith('grp:') || k == 'order';
 
   // Any change in Lumen: the things looked at two seconds later, sent only when they changed.
   void _moved() {
@@ -105,7 +105,7 @@ class LumenLive {
     for (final k in {...mine.keys, ...was.keys}) {
       if (!_mine(k) || jsonEncode(mine[k]) == jsonEncode(was[k])) continue;
       // a channel this PC doesn't have (another list) isn't taken off by not being here
-      if (mine[k] == null && !k.startsWith('grp:') && !known.contains(k.substring(4))) continue;
+      if (mine[k] == null && k != 'order' && !k.startsWith('grp:') && !known.contains(k.substring(4))) continue;
       state[k] = {'v': mine[k], 'at': first ? 1 : now};
     }
     final head = {'apikey': s.syncKey, 'Authorization': 'Bearer ${a.access}', 'Content-Type': 'application/json'};
@@ -151,8 +151,10 @@ class LumenLive {
 
   // The account's that differ from here, put here.
   void _put(Map<String, Object> mine, Map<String, Object> shown, Set<String> known) {
+    // the countries' order, as the side's (a change on the phone, the TV or here)
+    if (shown['order'] is List && jsonEncode(shown['order']) != jsonEncode(mine['order'])) s.liveSharePutOrder([for (final x in shown['order'] as List) '$x']);
     final on = <String>{}, off = <String>{};
-    for (final k in {...mine.keys, ...shown.keys}.where(_mine)) {
+    for (final k in {...mine.keys, ...shown.keys}.where((k) => _mine(k) && k != 'order')) {
       final a = mine.containsKey(k), b = shown.containsKey(k);
       // a channel this PC doesn't have: nothing to do
       if (a != b && (k.startsWith('grp:') || known.contains(k.substring(4)))) (b ? on : off).add(k);

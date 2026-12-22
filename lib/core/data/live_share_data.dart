@@ -1,6 +1,14 @@
 import '../brain/lumen_picks.dart' show byName;
 import '../db.dart';
 import '../store.dart';
+import 'channel_edit_data.dart';
+import 'explore_data.dart' show foldGroups;
+
+/// A folder's country as the phone and the TV name it: the tag its name starts with (FR| France: "FR").
+String? shareCountryOf(String group) {
+  final m = RegExp(r'^\s*(LATAM|[A-Za-z]{2,4})\s*[|:\-–]').firstMatch(group);
+  return m?.group(1)?.toUpperCase();
+}
 
 /// Live TV's shared things as this PC has them, and the others' put here (core/sync/lumen_live.dart):
 /// favourites and hidden channels by their name key ("fav:n:espn", "hid:n:espn"), hidden folders by
@@ -11,7 +19,36 @@ extension LiveShareData on Store {
     for (final r in sql("SELECT DISTINCT name FROM item WHERE kind = 'live' AND hidden = 1")) 'hid:${byName('${r['name']}')}': true,
     for (final r in sql("SELECT DISTINCT name FROM category WHERE kind = 'live' AND hidden = 1"))
       if ('${r['name']}'.isNotEmpty) 'grp:${r['name']}': true,
+    // the countries in the order Live TV's side has them (the owner, 2026-12-22: the same order everywhere)
+    if (liveShareOrder() case final o when o.isNotEmpty) 'order': o,
   };
+
+  // The folders in the side's order, without counting their channels (that's a scan of every one).
+  List<Row0> _groupsInOrder() => sql("SELECT id, name FROM category WHERE kind = 'live' AND hidden = 0 ORDER BY my_pos IS NULL, my_pos, source_id, pos");
+
+  /// The countries in the side's order, each once, by the phone's names.
+  List<String> liveShareOrder() {
+    final out = <String>[];
+    for (final (_, list) in foldGroups(_groupsInOrder())) {
+      for (final g in list) {
+        final c = shareCountryOf('${g['name']}');
+        if (c != null && !out.contains(c)) out.add(c);
+      }
+    }
+    return out;
+  }
+
+  /// The folders put in the countries' [order]: a country's folders where it stands, the rest after, as they were.
+  void liveSharePutOrder(List<String> order) {
+    final groups = _groupsInOrder();
+    final rank = {for (final (i, c) in order.indexed) c: i};
+    final at = {for (final (i, g) in groups.indexed) g['id'] as int: i};
+    final sorted = [...groups]..sort((a, b) {
+      final ra = rank[shareCountryOf('${a['name']}')] ?? 1 << 20, rb = rank[shareCountryOf('${b['name']}')] ?? 1 << 20;
+      return ra != rb ? ra - rb : at[a['id']]! - at[b['id']]!;
+    });
+    setGroupOrder([for (final g in sorted) g['id'] as int]);
+  }
 
   /// Every live channel's name key here.
   Set<String> liveShareNames() => {for (final r in sql("SELECT DISTINCT name FROM item WHERE kind = 'live'")) byName('${r['name']}')};

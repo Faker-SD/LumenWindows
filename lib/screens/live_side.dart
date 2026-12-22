@@ -82,6 +82,7 @@ class _LiveSidebarState extends State<LiveSidebar> {
   // Live finds them as left, and closed again when the app starts.
   static final _open = <String>{};
   int? _opened;
+  String? _litOpened;
 
 
   void _flip(String key) {
@@ -202,6 +203,11 @@ class _LiveSidebarState extends State<LiveSidebar> {
     // Groups tagged for a country, or 24/7, gather where their first group stood.
     final folds = foldGroups(groups);
     // Going into a group opens its fold once; after that a press can still close it.
+    // a country picked from Home: its fold opened, as a press on it does
+    if (foldKeyOf(view.where) case final k? when k != _litOpened) {
+      _litOpened = k;
+      _open.add(k);
+    }
     if (view.group != _opened) {
       _opened = view.group;
       for (final (f, list) in folds) {

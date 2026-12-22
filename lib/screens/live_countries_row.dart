@@ -10,15 +10,15 @@ import '../ui/shelf.dart';
 import 'live_side.dart' show liveOpenCountry;
 
 // Home's Browse by Country, as the phone's (the owner, 2026-12-22: under Discover on the PC too): a card for each
-// country your Live TV lists have, most channels first, each opening Live TV on that country's channels.
+// country your Live TV lists have, in Live TV's order, each opening Live TV on that country's channels.
 
-/// Counted at most every two minutes: counting every channel is a scan of the whole list.
+/// Counted at most every 30 seconds: counting every channel is a scan of the whole list.
 DateTime? _at;
 List<(Country, int)> _kept = const [];
 
 List<(Country, int)> _counted(Store s) {
   final now = DateTime.now();
-  if (_at != null && now.difference(_at!) < const Duration(minutes: 2)) return _kept;
+  if (_at != null && now.difference(_at!) < const Duration(seconds: 30)) return _kept;
   _at = now;
   final groups = s.categories('live');
   s.rankGroups(groups);
@@ -29,7 +29,8 @@ List<(Country, int)> _counted(Store s) {
     final n = mine.fold<int>(0, (t, x) => t + ((x['n'] as int?) ?? 0));
     byCountry[c.code] = (c, (byCountry[c.code]?.$2 ?? 0) + n);
   }
-  return _kept = byCountry.values.where((e) => e.$2 > 0).toList()..sort((a, b) => b.$2 - a.$2);
+  // in Live TV's order, as its side lists them (the owner, 2026-12-22: France, Arabic, Spain… as there)
+  return _kept = byCountry.values.where((e) => e.$2 > 0).toList();
 }
 
 class LiveCountriesRow extends StatelessWidget {
@@ -68,8 +69,9 @@ class LiveCountriesRow extends StatelessWidget {
                   width: 128,
                   child: Card0(
                     onTap: () {
-                      liveOpenCountry.value = country.code;
                       context.go('/live');
+                      // once Live TV is there: that country picked in its side, its channels listed
+                      WidgetsBinding.instance.addPostFrameCallback((_) => liveOpenCountry.value = country.code);
                     },
                     radius: 14,
                     pad: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
