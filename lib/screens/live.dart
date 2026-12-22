@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../core/data/channel_data.dart';
 import '../core/data/settings_data.dart' show SettingsData;
 import '../core/data/sports_data.dart' show SportsData;
-import '../core/data/explore_data.dart' show Country, ExploreData;
+import '../core/data/explore_data.dart' show Country, ExploreData, foldGroups, foldWhere;
 import '../core/data/for_you_data.dart';
 import '../core/data/live_sections_data.dart';
 import '../core/db.dart';
@@ -88,6 +88,20 @@ class _LiveScreenState extends State<LiveScreen> {
     offerForYouSetup(context);
     WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? context.storeOnce.ensureForYou() : null);
     liveAgain.addListener(_allChannels);
+    liveOpenCountry.addListener(_country);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _country());
+  }
+
+  /// Home's Browse by Country: that country's channels, as a press on its fold shows them (the owner, 2026-12-22).
+  void _country() {
+    final code = liveOpenCountry.value;
+    if (!mounted || code == null) return;
+    liveOpenCountry.value = null;
+    final s = context.storeOnce, groups = s.categories('live');
+    s.rankGroups(groups);
+    for (final (f, mine) in foldGroups(groups)) {
+      if (f?.country?.code == code) return _show(ChannelView(where: foldWhere(f!, mine)));
+    }
   }
 
   void _allChannels() {
@@ -130,6 +144,7 @@ class _LiveScreenState extends State<LiveScreen> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
     liveAgain.removeListener(_allChannels);
+    liveOpenCountry.removeListener(_country);
     _typing?.cancel();
     _digitTimer?.cancel();
     _dwell?.cancel();

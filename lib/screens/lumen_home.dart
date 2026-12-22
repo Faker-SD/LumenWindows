@@ -15,6 +15,7 @@ import '../core/store.dart';
 import '../core/sync/lumen_sync.dart' show lumenHomePref;
 import '../ui/look.dart';
 import '../ui/shelf.dart';
+import 'live_countries_row.dart';
 import 'lumen_home_parts.dart';
 import 'sports_board_edit.dart' show boardSportOrder;
 import 'watch/watch_collections_view.dart' show WatchCollectionRow;
@@ -171,6 +172,9 @@ class _LumenHomeState extends State<LumenHome> {
             parts.add(_TopTen(name(k, 'Top 10 movies'), _movies));
           case 'top_series' when _series.isNotEmpty:
             parts.add(_TopTen(name(k, 'Top 10 series'), _series));
+          // Browse by Country, as on the phone (the owner, 2026-12-22)
+          case 'countries':
+            parts.add(LiveCountriesRow(title: name(k, '').isEmpty ? null : name(k, '')));
           default:
             if (k.startsWith('col:')) {
               final c = s.watchCollections.where((c) => c.id == k.substring(4)).firstOrNull;

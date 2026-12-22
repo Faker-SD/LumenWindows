@@ -23,6 +23,9 @@ import 'live_group_country.dart';
 /// Bumped when Live is pressed in the side menu while Live is already open.
 final liveAgain = ValueNotifier(0);
 
+/// A country to open Live TV on, set by Home's Browse by Country; taken once.
+final liveOpenCountry = ValueNotifier<String?>(null);
+
 /// A side menu item pressed while its page is open. Live goes back to All
 /// channels, with the filter cleared.
 void pressedAgain(BuildContext context, String path) {
