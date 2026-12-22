@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/addons/streams.dart';
@@ -93,7 +94,7 @@ Future<WatchStream?> pickStream(BuildContext context, List<WatchStream> l, Strin
 
 /// The games on now to add one, each with both crests (the owner, 2026-12-08): the board's at once, then every
 /// other league's as [more] brings them, with a spinner till then. [free] leaves out a game in already.
-Future<Row0?> pickLiveGame(BuildContext context, List<Row0> live, {Future<List<Row0>>? more, bool Function(Row0)? free}) => showDialog<Row0>(
+Future<Row0?> pickLiveGame(BuildContext context, List<Row0> live, {Future<List<Row0>>? more, ValueListenable<List<Row0>>? some, bool Function(Row0)? free}) => showDialog<Row0>(
   context: context,
   builder: (c) => AlertDialog(
     backgroundColor: Ink0.panel,
@@ -103,11 +104,13 @@ Future<Row0?> pickLiveGame(BuildContext context, List<Row0> live, {Future<List<R
       height: 460,
       child: FutureBuilder<List<Row0>>(
         future: more,
-        builder: (c, snap) {
+        builder: (c, snap) => ValueListenableBuilder<List<Row0>>(
+          valueListenable: some ?? ValueNotifier(const []),
+          builder: (c, sofar, _) {
           final waiting = more != null && snap.connectionState != ConnectionState.done;
           final seen = <String>{};
           final l = [
-            for (final x in [...live, ...?snap.data])
+            for (final x in [...live, ...sofar, ...?snap.data])
               if ((free?.call(x) ?? true) && seen.add('${x['home']}|${x['away']}')) x,
           ];
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -145,7 +148,8 @@ Future<Row0?> pickLiveGame(BuildContext context, List<Row0> live, {Future<List<R
                     ]),
             ),
           ]);
-        },
+          },
+        ),
       ),
     ),
   ),

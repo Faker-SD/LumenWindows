@@ -105,8 +105,9 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
     final s = context.storeOnce;
     // a game in already isn't offered again (the owner, 2026-12-07)
     bool free(Row0 x) => !_tiles.any((t) => t.label == '${x['home'] ?? ''} v ${x['away'] ?? ''}');
-    // every league's games on now, followed or not (the owner, 2026-12-08)
-    final g = await pickLiveGame(context, s.dayBoard(dayOnly(DateTime.now())).live, more: s.liveElsewhere(), free: free);
+    // every league's games on now, followed or not (the owner, 2026-12-08); each league's joins the list as it answers (2026-12-21)
+    final some = ValueNotifier<List<Row0>>(const []);
+    final g = await pickLiveGame(context, s.dayBoard(dayOnly(DateTime.now())).live, more: s.liveElsewhere(onSome: (l) => some.value = l), some: some, free: free);
     if (g == null || !mounted) return;
     final name = '${g['home'] ?? ''} v ${g['away'] ?? ''}';
     final inAlready = {for (final t in _tiles) t.url};
@@ -116,13 +117,28 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
       s,
       name,
       skip: inAlready,
-      events: () async => asksOf(await addonEventsFor(
-        s,
-        home: '${g['home'] ?? ''}',
-        away: '${g['away'] ?? ''}',
-        homeShort: '${g['home_short'] ?? ''}',
-        awayShort: '${g['away_short'] ?? ''}',
-      )),
+      // on as soon as an addon has the game, a moment for the others, not waiting on the slowest (the owner,
+      // 2026-12-21: Finding a source took long)
+      events: () async {
+        final done = Completer<List<AddonEvent>>();
+        Timer? grace;
+        unawaited(addonEventsFor(
+          s,
+          home: '${g['home'] ?? ''}',
+          away: '${g['away'] ?? ''}',
+          homeShort: '${g['home_short'] ?? ''}',
+          awayShort: '${g['away_short'] ?? ''}',
+          onSome: (sofar) {
+            grace ??= Timer(const Duration(milliseconds: 900), () {
+              if (!done.isCompleted) done.complete(sofar);
+            });
+          },
+        ).then((all) {
+          grace?.cancel();
+          if (!done.isCompleted) done.complete(all);
+        }));
+        return asksOf(await done.future);
+      },
     );
     if (!mounted) return;
     // not found by its names: picked by hand from what the addons have on, then one of its sources
@@ -285,19 +301,27 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
 
   Widget _place() => _tiles.length >= _most
       ? const SizedBox.shrink()
-      : GestureDetector(
-          onTap: _add,
-          child: Container(
-            margin: const EdgeInsets.all(2),
-            decoration: const BoxDecoration(color: Color(0xFF111114)),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.add_circle_outline_rounded, size: 44, color: _orange),
-                  const SizedBox(height: 8),
-                  Text('Add a game', style: ts(15, w: FontWeight.w800)),
-                ],
+      // only the + in the middle opens it, not the whole place (the owner, 2026-12-21: a click near Back opened it)
+      : Container(
+          margin: const EdgeInsets.all(2),
+          decoration: const BoxDecoration(color: Color(0xFF111114)),
+          child: Center(
+            child: GestureDetector(
+              onTap: _add,
+              behavior: HitTestBehavior.opaque,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.add_circle_outline_rounded, size: 44, color: _orange),
+                      const SizedBox(height: 8),
+                      Text('Add a game', style: ts(15, w: FontWeight.w800)),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

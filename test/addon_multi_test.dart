@@ -9,8 +9,11 @@ void main() {
     t.view.devicePixelRatio = 1;
     await t.pumpWidget(const MaterialApp(home: AddonMultiScreen()));
     expect(find.text('Add a game'), findsNWidgets(2));
-    final place = find.ancestor(of: find.text('Add a game').first, matching: find.byType(GestureDetector)).first;
+    final place = find.ancestor(of: find.text('Add a game').first, matching: find.byType(Container)).last;
     expect(t.getSize(place).height, greaterThan(400), reason: 'a place fills its half, not a thin line');
+    // only the + in the middle answers a click, not the whole place (the owner, 2026-12-21)
+    final key = find.ancestor(of: find.text('Add a game').first, matching: find.byType(GestureDetector)).first;
+    expect(t.getSize(key).height, lessThan(150));
   });
 
   test('Multi is offered for games and channels, not films or series', () {
