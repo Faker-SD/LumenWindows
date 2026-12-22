@@ -224,7 +224,9 @@ extension VesperAccount on Store {
     final s = await accountSession();
     if (s != null) {
       try {
-        await _post('/auth/v1/logout', const {}, token: s.access);
+        // this PC's sign-in alone: the server's usual sign-out ends every device's (the TV and the phone were
+        // signed out with it, the owner, 2026-12-22)
+        await _post('/auth/v1/logout?scope=local', const {}, token: s.access);
       } on Object {
         // Signed out here either way.
       }
