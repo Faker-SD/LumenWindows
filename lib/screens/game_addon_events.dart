@@ -9,6 +9,10 @@ import '../ui/look.dart';
 import 'game_addon_preview.dart';
 import 'watch/watch_go.dart' show watchGoPath;
 
+/// The game whose addon event plays now, with every addon's event for it as its page found them: the player's
+/// Sources offers the others' streams too (the owner, 2026-12-21, as on the TV).
+({Row0 g, List<AddonEvent> events})? addonGamePlaying;
+
 /// This game in the addons' live events (a "Live Sports" addon), under the channels: each plays at once,
 /// where its links are (the owner, 2026-12-04). Nothing shows when no addon lists it.
 class GameAddonEvents extends StatefulWidget {
@@ -61,6 +65,7 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
                 // when none plays, the go page opens the list to choose by hand. What it played is kept for the
                 // preview, which plays it once the page is on screen again (game_addon_preview.dart).
                 lastAddonPlay = null;
+                addonGamePlaying = (g: g, events: List.of(_found));
                 stopAddonPreview(id);
                 unawaited(
                   context.push(watchGoPath(e.meta.type, e.meta.id, from: e.addonId)).then((_) {

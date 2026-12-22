@@ -92,24 +92,57 @@ Widget _tag(String text, {bool bright = false}) => Container(
   child: Text(text, style: wt(11.5, w: FontWeight.w700, c: bright ? W0.onAccent : W0.text)),
 );
 
-/// Every stream found, best first. Picking one keeps the place.
-class SourcesPanel extends StatelessWidget {
+/// Every stream found, best first, the locked ones last; with streams from more than one addon, chips to
+/// show one addon's (the owner, 2026-12-21, as on the TV). Picking one keeps the place.
+class SourcesPanel extends StatefulWidget {
   const SourcesPanel({super.key, required this.streams, required this.current, required this.onPick, required this.onClose});
   final List<WatchStream> streams;
   final WatchStream current;
   final ValueChanged<WatchStream> onPick;
   final VoidCallback onClose;
   @override
+  State<SourcesPanel> createState() => _SourcesPanelState();
+}
+
+class _SourcesPanelState extends State<SourcesPanel> {
+  String? _addon;
+
+  @override
   Widget build(BuildContext context) {
-    final list = [for (final s in streams) if (s.playable) s];
+    final current = widget.current, onPick = widget.onPick;
+    final playable = [for (final s in widget.streams) if (s.playable) s];
+    final addons = <String>[];
+    for (final s in playable) {
+      if (!addons.contains(s.addonName)) addons.add(s.addonName);
+    }
+    if (_addon != null && !addons.contains(_addon)) _addon = null;
+    final shown = [for (final s in playable) if (_addon == null || s.addonName == _addon) s];
+    final list = [...shown.where((s) => !lockedStream(s)), ...shown.where(lockedStream)];
     bool isNow(WatchStream s) => identical(s, current) || s.url == current.url;
+    Widget chip(String label, String? a) => Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label, style: wt(12.5, w: FontWeight.w700)),
+        selected: _addon == a,
+        showCheckmark: false,
+        onSelected: (_) => setState(() => _addon = a),
+      ),
+    );
     return WatchPanel(
       title: 'Sources',
-      onClose: onClose,
+      onClose: widget.onClose,
       child: list.isEmpty
           ? Text('No other streams were found for this.', style: wt(15, c: W0.text2))
           : ListView(
               children: [
+                if (addons.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(children: [chip('All', null), for (final a in addons) chip(a, a)]),
+                    ),
+                  ),
                 for (final s in list)
                   _Row(
                     on: isNow(s),

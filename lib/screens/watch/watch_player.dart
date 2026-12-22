@@ -16,6 +16,7 @@ import '../../core/addons/watch_next.dart';
 import '../../core/addons/watch_playing.dart';
 import '../../core/addons/watch_rows.dart';
 import '../../core/addons/watch_streams.dart';
+import '../../core/brain/addon_events.dart';
 import '../../core/data/key_data.dart';
 import '../../core/data/addon_data.dart' show AddonData;
 import '../../core/data/cast_data.dart';
@@ -42,6 +43,7 @@ import '../player_guide.dart' show span;
 import '../player_panels.dart' show NotePill;
 import '../player_remote.dart';
 import '../popout.dart' show PopOutGuest, canPopOut, popOut;
+import '../game_addon_events.dart' show addonGamePlaying;
 import 'watch_play_args.dart';
 import 'watch_cast.dart';
 import 'watch_download_keys.dart' show startDownload;
@@ -58,6 +60,7 @@ import 'watch_popout_keys.dart';
 import '../space_key.dart';
 
 part 'watch_player_episodes.dart';
+part 'watch_player_game.dart';
 part 'watch_player_popout.dart';
 part 'watch_player_skip.dart';
 part 'watch_player_view.dart';
@@ -110,7 +113,13 @@ class _WatchPlayerState extends State<WatchPlayer> {
   // Online streams, for the Sources list when the player opened with none,
   // as a downloaded file does: the file stays first, the addons' below it.
   List<WatchStream> _online = const [];
-  List<WatchStream> get _sources => _a.streams.isNotEmpty ? _a.streams : [_a.stream, ..._online.where((s) => s.url != _a.stream.url)];
+  List<WatchStream> get _sources => [
+    ...(_a.streams.isNotEmpty ? _a.streams : [_a.stream, ..._online.where((s) => s.url != _a.stream.url)]),
+    ..._more,
+  ];
+  // a game's other addon events' streams (watch_player_game.dart)
+  List<WatchStream> _more = const [];
+  bool _widening = false;
   final _tried = <WatchStream>[];
   bool _autoUsed = false;
   bool _failing = false;
@@ -386,6 +395,7 @@ class _WatchPlayerState extends State<WatchPlayer> {
 
   void _openPanel(WPanel p) {
     setState(() => _panel = _panel == p ? WPanel.none : p);
+    if (_panel == WPanel.sources) _widenGame();
     if (_panel == WPanel.none) {
       if (isTv) return _failCard ? _grabCard() : _hideControls();
       _focus.requestFocus();

@@ -105,6 +105,27 @@ class WatchStream {
 
   bool get playable => url != null;
 
+  /// The same stream shown under another addon's name: a game's other event, by the addon that lists it.
+  WatchStream under(String name) => WatchStream._(
+    addonId: addonId,
+    addonName: name,
+    url: url,
+    needsTorrent: needsTorrent,
+    junk: junk,
+    label: label,
+    lines: lines,
+    quality: quality,
+    hdr: hdr,
+    instant: instant,
+    sizeBytes: sizeBytes,
+    bingeGroup: bingeGroup,
+    filename: filename,
+    releaseGroup: releaseGroup,
+    headers: headers,
+    cam: cam,
+    languages: languages,
+  );
+
   @override
   String toString() => '$addonName ${quality ?? '?'}p${instant ? ' instant' : ''}';
 }
