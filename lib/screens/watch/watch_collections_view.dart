@@ -158,6 +158,8 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
     final moving = f.gif != null && f.gif!.toLowerCase().split('?').first.endsWith('.gif');
     final pic = _over && moving ? f.gif : f.cover;
     if (pic != null && pic.trim().isNotEmpty) {
+      final plain = ColoredBox(color: _hex(f.color) ?? W0.raised, child: Center(child: _name(size.height * 0.2, always: true)));
+      final other = [f.gif, f.logo].where((x) => x != null && x.trim().isNotEmpty && x != pic).firstOrNull;
       return Stack(
         fit: StackFit.expand,
         children: [
@@ -166,7 +168,8 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
             fit: BoxFit.cover,
             cacheWidth: cache,
             // a picture that won't load: its color and its name, never a black card (the owner, 2026-12-22)
-            failed: ColoredBox(color: _hex(f.color) ?? W0.raised, child: Center(child: _name(size.height * 0.2, always: true))),
+            // else its animation or its logo, when one of those still loads (the owner, 2026-12-22: covers gone at their site)
+            failed: other != null ? NetImage(other, fit: other == f.logo ? BoxFit.contain : BoxFit.cover, cacheWidth: cache, failed: plain) : plain,
           ),
           // the cover alone, as made: its own picture already carries the name or the decade, so no logo
           // over its middle (the owner, 2026-12-02, beside another player's cards)
