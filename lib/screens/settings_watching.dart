@@ -13,6 +13,8 @@ import '../ui/art.dart';
 import '../ui/controls.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
+import 'highlights_settings.dart';
+import 'photos_settings.dart';
 import 'settings_look.dart' show SettingHead;
 import 'settings_playback.dart' show languageChoices;
 import 'source_page.dart' show SettingLine, askFirst, tell;
@@ -268,6 +270,11 @@ class SportsSection extends StatelessWidget {
           SettingLine(t.name, trailing: TextButton(onPressed: () => s.toggleFollow(t.key), child: Text('Unfollow', style: ts(14, w: FontWeight.w500, c: context.accent)))),
         const SizedBox(height: 10),
         Action0('Add a team', icon: Icons.add_rounded, onTap: () => showDialog<void>(context: context, builder: (_) => const _AddTeam())),
+        // in Sports, not pages of their own (the owner, 2026-12-22)
+        const SettingHead('Highlights'),
+        const HighlightsSection(),
+        const SettingHead('Player photos'),
+        const PhotosSection(),
       ],
     );
   }

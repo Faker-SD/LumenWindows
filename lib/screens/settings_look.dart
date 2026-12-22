@@ -10,8 +10,6 @@ import '../ui/art.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'color_picker.dart';
-import 'guide.dart' show guideSizes;
-import 'guide_grid.dart' show GuideStyle;
 import 'home.dart' show showCustomizeHome;
 import 'nav.dart';
 import 'settings_box.dart';
@@ -74,14 +72,10 @@ class InterfaceSection extends StatelessWidget {
     );
   }
 
-  Widget _flip(Store s, String pref, String label, bool on) => Tag(label, on: on, onTap: () => s.setPref(pref, on ? '0' : '1'));
-
   @override
   Widget build(BuildContext context) {
     final s = context.store;
-    final look = GuideStyle(s);
     final k = s.uiScale;
-    final size = guideSizes.containsKey(s.pref('guide.size')) ? s.pref('guide.size')! : 'Standard';
     final group = Group0(
       children: [
         // A TV already draws everything to fit the set.
@@ -98,13 +92,6 @@ class InterfaceSection extends StatelessWidget {
           below: Strip0(wheel: false, child: Picker0<String>(items: openOnChoices, value: s.openOn, onPick: (v) => s.setPref(openOnPref, v))),
         ),
         SettingLine('Clock', note: 'How times read everywhere in Lumen.', trailing: Picker0<bool>(items: const {false: '3:05 PM', true: '15:05'}, value: s.clock24, onPick: (v) => s.setPref(clockPref, v ? '24' : '12'))),
-        SettingLine('Guide layout', note: 'Grid shows the schedule across time. List shows one row per channel with what is on now and next.', trailing: Picker0<bool>(items: const {false: 'Grid', true: 'List'}, value: s.pref('guide.view') == 'list', onPick: (v) => s.setPref('guide.view', v ? 'list' : 'grid'))),
-        SettingLine('Guide rows', note: 'How tall each channel is in the grid.', trailing: Picker0<String>(items: {for (final n in guideSizes.keys) n: n}, value: size, onPick: (v) => s.setPref('guide.size', v))),
-        SettingLine(
-          'Guide style',
-          note: 'What each row and programme shows.',
-          below: Wrap(spacing: 6, runSpacing: 6, children: [_flip(s, 'guide.numbers', 'Channel numbers', look.numbers), _flip(s, 'guide.logos', 'Channel logos', look.logos), _flip(s, 'guide.left', 'Time left', look.timeLeft), _flip(s, 'guide.sports', 'Mark sports', look.sports)]),
-        ),
         _sort(s, 'Movies sort order', 'movie'),
         _sort(s, 'Series sort order', 'series'),
         SettingLine(
@@ -121,8 +108,6 @@ class InterfaceSection extends StatelessWidget {
             ],
           ),
         ),
-        SettingLine('Clean up channel names', note: 'Takes country prefixes and tags like VIP off channel names. Turn it off to see them as your provider sent them.', trailing: Switch(value: s.pref(cleanNamesPref) != '0', onChanged: (v) => s.setPref(cleanNamesPref, v ? '1' : '0'))),
-        SettingLine('Group channel copies', note: 'Shows the UHD, FHD, HD and SD copies of a channel as one row, on the best copy. The player can still reach the others.', trailing: Switch(value: s.pref(groupVariantsPref) == '1', onChanged: (v) => s.setPref(groupVariantsPref, v ? '1' : '0'))),
       ],
     );
     if (!isTv) return group;

@@ -91,7 +91,7 @@ class _HighlightsCardState extends State<HighlightsCard> {
   }
 
   void _addKey() {
-    settingsJump.value = 'Highlights';
+    settingsJump.value = 'Sports';
     goOrPush(context, '/settings');
   }
 

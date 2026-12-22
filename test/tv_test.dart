@@ -1073,8 +1073,13 @@ void main() {
 
   testWidgets('the accent can be set with arrows alone', (t) async {
     final a = await _boot(t, at: '/settings');
-    for (var i = 0; i < 6; i++) {
-      await _press(t, K.arrowDown);
+    // down the list to Appearance, wherever Settings' order puts it
+    var opened = false;
+    for (var i = 0; i < 30 && !_focused().contains('Appearance'); i++) {
+      // the App part opens first, once
+      final open = !opened && _focused() == 'App';
+      if (open) opened = true;
+      await _press(t, open ? K.select : K.arrowDown);
     }
     expect(_focused(), contains('Appearance'));
     await _press(t, K.select);

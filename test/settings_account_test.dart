@@ -30,7 +30,7 @@ void main() {
       dir.deleteSync(recursive: true);
     });
     expect(settingsSections.map((s) => s.$1), contains('Account'));
-    expect(settingsGroups.first.$2, ['Overview', 'Account'], reason: 'near the top, where it is easy to find');
+    expect(settingsGroups.first.$2, ['Account'], reason: 'at the top, where it is easy to find');
     await t.pumpWidget(
       StoreScope(
         store: store,
