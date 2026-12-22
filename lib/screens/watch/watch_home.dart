@@ -98,10 +98,21 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
   }
 
   // A new profile gets its starter addons first, so its Home has rows the first time.
+  // The rows at once; the starter addons checked after, behind them, and the rows read again only if one was
+  // added. Waiting on them first kept Movies black for seconds when one didn't answer (the owner, 2026-12-21).
   Future<void> _start() async {
     final s = context.storeOnce;
+    // after this frame: reading the rows tells the store, which can't change while the page is being built
+    await Future<void>.microtask(() {});
+    if (!mounted) return;
+    final before = s.watchAddons().length;
+    final rows = s.loadHomeRows(_got);
     await s.addStarterAddons();
-    if (mounted) await s.loadHomeRows(_got);
+    if (mounted && s.watchAddons().length != before) {
+      await s.loadHomeRows(_got);
+    } else {
+      await rows;
+    }
   }
 
   @override
