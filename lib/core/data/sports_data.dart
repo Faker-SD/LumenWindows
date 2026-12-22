@@ -387,10 +387,12 @@ extension SportsData on Store {
   }
 
   /// Games for Home: what is live, or failing that what is on later today.
-  List<Row0> sportsShelf({int limit = 12}) {
+  List<Row0> sportsShelf({int limit = 12, bool Function(Row0)? keep}) {
     final b = board();
-    // always some sport on Home: on now; else today's results; else what's next (the owner, 2026-12-21)
-    return (b.live.isNotEmpty ? b.live : b.finished.isNotEmpty ? b.finished : b.later).take(limit).toList();
+    // always some sport on Home: on now; else today's still to come; else today's results (the owner,
+    // 2026-12-22), counting only the sports and competitions turned on ([keep])
+    final on = [b.live, b.later, b.finished].map((l) => keep == null ? l : l.where(keep).toList()).firstWhere((l) => l.isNotEmpty, orElse: () => const []);
+    return on.take(limit).toList();
   }
 
   List<Row0> otherLive(String id, {int limit = 80}) => board().live.where((g) => g['id'] != id).take(limit).toList();

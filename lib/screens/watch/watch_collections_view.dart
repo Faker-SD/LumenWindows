@@ -138,9 +138,9 @@ class WatchFolderCard extends StatefulWidget {
 class _WatchFolderCardState extends State<WatchFolderCard> {
   bool _over = false;
 
-  Widget _name(double size, {Color color = Colors.white}) {
+  Widget _name(double size, {Color color = Colors.white, bool always = false}) {
     final f = widget.folder;
-    if (f.hideName) return const SizedBox.shrink();
+    if (f.hideName && !always) return const SizedBox.shrink();
     return Text(
       [?f.emoji, f.title].join(' '),
       maxLines: 2,
@@ -157,7 +157,7 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
     // only a real GIF: a still picture put there (the decades' have none of their number) would wipe the card's own
     final moving = f.gif != null && f.gif!.toLowerCase().split('?').first.endsWith('.gif');
     final pic = _over && moving ? f.gif : f.cover;
-    if (pic != null) {
+    if (pic != null && pic.trim().isNotEmpty) {
       return Stack(
         fit: StackFit.expand,
         children: [
@@ -165,7 +165,8 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
             pic,
             fit: BoxFit.cover,
             cacheWidth: cache,
-            failed: ColoredBox(color: _hex(f.color) ?? W0.raised),
+            // a picture that won't load: its color and its name, never a black card (the owner, 2026-12-22)
+            failed: ColoredBox(color: _hex(f.color) ?? W0.raised, child: Center(child: _name(size.height * 0.2, always: true))),
           ),
           // the cover alone, as made: its own picture already carries the name or the decade, so no logo
           // over its middle (the owner, 2026-12-02, beside another player's cards)

@@ -96,7 +96,7 @@ class _LumenHomeState extends State<LumenHome> {
   );
 
   List<Widget> _games(List<Row0> games, String title) => [
-    _heading(title.isNotEmpty ? title : (games.any((g) => g['state'] == 'in') ? 'Live now' : 'Today\'s games'), more: () => context.go('/sports')),
+    _heading(title.isNotEmpty ? title : (games.any((g) => g['state'] == 'in') ? 'Live now' : games.every((g) => g['state'] == 'post') ? 'Today\'s results' : 'Today\'s games'), more: () => context.go('/sports')),
     SizedBox(
       height: LumenGameCard.heightOf(context),
       child: dragRow(ListView.separated(
@@ -135,8 +135,7 @@ class _LumenHomeState extends State<LumenHome> {
     // only the sports and competitions turned on in Sports (the owner, 2026-12-08: NCAAM showed though off)
     final offSports = s.hiddenSports.toSet();
     final games = inSportOrder([
-      for (final g in s.sportsShelf(limit: 60))
-        if (!offSports.contains(g['sport']) && s.leagueChosen('${g['league'] ?? ''}')) g,
+      ...s.sportsShelf(limit: 60, keep: (g) => !offSports.contains(g['sport']) && s.leagueChosen('${g['league'] ?? ''}')),
     ], [
       for (final x in allSections(p.shown, sportsInOrder(p.liked), p.allOrder))
         if (x.startsWith('sport:')) x.substring('sport:'.length),
@@ -155,14 +154,18 @@ class _LumenHomeState extends State<LumenHome> {
       String name(String k, String d) => (names[k] is String && (names[k] as String).isNotEmpty) ? names[k] as String : d;
       var gamesDone = false;
       final parts = <Widget>[LumenSpot(films: slides, games: games)];
-      for (final k in order) {
+      const sportKeys = ['games', 'live', 'teams', 'sports_today'];
+      // Sports always shows (the owner, 2026-12-22): after Continue watching when the layout has it off or none
+      final at = order.indexOf('continue') + 1;
+      final withGames = order.any((k) => sportKeys.contains(k) && !off.contains(k)) ? order : [...order.take(at), 'sports!', ...order.skip(at)];
+      for (final k in withGames) {
         if (off.contains(k)) continue;
         switch (k) {
           case 'continue' when going.isNotEmpty && s.continueShown:
             parts.add(Padding(padding: const EdgeInsets.only(top: 26), child: WatchContinueRow(items: going, side: Shelf.gutter)));
           case 'mylist' when saved.isNotEmpty:
             parts.add(_myList(name(k, 'My list'), saved));
-          case 'games' || 'live' || 'teams' || 'sports_today' when games.isNotEmpty && !gamesDone:
+          case 'games' || 'live' || 'teams' || 'sports_today' || 'sports!' when games.isNotEmpty && !gamesDone:
             gamesDone = true;
             parts.addAll(_games(games, name(k, '')));
           case 'top_movies' when _movies.isNotEmpty:
