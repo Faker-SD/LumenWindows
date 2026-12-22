@@ -14,6 +14,7 @@ import '../addons/watch_rows.dart' show watchRowsPref, watchRowNamesPref;
 import '../brain/lumen_picks.dart' show byCard, byName, channelCountry, lumenLeague, lumenSportsPref;
 import '../data/addon_data.dart';
 import '../data/catalog_data.dart' show CatalogData;
+import '../data/highlights_data.dart' show youtubeKeyName;
 import '../data/profile_data.dart';
 import '../data/profile_look_data.dart';
 import '../data/title_data.dart' show tmdbKeyName;
@@ -523,14 +524,13 @@ class LumenSync {
     await s.writeSecret(_listsBaseSecret, jsonEncode(result));
     return null;
   }
-
-  // ── Keys the TV and the phone set: TMDB and MDBList, taken when this PC has none ──
+  // ── Keys the TV and the phone set: TMDB, MDBList and YouTube, taken when this PC has none ──
 
   Future<void> _keys(Object? prefs) async {
     if (prefs is! Map) return;
     // Home's order and the collections: this PC's own with "The same on all my devices" off
     if (_mirror || _takingAll) _homeParts(prefs);
-    for (final (from, to) in [('tmdb_key', tmdbKeyName), ('mdblist_key', mdbListKeyName)]) {
+    for (final (from, to) in [('tmdb_key', tmdbKeyName), ('mdblist_key', mdbListKeyName), ('youtube_key', youtubeKeyName)]) {
       final v = '${prefs[from] ?? ''}'.trim();
       if (v.isEmpty) continue;
       try {

@@ -20,6 +20,9 @@ Future<void> showForYouSetup(BuildContext context, {int step = 0}) async {
 
 /// Offers the setup once, to a profile that has a source and has not seen it.
 void offerForYouSetup(BuildContext context) {
+  // not asked by itself any more (the owner, 2026-12-21: he doesn't want it popping up); For You's own Set up
+  // and Settings still open it
+  if (!_askByItself) return;
   final s = context.storeOnce;
   // Only once the channels have been read, so the setup has something to show.
   if (!s.hasForYou || !s.hasSource || s.forYouSetup.isNotEmpty || s.pref(forYouMarkedPref) == null || _offered) return;
@@ -30,6 +33,7 @@ void offerForYouSetup(BuildContext context) {
 }
 
 bool _offered = false;
+const _askByItself = false;
 
 // The leagues a sport's teams come from in the setup's last step.
 const _leagueOf = {'Basketball': 'NBA', 'Football': 'NFL', 'Baseball': 'MLB', 'Hockey': 'NHL'};

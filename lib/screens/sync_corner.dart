@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/data/settings_data.dart' show SettingsData;
 import '../core/sync/lumen_sync.dart' show LumenSync, lumenCodeSecret;
 import '../core/sync/vesper_sync.dart' show SyncState, syncState;
 import '../ui/look.dart';
@@ -65,8 +66,26 @@ class _SyncCornerState extends State<SyncCorner> {
     final c = code?.trim() ?? '';
     if (c.length < 6 || !mounted) return;
     await context.storeOnce.writeSecret(lumenCodeSecret, c);
+    if (mounted) setState(() => _bringing = true);
     await LumenSync.running?.syncNow();
+    // the lists come, then their channels are read: said until they're in, then that they are, for a moment
+    for (var i = 0; i < 600 && mounted; i++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (!mounted) return;
+      final rows = context.storeOnce.sourceList();
+      if (i > 3 && !syncState.value.busy && rows.isNotEmpty && rows.every((r) => r['synced_at'] != null)) break;
+      setState(() {});
+    }
+    if (!mounted) return;
+    setState(() {
+      _bringing = false;
+      _ready = true;
+    });
+    await Future<void>.delayed(const Duration(seconds: 6));
+    if (mounted) setState(() => _ready = false);
   }
+
+  bool _bringing = false, _ready = false;
 
   @override
   Widget build(BuildContext context) {
@@ -77,17 +96,24 @@ class _SyncCornerState extends State<SyncCorner> {
         child: TextButton.icon(onPressed: _ask, icon: const Icon(Icons.lock_rounded, size: 15), label: Text('Type your sync code', style: ts(12.5))),
       );
     }
+    if (_ready) return _say('Your Live TV list is here.', done: true);
+    if (_bringing) {
+      final reading = context.storeOnce.sourceList().any((r) => r['synced_at'] == null);
+      return _say(reading ? 'Reading your list\'s channels…' : 'Bringing your Live TV lists…');
+    }
     if (!st.busy || st.at != null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(right: 10),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.8)),
-          const SizedBox(width: 8),
-          Text('Bringing your things from your account…', style: ts(12.5, c: Ink0.dim)),
-        ],
-      ),
-    );
+    return _say('Bringing your things from your account…');
   }
+
+  Widget _say(String text, {bool done = false}) => Padding(
+    padding: const EdgeInsets.only(right: 10),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (done) const Icon(Icons.check_circle_rounded, size: 15, color: Ink0.dim) else const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.8)),
+        const SizedBox(width: 8),
+        Text(text, style: ts(12.5, c: Ink0.dim)),
+      ],
+    ),
+  );
 }
