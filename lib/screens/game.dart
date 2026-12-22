@@ -51,7 +51,7 @@ class _GameScreenState extends State<GameScreen> {
   late final _kept = FeedKeeper(() {
     if (mounted) setState(() {});
   });
-  List<Feed>? get _feeds => _kept.list;
+  List<Feed>? get _feeds => context.storeOnce.listsOff ? const [] : _kept.list;
 
   /// The feed the user asked to preview, and whether they closed the one that opened by itself.
   String? _previewing;
@@ -111,7 +111,7 @@ class _GameScreenState extends State<GameScreen> {
     _stopped = id == null;
   });
 
-  List<Feed> _load(Store s, Row0 g) => _kept.load(s, g);
+  List<Feed> _load(Store s, Row0 g) => s.listsOff ? const [] : _kept.load(s, g);
 
   Widget _backs(Widget child) => TvBackScope(
     onBack: _back,
@@ -246,7 +246,7 @@ class _GameScreenState extends State<GameScreen> {
       final finding = _feeds == null;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [finding ? Text('Finding feeds for this game.', style: ts(15, c: Ink0.dim)) : NoFeed(g), search, GameAddonEvents(g, onOpen: () => _preview(null))],
+        children: [if (!s.listsOff) finding ? Text('Finding feeds for this game.', style: ts(15, c: Ink0.dim)) : NoFeed(g), if (!s.listsOff) search, GameAddonEvents(g, lead: s.listsOff, onOpen: () => _preview(null))],
       );
     }
     final best = feeds.first;
@@ -284,10 +284,10 @@ class _GameScreenState extends State<GameScreen> {
     home: '${g['home'] ?? ''}',
     away: '${g['away'] ?? ''}',
     finding: _feeds == null,
-    none: NoFeed(g),
+    none: s.listsOff ? const SizedBox.shrink() : NoFeed(g),
     row: (f, _) => _dragged(s, g, f, feeds, _row(s, g, f, shown)),
     onRecheck: () => setState(_kept.stale),
-    addons: GameAddonEvents(g, onOpen: () => _preview(null)),
+    addons: GameAddonEvents(g, lead: s.listsOff, onOpen: () => _preview(null)),
     search: FeedSearch(row: (f) => _row(s, g, f, shown), onFound: (found) => setState(() => _found = found)),
     removed: RemovedFeedsBar(onChanged: () => setState(_kept.stale), league: '${g['league'] ?? ''}'),
   );

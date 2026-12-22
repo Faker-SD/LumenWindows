@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/data/channel_data.dart' show listsOffPref;
+import '../core/data/sports_data.dart' show SportsData;
 import '../core/data/settings_data.dart';
 import '../core/data/source_data.dart';
 import '../core/db.dart';
@@ -29,6 +31,13 @@ class SourcesSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (rows.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('No sources yet. Lumen has no channels of its own.', style: ts(15, c: Ink0.dim))),
+        // off: Lumen as for someone with addons only (the owner, 2026-12-21)
+        if (rows.isNotEmpty)
+          SettingLine(
+            'Use my lists',
+            note: 'Off: Live TV is empty and a game shows its addons where its channels were, as for someone with addons only. Your lists stay saved.',
+            trailing: Switch(value: !context.store.listsOff, onChanged: (v) => context.storeOnce.setPref(listsOffPref, v ? '0' : '1')),
+          ),
         for (final r in rows)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),

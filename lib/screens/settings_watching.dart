@@ -241,6 +241,7 @@ class SportsSection extends StatelessWidget {
               below: Wrap(spacing: 6, runSpacing: 6, children: [for (final e in liveEvery.entries) Tag(e.value, on: e.key == s.liveEveryS, onTap: () => s.setPref(liveEveryPref, '${e.key}'))]),
             ),
             SettingLine('Preview games automatically', note: 'Two seconds after you open a game that is on, or starts within 15 minutes, its best feed plays muted on the game page.', trailing: Switch(value: s.autoPreview, onChanged: (v) => s.setPref(autoPreviewPref, v ? '1' : '0'))),
+            SettingLine('Open a game\'s addon at once', note: 'With your lists off: a game plays its first addon instead of opening its page.', trailing: Switch(value: s.gameAddonAuto, onChanged: (v) => s.setPref(gameAddonAutoPref, v ? '1' : '0'))),
             SettingLine(
               'Scores and schedules',
               note: 'Fetches public game data for the Sports screen and team search. Turn it off and Lumen sends no score requests.',

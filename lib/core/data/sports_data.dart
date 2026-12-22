@@ -8,10 +8,14 @@ import 'my_group_data.dart';
 import '../db.dart';
 import '../sources/normalize.dart';
 import '../store.dart';
+import 'channel_data.dart' show listsOffPref;
 
 const scoreDelayPref = 'sports.delay_s';
 const liveEveryPref = 'sports.live_every_s';
 const autoPreviewPref = 'sports.auto_preview';
+
+/// Settings → Sports: with the lists off, a game opens its first addon at once instead of its page.
+const gameAddonAutoPref = 'sports.game_addon_auto';
 const feedLanguagePref = 'sports.feed_lang';
 const homeAreaPref = 'sports.home_area';
 const hiddenSportsPref = 'sports.hidden';
@@ -213,6 +217,10 @@ extension SportsData on Store {
   int get liveEveryS => int.tryParse(pref(liveEveryPref) ?? '') ?? liveEveryUsual;
   /// On unless the user turned it off in Settings.
   bool get autoPreview => pref(autoPreviewPref) != '0';
+  bool get gameAddonAuto => pref(gameAddonAutoPref) == '1';
+
+  /// Whether the lists are switched off in Settings → Sources: a game then has no channels, only its addons.
+  bool get listsOff => pref(listsOffPref) == '1';
 
   /// Whether a game page opens its preview on its own right now. The owner
   /// chose that the best feed plays muted whatever its certainty: the page

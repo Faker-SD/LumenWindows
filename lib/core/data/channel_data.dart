@@ -193,8 +193,14 @@ int channelTotalOn(Database db, ChannelView v) {
 }
 
 /// [ChannelData.channelRows] on any connection, so an isolate can read them too.
+/// Settings → Sources: the lists switched off, to see Lumen with addons only (the owner, 2026-12-21). They stay
+/// kept and synced; no channel row comes from them while off.
+const listsOffPref = 'lumen.lists_off';
+
+bool listsOffIn(Database db) => q(db, 'SELECT value FROM pref WHERE name = ?', [listsOffPref]).firstOrNull?['value'] == '1';
+
 List<Row0> channelRowsOn(Database db, List<String> ids) {
-  if (ids.isEmpty) return const [];
+  if (ids.isEmpty || listsOffIn(db)) return const [];
   final marks = List.filled(ids.length, '?').join(',');
   final rows = q(
     db,
