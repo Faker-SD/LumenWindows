@@ -59,9 +59,19 @@ class FoldTitle extends StatelessWidget {
 
 /// A league's flag, or a competition's own logo, at [size], or null when it
 /// has none. A picture that fails to load leaves the space empty.
-Widget? leagueBadge(String? league, {double size = 18}) {
+Widget? leagueBadge(String? league, {double size = 18, IconData? orIcon}) {
   final url = league == null ? null : leagueMark(league);
-  if (url == null) return null;
+  // [orIcon] in a round mark for one with neither (Club Friendlies: the owner, 2026-12-22)
+  if (url == null) {
+    return orIcon == null
+        ? null
+        : Container(
+            width: size,
+            height: size,
+            decoration: const BoxDecoration(color: Ink0.raised, shape: BoxShape.circle),
+            child: Icon(orIcon, size: size * 0.55, color: Ink0.dim),
+          );
+  }
   final px = (size * 3).round();
   final blank = SizedBox(width: size, height: size);
   return SizedBox(

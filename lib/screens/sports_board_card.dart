@@ -4,6 +4,7 @@ import '../core/db.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
 import '../ui/team_split.dart';
+import 'game_card.dart' show sportIcon;
 import 'sports_fold.dart' show leagueBadge;
 import 'sports_row_card.dart' show rowLookCard;
 
@@ -107,7 +108,7 @@ class BoardCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                ?leagueBadge(league, size: narrow ? 38 : 48),
+                ?leagueBadge(league, size: narrow ? 38 : 48, orIcon: sportIcon('${g['sport'] ?? ''}')),
                 const SizedBox(width: 8),
                 Expanded(child: Text(league, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(12, w: FontWeight.w700, c: Ink0.dim))),
               ],
@@ -143,7 +144,7 @@ class BoardCard extends StatelessWidget {
             decoration: BoxDecoration(gradient: fade(const Color(0xFF3A3F6A))),
             child: Row(
               children: [
-                ?leagueBadge(league, size: 56),
+                ?leagueBadge(league, size: 56, orIcon: sportIcon('${g['sport'] ?? ''}')),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(

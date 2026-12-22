@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/brain/teams.dart' show leagueList;
+import '../core/data/sports_data.dart';
 import '../core/data/sports_layout_data.dart';
 import '../core/db.dart' show Row0;
 import '../core/store.dart';
@@ -33,63 +34,57 @@ void moveLeagueBefore(Store s, Row0 from, Row0 to) {
   s.setPref(boardSortPref, 'mine');
 }
 
-/// A game's card with a grip at its left, shown under the mouse, to take it by; and a place to put another.
-class BoardDrag extends StatefulWidget {
+/// A game's card that can be taken and put on another game, with nothing to show it (the owner, 2026-12-22: no grip;
+/// whoever pulls one finds out), and a right-click menu to take its competition off.
+class BoardDrag extends StatelessWidget {
   const BoardDrag({super.key, required this.g, required this.child, required this.onDrop});
   final Row0 g;
   final Widget child;
   final void Function(Row0 from) onDrop;
 
-  @override
-  State<BoardDrag> createState() => _BoardDragState();
-}
-
-class _BoardDragState extends State<BoardDrag> {
-  bool _over = false;
+  Future<void> _menu(BuildContext context, Offset at) async {
+    final s = context.storeOnce;
+    final league = '${g['league'] ?? ''}';
+    if (league.isEmpty) return;
+    final v = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
+      color: Ink0.solid,
+      items: [
+        PopupMenuItem(
+          value: 'off',
+          child: Row(children: [const Icon(Icons.visibility_off_outlined, size: 19), const SizedBox(width: 12), Flexible(child: Text('Take off $league', style: ts(14.5, w: FontWeight.w500)))]),
+        ),
+      ],
+    );
+    // off here and, through the account, on the phone and the TV (sports_share_data.dart)
+    if (v == 'off') s.setLeagueHidden(league, true);
+  }
 
   @override
   Widget build(BuildContext context) => DragTarget<Row0>(
-    onWillAcceptWithDetails: (d) => d.data['league'] != widget.g['league'],
-    onAcceptWithDetails: (d) => widget.onDrop(d.data),
-    builder: (context, coming, _) => MouseRegion(
-      onEnter: (_) => setState(() => _over = true),
-      onExit: (_) => setState(() => _over = false),
-      child: Stack(
-        children: [
-          widget.child,
-          // where it lands: a line above this game
-          if (coming.isNotEmpty) Positioned(left: 0, right: 0, top: 0, child: Container(height: 3, decoration: BoxDecoration(color: context.accent, borderRadius: BorderRadius.circular(2)))),
-          if (_over || coming.isNotEmpty)
-            Positioned(
-              left: 2,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: Draggable<Row0>(
-                  data: widget.g,
-                  feedback: Material(
-                    color: Colors.transparent,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(color: Ink0.solid, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.accent)),
-                      child: Text('${widget.g['league']}', style: ts(14, w: FontWeight.w700)),
-                    ),
-                  ),
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.grab,
-                    child: Tooltip(
-                      message: 'Drag to move ${widget.g['league']}',
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(color: Ink0.solid.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(8)),
-                        child: Icon(Icons.drag_indicator_rounded, size: 18, color: Ink0.dim),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
+    onWillAcceptWithDetails: (d) => d.data['league'] != g['league'],
+    onAcceptWithDetails: (d) => onDrop(d.data),
+    builder: (context, coming, _) => GestureDetector(
+      onSecondaryTapDown: (d) => _menu(context, d.globalPosition),
+      child: Draggable<Row0>(
+        data: g,
+        feedback: Material(
+          color: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(color: Ink0.solid, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.accent)),
+            child: Text('${g['league']}', style: ts(14, w: FontWeight.w700)),
+          ),
+        ),
+        childWhenDragging: Opacity(opacity: 0.4, child: child),
+        child: Stack(
+          children: [
+            child,
+            // where it lands: a line above this game
+            if (coming.isNotEmpty) Positioned(left: 0, right: 0, top: 0, child: Container(height: 3, decoration: BoxDecoration(color: context.accent, borderRadius: BorderRadius.circular(2)))),
+          ],
+        ),
       ),
     ),
   );

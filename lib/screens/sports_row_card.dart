@@ -5,7 +5,7 @@ import '../core/db.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
 import '../ui/team_split.dart';
-import 'game_card.dart' show openGame;
+import 'game_card.dart' show openGame, sportIcon;
 import 'sports_board_card.dart' show BoardCard;
 import 'sports_fold.dart' show leagueBadge;
 
@@ -130,7 +130,7 @@ class RowCard extends StatelessWidget {
 
   /// Without a button: the time or the minute over the competition's badge, as on the phone's game page.
   Widget _side(bool live, bool post, String league, double k) => Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        ?leagueBadge(league, size: 48 * k),
+        ?leagueBadge(league, size: 48 * k, orIcon: sportIcon('${g['sport'] ?? ''}')),
         SizedBox(height: 8 * k),
         if (hide && g['state'] != 'pre' && onReveal != null)
           TextButton(onPressed: onReveal, child: Text('Show score', style: ts(13 * k, w: FontWeight.w700)))

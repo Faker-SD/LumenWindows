@@ -307,8 +307,19 @@ String? leagueMark(String league) {
   final logo = _leagueLogos[league];
   if (logo != null) return 'https://a.espncdn.com/i/leaguelogos/soccer/500/$logo.png';
   if (feedLeagueLogos[league] ?? leagueLogo(league) case final url?) return url; // NBA, NFL… too (owner, 2026-12-08)
-  final flag = _leagueFlags[league];
+  // a competition with no flag listed takes its country's from its path (soccer/sco.2: Scotland), as the score
+  // feed names them (the owner, 2026-12-22: Scottish Championship had none)
+  final flag = _leagueFlags[league] ?? _countryOf(league);
   return flag == null ? null : 'https://a.espncdn.com/i/teamlogos/countries/500/$flag.png';
+}
+
+const _countries = {'eng', 'esp', 'ger', 'ita', 'fra', 'ned', 'por', 'sco', 'tur', 'ksa', 'arg', 'bra', 'mex', 'usa', 'rsa', 'ven', 'bol', 'col', 'chi', 'per', 'uru', 'ecu', 'par', 'crc', 'hon', 'gua', 'slv', 'bel', 'gre', 'aut', 'sui', 'den', 'nor', 'swe', 'jpn', 'aus', 'kor', 'chn', 'ind', 'rus'};
+
+String? _countryOf(String league) {
+  final path = leagueList.where((l) => l.name == league).firstOrNull?.path;
+  if (path == null || !path.startsWith('soccer/')) return null;
+  final c = path.substring(7).split('.').first;
+  return _countries.contains(c) ? c : null;
 }
 
 const _mainLeagues = [
