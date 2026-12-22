@@ -165,8 +165,8 @@ class _ChannelPickerState extends State<ChannelPicker> {
               Text('${g['league']}${g['clock'] == null ? '' : ' · ${g['clock']}'}', style: ts(12.5, c: Ink0.faint)),
               if (feeds.isEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('No channel found for this game.', style: ts(13, c: Ink0.dim))),
               // The reason and certainty sit on each row, and nothing plays until one is pressed.
-              // the four best matches for it
-              for (final f in feeds.take(4))
+              // the three channels that carry it best (the owner, 2026-12-21)
+              for (final f in feeds.take(3))
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,

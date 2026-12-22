@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/data/channel_data.dart';
 import '../core/data/explore_data.dart' show Country, ExploreData;
@@ -352,6 +353,9 @@ class _LiveScreenState extends State<LiveScreen> {
                 const Spacer(),
                 if (!tight) Text('Type a number to jump', style: ts(13, c: Ink0.faint)),
                 const SizedBox(width: 14),
+                // Live TV's own Multi: channels side by side, each found by name or by a game on now (the owner, 2026-12-21)
+                Tag('Multi', icon: Icons.grid_view_rounded, onTap: () => context.go('/multiview')),
+                const SizedBox(width: 8),
                 // the phone's layout at the top, or the column at the left (the owner, 2026-12-21)
                 Tag(topBar ? 'Countries at the left' : 'Countries at the top', icon: topBar ? Icons.view_sidebar_rounded : Icons.view_day_rounded,
                     onTap: () => setState(() => s.setPref(livePrefTop, topBar ? 'side' : 'top'))),
