@@ -101,5 +101,10 @@ Sync sends a signed-in account's profiles, settings, addon links (which can
 hold debrid keys) and Live TV sign-ins (usernames and passwords) to the
 owner's own Supabase project, over HTTPS, readable only by that account
 through row-level security (docs/sync.md). The sign-in is kept in the
-keystore. File paths, the PIN and keys for TMDB, MDBList and Trakt never leave
-the device.
+keystore. File paths, the PIN and the Trakt key never leave the device.
+
+Lumen's account (2026-12-21, at the owner's OK): the PC's own keys for TMDB,
+MDBList and YouTube go to the owner's Lumen account when the account has none,
+as the phone already keeps them there, so they come back after signing out
+and reach the phone and the TV. They are the person's own keys to public
+film, ratings and video data; never provider logins.

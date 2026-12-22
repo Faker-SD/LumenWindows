@@ -155,7 +155,7 @@ class LumenSync {
         await _takeLooks(theirPrefs);
         final looks = _looksUp();
         final moved = _mirror ? await _moviesUp(theirPrefs) : null;
-        final out = await _noResume(theirPrefs);
+        final out = _joined(await _noResume(theirPrefs), await _keysUp(theirPrefs));
         if (moved != null || looks != null || out != null) {
           up.add({'key': 'prefs', 'value': {...(moved ?? {for (final e in theirPrefs.entries) '${e.key}': e.value}), ...?looks, ...?out}});
         }
