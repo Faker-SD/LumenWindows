@@ -36,7 +36,8 @@ class SportsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store;
-    if (!isTv && s.pref(sportsLookPref) == 'board') return SportsBoard(onClassic: () => s.setPref(sportsLookPref, 'classic'));
+    // the board unless the classic page was chosen: what someone new sees (the owner, 2026-12-21)
+    if (!isTv && s.pref(sportsLookPref) != 'classic') return SportsBoard(onClassic: () => s.setPref(sportsLookPref, 'classic'));
     return const SportsScreen();
   }
 }
