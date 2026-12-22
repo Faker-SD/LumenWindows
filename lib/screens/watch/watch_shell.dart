@@ -155,15 +155,8 @@ class _WatchShellState extends State<WatchShell> {
       // Holding the page's focus until it goes, so a TV never has focus on nothing.
       return FocusScope(node: _main, child: const ColoredBox(color: W0.bg));
     }
-    final page = pick
-        ? const ProfileGate()
-        : TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: motion(context, W0.enter),
-            curve: W0.curve,
-            builder: (_, v, child) => Opacity(opacity: v, child: child),
-            child: widget.child,
-          );
+    // shown at once, not faded up from black: Movies flashed dark each time it was opened (the owner, 2026-12-21)
+    final page = pick ? const ProfileGate() : widget.child;
     return WatchFilterScope(
       home: _homeFilter,
       search: _searchFilter,

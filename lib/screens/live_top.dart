@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
 import '../core/data/channel_data.dart';
+import '../core/data/channel_edit_data.dart';
 import '../core/data/explore_data.dart';
 import '../core/data/for_you_data.dart' show forYouGroup;
 import '../core/db.dart';
@@ -173,26 +174,40 @@ class _CustomizeState extends State<_Customize> {
   @override
   Widget build(BuildContext context) {
     final s = context.store;
+    // in the order Live shows them, not by name (the owner, 2026-12-21); a country all hidden at the end
     final shown = s.categories('live');
+    s.rankGroups(shown);
     final hidden = s.hiddenGroups();
     final off = {for (final g in hidden) g['id'] as int};
-    final folds = foldGroups([...shown, ...hidden]).where((u) => u.$1?.country != null).toList()..sort((a, b) => a.$1!.name.compareTo(b.$1!.name));
+    final units = foldGroups([...shown, ...hidden]);
+    final folds = units.where((u) => u.$1?.country != null).toList();
     void set(Iterable<int> ids, bool show) => setState(() => show ? s.restoreGroups(ids) : s.hideGroups(ids));
+    // a country one place up or down among the countries, its groups with it
+    void move(int k, int by) {
+      final j = k + by;
+      if (j < 0 || j >= folds.length) return;
+      final a = units.indexOf(folds[k]), b = units.indexOf(folds[j]);
+      final all = [...units];
+      final x = all[a];
+      all[a] = all[b];
+      all[b] = x;
+      setState(() => s.setGroupOrder([for (final (_, list) in all) for (final g in list) g['id'] as int]));
+    }
     return Dialog(
       backgroundColor: Ink0.bg,
       child: SizedBox(
-        width: 560,
+        width: 640,
         height: 620,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Customize', style: ts(22, w: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text('Switch a country off to hide it. Open one to hide only some of its groups.', style: ts(13, c: Ink0.dim)),
+            Text('Switch a country off to hide it, move it with the arrows. Open one to hide only some of its groups.', style: ts(13, c: Ink0.dim)),
             const SizedBox(height: 12),
             Expanded(
               child: ListView(children: [
-                for (final u in folds) ...[
+                for (final (k, u) in folds.indexed) ...[
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                     leading: SizedBox(width: 36, height: 24, child: LiveTopBarFlag(u.$1!)),
@@ -200,6 +215,8 @@ class _CustomizeState extends State<_Customize> {
                     subtitle: Text('${u.$2.where((g) => !off.contains(g['id'])).length} of ${u.$2.length} groups shown', style: ts(12, c: Ink0.dim)),
                     onTap: () => setState(() => _open = _open == u.$1!.key ? null : u.$1!.key),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      IconButton(tooltip: 'Up', visualDensity: VisualDensity.compact, onPressed: k == 0 ? null : () => move(k, -1), icon: const Icon(Icons.keyboard_arrow_up_rounded)),
+                      IconButton(tooltip: 'Down', visualDensity: VisualDensity.compact, onPressed: k == folds.length - 1 ? null : () => move(k, 1), icon: const Icon(Icons.keyboard_arrow_down_rounded)),
                       Icon(_open == u.$1!.key ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Ink0.dim),
                       Switch(activeTrackColor: context.accent, activeThumbColor: Colors.white, value: u.$2.any((g) => !off.contains(g['id'])), onChanged: (v) => set([for (final g in u.$2) g['id'] as int], v)),
                     ]),
