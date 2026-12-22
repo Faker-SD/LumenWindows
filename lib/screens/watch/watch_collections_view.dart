@@ -156,7 +156,8 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
     final cache = (size.width * dpr).round();
     // The GIF plays while the pointer is over the card, or focus rests on it.
     // only a real GIF: a still picture put there (the decades' have none of their number) would wipe the card's own
-    final moving = f.gif != null && f.gif!.toLowerCase().split('?').first.endsWith('.gif');
+    // (a .gifv or .webp moves too: the owner's streaming folders' are .gifv, 2026-12-22)
+    final moving = f.gif != null && RegExp(r'\.(gif|gifv|webp|apng)$').hasMatch(f.gif!.toLowerCase().split('?').first);
     final pic = _over && moving ? f.gif : f.cover;
     if (pic != null && pic.trim().isNotEmpty) {
       final plain = ColoredBox(color: _hex(f.color) ?? W0.raised, child: Center(child: _name(size.height * 0.2, always: true)));
@@ -294,7 +295,8 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
           grow: isTv ? 1 : 1.04,
           radius: r,
           onFocus: (v) {
-            if (isTv) setState(() {
+            if (!isTv) return;
+            setState(() {
               if (v && !_over) _hovers++;
               _over = v;
             });
