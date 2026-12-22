@@ -225,7 +225,8 @@ Map<String, Object?> _sourceOut(CollectionSource s, String region) {
 const lumenMirrorPref = 'lumen.mirror';
 
 extension LumenMirror on LumenSync {
-  bool get _mirror => s.pref(lumenMirrorPref) != '0';
+  // always the same on every device (the owner, 2026-12-22: no "The same on all my devices" switch, as other apps)
+  bool get _mirror => true;
 
   /// The phone's and the TV's arrangement and looks put here (the owner, 2026-12-03: what changes on one
   /// changes on all): Movies' rows, their names and the ones off, the posters' names, size and corners,
