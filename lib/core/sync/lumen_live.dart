@@ -159,7 +159,12 @@ class LumenLive {
   // The account's that differ from here, put here.
   void _put(Map<String, Object> mine, Map<String, Object> shown, Set<String> known) {
     // the countries' order, as the side's (a change on the phone, the TV or here)
-    if (shown['order'] is List && jsonEncode(shown['order']) != jsonEncode(mine['order'])) s.liveSharePutOrder([for (final x in shown['order'] as List) '$x']);
+    if (shown['order'] is List && jsonEncode(shown['order']) != jsonEncode(mine['order'])) {
+      final order = [for (final x in shown['order'] as List) '$x'];
+      s.liveSharePutOrder(order);
+      // country codes only, for when the order seems not to arrive (the owner, 2026-12-22)
+      vlog.info('account', 'Live TV: the countries\' order came from the account (${order.take(8).join(', ')}); here now ${s.liveShareOrder().take(8).join(', ')}');
+    }
     final on = <String>{}, off = <String>{};
     for (final k in {...mine.keys, ...shown.keys}.where((k) => _mine(k) && k != 'order')) {
       final a = mine.containsKey(k), b = shown.containsKey(k);
