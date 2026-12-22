@@ -21,6 +21,7 @@ import 'match_table.dart';
 import 'sports_board_side.dart';
 import 'sports_board_card.dart';
 import 'sports_row_card.dart';
+import 'sports_board_drag.dart';
 import 'sports_board_edit.dart';
 import 'sports_fold.dart' show leagueBadge;
 import 'sports_days.dart';
@@ -329,7 +330,8 @@ class _SportsBoardState extends State<SportsBoard> {
 
   Widget _card(Row0 g, bool on, Map<String, String> colors, {bool narrow = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: GestureDetector(
+    // taken by its grip and put on another game, its competition moves there (the owner, 2026-12-22)
+    child: BoardDrag(g: g, onDrop: (from) => setState(() => moveLeagueBefore(context.storeOnce, from, g)), child: GestureDetector(
       // a click picks it (its table and details at the right), a double click opens its page, holding it
       // down previews it (the owner, 2026-12-06)
       // another game picked ends the preview: it comes back only when held down again (the owner, 2026-12-06)
@@ -356,7 +358,7 @@ class _SportsBoardState extends State<SportsBoard> {
             ? RowCard(g, on: on, colors: colors, records: _records)
             : BoardCard(g, on: on, narrow: narrow, colors: colors, records: _records),
       ),
-    ),
+    )),
   );
 
   static const _colsPref = 'sports.board_cols';

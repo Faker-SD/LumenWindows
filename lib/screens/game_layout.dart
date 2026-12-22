@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/db.dart';
+import '../core/device.dart' show isTv;
 import '../ui/look.dart';
 import 'sports_board.dart' show BoardCard, MiniBoardCard;
+import 'popout.dart' show leavePage;
 import 'sports_fold.dart' show leagueBadge;
 
 /// A game on, on a PC, laid out as on Lumen's TV (the owner, 2026-12-05): the other games in a strip at the
@@ -133,3 +135,21 @@ Widget gameStripRow(String title, List<Row0> games, {bool hideScores = false}) =
           ],
         ),
       );
+
+/// A small Back above the score (the owner, 2026-12-22: the big key was taken off, a small one wanted again).
+class GameBack extends StatelessWidget {
+  const GameBack({super.key});
+
+  @override
+  Widget build(BuildContext context) => isTv
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: Ink0.dim, padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 28), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            onPressed: () => leavePage(() => context.canPop() ? context.pop() : context.go('/sports')),
+            icon: const Icon(Icons.arrow_back_rounded, size: 16),
+            label: Text('Back', style: ts(13, w: FontWeight.w600)),
+          ),
+        );
+}

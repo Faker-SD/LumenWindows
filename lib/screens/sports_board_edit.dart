@@ -37,6 +37,19 @@ class _EditState extends State<_Edit> {
     ],
   );
 
+  /// [l] with the item at [from] put at [to] (counted once it is taken out).
+  static List<String> _moved(List<String> l, int from, int to) {
+    final out = [...l];
+    final x = out.removeAt(from);
+    out.insert(to.clamp(0, out.length), x);
+    return out;
+  }
+
+  Widget _grip(int i) => ReorderableDragStartListener(
+    index: i,
+    child: MouseRegion(cursor: SystemMouseCursors.grab, child: Padding(padding: const EdgeInsets.only(right: 6), child: Icon(Icons.drag_indicator_rounded, size: 18, color: Ink0.dim))),
+  );
+
   Widget _switch(bool on, ValueChanged<bool> set) => Switch(value: on, onChanged: set, activeTrackColor: const Color(0xFFFF6A3D), activeThumbColor: Colors.white);
 
   @override
@@ -72,7 +85,7 @@ class _EditState extends State<_Edit> {
             children: [
               Text('Sports and leagues', style: ts(21, w: FontWeight.w700)),
               const SizedBox(height: 4),
-              Text('Switch them on or off, and use the arrows to put them in order. Games show in this order.', style: ts(14, c: Ink0.dim)),
+              Text('Switch them on or off, and drag them or use the arrows to put them in order. Games show in this order.', style: ts(14, c: Ink0.dim)),
               const SizedBox(height: 16),
               Expanded(
                 child: Row(
@@ -80,16 +93,21 @@ class _EditState extends State<_Edit> {
                   children: [
                     SizedBox(
                       width: 330,
-                      child: ListView(
+                      // dragged by the grip, or moved with the arrows (the owner, 2026-12-22)
+                      child: ReorderableListView(
+                        buildDefaultDragHandles: false,
+                        onReorderItem: (from, to) => setState(() => s.setSportTabOrder(_moved(sports, from, to))),
                         children: [
                           for (final (i, sp) in sports.indexed)
                             Card0(
+                              key: ValueKey('sport $sp'),
                               onTap: () => setState(() => _sport = sp),
                               radius: 10,
                               color: sp == sport ? Ink0.hover : Colors.transparent,
-                              pad: const EdgeInsets.fromLTRB(10, 2, 4, 2),
+                              pad: const EdgeInsets.fromLTRB(4, 2, 4, 2),
                               child: Row(
                                 children: [
+                                  _grip(i),
                                   Icon(sportIcon(sp), size: 18, color: hidden.contains(sp) ? Ink0.faint : Ink0.text),
                                   const SizedBox(width: 10),
                                   Expanded(child: Text(sp, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14.5, w: FontWeight.w600, c: hidden.contains(sp) ? Ink0.faint : Ink0.text))),
@@ -103,13 +121,31 @@ class _EditState extends State<_Edit> {
                     ),
                     const SizedBox(width: 20),
                     Expanded(
-                      child: ListView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(sport, style: ts(16, w: FontWeight.w700)),
                           const SizedBox(height: 8),
-                          for (final (i, n) in on.indexed) _league(n, true, i > 0 ? () => moveLeague(i, -1) : null, i < on.length - 1 ? () => moveLeague(i, 1) : null),
-                          if (off.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(4, 16, 4, 6), child: Text('OFF', style: ts(12, w: FontWeight.w800, c: Ink0.dim))),
-                          for (final n in off) _league(n, false, null, null),
+                          Expanded(
+                            child: ReorderableListView(
+                              buildDefaultDragHandles: false,
+                              onReorderItem: (from, to) => setState(() => s.saveLeagueOrder(sport, _moved(on, from, to))),
+                              footer: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (off.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(4, 16, 4, 6), child: Text('OFF', style: ts(12, w: FontWeight.w800, c: Ink0.dim))),
+                                  for (final n in off) _league(n, false, null, null),
+                                ],
+                              ),
+                              children: [
+                                for (final (i, n) in on.indexed)
+                                  KeyedSubtree(
+                                    key: ValueKey('league $n'),
+                                    child: Row(children: [_grip(i), Expanded(child: _league(n, true, i > 0 ? () => moveLeague(i, -1) : null, i < on.length - 1 ? () => moveLeague(i, 1) : null))]),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
