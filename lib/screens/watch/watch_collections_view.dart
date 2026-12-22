@@ -137,6 +137,7 @@ class WatchFolderCard extends StatefulWidget {
 
 class _WatchFolderCardState extends State<WatchFolderCard> {
   bool _over = false;
+  int _hovers = 0;
 
   Widget _name(double size, {Color color = Colors.white, bool always = false}) {
     final f = widget.folder;
@@ -166,11 +167,13 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
           NetImage(
             pic,
             fit: BoxFit.cover,
-            cacheWidth: cache,
+            // each time the pointer comes, the animation starts from its beginning
+            cacheWidth: pic == f.gif && _over ? cache + 2 + _hovers % 500 : cache,
             // a picture that won't load: its color and its name, never a black card (the owner, 2026-12-22)
             // else its animation or its logo, when one of those still loads (the owner, 2026-12-22: covers gone at their site)
             // the animation stands still until the pointer or focus is on the card (the owner, 2026-12-22)
-            failed: other != null ? TickerMode(enabled: _over, child: NetImage(other, fit: other == f.logo ? BoxFit.contain : BoxFit.cover, cacheWidth: cache, failed: plain)) : plain,
+            // its own copy of the animation, never moved, so it always stands at its first picture
+            failed: other != null ? TickerMode(enabled: _over && !moving, child: NetImage(other, fit: other == f.logo ? BoxFit.contain : BoxFit.cover, cacheWidth: cache + 1, failed: plain)) : plain,
           ),
           // the cover alone, as made: its own picture already carries the name or the decade, so no logo
           // over its middle (the owner, 2026-12-02, beside another player's cards)
@@ -273,7 +276,10 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
     final size = watchFolderSize(context, widget.folder.shape);
     final r = wlook(context).posterRadius;
     return MouseRegion(
-      onEnter: (_) => setState(() => _over = true),
+      onEnter: (_) => setState(() {
+        _over = true;
+        _hovers++;
+      }),
       onExit: (_) => setState(() => _over = false),
       child: Semantics(
         button: true,
@@ -284,7 +290,10 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
           grow: isTv ? 1 : 1.04,
           radius: r,
           onFocus: (v) {
-            if (isTv) setState(() => _over = v);
+            if (isTv) setState(() {
+              if (v && !_over) _hovers++;
+              _over = v;
+            });
           },
           builder: (_, _) => ClipRRect(
             borderRadius: BorderRadius.circular(r),
