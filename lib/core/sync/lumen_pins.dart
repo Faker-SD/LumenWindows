@@ -44,8 +44,46 @@ extension LumenPins on LumenSync {
     final added = sent == null ? mine : mine.difference(sent);
     final gone = sent == null ? <String>{} : sent.difference(mine);
     final result = [...have.where((x) => !gone.contains(x)), ...added.where((x) => !have.contains(x))];
-    if (result.length == have.length && result.every(have.contains)) return null;
-    sports['sports_pins'] = result;
-    return sports;
+    var changed = !(result.length == have.length && result.every(have.contains));
+    if (changed) sports['sports_pins'] = result;
+    if (_mirror || _takingAll) changed = _sportsShared(sports) || changed;
+    return changed ? sports : null;
+  }
+
+  /// The sports and competitions off, and their order, the same here as on the phone and the TV (the owner,
+  /// 2026-12-22): what changed here goes up, the account's comes here. The first time the account's leads.
+  bool _sportsShared(Map<String, Object?> sports) {
+    var changed = false;
+    // off
+    final mine = s.sharedHidden;
+    final raw = s.pref('lumen.hidden_sent');
+    final sent = raw == null ? null : {for (final x in (jsonDecode(raw) as List)) '$x'};
+    final theirs = sports['sports_hidden'] is List ? {for (final x in sports['sports_hidden'] as List) '$x'} : null;
+    final Set<String> result;
+    if (theirs == null) {
+      result = mine;
+    } else if (sent == null) {
+      result = theirs;
+    } else {
+      result = {...theirs.difference(sent.difference(mine)), ...mine.difference(sent)};
+    }
+    if (theirs == null || result.length != theirs.length || !result.every(theirs.contains)) {
+      sports['sports_hidden'] = result.toList();
+      changed = true;
+    }
+    if (result.length != mine.length || !result.every(mine.contains)) s.takeHidden(result);
+    s.setPref('lumen.hidden_sent', jsonEncode(s.sharedHidden.toList()..sort()));
+    // order: moved here, it goes up; moved there (and not here since), the account's shows here
+    final own = s.ownSportsOrder, ownSent = s.pref('lumen.order_sent');
+    final theirOrder = jsonEncode(sports['league_order']);
+    if (ownSent != null && own != ownSent && own.replaceAll('|', '').isNotEmpty) {
+      sports['league_order'] = s.sharedOrder;
+      changed = true;
+    } else if (theirOrder != s.pref('lumen.order_seen') && sports['league_order'] is List && own.replaceAll('|', '').isNotEmpty) {
+      s.dropOwnSportsOrder();
+    }
+    s.setPref('lumen.order_sent', s.ownSportsOrder);
+    s.setPref('lumen.order_seen', jsonEncode(sports['league_order']));
+    return changed;
   }
 }

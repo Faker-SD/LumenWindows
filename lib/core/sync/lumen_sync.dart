@@ -16,6 +16,7 @@ import '../data/addon_data.dart';
 import '../data/catalog_data.dart' show CatalogData;
 import '../data/highlights_data.dart' show youtubeKeyName;
 import '../data/profile_data.dart';
+import '../data/sports_share_data.dart';
 import '../data/profile_look_data.dart';
 import '../data/title_data.dart' show tmdbKeyName;
 import '../data/tracking_data.dart' show mdbListKeyName;
@@ -142,7 +143,6 @@ class LumenSync {
         }
         said = await _lists(remote, up);
         await _keys(remote['prefs']);
-        // pins made here go to the phone and the TV, then the account's (with them) are read as always
         if (_pinsUp(remote['sports']) case final sports?) {
           up.add({'key': 'sports', 'value': sports});
           remote['sports'] = sports;
