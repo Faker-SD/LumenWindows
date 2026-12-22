@@ -187,8 +187,9 @@ class _LeagueTablePartState extends State<LeagueTablePart> {
         color: hex == null && mine ? Ink0.raised : null,
         gradient: hex == null ? null : _fade(teamColor(hex, l.team)),
         borderRadius: hex == null ? null : BorderRadius.circular(6),
+        // the teams of this game ringed in Lumen's colour, not white (the owner, 2026-12-21)
         border: mine && hex != null
-            ? Border.all(color: Colors.white, width: 1.5)
+            ? Border.all(color: context.accent, width: 2)
             : Border(left: BorderSide(color: bar ?? Colors.transparent, width: 3)),
       ),
       child: partRow(

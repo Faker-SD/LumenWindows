@@ -160,11 +160,13 @@ class _ChannelPickerState extends State<ChannelPicker> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(g['kind'] == 'team' || g['kind'] == null ? '${g['away_short'] ?? g['away']} ${g['away_score'] ?? ''}  at  ${g['home_short'] ?? g['home']} ${g['home_score'] ?? ''}' : gameTitle(g, short: true), style: ts(14.5, w: FontWeight.w500)),
+              // the teams' whole names, the score beside each (the owner, 2026-12-21: GW 50 at USU 50 said little)
+              Text(g['kind'] == 'team' || g['kind'] == null ? '${g['away'] ?? g['away_short']} ${g['away_score'] ?? ''}  at  ${g['home'] ?? g['home_short']} ${g['home_score'] ?? ''}' : gameTitle(g), style: ts(15, w: FontWeight.w600)),
               Text('${g['league']}${g['clock'] == null ? '' : ' · ${g['clock']}'}', style: ts(12.5, c: Ink0.faint)),
               if (feeds.isEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('No channel found for this game.', style: ts(13, c: Ink0.dim))),
               // The reason and certainty sit on each row, and nothing plays until one is pressed.
-              for (final f in feeds.take(3))
+              // the four best matches for it
+              for (final f in feeds.take(4))
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
