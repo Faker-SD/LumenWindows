@@ -309,13 +309,13 @@ extension LumenMirror on LumenSync {
         l = l.copyWith(corners: c <= 4 ? WCorners.square : c <= 10 ? WCorners.soft : WCorners.round);
       }
       s.setWatchLook(l);
-      if (theirs['look_cw_wide'] is bool) s.setWatchPref('watch.continue_style', theirs['look_cw_wide'] as bool ? 'wide' : 'poster');
       s.setPref('lumen.looks_seen', looksText);
       s.setPref('lumen.looks_sent', jsonEncode(_looksHere()));
     }
   }
 
-  static const _lookKeys = ['look_names', 'look_black', 'look_poster', 'look_corners', 'look_cw_wide'];
+  // Continue watching's cards stay each device's (the owner, 2026-12-22: posters on the TV, wide on the PC)
+  static const _lookKeys = ['look_names', 'look_black', 'look_poster', 'look_corners'];
 
   Map<String, Object?> _looksHere() {
     final l = s.watchLook;
@@ -324,7 +324,6 @@ extension LumenMirror on LumenSync {
       'look_black': l.pureBlack,
       'look_poster': l.posters.index,
       'look_corners': switch (l.corners) { WCorners.square => 4, WCorners.soft => 10, WCorners.round => 18 },
-      'look_cw_wide': s.watchPref('watch.continue_style') != 'poster',
     };
   }
 
