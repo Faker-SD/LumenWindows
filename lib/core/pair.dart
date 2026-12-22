@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'data/settings_data.dart';
+import 'log.dart';
 import 'sync/vesper_account.dart' show usernameProblem;
 
 export 'pair_page.dart';
@@ -280,6 +281,7 @@ class PairServer {
   /// say what usually stands in the way.
   bool get opened => _opened;
   bool _opened = false;
+  bool _heard = false;
 
   /// [allowLoopback] exists for tests. A real session never turns it on.
   static Future<PairServer> start(InternetAddress address, {required String page, Duration life = pairLife, bool allowLoopback = false}) async {
@@ -291,6 +293,8 @@ class PairServer {
     final s = PairServer._(http, pairText(secret(16)), secret(32), utf8.encode(page), allowLoopback, life);
     // A browser trying https first sends bytes that aren't http. Dropping them is right.
     http.listen(s._handle, onError: (Object _) {});
+    // the network it waits on, by kind only, never the address (the owner's phone couldn't reach the PC, 2026-12-22)
+    vlog.info('pair', 'Waiting for the phone on a ${address.rawAddress.first == 192 ? '192.168' : address.rawAddress.first == 10 ? '10.x' : 'other'} network');
     return s;
   }
 
@@ -325,6 +329,10 @@ class PairServer {
   Future<void> _handle(HttpRequest r) async {
     final res = r.response..persistentConnection = false;
     try {
+      if (!_heard) {
+        _heard = true;
+        vlog.info('pair', 'A device reached the sign-in page${_allowed(r.connectionInfo?.remoteAddress) ? ' from the home network' : ', but not from the home network'}');
+      }
       if (_over || !_allowed(r.connectionInfo?.remoteAddress)) return await _nothing(res);
       final right = _same(utf8.encode(r.uri.path), utf8.encode('/$_token'));
       if (r.method == 'POST') return await _post(r, right);
