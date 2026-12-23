@@ -231,6 +231,8 @@ extension WatchProgressData on Store {
     final me = activeProfile(db);
     void put(Meta m) {
       if (closed || activeProfile(db) != me) return;
+      // a show watched on another device came with no name or poster (core/sync/lumen_seen.dart): its own now
+      db.execute("UPDATE me.watch_progress SET name = ?, poster = COALESCE(poster, ?) WHERE type = ? AND id = ? AND name = ''", [m.name, m.poster, w.type, w.id]);
       // A dated episode still to come is kept, so it shows the moment it is out;
       // one with no date after the last aired is a placeholder and is not.
       final next = nextUnwatched(m.videos, w.videoId, watchedVideos(w.type, w.id), at: DateTime.utc(9999));

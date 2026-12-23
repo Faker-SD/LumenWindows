@@ -21,8 +21,7 @@ import '../data/profile_look_data.dart';
 import '../data/title_data.dart' show tmdbKeyName;
 import '../data/tracking_data.dart' show mdbListKeyName;
 import '../data/watch_look_data.dart';
-import '../db.dart' show activeProfile;
-import '../log.dart';
+import '../db.dart' show activeProfile; import '../log.dart';
 import '../store.dart';
 import 'vesper_account.dart';
 import 'vesper_sync.dart' show SyncState, syncState;
@@ -31,6 +30,7 @@ part 'lumen_home_parts.dart';
 part 'lumen_movies.dart';
 part 'lumen_pins.dart';
 part 'lumen_profiles.dart';
+part 'lumen_seen.dart'; // the films and episodes finished, everywhere
 part 'lumen_take.dart';
 
 // The Lumen account on the PC (the owner's ask, 2026-12-01): the same Live TV
@@ -139,7 +139,7 @@ class LumenSync {
           await _part('addons', remote, base, newBase, up, _addonsHere, _addonKey, _putAddons, strings: true);
           // Library's titles as objects, as the TV keeps them (the TV and the phone read either)
           await _part('library', remote, base, newBase, up, _libraryHere, (x) => '${_obj(x)['id']}', _putLibrary);
-          await _part('progress', remote, base, newBase, up, _progressHere, (x) => '${_obj(x)['meta']}', _putProgress, strings: true, newer: _newer);
+          await _part('progress', remote, base, newBase, up, _progressHere, (x) => '${_obj(x)['meta']}', _putProgress, strings: true, newer: _newer); _seen(remote, up);
         }
         said = await _lists(remote, up);
         await _keys(remote['prefs']);
