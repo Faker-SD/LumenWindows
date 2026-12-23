@@ -85,9 +85,12 @@ const subtitleColors = {'White': Color(0xFFFFFFFF), 'Yellow': Color(0xFFFFE54A),
 const subtitleOutlines = {'Black': Color(0xFF000000), 'Dark grey': Color(0xFF3C3C3C), 'White': Color(0xFFFFFFFF), 'Navy': Color(0xFF0E1F4F)};
 const subtitleBox = Color(0xFF000000);
 
-// Gold is the logo's own, and comes first.
-const accents = {'Lumen orange': 0xFFFF6A3D, 'Lumen blue': 0xFF2F8CFF, 'Gold': 0xFFC9A45C, 'Blue': 0xFF0A84FF, 'Green': 0xFF30D158, 'Orange': 0xFFFF9F0A, 'Pink': 0xFFFF375F, 'Purple': 0xFFBF5AF2, 'Graphite': 0xFF98989D};
-const defaultAccent = 'Lumen orange';
+// The same colours as the TV and the phone, in the same order (the owner, 2026-12-23): Lumen's orange first.
+const accents = {'Orange': 0xFFFF6A3D, 'Red': 0xFFE5304A, 'Pink': 0xFFEC4899, 'Purple': 0xFF8B5CF6, 'Blue': 0xFF3B82F6, 'Sky blue': 0xFF06B6D4, 'Teal': 0xFF14B8A6, 'Green': 0xFF22C55E, 'Gold': 0xFFF2A100, 'White': 0xFFFFFFFF};
+const defaultAccent = 'Orange';
+
+/// The names an older PC kept, read as the colour they were.
+const _accentsBefore = {'Lumen orange': 0xFFFF6A3D, 'Lumen blue': 0xFF2F8CFF, 'Graphite': 0xFF98989D};
 
 /// Any darker and the accent stops reading on black.
 const minAccentValue = 0.5;
@@ -106,7 +109,7 @@ Color? parseHex(String text) {
 
 /// The saved accent: a preset's name or any #RRGGBB. Anything else is the default.
 Color accentFrom(String? pref) {
-  final c = pref == null ? null : (accents[pref] != null ? Color(accents[pref]!) : parseHex(pref));
+  final c = pref == null ? null : (accents[pref] ?? _accentsBefore[pref]) != null ? Color((accents[pref] ?? _accentsBefore[pref])!) : parseHex(pref);
   if (c == null) return Color(accents[defaultAccent]!);
   final hsv = HSVColor.fromColor(c);
   return hsv.value < minAccentValue ? hsv.withValue(minAccentValue).toColor() : c;

@@ -92,7 +92,7 @@ class _MomentRow extends StatelessWidget {
       child: SizedBox.square(dimension: 8),
     ),
     'red' => const _CardMark(Ink0.live),
-    'yellow' => _CardMark(Color(accents['Orange']!)),
+    'yellow' => _CardMark(const Color(0xFFFF9F0A)),
     'sub' => const Icon(Icons.swap_horiz_rounded, size: 16, color: Ink0.dim),
     'miss' => DecoratedBox(
       decoration: BoxDecoration(border: Border.all(color: Ink0.faint), shape: BoxShape.circle),
