@@ -19,7 +19,8 @@ import 'page_search.dart';
 import 'player.dart';
 
 export 'clips.dart' show CapturesScreen;
-export 'titles.dart' show MediaScreen, TitleScreen;
+export 'media_screen.dart' show MediaScreen;
+export 'titles.dart' show TitleScreen;
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key, this.initial = '', this.listen = false});

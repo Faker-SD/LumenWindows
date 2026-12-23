@@ -29,9 +29,8 @@ const pcNav = [
     ('/home', 'Home', Icons.home_outlined, Icons.home_rounded),
     ('/sports', 'Sports', Icons.sports_soccer_outlined, Icons.sports_soccer_rounded),
     ('/watch', 'Movies', Icons.local_movies_outlined, Icons.local_movies_rounded),
-    // the IPTV's own, beside Movies when on (the owner, 2026-12-23: they weren't to be found under Library)
-    ('/movies', 'IPTV movies', Icons.movie_outlined, Icons.movie_rounded),
-    ('/series', 'IPTV series', Icons.video_library_outlined, Icons.video_library_rounded),
+    // the IPTV's own movies and series together, as Movies (the owner, 2026-12-23), beside the add-ons' when on
+    ('/movies', 'Movies', Icons.movie_outlined, Icons.movie_rounded),
     ('/live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
     ('/guide', 'Guide', Icons.calendar_view_day_outlined, Icons.calendar_view_day_rounded),
     ('/multiview', 'Multi', Icons.grid_view_outlined, Icons.grid_view_rounded),

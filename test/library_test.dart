@@ -799,8 +799,11 @@ http://x/series/3.mp4
       await t.pumpWidget(StoreScope(store: s, child: MaterialApp(theme: buildTheme(Color(accents[defaultAccent]!)), home: const Scaffold(body: MediaScreen(kind: 'movie')))));
       await t.pump();
       expect(t.getTopLeft(find.text('Zebra').first).dx, lessThan(t.getTopLeft(find.text('Apple').first).dx));
-      await t.tap(find.text('Title'));
-      await t.pump();
+      // the order is a key with its choices in a menu (the owner, 2026-12-23, as on the phone)
+      await t.tap(find.byIcon(Icons.sort_rounded));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Title').last);
+      await t.pumpAndSettle();
       expect(t.getTopLeft(find.text('Apple').first).dx, lessThan(t.getTopLeft(find.text('Zebra').first).dx));
       await shut(t, s);
     });

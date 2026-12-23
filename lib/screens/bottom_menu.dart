@@ -20,8 +20,7 @@ const bottomPlaces = [
 ];
 
 const iptvPlaces = [
-  ('/movies', 'IPTV movies', Icons.movie_outlined, Icons.movie_rounded),
-  ('/series', 'IPTV series', Icons.video_library_outlined, Icons.video_library_rounded),
+  ('/movies', 'Movies', Icons.movie_outlined, Icons.movie_rounded),
 ];
 
 /// Room the pages leave at their foot, so the floating menu covers nothing that matters.

@@ -538,15 +538,16 @@ void main() {
     await _finish(a);
   });
 
-  testWidgets('with the films scrolled down, Right along the sort keys stays on them', (t) async {
+  testWidgets('with the films scrolled down, Right along the header stays on it', (t) async {
     final a = await _boot(t, at: '/movies');
     for (var i = 0; i < 6; i++) {
       await _press(t, K.arrowDown);
     }
-    Focus.of(t.element(find.text('Year'))).requestFocus();
+    // Movies or Series, then the keys (search, Grid or List, the order…): the order is a menu now (2026-12-23)
+    Focus.of(t.element(find.descendant(of: find.byWidgetPredicate((w) => w.runtimeType.toString() == 'MediaScreen'), matching: find.text('Movies')).last)).requestFocus();
     await _settle(t);
     await _press(t, K.arrowRight);
-    expect(_focused(), contains('Rating'), reason: 'not a film scrolled up under the header');
+    expect(_focused(), contains('Series'), reason: 'not a film scrolled up under the header');
     await _finish(a);
   });
 
