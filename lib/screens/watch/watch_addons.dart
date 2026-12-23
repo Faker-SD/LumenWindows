@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/addons/addon_client.dart';
 import '../../core/addons/stremio.dart';
 import '../../core/data/addon_data.dart';
+import '../../core/data/look_data.dart';
 import '../../core/sources/failure.dart';
 import '../../core/sources/tmdb.dart' show tmdbCredit;
 import '../../ui/look.dart';
@@ -181,6 +182,32 @@ class _WatchAddonsState extends State<WatchAddons> {
     _notes.remove(a.id);
   }
 
+  Widget _line(String title, String note, bool on, ValueChanged<bool> set) => Expanded(
+    child: Row(children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: wt(15, w: FontWeight.w700)),
+          Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: wt(12.5, c: W0.text2)),
+        ]),
+      ),
+      Switch(value: on, onChanged: set),
+    ]),
+  );
+
+  /// Side by side, one line high: every add-on, and the IPTV's own films.
+  Widget _switches() {
+    final s = context.store;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
+      decoration: BoxDecoration(color: W0.variant, borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        _line('Use add-ons', 'Off: Movies & Shows leaves the menu', !s.moviesAddonsOff, (v) => s.setPref(moviesAddonsOffPref, v ? '0' : '1')),
+        const SizedBox(width: 16),
+        _line('IPTV movies and series', 'Your IPTV\'s own, in the menu', s.showProviderVod, s.moviesAddonsOff ? (_) {} : (v) => s.setPref(providerVodPref, v ? '1' : '0')),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final addons = context.store.watchAddons();
@@ -194,7 +221,8 @@ class _WatchAddonsState extends State<WatchAddons> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Addons', style: wt(34, w: FontWeight.w800, spacing: -0.8)),
+                // every add-on off at once, and the IPTV's own films on, beside the title (the owner, 2026-12-23)
+                Row(children: [Text('Addons', style: wt(34, w: FontWeight.w800, spacing: -0.8)), const SizedBox(width: 24), Expanded(child: _switches())]),
                 const SizedBox(height: 6),
                 Text('Addons bring the lists, details and streams. Lumen asks each one straight from this device.', style: wt(15, c: W0.text2)),
                 const SizedBox(height: 22),
