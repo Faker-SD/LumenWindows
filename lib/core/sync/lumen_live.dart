@@ -43,6 +43,8 @@ class LumenLive {
   Timer? _soon;
   bool _running = false, _applying = false;
   String _seen = '';
+  String _orderSaid = '';
+  int _orderAt = 0;
 
   // Every live channel's name key here, read again only when the channels changed.
   Set<String> _known = const {};
@@ -135,6 +137,7 @@ class LumenLive {
     final shown = _values(merged);
     _applying = true;
     try {
+      _orderAt = ((merged['order'] as Map?)?['at'] as num?)?.toInt() ?? 0;
       _put(mine, shown, known);
     } finally {
       _applying = false;
@@ -163,7 +166,11 @@ class LumenLive {
       final order = [for (final x in shown['order'] as List) '$x'];
       s.liveSharePutOrder(order);
       // country codes only, for when the order seems not to arrive (the owner, 2026-12-22)
-      vlog.info('account', 'Live TV: the countries\' order came from the account (${order.take(8).join(', ')}); here now ${s.liveShareOrder().take(8).join(', ')}');
+      final said = order.join(',');
+      if (said != _orderSaid) {
+        _orderSaid = said;
+        vlog.info('account', 'Live TV: the countries\' order came from the account (${order.join(', ')}; set ${DateTime.fromMillisecondsSinceEpoch(_orderAt).toIso8601String()}); here now ${s.liveShareOrder().join(', ')}');
+      }
     }
     final on = <String>{}, off = <String>{};
     for (final k in {...mine.keys, ...shown.keys}.where((k) => _mine(k) && k != 'order')) {
