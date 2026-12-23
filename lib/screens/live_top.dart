@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/data/channel_data.dart';
 import '../core/data/channel_edit_data.dart';
@@ -33,6 +34,88 @@ class LiveTopBar extends StatefulWidget {
 class _LiveTopBarState extends State<LiveTopBar> {
   int? _tab;
 
+  // Move, from a country's right-click (the owner, 2026-12-22: one place at a time was hard): the card dragged
+  // anywhere with the mouse, or carried with ← →; Enter, Escape or a click on it ends it.
+  String? _moving;
+  final _moveFocus = FocusNode(debugLabel: 'country move');
+  final _movingKey = GlobalKey();
+
+  @override
+  void dispose() {
+    _moveFocus.dispose();
+    super.dispose();
+  }
+
+  void _startMove(String key) {
+    setState(() => _moving = key);
+    _moveFocus.requestFocus();
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Drag the country where you want it, or use ← and →. Enter or Escape when done.')));
+  }
+
+  void _stopMove() {
+    if (_moving == null) return;
+    setState(() => _moving = null);
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+  }
+
+  void _moveTo(String key, int to) {
+    moveCountry(context.storeOnce, key, to);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _movingKey.currentContext;
+      if (c != null && c.mounted) Scrollable.ensureVisible(c, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd, duration: const Duration(milliseconds: 120));
+      final c2 = _movingKey.currentContext;
+      if (c2 != null && c2.mounted) Scrollable.ensureVisible(c2, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart, duration: const Duration(milliseconds: 120));
+    });
+  }
+
+  KeyEventResult _moveKey(FocusNode _, KeyEvent e) {
+    final key = _moving;
+    if (key == null || e is KeyUpEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.escape || k == LogicalKeyboardKey.select) {
+      _stopMove();
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight) {
+      final list = foldGroups(widget.side.groups).where((u) => u.$1?.country != null).toList();
+      final at = list.indexWhere((u) => u.$1?.key == key);
+      final to = at + (k == LogicalKeyboardKey.arrowLeft ? -1 : 1);
+      if (at >= 0 && to >= 0 && to < list.length) _moveTo(key, to);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  Widget _countryCard(BuildContext context, (Fold?, List<Row0>) u, int i, ChannelView v) {
+    final f = u.$1!, key = f.key, moving = _moving == key;
+    Widget card = _card(
+      context,
+      lead: _flag(f),
+      name: moving ? '◀ ${_nice(f.name)} ▶' : _nice(f.name),
+      n: _count(u.$2),
+      on: moving || _lit(u, v),
+      tap: moving ? _stopMove : () => _open(u),
+      menu: (c) => openCountryMenu(c, key, onMove: () => _startMove(key)),
+    );
+    if (moving) {
+      card = Draggable<String>(
+        key: _movingKey,
+        data: key,
+        feedback: Material(color: Colors.transparent, child: Opacity(opacity: 0.9, child: SizedBox(width: 152, height: 132, child: card))),
+        childWhenDragging: Opacity(opacity: 0.3, child: card),
+        child: card,
+      );
+    }
+    if (_moving == null) return card;
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) => d.data != key,
+      onAcceptWithDetails: (d) => _moveTo(d.data, i),
+      builder: (c, over, _) => over.isEmpty
+          ? card
+          : DecoratedBox(decoration: BoxDecoration(border: Border(left: BorderSide(color: context.accent, width: 3))), child: card),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -60,7 +143,7 @@ class _LiveTopBarState extends State<LiveTopBar> {
     );
     final cards = <Widget>[
       if (tab == 0)
-        for (final u in countries) _card(context, lead: _flag(u.$1!), name: _nice(u.$1!.name), n: _count(u.$2), on: _lit(u, v), tap: () => _open(u), menu: (c) => openCountryMenu(c, u.$1!.key)),
+        for (final (i, u) in countries.indexed) _countryCard(context, u, i, v),
       if (tab == 1)
         for (final u in other) _card(context, icon: Icons.live_tv_rounded, name: u.$1?.name ?? '${u.$2.single['name']}', n: _count(u.$2), on: _lit(u, v), tap: () => _open(u)),
       if (tab == 2) ...[
@@ -81,7 +164,10 @@ class _LiveTopBarState extends State<LiveTopBar> {
                 child: Tag(_groupName('${g['name']}'), on: v.group == g['id'], onTap: () => widget.onPick(ChannelView(group: g['id'] as int, where: foldWhere(lit.$1!, lit.$2)))),
               ),
           ];
-    return Column(
+    return Focus(
+      focusNode: _moveFocus,
+      onKeyEvent: _moveKey,
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
@@ -101,6 +187,7 @@ class _LiveTopBarState extends State<LiveTopBar> {
         ],
         const SizedBox(height: 12),
       ],
+      ),
     );
   }
 
