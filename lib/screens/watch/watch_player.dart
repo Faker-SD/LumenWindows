@@ -243,6 +243,8 @@ class _WatchPlayerState extends State<WatchPlayer> {
   void _onTime() {
     final p = _d.time.value.position;
     if (_d.started && p > Duration.zero) _at = p;
+    // its length comes with the time, not always with the deck's change (3.48 missed a 2-minute trailer)
+    if (mounted) _checkClip();
   }
 
   void _onDeck() {

@@ -72,6 +72,8 @@ extension _Skips on _WatchPlayerState {
 
 // The sources already looked at for being a clip, per player.
 final _clipSeen = Expando<Set<String>>();
+// When a clip last gave way: the next source's length isn't trusted for a few seconds (the last one's may linger).
+final _clipLeft = Expando<DateTime>();
 
 /// A source far shorter than a film or an episode is a clip (a trailer, a "no stream" notice), and the next one
 /// plays by itself, as on the TV and the phone (the owner, 2026-12-22: a 2-minute trailer played as the film).
@@ -80,9 +82,15 @@ extension _ShortClip on _WatchPlayerState {
     final len = _d.time.value.duration, type = _a.meta.type;
     final clip = type == 'movie' ? len < const Duration(minutes: 5) : (type == 'series' || type == 'anime') && len < const Duration(seconds: 90);
     if (!_d.started || len <= Duration.zero || !clip) return;
-    if (!(_clipSeen[this] ??= <String>{}).add(_stream.url ?? '')) return;
+    final seen = _clipSeen[this] ??= <String>{};
+    if (seen.contains(_stream.url ?? '')) return;
+    // none other yet (still being found): asked again at the next tick
     final n = nextRanked(_sources, [_stream, ..._tried]);
     if (n == null) return;
+    final left = _clipLeft[this];
+    if (left != null && DateTime.now().difference(left) < const Duration(seconds: 4)) return;
+    seen.add(_stream.url ?? '');
+    _clipLeft[this] = DateTime.now();
     _say('That source was only a short clip. Playing the next one.');
     _at = Duration.zero;
     unawaited(_switch(n));
