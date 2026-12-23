@@ -146,9 +146,24 @@ class _ExploreState extends State<_Explore> {
 }
 
 /// A fold's mark in a list: its country's flag, a clock for 24/7, or a globe.
-Widget foldMark(Fold f, {bool small = false}) {
+Widget foldMark(Fold f, {bool small = false, double? size}) {
   final url = f.flagUrl;
   if (url != null) return SizedBox(width: small ? 18 : 22, height: small ? 12 : 15, child: Art(url, cache: 66, fit: BoxFit.contain, fallback: const SizedBox()));
-  return Icon(f.country == null ? Icons.schedule_rounded : Icons.public_rounded, size: small ? 15 : 17, color: Ink0.dim);
+  if (f.country == null) return Icon(Icons.schedule_rounded, size: small ? 15 : 17, color: Ink0.dim);
+  return regionMark(f.key, size: size ?? (small ? 13 : 15));
+}
+
+/// A region with no flag: its part of the globe, as on the TV (the owner, 2026-12-22): the Americas for Latin
+/// America, an island for the Caribbean, a mosque for Arabic, Africa and Europe, Asia, the world.
+Widget regionMark(String code, {double size = 15}) {
+  final mark = switch (code) {
+    'LAT' => '\u{1F30E}',
+    'CRB' => '\u{1F3DD}\u{FE0F}',
+    'AR' => '\u{1F54C}',
+    'AF' || 'EXYU' || 'EU' => '\u{1F30D}',
+    'ASIA' => '\u{1F30F}',
+    _ => '\u{1F310}',
+  };
+  return Text(mark, style: TextStyle(fontSize: size, height: 1.1));
 }
 

@@ -7,6 +7,7 @@ import '../core/store.dart';
 import '../ui/art.dart';
 import '../ui/look.dart';
 import '../ui/shelf.dart';
+import 'live_explore.dart' show regionMark;
 import 'live_side.dart' show liveOpenCountry;
 
 // Home's Browse by Country, as the phone's (the owner, 2026-12-22: under Discover on the PC too): a card for each
@@ -82,7 +83,7 @@ class LiveCountriesRow extends StatelessWidget {
                           width: 40,
                           height: 28,
                           child: country.flagUrl == null
-                              ? const Icon(Icons.public_rounded, size: 24, color: Ink0.dim)
+                              ? Center(child: regionMark(country.code, size: 26))
                               : ClipRRect(borderRadius: BorderRadius.circular(3), child: Art(country.flagUrl!, cache: 120, fit: BoxFit.cover, fallback: const Icon(Icons.public_rounded, size: 24, color: Ink0.dim))),
                         ),
                         const SizedBox(height: 8),

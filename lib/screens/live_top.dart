@@ -125,7 +125,7 @@ class _LiveTopBarState extends State<LiveTopBar> {
   // the country's flag large on its card (the owner, 2026-12-21: bigger flags)
   static Widget _flag(Fold f) {
     final url = f.flagUrl;
-    if (url == null) return foldMark(f);
+    if (url == null) return foldMark(f, size: 30);
     return ClipRRect(borderRadius: BorderRadius.circular(5), child: SizedBox(width: 54, height: 36, child: Art(url, cache: 160, fit: BoxFit.cover, fallback: const SizedBox())));
   }
 
