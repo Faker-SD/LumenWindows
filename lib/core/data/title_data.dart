@@ -231,9 +231,10 @@ extension TitleData on Store {
   String shelfStamp() {
     final r = sql(
       "SELECT (SELECT count(*) || '/' || coalesce(max(synced_at), 0) FROM source) AS a, (SELECT total(id * hidden) || '/' || total(id * kids_block) || '/' || total(id * adult) FROM category) AS b, "
-      "(SELECT id FROM profile WHERE active = 1) || '/' || (SELECT count(*) FROM profile WHERE active = 1 AND kids = 1) AS c, (SELECT count(*) FROM pref WHERE name = '$titlesPendingPref') AS d",
+      "(SELECT id FROM profile WHERE active = 1) || '/' || (SELECT count(*) FROM profile WHERE active = 1 AND kids = 1) AS c, (SELECT count(*) FROM pref WHERE name = '$titlesPendingPref') AS d, "
+      "(SELECT value FROM pref WHERE name = '$vodLangsPref') AS e",
     ).first;
-    return '${r['a']}|${r['b']}|${r['c']}|${r['d']}|$stage';
+    return '${r['a']}|${r['b']}|${r['c']}|${r['d']}|${r['e']}|$stage';
   }
 
   /// The counts for a header, or null the first time on a large catalog, where
@@ -259,6 +260,23 @@ extension TitleData on Store {
     }
     return have?.counts;
   }
+
+  /// Every language the movies and series come in, with how many titles each, most first ("" for no mark).
+  List<(String, int)> vodLanguages() => [
+    for (final r in sql("SELECT COALESCE(i.lang, '') l, count(DISTINCT $oneTitle) n FROM item i WHERE i.kind IN ('movie', 'series') AND ${mediaShownAs('i', byLanguage: false)} GROUP BY l ORDER BY n DESC"))
+      ('${r['l']}', r['n'] as int),
+  ];
+
+  /// The languages kept; empty for all.
+  Set<String> get vodLangs {
+    try {
+      return {for (final x in jsonDecode(pref(vodLangsPref) ?? '[]') as List) '$x'};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  void setVodLangs(Set<String> l) => setPref(vodLangsPref, jsonEncode(l.toList()..sort()));
 
   /// The place in a title, whichever of its copies was playing.
   Progress? progressOf(String id) => progressFrom(mergeProgress(const {}, resumeRow(id), watchedAt(id)));

@@ -15,7 +15,7 @@ import 'page_search.dart';
 import 'player.dart';
 import 'settings.dart';
 import 'source_page.dart' show SettingLine;
-import 'versions.dart';
+import 'versions.dart'; import 'vod_languages.dart';
 
 const _pageSize = 400;
 
@@ -131,7 +131,7 @@ class _MediaScreenState extends State<MediaScreen> {
                   ),
                 ),
               ),
-              for (final e in mediaSorts.entries) Padding(padding: const EdgeInsets.only(left: 6), child: Tag(e.value, on: e.key == sort, onTap: () => _sort(e.key))),
+              Tag(vodLangsLabel(s.vodLangs), icon: Icons.translate_rounded, on: s.vodLangs.isNotEmpty, onTap: () => showVodLanguages(context)), for (final e in mediaSorts.entries) Padding(padding: const EdgeInsets.only(left: 6), child: Tag(e.value, on: e.key == sort, onTap: () => _sort(e.key))),
             ],
           ),
           const SizedBox(height: 12),

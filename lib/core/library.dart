@@ -9,8 +9,16 @@ import 'sources/titles.dart';
 // copy or opening a Kids profile applies at once, through the same filters as
 // any other list.
 
-/// A movie or series row under alias [a] that the open profile may see.
-String mediaShownAs(String a) => '$a.hidden = 0 AND ($a.category_id IS NULL OR $a.category_id NOT IN (SELECT id FROM category WHERE hidden = 1)) AND ${kidsSafeAs(a)}';
+/// The languages kept in Movies and Series, as a JSON list of codes ("en", "es"; "" for no mark), empty for all
+/// (the owner, 2026-12-23: keep only the films in English, Spanish… a source marks "EN", "FR" on them).
+const vodLangsPref = 'ui.vod_langs';
+const _keptLangs = "(SELECT value FROM pref WHERE name = '$vodLangsPref' AND value NOT IN ('', '[]'))";
+
+/// A movie or series row under alias [a] that the open profile may see; in the languages kept, unless
+/// [byLanguage] is false (the list of languages to pick from).
+String mediaShownAs(String a, {bool byLanguage = true}) =>
+    '$a.hidden = 0 AND ($a.category_id IS NULL OR $a.category_id NOT IN (SELECT id FROM category WHERE hidden = 1)) AND ${kidsSafeAs(a)}'
+    '${byLanguage ? " AND ($_keptLangs IS NULL OR COALESCE($a.lang, '') IN (SELECT value FROM json_each($_keptLangs)))" : ''}';
 
 /// [a] and [b] are copies of one title. Never true for a row with no key yet.
 String sameTitle(String a, String b) => '$a.kind = $b.kind AND $a.title_key = $b.title_key';
