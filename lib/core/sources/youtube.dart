@@ -57,22 +57,30 @@ class YoutubeClient {
   /// whose title names both teams and says it is highlights. Failing that, one
   /// that names either team, since titles often shorten a name (PSG, Man Utd).
   /// Null when there is none yet.
-  Future<String?> matchHighlight(String home, String away, DateTime after) async {
+  Future<String?> matchHighlight(String home, String away, DateTime after) async => (await matchHighlights(home, away, after)).firstOrNull;
+
+  /// Every video that may be the match's highlights, best first: those naming both teams, then either. The next
+  /// is played when one's owner won't let it play outside YouTube (the owner, 2026-12-22: "blocked it from
+  /// display on this website or application").
+  Future<List<String>> matchHighlights(String home, String away, DateTime after) async {
     final items = (await _ask('$home vs $away highlights', results: 10, after: after))['items'];
-    if (items is! List) return null;
+    if (items is! List) return const [];
     final h = _teamWords(home);
     final a = _teamWords(away);
-    String? either;
+    final both = <String>[], either = <String>[];
     for (final item in items.whereType<Map<dynamic, dynamic>>()) {
       final id = '${item['id']?['videoId'] ?? ''}';
       final title = _plain('${item['snippet']?['title'] ?? ''}');
       if (!_videoId.hasMatch(id) || !_highlightWords.hasMatch(title)) continue;
       final hasH = h.any(title.contains);
       final hasA = a.any(title.contains);
-      if (hasH && hasA) return id;
-      if (hasH || hasA) either ??= id;
+      if (hasH && hasA) {
+        both.add(id);
+      } else if (hasH || hasA) {
+        either.add(id);
+      }
     }
-    return either;
+    return [...both, ...either];
   }
 
   /// Whether the key works, by one small search.

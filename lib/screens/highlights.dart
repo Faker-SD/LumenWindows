@@ -103,20 +103,39 @@ class _HighlightsCardState extends State<HighlightsCard> {
       return;
     }
     setState(() => _looking = true);
-    final id = await s.matchHighlight(g);
+    final ids = await s.matchHighlights(g);
     if (!mounted) return;
     setState(() {
       _looking = false;
-      _none = id == null;
-      _playing = id;
+      _none = ids.isEmpty;
+      _left = ids.skip(1).toList();
+      _playing = ids.firstOrNull;
     });
+  }
+
+  /// The other videos found, played in turn when one won't play here.
+  List<String> _left = const [];
+
+  void _blocked(String id) {
+    context.storeOnce.highlightBlocked(id);
+    if (_left.isNotEmpty) {
+      setState(() {
+        _playing = _left.first;
+        _left = _left.skip(1).toList();
+      });
+      return;
+    }
+    // none plays here: YouTube itself has them
+    setState(() => _playing = null);
+    _say('These highlights play only on YouTube. Opening them there.');
+    openInBrowser('https://www.youtube.com/watch?v=$id');
   }
 
   @override
   Widget build(BuildContext context) {
     final id = _playing;
     if (id != null) {
-      return YouTubeInline(id, key: ValueKey(id), onClose: () => setState(() => _playing = null));
+      return YouTubeInline(id, key: ValueKey(id), onClose: () => setState(() => _playing = null), onBlocked: () => _blocked(id));
     }
     final (left, right) = sidesInOrder(g);
     // Off Windows the card is only a note, so a remote does not stop on it.
@@ -197,11 +216,21 @@ const _page = '''<!doctype html>
 const v = new URLSearchParams(location.search).get('v') || '';
 if (/^[A-Za-z0-9_-]{6,20}\$/.test(v)) {
   const f = document.createElement('iframe');
-  f.src = 'https://www.youtube.com/embed/' + v + '?autoplay=1&playsinline=1&rel=0';
+  f.id = 'yt';
+  f.src = 'https://www.youtube.com/embed/' + v + '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   f.allowFullscreen = true;
   f.referrerPolicy = 'strict-origin-when-cross-origin';
   document.body.appendChild(f);
+  // a video its owner won't let play outside YouTube says so (101, 150, 153): Lumen plays the next one
+  window.onYouTubeIframeAPIReady = function () {
+    new YT.Player('yt', {events: {onError: function (e) {
+      if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage({blocked: e.data});
+    }}});
+  };
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
 }
 </script></body></html>''';
 
@@ -215,9 +244,12 @@ Future<String> _pageFolder() async {
 /// One video in the highlights card itself, at the preview's size, with
 /// YouTube's own player. Close goes back to the card.
 class YouTubeInline extends StatefulWidget {
-  const YouTubeInline(this.id, {super.key, required this.onClose});
+  const YouTubeInline(this.id, {super.key, required this.onClose, this.onBlocked});
   final String id;
   final VoidCallback onClose;
+
+  /// The video won't play here (its owner allows it on YouTube only): the next one, if there is one.
+  final VoidCallback? onBlocked;
   @override
   State<YouTubeInline> createState() => YouTubeInlineState();
 }
@@ -227,6 +259,7 @@ class YouTubeInlineState extends State<YouTubeInline> {
   final _web = WebviewController();
   bool _ready = false;
   StreamSubscription<bool>? _fullWatch;
+  StreamSubscription<dynamic>? _said;
 
   // YouTube's full screen button only fills the web view, so while it is on the
   // web view moves over the whole window and the window goes full screen.
@@ -270,6 +303,9 @@ class YouTubeInlineState extends State<YouTubeInline> {
       await _web.setBackgroundColor(Colors.black);
       await _web.addVirtualHostNameMapping(_host, folder, WebviewHostResourceAccessKind.allow);
       _fullWatch = _web.containsFullScreenElementChanged.listen(_fullScreen);
+      _said = _web.webMessage.listen((m) {
+        if (m is Map && m['blocked'] != null && mounted) widget.onBlocked?.call();
+      });
       await _web.loadUrl('https://$_host/player.html?v=${widget.id}');
       if (mounted) setState(() => _ready = true);
     } catch (_) {
@@ -281,6 +317,7 @@ class YouTubeInlineState extends State<YouTubeInline> {
   @override
   void dispose() {
     _fullWatch?.cancel();
+    _said?.cancel();
     if (_full != null) _leaveFull();
     _web.dispose();
     super.dispose();

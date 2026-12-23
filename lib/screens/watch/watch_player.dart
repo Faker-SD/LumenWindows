@@ -255,6 +255,7 @@ class _WatchPlayerState extends State<WatchPlayer> {
       _failing = true;
       _onFailed().whenComplete(() => _failing = false);
     }
+    _checkClip();
     if (_d.ended && !_wasEnded) _onEnded();
     _wasEnded = _d.ended;
     setState(() {});
