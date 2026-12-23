@@ -95,3 +95,11 @@ Dated handoffs, newest first. Add one when a session ends or before switching ma
 **Decided:** no VPN settings or recommendations. Claude may read the owner's catalog only when asked, never the login. Scheduled refreshes wait while the player is open. Below 1100 wide the Live preview makes way.
 
 **Next:** the owner tries a channel on the new build. If it still buffers, read the pause lines in the log, see [RUNBOOK.md](RUNBOOK.md). Then test the brain on the real account. The open topics in [PLAN.md](PLAN.md) need answers. The code is now in the private repo `Anarr9/vesper-player`.
+
+## 2026-12-22 — speed, the player's opening of films (owner's OK)
+
+The owner asked for everything faster and, asked by name, allowed changing how the player opens films and series,
+not channels or live games (rule 14). Done so far, outside `engine.dart`: films and series read their tracks for
+0.5 s instead of 2 (`PlayerPrefs.engineProps`, channels unchanged); Play races the next two best sources and takes
+the first server that answers when the best is slow (`core/addons/source_race.dart`); the log now says when a
+title opened and when it began. Next: read the timings from the log after a few films, then the TV and the phone.

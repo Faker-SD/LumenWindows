@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/addons/source_race.dart';
 import '../../core/addons/streams.dart';
 import '../../core/addons/stremio.dart';
 import '../../core/addons/watch_rows.dart';
@@ -188,8 +189,22 @@ class _WatchGoPageState extends State<WatchGoPage> {
     if (_done || _gone || !mounted) return;
     _done = true;
     _grace?.cancel();
-    final s = _choice();
+    final chosen = _choice();
     vlog.info('player', 'Streams found in ${_took.elapsedMilliseconds} ms (${_ranked.length} ready)');
+    // a film or an episode (not a game's event, not the source he picked last time): the next two best are asked at
+    // the same time, and one whose server answers first goes when the best is slow to (source_race.dart)
+    if (chosen != null && widget.from == null && watchAutoplay(_s) != 'last' && _ranked.length > 1) {
+      final race = Stopwatch()..start();
+      unawaited(raceStreams(chosen, [for (final x in _ranked) if (x.url != chosen.url) x]).then((s) {
+        vlog.info('player', 'The sources answered in ${race.elapsedMilliseconds} ms; ${identical(s, chosen) ? 'the best one' : 'a quicker one'} plays');
+        if (!_gone && mounted) _open(s);
+      }));
+      return;
+    }
+    _open(chosen);
+  }
+
+  void _open(WatchStream? s) {
     final router = GoRouter.of(context);
     // Nothing ready to play at once: the streams page lists the rest.
     if (s == null) {

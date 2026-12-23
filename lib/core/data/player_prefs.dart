@@ -277,6 +277,10 @@ class PlayerPrefs {
     // waits for about 3 seconds of film first.
     'cache-pause-initial': live || isTv ? 'yes' : 'no',
     'cache-pause-wait': '${!live ? (isTv ? 3 : 1) : (bufferSeconds > 0 ? bufferSeconds : liveCushionS)}',
+    // A film or an episode is read for its tracks for half a second, not two: a 4K file's two seconds were tens of
+    // MB before its first picture (the owner, 2026-12-22, asked for films to start faster, the player's opening
+    // included). Channels keep the two seconds their tracks need.
+    'demuxer-lavf-analyzeduration': live ? '2' : '0.5',
     'stream-lavf-o': _resume,
     'deinterlace': deinterlace ? 'yes' : 'no',
     'audio-spdif': (live ? spdifLive : spdifFilms) ? _dtsAndDolby : '',

@@ -123,6 +123,13 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     // Movies & Shows' Continue watching keeps its own place too, every ten
     // seconds, with the title's full details so its card has its picture.
     _place = _e.player.stream.position.listen(_keep);
+    // when its length is known: the file opened, before its first picture (to tell a slow server from a slow start)
+    StreamSubscription<Duration>? opened;
+    opened = _e.player.stream.duration.listen((d) {
+      if (d <= Duration.zero) return;
+      vlog.info('player', 'A title opened in ${_opened.elapsedMilliseconds} ms');
+      unawaited(opened?.cancel());
+    });
     // Movies & Shows' subtitles start asking the addons now, knowing the
     // episode from the start, so Download keeps an episode as one, not as a
     // film (seen 2026-11-10).
