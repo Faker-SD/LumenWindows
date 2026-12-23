@@ -455,7 +455,7 @@ const extraLeagues = [
   League('soccer/uefa.euro_u21', 'Euro U21', 'Soccer'),
   League('soccer/usa.usl.l1', 'USL League One', 'Soccer'),
   League('soccer/global.finalissima', 'Finalissima', 'Soccer'),
-  League('soccer/fifa.world.u20', 'U-20 World Cup', 'Soccer'),
+  League('soccer/fifa.world.u20', 'U-20 World Cup', 'Soccer'), League('soccer/fifa.wwc', 'Women\'s World Cup', 'Soccer'),
   League('soccer/caf.championship', 'African Nations Championship', 'Soccer'),
   League('soccer/uefa.europa_qual', 'Europa League Qualifying', 'Soccer'),
   League('soccer/uefa.europa.conf_qual', 'Conference League Qualifying', 'Soccer'),
