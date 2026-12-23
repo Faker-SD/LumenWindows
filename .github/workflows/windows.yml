@@ -80,8 +80,11 @@ jobs:
           body: "Lumen for Windows ${{ env.VERSION }}. Run Lumen-Setup.exe once; after that Lumen updates itself."
       # Lumen's public page, where every copy looks for updates. Needs the secret LUMEN_TV_TOKEN: a token
       # that may write to Faker-SD/lumen-tv's contents.
+      # Its token can't write there (a 403): the windows-bin relay does it instead, so a refusal here no longer
+      # marks the build failed and sends the owner an email (2026-12-22).
       - name: Release on Lumen's page
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
+        continue-on-error: true
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.LUMEN_TV_TOKEN }}
