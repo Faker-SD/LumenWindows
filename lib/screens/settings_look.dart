@@ -244,7 +244,7 @@ class AppearanceSection extends StatelessWidget {
           note: s.showProviderVod
               ? 'Your TV source\'s own movies and series are in the side menu and on Home. Turn this off to leave films and shows to Movies & Shows.'
               : 'Your TV source\'s own movies and series are hidden, since Movies & Shows plays films and shows. Turn this on to add Movies and Series to the side menu and Home.',
-          trailing: Switch(key: const Key('provider-vod'), value: s.showProviderVod, onChanged: s.moviesAddonsOff ? null : (v) => s.setPref(providerVodPref, v ? '1' : '0')),
+          trailing: Switch(key: const Key('provider-vod'), value: s.showProviderVod, onChanged: s.setProviderVod),
         ),
         // add-ons off for films, as someone with none would see Lumen (the owner, 2026-12-23)
         SettingLine(

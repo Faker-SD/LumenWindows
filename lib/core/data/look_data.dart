@@ -159,7 +159,15 @@ extension LookData on Store {
 
   bool get moviesAddonsOff => pref(moviesAddonsOffPref) == '1';
 
-  bool get showProviderVod => pref(providerVodPref) == '1' || moviesAddonsOff;
+  /// The IPTV's own Movies and Series, on or off by themselves, whatever the add-ons (the owner, 2026-12-23: both
+  /// on, both off, or one of the two).
+  bool get showProviderVod => pref(providerVodPref) == '1';
+
+  /// On: in the menu again too, even where the person had hidden them before.
+  void setProviderVod(bool on) {
+    setPref(providerVodPref, on ? '1' : '0');
+    if (on && menuHidden.intersection(providerVodPaths).isNotEmpty) setPref(menuHiddenPref, menuHidden.difference(providerVodPaths).join(','));
+  }
 
   /// Places the person hid themselves, leaving out Movies and Series while
   /// those are off, since showing them again goes through their own setting.

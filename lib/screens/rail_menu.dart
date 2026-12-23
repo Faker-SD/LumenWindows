@@ -9,7 +9,7 @@ import '../core/data/profile_data.dart';
 import '../ui/look.dart';
 import '../ui/place_icon.dart';
 import '../core/data/look_data.dart';
-import 'bottom_menu.dart' show BottomMenu, bottomPlaces;
+import 'bottom_menu.dart' show BottomMenu, bottomPlaces, iptvPlaces;
 import 'profiles.dart' show enterProfile;
 import 'watch/watch_edit_profile.dart' show showEditProfile;
 import 'watch/watch_profiles.dart' show WatchProfileFace, showWhoIsWatching;
@@ -109,7 +109,7 @@ class _RailMenuState extends State<RailMenu> {
     final s = context.storeOnce;
     List<String> list(String pref) => [for (final x in (s.pref(pref) ?? '').split(',')) if (x.isNotEmpty) x];
     const extraNames = {'/watch/search': 'Search', '/watch/library': 'Library', '/watch/downloads': 'Downloads'};
-    final name = {for (final p in bottomPlaces) p.$1: p.$2, ...extraNames};
+    final name = {for (final p in [...bottomPlaces, ...iptvPlaces]) p.$1: p.$2, ...extraNames};
     final offPlaces = list(bottomHiddenPref), offExtras = list(railHiddenPref);
     final pick = await showMenu<String>(
       context: context,

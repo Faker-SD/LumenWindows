@@ -203,7 +203,7 @@ class _WatchAddonsState extends State<WatchAddons> {
       child: Row(children: [
         _line('Use add-ons', 'Off: Movies & Shows leaves the menu', !s.moviesAddonsOff, (v) => s.setPref(moviesAddonsOffPref, v ? '0' : '1')),
         const SizedBox(width: 16),
-        _line('IPTV movies and series', 'Your IPTV\'s own, in the menu', s.showProviderVod, s.moviesAddonsOff ? (_) {} : (v) => s.setPref(providerVodPref, v ? '1' : '0')),
+        _line('IPTV movies and series', 'Your IPTV\'s own, in the menu', s.showProviderVod, s.setProviderVod),
       ]),
     );
   }

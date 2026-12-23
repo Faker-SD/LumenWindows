@@ -19,6 +19,11 @@ const bottomPlaces = [
   ('/guide', 'Guide', Icons.calendar_view_day_outlined, Icons.calendar_view_day_rounded),
 ];
 
+const iptvPlaces = [
+  ('/movies', 'IPTV movies', Icons.movie_outlined, Icons.movie_rounded),
+  ('/series', 'IPTV series', Icons.video_library_outlined, Icons.video_library_rounded),
+];
+
 /// Room the pages leave at their foot, so the floating menu covers nothing that matters.
 const bottomMenuRoom = 92.0;
 
@@ -37,10 +42,17 @@ class BottomMenu extends StatelessWidget {
   /// The places in the owner's order, hidden ones left out.
   static List<(String, String, IconData, IconData)> placesOf(Store s, {bool kids = false}) {
     final order = _list(s, bottomOrderPref), hidden = _list(s, bottomHiddenPref).toSet();
-    final all = [for (final p in bottomPlaces) if (!(kids || s.moviesAddonsOff) || p.$1 != '/watch') p];
+    final all = [
+      for (final p in bottomPlaces) ...[
+        if (!(kids || s.moviesAddonsOff) || p.$1 != '/watch') p,
+        // the IPTV's own films beside Movies when they're on (the owner, 2026-12-23)
+        if (p.$1 == '/watch' && s.showProviderVod) ...iptvPlaces,
+      ],
+    ];
+    final all0 = [...all];
     all.sort((a, b) {
       final x = order.indexOf(a.$1), y = order.indexOf(b.$1);
-      return (x < 0 ? 99 + bottomPlaces.indexOf(a) : x).compareTo(y < 0 ? 99 + bottomPlaces.indexOf(b) : y);
+      return (x < 0 ? 99 + all0.indexOf(a) : x).compareTo(y < 0 ? 99 + all0.indexOf(b) : y);
     });
     final shown = [for (final p in all) if (!hidden.contains(p.$1)) p];
     return shown.isEmpty ? all.take(1).toList() : shown;
@@ -50,7 +62,7 @@ class BottomMenu extends StatelessWidget {
     final s = context.storeOnce;
     final hidden = _list(s, bottomHiddenPref);
     final shown = placesOf(s, kids: kids);
-    final name = {for (final p in bottomPlaces) p.$1: p.$2};
+    final name = {for (final p in [...bottomPlaces, ...iptvPlaces]) p.$1: p.$2};
     final pick = await showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
