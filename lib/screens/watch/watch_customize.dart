@@ -352,7 +352,7 @@ class WatchToggle extends StatelessWidget {
             padding: const EdgeInsets.all(3),
             alignment: on ? Alignment.centerRight : Alignment.centerLeft,
             // orange when on (the owner, 2026-12-05)
-            decoration: BoxDecoration(color: on ? const Color(0xFFFF6A3D) : const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(999)),
+            decoration: BoxDecoration(color: on ? accentNow : const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(999)),
             child: Container(
               width: 18,
               height: 18,

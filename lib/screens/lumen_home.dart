@@ -29,7 +29,7 @@ import 'watch/watch_hover.dart' show WatchHoverHost;
 // the top ten movies and series. Vesper's Home stays in the code, unused here.
 
 /// Lumen's colours, as the phone's: all black, and its orange.
-const lumenOrange = Color(0xFFFF6A3D);
+Color get lumenOrange => accentNow;
 const _ground = Color(0xFF000000);
 
 class LumenHome extends StatefulWidget {

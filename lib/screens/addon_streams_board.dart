@@ -12,7 +12,7 @@ import '../ui/look.dart';
 import '../ui/net_image.dart';
 import 'addon_multi_keys.dart' show MultiChip;
 
-const _gold = Color(0xFFFF6A3D);
+Color get _gold => accentNow;
 
 /// The streams for a film or episode, laid out as Nuvio's Sources: the title,
 /// Reload and Close, a key per addon to see only its streams, then a card
@@ -69,7 +69,7 @@ class _StreamsBoardState extends State<StreamsBoard> {
   Widget _chip(String label, bool on, VoidCallback onTap) => Padding(
     padding: const EdgeInsets.only(right: 10),
     child: Material(
-      color: on ? const Color(0xFFFF6A3D) : const Color(0xFF2A2B30),
+      color: on ? accentNow : const Color(0xFF2A2B30),
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
@@ -142,7 +142,7 @@ class _StreamsBoardState extends State<StreamsBoard> {
               padding: const EdgeInsets.fromLTRB(30, 0, 24, 12),
               child: Row(
                 children: [
-                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: _gold)),
+                  SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: _gold)),
                   const SizedBox(width: 10),
                   Text('Loading…', style: ts(14.5, c: Ink0.dim)),
                 ],
@@ -248,8 +248,8 @@ class StreamCard extends StatelessWidget {
               ),
               if (multi case final m?) Padding(padding: const EdgeInsets.only(left: 8), child: m),
               if (on)
-                const Padding(
-                  padding: EdgeInsets.only(left: 8),
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
                   child: Icon(Icons.check_rounded, color: _gold),
                 ),
             ],

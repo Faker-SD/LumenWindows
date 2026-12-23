@@ -47,7 +47,7 @@ class BoardSortKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = boardSort(store);
     final on = now != 'mine';
-    const orange = Color(0xFFFF6A3D);
+    final orange = accentNow;
     return Tooltip(
       message: 'Sort games',
       child: Card0(
@@ -63,7 +63,7 @@ class BoardSortKey extends StatelessWidget {
                     leading: Icon(e.value.$3, color: e.key == now ? orange : Ink0.dim),
                     title: Text(e.value.$1, style: ts(15, w: FontWeight.w700, c: e.key == now ? orange : Ink0.text)),
                     subtitle: Text(e.value.$2, style: ts(12.5, c: Ink0.dim)),
-                    trailing: e.key == now ? const Icon(Icons.check_rounded, color: orange) : null,
+                    trailing: e.key == now ? Icon(Icons.check_rounded, color: orange) : null,
                     onTap: () => Navigator.pop(c, e.key),
                   ),
               ],

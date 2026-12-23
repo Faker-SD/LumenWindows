@@ -191,7 +191,12 @@ class SlideIn extends StatelessWidget {
   );
 }
 
+/// The app's colour as the theme last set it, for parts drawn without a context at hand (the owner, 2026-12-22:
+/// the menus and Sports stayed orange when the colour changed). [BuildContext.accent] where there is one.
+Color accentNow = const Color(0xFFFF6A3D);
+
 ThemeData buildTheme(Color accent, {Tone? tone}) {
+  accentNow = accent;
   final look = tone ?? tones[defaultTone]!;
   final base = ThemeData.dark(useMaterial3: true);
   final rounded = squircle(22);

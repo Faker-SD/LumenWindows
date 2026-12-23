@@ -9,7 +9,7 @@ import '../ui/art.dart';
 import '../ui/look.dart';
 import 'player_panels.dart' show trackKey;
 
-const _gold = Color(0xFFFF6A3D);
+Color get _gold => accentNow;
 
 /// Subtitle titles Vesper added from the addons, to mark them apart from the
 /// stream's own.
@@ -38,7 +38,7 @@ class LoadingBackdrop extends StatelessWidget {
               const SizedBox(height: 34),
               Text(label, style: ts(16, w: FontWeight.w600, c: Ink0.text)),
               const SizedBox(height: 14),
-              const SizedBox(width: 160, child: LinearProgressIndicator(minHeight: 3, color: _gold, backgroundColor: Colors.white24)),
+              SizedBox(width: 160, child: LinearProgressIndicator(minHeight: 3, color: _gold, backgroundColor: Colors.white24)),
             ],
           ),
         ),

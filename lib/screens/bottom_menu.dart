@@ -28,7 +28,7 @@ class BottomMenu extends StatelessWidget {
   final String path;
   final bool kids;
 
-  static const _on = Color(0xFFFF6A3D);
+  static Color get _on => accentNow;
 
   static List<String> _list(Store s, String pref) => (s.pref(pref) ?? '').split(',').where((x) => x.isNotEmpty).toList();
 

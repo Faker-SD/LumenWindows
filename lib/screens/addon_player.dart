@@ -26,7 +26,7 @@ import 'player_panels.dart' show applySavedTracks, subtitleLook, trackKey;
 import 'watch/watch_our_subs.dart' show OurSubs;
 
 /// The player's gold, where Nuvio uses blue.
-const gold = Color(0xFFFF6A3D);
+Color get gold => accentNow;
 
 const _fits = {'Fit': BoxFit.contain, 'Fill': BoxFit.cover, 'Stretch': BoxFit.fill};
 const _speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
@@ -410,7 +410,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                 child: _e.player.view(key: ValueKey(_fit), fit: _fits[_fit]!, subtitles: subtitleLook(widget.store)),
               ),
               if (!_begun && !_e.failed.value) LoadingBackdrop(item: widget.item, label: v == null ? 'Buffering…' : 'Buffering S${v.season} E${v.episode}…'),
-              if (_begun && _playing && loading && !_e.failed.value) const Center(child: SizedBox(width: 56, height: 56, child: CircularProgressIndicator(color: gold, strokeWidth: 3))),
+              if (_begun && _playing && loading && !_e.failed.value) Center(child: SizedBox(width: 56, height: 56, child: CircularProgressIndicator(color: gold, strokeWidth: 3))),
               if (_e.failed.value)
                 Center(
                   child: Column(
@@ -499,7 +499,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                       shape: const StadiumBorder(),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.download_done_rounded, color: gold, size: 20), const SizedBox(width: 10), Text(t, style: ts(15, w: FontWeight.w600))]),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.download_done_rounded, color: gold, size: 20), const SizedBox(width: 10), Text(t, style: ts(15, w: FontWeight.w600))]),
                       ),
                     ),
                   ),

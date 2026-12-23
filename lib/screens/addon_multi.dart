@@ -18,7 +18,7 @@ import 'sports_days.dart' show dayOnly;
 // Up to four; one has the sound (click), one fills it (double click), right click changes its source, reloads or
 // takes one out. Also opened from a player's Multi key or a source's Multi, with that game in (the owner, 2026-12-07).
 
-const _orange = Color(0xFFFF6A3D);
+Color get _orange => accentNow;
 const _most = 4;
 const _stackedPref = 'multi.stacked';
 
@@ -245,7 +245,7 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
                   ? Center(child: Text('This source won\'t play. Right click: Other sources', style: ts(13, w: FontWeight.w700)))
                   : t.engine.status.value == null
                   ? const SizedBox.shrink()
-                  : const ColoredBox(color: Color(0x66000000), child: Center(child: CircularProgressIndicator(color: _orange, strokeWidth: 3))),
+                  : ColoredBox(color: Color(0x66000000), child: Center(child: CircularProgressIndicator(color: _orange, strokeWidth: 3))),
             ),
             if (_chrome)
               Positioned(
@@ -316,7 +316,7 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.add_circle_outline_rounded, size: 44, color: _orange),
+                      Icon(Icons.add_circle_outline_rounded, size: 44, color: _orange),
                       const SizedBox(height: 8),
                       Text('Add a game', style: ts(15, w: FontWeight.w800)),
                     ],

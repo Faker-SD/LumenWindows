@@ -125,7 +125,7 @@ class _BoardSideState extends State<BoardSide> {
                 onPressed: () => openGame(context, id),
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: const Text('Watch · channels and details'),
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF6A3D), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16)),
+                style: FilledButton.styleFrom(backgroundColor: accentNow, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16)),
               ),
             ),
             const SizedBox(width: 10),

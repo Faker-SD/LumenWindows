@@ -14,7 +14,7 @@ import 'addon_multi.dart';
 
 // Ways into Multi: Sports' round key, a player's Multi key and a source's Multi (the owner, 2026-12-06 and 07).
 
-const _orange = Color(0xFFFF6A3D);
+Color get _orange => accentNow;
 
 /// Something live (a game, a channel): not a film, a series or an anime.
 bool liveKind(String type) => !const {'movie', 'series', 'anime'}.contains(type);
@@ -41,7 +41,7 @@ class MultiChip extends StatelessWidget {
     message: 'Watch in Multi, with other games',
     child: Material(
       color: Colors.transparent,
-      shape: const StadiumBorder(side: BorderSide(color: _orange, width: 1.5)),
+      shape: StadiumBorder(side: BorderSide(color: _orange, width: 1.5)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         hoverColor: _orange.withValues(alpha: 0.25),

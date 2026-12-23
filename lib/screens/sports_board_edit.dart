@@ -50,7 +50,7 @@ class _EditState extends State<_Edit> {
     child: MouseRegion(cursor: SystemMouseCursors.grab, child: Padding(padding: const EdgeInsets.only(right: 6), child: Icon(Icons.drag_indicator_rounded, size: 18, color: Ink0.dim))),
   );
 
-  Widget _switch(bool on, ValueChanged<bool> set) => Switch(value: on, onChanged: set, activeTrackColor: const Color(0xFFFF6A3D), activeThumbColor: Colors.white);
+  Widget _switch(bool on, ValueChanged<bool> set) => Switch(value: on, onChanged: set, activeTrackColor: accentNow, activeThumbColor: Colors.white);
 
   @override
   Widget build(BuildContext context) {

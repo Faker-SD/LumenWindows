@@ -54,9 +54,9 @@ class WatchStreamRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             // the one played last, lit in orange as the owner asked (2026-12-06)
-            color: lit ? const Color(0x1FFFFFFF) : (last ? const Color(0x1FFF6A3D) : const Color(0x0DFFFFFF)),
+            color: lit ? const Color(0x1FFFFFFF) : (last ? accentNow.withValues(alpha: 0.12) : const Color(0x0DFFFFFF)),
             borderRadius: BorderRadius.circular(12),
-            border: last ? Border.all(color: const Color(0xFFFF6A3D), width: 1.5) : null,
+            border: last ? Border.all(color: accentNow, width: 1.5) : null,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,7 +83,7 @@ class WatchStreamRow extends StatelessWidget {
                           Container(
                             margin: const EdgeInsets.only(left: 8),
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(color: const Color(0xFFFF6A3D), borderRadius: BorderRadius.circular(6)),
+                            decoration: BoxDecoration(color: accentNow, borderRadius: BorderRadius.circular(6)),
                             child: Text('LAST PLAYED', style: wt(10.5, w: FontWeight.w800, c: Colors.white, spacing: 0.4)),
                           ),
                       ],

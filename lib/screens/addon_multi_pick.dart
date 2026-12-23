@@ -118,7 +118,7 @@ Future<Row0?> pickLiveGame(BuildContext context, List<Row0> live, {Future<List<R
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(children: [
-                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2.2, color: Color(0xFFFF6A3D))),
+                  SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2.2, color: accentNow)),
                   const SizedBox(width: 10),
                   Text('Finding the games in every league…', style: ts(13.5, c: Ink0.dim)),
                 ]),
@@ -142,7 +142,7 @@ Future<Row0?> pickLiveGame(BuildContext context, List<Row0> live, {Future<List<R
                             [if ('${x['clock'] ?? ''}'.isNotEmpty) '${x['clock']}', '${x['league'] ?? ''}'].join('  ·  '),
                             style: ts(12.5, c: Ink0.dim),
                           ),
-                          trailing: const Icon(Icons.add_rounded, color: Color(0xFFFF6A3D)),
+                          trailing: Icon(Icons.add_rounded, color: accentNow),
                           onTap: () => Navigator.pop(c, x),
                         ),
                     ]),
@@ -224,7 +224,7 @@ Future<FoundStream?> findStreams(BuildContext context, Store s, String title, {F
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (!done.value)
                 Row(children: [
-                  const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFFFF6A3D))),
+                  SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: accentNow)),
                   const SizedBox(width: 12),
                   Expanded(child: Text(l.isEmpty ? phase.value : 'Click one to play it; more may come in.', style: ts(14, c: Ink0.dim))),
                 ])
@@ -249,7 +249,7 @@ Future<FoundStream?> findStreams(BuildContext context, Store s, String title, {F
                     : ListView(children: [
                         for (final (i, f) in l.indexed)
                           ListTile(
-                            leading: Icon(i == 0 ? Icons.play_circle_fill_rounded : Icons.play_circle_outline_rounded, color: const Color(0xFFFF6A3D)),
+                            leading: Icon(i == 0 ? Icons.play_circle_fill_rounded : Icons.play_circle_outline_rounded, color: accentNow),
                             title: Text(f.w!.label.isEmpty ? f.w!.addonName : f.w!.label, maxLines: 1, overflow: TextOverflow.ellipsis),
                             subtitle: Text([f.w!.addonName, ...f.w!.lines].join('  '), maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(12.5, c: Ink0.dim)),
                             onTap: () => Navigator.pop(c, f),

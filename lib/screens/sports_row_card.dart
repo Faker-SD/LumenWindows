@@ -9,7 +9,7 @@ import 'game_card.dart' show openGame, sportIcon;
 import 'sports_board_card.dart' show BoardCard;
 import 'sports_fold.dart' show leagueBadge;
 
-const _orange = Color(0xFFFF6A3D);
+Color get _orange => accentNow;
 
 /// The board's Card look is 'rows' (the owner, 2026-12-08): every scoreboard in the app, the game's page, the
 /// games beside it and Home's, then takes this card's look.

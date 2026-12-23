@@ -105,7 +105,7 @@ void tellTopRight(BuildContext context, String text, {VoidCallback? onOpen}) {
                       Container(
                         width: 28,
                         height: 28,
-                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFF6A3D)),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: accentNow),
                         child: Icon(going ? Icons.downloading_rounded : Icons.download_done_rounded, size: 17, color: Colors.white),
                       ),
                       const SizedBox(width: 10),

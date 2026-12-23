@@ -8,7 +8,7 @@ import 'game_card.dart' show sportIcon;
 import 'sports_fold.dart' show leagueBadge;
 import 'sports_row_card.dart' show rowLookCard;
 
-const _orange = Color(0xFFFF6A3D);
+Color get _orange => accentNow;
 
 /// A game as the TV's board shows it: each side in its colour fading across, the crest, the score; on the right
 /// the competition's badge and name, LIVE beside the minute and a bar. A race or a golf week: one line.

@@ -54,7 +54,7 @@ class SportsBoard extends StatefulWidget {
   State<SportsBoard> createState() => _SportsBoardState();
 }
 
-const _orange = Color(0xFFFF6A3D);
+Color get _orange => accentNow;
 
 class _SportsBoardState extends State<SportsBoard> {
   /// 0 My Sports, 1 All Events, 2 Tables.

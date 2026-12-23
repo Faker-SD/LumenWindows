@@ -17,7 +17,7 @@ import 'watch/watch_go.dart' show watchOpenTitle, watchPlay;
 // Home on a PC as on the phone (the owner, 2026-12-08): a smaller spotlight turning game, film, game, film; and
 // today's games as the phone's cards, both crests, the score and the minute, or the time.
 
-const _orange = Color(0xFFFF6A3D);
+Color get _orange => accentNow;
 const _red = Color(0xFFE5304A);
 const _tile = Color(0xFF15161C);
 
@@ -104,7 +104,7 @@ class _LumenSpotState extends State<LumenSpot> {
   Widget build(BuildContext context) {
     final slides = _slides;
     final top = MediaQuery.paddingOf(context).top;
-    if (slides.isEmpty) return SizedBox(height: 400 + top, child: const Center(child: CircularProgressIndicator(color: _orange)));
+    if (slides.isEmpty) return SizedBox(height: 400 + top, child: Center(child: CircularProgressIndicator(color: _orange)));
     if (_at >= slides.length) _at = 0;
     return Padding(
       padding: EdgeInsets.fromLTRB(28, 24 + top, 28, 0),
@@ -245,7 +245,7 @@ class _FilmSlide extends StatelessWidget {
           pic: _backdrop(t),
           words: [
             _pill([
-              TextSpan(text: t.type == 'series' ? 'SERIES' : 'MOVIE', style: const TextStyle(color: _orange)),
+              TextSpan(text: t.type == 'series' ? 'SERIES' : 'MOVIE', style: TextStyle(color: _orange)),
               if ((t.releaseInfo ?? '').isNotEmpty) TextSpan(text: '  •  ${t.releaseInfo}'),
             ], _orange),
             const SizedBox(height: 14),

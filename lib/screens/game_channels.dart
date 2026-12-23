@@ -41,8 +41,8 @@ class _GameChannelsState extends State<GameChannels> {
     child: Card0(
       onTap: onTap,
       radius: 18,
-      color: on ? const Color(0x2EFF6A3D) : Ink0.panel,
-      edge: on ? const Color(0xFFFF6A3D) : null,
+      color: on ? accentNow.withValues(alpha: 0.18) : Ink0.panel,
+      edge: on ? accentNow : null,
       pad: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -55,7 +55,7 @@ class _GameChannelsState extends State<GameChannels> {
     padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
     child: Row(
       children: [
-        Text(t, style: ts(12, w: FontWeight.w900, c: const Color(0xFFFF6A3D)).copyWith(letterSpacing: 1.4)),
+        Text(t, style: ts(12, w: FontWeight.w900, c: accentNow).copyWith(letterSpacing: 1.4)),
         const SizedBox(width: 8),
         Text('$n', style: ts(12, w: FontWeight.w700, c: Ink0.faint)),
       ],

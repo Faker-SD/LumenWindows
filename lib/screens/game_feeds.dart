@@ -130,7 +130,7 @@ class FeedRow extends StatelessWidget {
   final bool previewing;
   final VoidCallback onWatch;
   final VoidCallback onPreview;
-  static const _orange = Color(0xFFFF6A3D);
+  static Color get _orange => accentNow;
   @override
   Widget build(BuildContext context) {
     final (title, from) = feedTitle(f.title);
@@ -140,7 +140,7 @@ class FeedRow extends StatelessWidget {
       // (the owner, 2026-12-21); a press on the preview itself goes full screen too
       child: Card0(
         onTap: previewing ? onWatch : onPreview,
-        color: previewing ? const Color(0x24FF6A3D) : Ink0.panel,
+        color: previewing ? accentNow.withValues(alpha: 0.14) : Ink0.panel,
         pad: EdgeInsets.zero,
         child: Container(
           decoration: BoxDecoration(border: Border(left: BorderSide(color: previewing ? _orange : Colors.transparent, width: 4))),

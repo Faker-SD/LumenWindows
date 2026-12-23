@@ -31,7 +31,7 @@ class RailMenu extends StatefulWidget {
 }
 
 class _RailMenuState extends State<RailMenu> {
-  static const _on = Color(0xFFFF6A3D);
+  static Color get _on => accentNow;
   bool _open = false;
 
   @override
@@ -159,7 +159,7 @@ class _ItemState extends State<_Item> {
   bool _hover = false;
   @override
   Widget build(BuildContext context) {
-    const on = _RailMenuState._on;
+    final on = _RailMenuState._on;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       child: MouseRegion(
