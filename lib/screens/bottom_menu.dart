@@ -6,14 +6,16 @@ import 'package:go_router/go_router.dart';
 import '../core/data/look_data.dart' show bottomOrderPref, bottomHiddenPref;
 import '../core/store.dart';
 import '../ui/look.dart';
+import '../ui/place_icon.dart';
 
 /// The places on the bottom menu, as Lumen's phone has them (the owner's ask, 2026-12-02).
 const bottomPlaces = [
   // to start: Home, Sports, Movies, Live TV, Guide (the owner, 2026-12-21)
   ('/home', 'Home', Icons.home_outlined, Icons.home_rounded),
   ('/sports', 'Sports', Icons.sports_soccer_outlined, Icons.sports_soccer_rounded),
-  ('/watch', 'Movies', Icons.local_movies_outlined, Icons.local_movies_rounded),
-  ('/live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
+  // the phone's icons (the owner, 2026-12-22); Sports' drawn as every sport's balls (placeIcon)
+  ('/watch', 'Movies', Icons.theaters_outlined, Icons.theaters_rounded),
+  ('/live', 'Live TV', Icons.connected_tv_outlined, Icons.connected_tv_rounded),
   ('/guide', 'Guide', Icons.calendar_view_day_outlined, Icons.calendar_view_day_rounded),
 ];
 
@@ -178,7 +180,7 @@ class _TabState extends State<_Tab> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(widget.icon, size: 24, color: c),
+              placeIcon(widget.icon, size: 24, color: c),
               const SizedBox(height: 2),
               Text(widget.label, maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: ts(11.5, w: FontWeight.w700, c: c)),
             ],
@@ -217,7 +219,7 @@ class _RoundState extends State<_Round> {
             height: 60,
             child: ColoredBox(
               color: _hover ? const Color(0x1FFFFFFF) : Colors.transparent,
-              child: Icon(widget.icon, size: 26, color: widget.on ? BottomMenu._on : Colors.white),
+              child: placeIcon(widget.icon, size: 26, color: widget.on ? BottomMenu._on : Colors.white),
             ),
           ),
         ),

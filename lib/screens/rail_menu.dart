@@ -7,6 +7,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../core/data/profile_data.dart';
 import '../ui/look.dart';
+import '../ui/place_icon.dart';
 import '../core/data/look_data.dart';
 import 'bottom_menu.dart' show BottomMenu, bottomPlaces;
 import 'profiles.dart' show enterProfile;
@@ -47,7 +48,7 @@ class _RailMenuState extends State<RailMenu> {
     final extras = [
       ('/watch/search', 'Search', Icons.search_rounded, path.startsWith('/watch/search')),
       if (!widget.kids) ('/watch/library', 'Library', Icons.bookmark_rounded, path.startsWith('/watch/library')),
-      if (!widget.kids) ('/watch/downloads', 'Downloads', Icons.download_rounded, path.startsWith('/watch/downloads')),
+      if (!widget.kids) ('/watch/downloads', 'Downloads', Icons.download_for_offline_rounded, path.startsWith('/watch/downloads')),
     ].where((p) => !off.contains(p.$1)).toList();
     void menu(Offset at, String? p) => _railMenu(context, at, p, [for (final x in places) x.$1]);
     return MouseRegion(
@@ -173,13 +174,25 @@ class _ItemState extends State<_Item> {
             message: widget.open ? '' : widget.label,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 120),
-              height: 52,
+              height: widget.open ? 52 : 62,
               decoration: BoxDecoration(
                 color: widget.on && widget.open ? on.withValues(alpha: 0.16) : _hover ? const Color(0x14FFFFFF) : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: _hover ? on : Colors.transparent, width: 1.5),
               ),
-              child: Row(
+              // closed: the icon with its name small under it, as the phone's menu (the owner, 2026-12-22)
+              child: !widget.open
+                  ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Container(
+                        width: 40,
+                        height: 34,
+                        decoration: BoxDecoration(color: widget.on ? on : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+                        child: placeIcon(widget.icon, size: 23, color: Colors.white),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(widget.label, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: ts(10.5, w: widget.on ? FontWeight.w700 : FontWeight.w500, c: widget.on ? Colors.white : Ink0.dim)),
+                    ])
+                  : Row(
                 children: [
                   const SizedBox(width: 6.5),
                   // the place open: its icon on a filled orange square
@@ -187,7 +200,7 @@ class _ItemState extends State<_Item> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(color: widget.on ? on : Colors.transparent, borderRadius: BorderRadius.circular(12)),
-                    child: Icon(widget.icon, size: 25, color: Colors.white),
+                    child: placeIcon(widget.icon, size: 25, color: Colors.white),
                   ),
                   if (widget.open) ...[
                     const SizedBox(width: 7),
