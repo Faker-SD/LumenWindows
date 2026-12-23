@@ -19,7 +19,8 @@ Future<Map<String, String>> teamColors(String league) {
 Future<Map<String, String>> _read(String league) async {
   final l = leagueList.where((x) => x.name == league).firstOrNull;
   final out = <String, String>{};
-  if (l != null) {
+  // TheSportsDB's competitions have no ESPN team list
+  if (l != null && !l.path.startsWith('tsdb/')) {
     try {
       final r = await http.get(Uri.parse('$_feed/${l.path}/teams?limit=200')).timeout(const Duration(seconds: 12));
       if (r.statusCode == 200) {

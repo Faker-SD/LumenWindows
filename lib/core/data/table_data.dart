@@ -97,7 +97,8 @@ Future<List<TableGroup>?> leagueStandings(String league, String folder) {
   return _recordsGoing[league] ??= () async {
     try {
       final l = leagueList.where((x) => x.name == league).firstOrNull;
-      if (l == null) return null;
+      // no table for a competition ESPN does not carry (TheSportsDB's)
+      if (l == null || l.path.startsWith('tsdb/')) return null;
       final saved = await _Saved.open(folder, l.path);
       var standings = saved.standings;
       final fresh = await saved.file.exists() && DateTime.now().difference(await saved.file.lastModified()).inSeconds < _keepS;
@@ -163,7 +164,7 @@ class _Saved {
 Stream<List<TableGroup>?> _load(String league, String folder) async* {
   try {
     final l = leagueList.where((x) => x.name == league).firstOrNull;
-    if (l == null) {
+    if (l == null || l.path.startsWith('tsdb/')) {
       yield null;
       return;
     }

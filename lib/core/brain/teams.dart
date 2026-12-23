@@ -227,7 +227,7 @@ const _leagueFlags = {
   'Primeira Liga': 'por',
   'Scottish Premiership': 'sco',
   'Super Lig': 'tur',
-  'Saudi Pro League': 'ksa',
+  'Saudi Pro League': 'ksa', 'Saudi Super Cup': 'ksa',
   'Copa Argentina': 'arg',
   'Copa de la Liga': 'arg',
   'Argentine Primera': 'arg',
@@ -447,7 +447,7 @@ const extraLeagues = [
   League('soccer/ned.cup', 'KNVB Beker', 'Soccer'),
   League('soccer/sco.tennents', 'Scottish Cup', 'Soccer'),
   League('soccer/sco.cis', 'Scottish League Cup', 'Soccer'),
-  League('soccer/ksa.kings.cup', 'King\'s Cup', 'Soccer'),
+  League('soccer/ksa.kings.cup', 'King\'s Cup', 'Soccer'), League('tsdb/5650', 'Saudi Super Cup', 'Soccer'), // not on ESPN: TheSportsDB's (2026-12-23)
   League('soccer/por.taca.portugal', 'Taça de Portugal', 'Soccer'),
   League('soccer/caf.nations_qual', 'AFCON Qualifying', 'Soccer'),
   League('soccer/concacaf.w.gold', 'W Gold Cup', 'Soccer'),

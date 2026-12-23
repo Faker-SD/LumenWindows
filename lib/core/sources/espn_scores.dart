@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
+import 'tsdb_scores.dart';
+
 // Each address gets this long before the other is tried.
 const _wait = Duration(seconds: 8);
 
@@ -23,6 +25,8 @@ bool get espnResting => _restUntil != null && DateTime.now().isBefore(_restUntil
 /// first fails or is slow. Gives back a refusal (a 403, say) when both
 /// refuse, and throws when neither answers.
 Future<http.Response> espnScoreboard(String path, String sport, String day) async {
+  // a competition ESPN does not carry comes from TheSportsDB, in ESPN's shape (the owner, 2026-12-23)
+  if (isTsdb(path)) return tsdbScoreboard(path, day);
   // A new word every 20 seconds, so a cache between Vesper and ESPN (a VPN's,
   // or the site's own) cannot hand back a reply that is minutes old.
   final fresh = DateTime.now().millisecondsSinceEpoch ~/ 20000;
