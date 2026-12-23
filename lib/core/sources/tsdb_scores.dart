@@ -29,6 +29,13 @@ Map<String, Object?> tsdbAsEspn(String body) {
   return {'events': [for (final e in list) ?_event(e)]};
 }
 
+/// Three letters for a side, as a scoreboard shows them: "Al-Nassr" is NAS, "Al Ahli" AHL.
+String _short(String name) {
+  final words = name.replaceAll(RegExp(r'^(Al|FC|CF|SC|AC)[\s\-]+', caseSensitive: false), '').split(RegExp(r'[\s\-]+')).where((w) => w.isNotEmpty).toList();
+  final w = words.isEmpty ? name : words.first;
+  return (w.length >= 3 ? w.substring(0, 3) : w).toUpperCase();
+}
+
 Map<String, Object?>? _event(Map e) {
   final home = '${e['strHomeTeam'] ?? ''}', away = '${e['strAwayTeam'] ?? ''}';
   final ts = '${e['strTimestamp'] ?? ''}';
@@ -40,16 +47,22 @@ Map<String, Object?>? _event(Map e) {
   final off = RegExp('POSTPONED|CANCEL|ABANDON').hasMatch(up);
   final over = const {'FT', 'AET', 'PEN', 'AP', 'MATCH FINISHED', 'FINISHED'}.contains(up);
   final before = !off && !over && (up.isEmpty || up == 'NS' || up == 'NOT STARTED' || up == 'TBD');
-  final state = off ? 'post' : over ? 'post' : before ? 'pre' : 'in';
+  // the free feed can stop at the second half: three hours after the start it's over, not on (the owner, 2026-12-23:
+  // the Super Cup final stayed live long after it ended)
+  final start = DateTime.tryParse(date);
+  final stale = start != null && DateTime.now().toUtc().difference(start) > const Duration(hours: 3);
+  final ended = over || (stale && !off && (!before || (hs.isNotEmpty && as.isNotEmpty)));
+  final state = off ? 'post' : ended ? 'post' : before ? 'pre' : 'in';
   final minute = '${e['strProgress'] ?? ''}'.trim();
-  final detail = off ? 'Postponed' : over ? (up == 'PEN' || up == 'AP' ? 'FT (Pens)' : up == 'AET' ? 'AET' : 'FT') : before ? '' : (int.tryParse(minute) != null ? "$minute'" : st);
+  final detail = off ? 'Postponed' : ended ? (up == 'PEN' || up == 'AP' ? 'FT (Pens)' : up == 'AET' ? 'AET' : 'FT') : before ? '' : (int.tryParse(minute) != null ? "$minute'" : st);
   final h = int.tryParse(hs), a = int.tryParse(as);
   Map<String, Object?> side(String where, int order, String name, String score, String? badge, bool won) => {
         'homeAway': where,
         'order': order,
         if (!before && score.isNotEmpty) 'score': score,
         'winner': won,
-        'team': {'displayName': name, 'logo': badge},
+        // its short name and an id, as ESPN gives: the cards and the scores read them
+        'team': {'id': 'tsdb:$name', 'displayName': name, 'shortDisplayName': name, 'name': name, 'abbreviation': _short(name), 'logo': badge},
       };
   final c = {
     'id': '${e['idEvent']}',
@@ -58,8 +71,8 @@ Map<String, Object?>? _event(Map e) {
       'type': {'state': state, 'name': off ? 'STATUS_POSTPONED' : '', 'shortDetail': detail},
     },
     'competitors': [
-      side('home', 1, home, hs, e['strHomeTeamBadge'] as String?, over && h != null && a != null && h > a),
-      side('away', 2, away, as, e['strAwayTeamBadge'] as String?, over && h != null && a != null && a > h),
+      side('home', 1, home, hs, e['strHomeTeamBadge'] as String?, ended && h != null && a != null && h > a),
+      side('away', 2, away, as, e['strAwayTeamBadge'] as String?, ended && h != null && a != null && a > h),
     ],
   };
   return {'id': '${e['idEvent']}', 'name': '${e['strEvent'] ?? '$home vs $away'}', 'date': date, 'competitions': [c]};

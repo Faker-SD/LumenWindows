@@ -5,29 +5,33 @@ import 'package:vesper/core/brain/scoreboard.dart';
 import 'package:vesper/core/brain/teams.dart';
 import 'package:vesper/core/sources/tsdb_scores.dart';
 
+// an hour ago, as the feed writes it: on now unless it says it ended
+final _start = DateTime.now().toUtc().subtract(const Duration(hours: 1));
+final _hourAgo = _start.toIso8601String().substring(0, 19);
+
 void main() {
   const l = League('tsdb/5650', 'Saudi Super Cup', 'Soccer');
   String day(List<Map<String, Object?>> ev) => jsonEncode({'events': ev});
-  Map<String, Object?> ev(String status, {String? hs, String? as, String? progress}) => {
+  Map<String, Object?> ev(String status, {String? hs, String? as, String? progress, String? when}) => {
         'idEvent': '2657267',
         'strEvent': 'Al-Ahli vs Al-Nassr',
         'strHomeTeam': 'Al-Ahli',
         'strAwayTeam': 'Al-Nassr',
-        'strTimestamp': '2026-12-23T16:00:00',
+        'strTimestamp': when ?? _hourAgo,
         'strStatus': status,
         'intHomeScore': hs,
         'intAwayScore': as,
         'strProgress': progress,
         'strHomeTeamBadge': 'https://r2.thesportsdb.com/a.png',
       };
-  final at = DateTime.utc(2026, 12, 23, 17).millisecondsSinceEpoch ~/ 1000;
+  final at = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
   test('a game on, its score and minute, read as ESPN\'s', () {
     final rows = parseScoreboard(l, jsonEncode(tsdbAsEspn(day([ev('2H', hs: '1', as: '1', progress: '67')]))), at);
     expect(rows, hasLength(1));
     final r = rows.first;
     expect([r['home'], r['away'], r['home_score'], r['away_score'], r['state'], r['clock'], r['league']], ['Al-Ahli', 'Al-Nassr', '1', '1', 'in', "67'", 'Saudi Super Cup']);
-    expect(r['start_at'], DateTime.utc(2026, 12, 23, 16).millisecondsSinceEpoch ~/ 1000);
+    expect(r['start_at'], DateTime.parse('${_hourAgo}Z').millisecondsSinceEpoch ~/ 1000);
     expect(r['home_logo'], 'https://r2.thesportsdb.com/a.png');
   });
 
@@ -42,5 +46,11 @@ void main() {
     expect(tsdbAsEspn('{"events":null}'), {'events': []});
     expect(isTsdb('tsdb/5650'), isTrue);
     expect(isTsdb('soccer/ksa.1'), isFalse);
+  });
+
+  test('a game the free feed left at the second half is over three hours after it began', () {
+    final long = DateTime.now().toUtc().subtract(const Duration(hours: 4)).toIso8601String().substring(0, 19);
+    final r = parseScoreboard(l, jsonEncode(tsdbAsEspn(day([ev('2H', hs: '2', as: '1', when: long)]))), at).first;
+    expect([r['state'], r['clock'], r['winner'], r['home_short']], ['post', 'FT', 'home', 'AHL']);
   });
 }
