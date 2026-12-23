@@ -40,6 +40,10 @@ const menuOrderPref = 'ui.menu_order';
 /// (the owner's call, 2026-11-06).
 const providerVodPref = 'ui.provider_vod';
 const providerVodPaths = {'/movies', '/series'};
+
+/// Settings → Appearance: add-ons off for films, to see Lumen with the TV source's own movies and series only
+/// (the owner, 2026-12-23): Movies & Shows leaves the menu, the source's Movies and Series come in.
+const moviesAddonsOffPref = 'ui.movies_addons_off';
 const cleanNamesPref = 'ui.clean_names';
 const groupVariantsPref = 'ui.group_variants';
 const netAgentPref = 'net.agent';
@@ -153,7 +157,9 @@ extension LookData on Store {
   Set<String> get menuHidden => (pref(menuHiddenPref) ?? '').split(',').where((s) => s.isNotEmpty).toSet();
   List<String> get menuOrder => (pref(menuOrderPref) ?? '').split(',').where((s) => s.isNotEmpty).toList();
 
-  bool get showProviderVod => pref(providerVodPref) == '1';
+  bool get moviesAddonsOff => pref(moviesAddonsOffPref) == '1';
+
+  bool get showProviderVod => pref(providerVodPref) == '1' || moviesAddonsOff;
 
   /// Places the person hid themselves, leaving out Movies and Series while
   /// those are off, since showing them again goes through their own setting.
@@ -161,7 +167,7 @@ extension LookData on Store {
 
   /// Everything left out of the menu: the person's hidden places, and Movies
   /// and Series while those are off.
-  Set<String> get menuLeftOut => showProviderVod ? menuHidden : {...menuHidden, ...providerVodPaths};
+  Set<String> get menuLeftOut => {...showProviderVod ? menuHidden : {...menuHidden, ...providerVodPaths}, if (moviesAddonsOff) '/watch'};
 
   void setMenuShown(String path, bool shown) {
     final h = menuHidden;

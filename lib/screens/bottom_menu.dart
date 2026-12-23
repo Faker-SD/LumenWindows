@@ -3,7 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/data/look_data.dart' show bottomOrderPref, bottomHiddenPref;
+import '../core/data/look_data.dart' show LookData, bottomOrderPref, bottomHiddenPref;
 import '../core/store.dart';
 import '../ui/look.dart';
 import '../ui/place_icon.dart';
@@ -37,7 +37,7 @@ class BottomMenu extends StatelessWidget {
   /// The places in the owner's order, hidden ones left out.
   static List<(String, String, IconData, IconData)> placesOf(Store s, {bool kids = false}) {
     final order = _list(s, bottomOrderPref), hidden = _list(s, bottomHiddenPref).toSet();
-    final all = [for (final p in bottomPlaces) if (!kids || p.$1 != '/watch') p];
+    final all = [for (final p in bottomPlaces) if (!(kids || s.moviesAddonsOff) || p.$1 != '/watch') p];
     all.sort((a, b) {
       final x = order.indexOf(a.$1), y = order.indexOf(b.$1);
       return (x < 0 ? 99 + bottomPlaces.indexOf(a) : x).compareTo(y < 0 ? 99 + bottomPlaces.indexOf(b) : y);
