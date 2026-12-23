@@ -15,8 +15,8 @@ Color get _gold => accentNow;
 /// stream's own.
 final addonSubtitleTitles = <String>{};
 
-/// The title's backdrop, darkened, with its logo and a word on what is
-/// happening, as Nuvio shows while a film opens.
+/// The title's backdrop with its logo, what it is, and a loading bar, a little under the middle of the screen
+/// (the owner, 2026-12-22: as another app shows a film opening, but in the middle and lower, and clearer).
 class LoadingBackdrop extends StatelessWidget {
   const LoadingBackdrop({super.key, required this.item, required this.label});
   final AddonItem item;
@@ -24,21 +24,51 @@ class LoadingBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = Text(item.name, textAlign: TextAlign.center, style: ts(44, w: FontWeight.w800));
+    final facts = [
+      if (item.year != null && item.year!.isNotEmpty) item.year!,
+      if (item.genres.isNotEmpty) item.genres.take(2).join(' · '),
+      if (item.runtime != null && item.runtime!.isNotEmpty) item.runtime!,
+    ];
     return Stack(
       fit: StackFit.expand,
       children: [
         const ColoredBox(color: Colors.black),
         Art(item.background ?? item.poster, cache: 1920, fallback: const SizedBox()),
-        const ColoredBox(color: Color(0x99000000)),
-        Center(
+        // darker toward the foot, where the logo and the bar sit
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66000000), Color(0x8C000000), Color(0xE6000000)], stops: [0, .45, 1]),
+          ),
+        ),
+        Align(
+          alignment: const Alignment(0, 0.5),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(width: 560, height: 150, child: item.logo == null ? Center(child: name) : Art(item.logo, cache: 900, fit: BoxFit.contain, fallback: Center(child: name))),
-              const SizedBox(height: 34),
-              Text(label, style: ts(16, w: FontWeight.w600, c: Ink0.text)),
-              const SizedBox(height: 14),
-              SizedBox(width: 160, child: LinearProgressIndicator(minHeight: 3, color: _gold, backgroundColor: Colors.white24)),
+              SizedBox(width: 520, height: 140, child: item.logo == null ? Center(child: name) : Art(item.logo, cache: 900, fit: BoxFit.contain, fallback: Center(child: name))),
+              if (facts.isNotEmpty || (item.rating != null && item.rating!.isNotEmpty)) ...[
+                const SizedBox(height: 16),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (item.rating != null && item.rating!.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(color: const Color(0xFFF5C518), borderRadius: BorderRadius.circular(4)),
+                      child: Text('IMDb', style: ts(12, w: FontWeight.w900, c: Colors.black)),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(item.rating!, style: ts(15, w: FontWeight.w700)),
+                    if (facts.isNotEmpty) const SizedBox(width: 14),
+                  ],
+                  Text(facts.join('  ·  '), style: ts(15, w: FontWeight.w500, c: Ink0.dim)),
+                ]),
+              ],
+              const SizedBox(height: 30),
+              SizedBox(
+                width: 300,
+                child: ClipRRect(borderRadius: BorderRadius.circular(3), child: LinearProgressIndicator(minHeight: 5, color: _gold, backgroundColor: Colors.white24)),
+              ),
+              const SizedBox(height: 12),
+              Text(label, style: ts(15, w: FontWeight.w600, c: Ink0.text)),
             ],
           ),
         ),

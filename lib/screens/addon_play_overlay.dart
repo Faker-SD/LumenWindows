@@ -19,6 +19,7 @@ import '../ui/look.dart';
 import 'addon_player_sheets.dart' show addonSubtitleTitles, languageName;
 import 'addon_multi_keys.dart' show MultiStart, openAddonMulti, liveKind;
 import 'addon_streams_board.dart';
+part 'addon_play_clip.dart'; // a source that's only a clip gives way
 
 /// Over Vesper's own player while a film or episode from the addons plays.
 /// It never takes the pointer from the player except on its own keys:
@@ -219,8 +220,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
     _switchTo(st, picked: false);
   }
 
-  int _autoTries = 0;
-  bool _picked = false;
+  int _autoTries = 0; bool _picked = false;
 
   Future<void> _addSubtitles() async {
     final mpv = widget.engine.player.mpv;
@@ -250,7 +250,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
     _firstPos ??= pos;
     if (!_began && (pos - _firstPos!).abs() > const Duration(milliseconds: 500)) {
       _began = true;
-      unawaited(_checkColors());
+      unawaited(_checkColors()); _checkLength();
       _autoTries = 0;
       _picked = false;
     }

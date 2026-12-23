@@ -48,9 +48,14 @@ class WatchLoadingLayer extends StatelessWidget {
               // The picture eases in rather than popping over the black.
               frameBuilder: (_, child, frame, sync) => AnimatedOpacity(opacity: sync || frame != null ? 1 : 0, duration: motion(context, const Duration(milliseconds: 300)), child: child),
             ),
-          // Dark enough that the logo and the line read on any picture.
-          const ColoredBox(color: Color(0xA6000000)),
-          Center(
+          // Darker toward the foot, where the logo and the bar sit (the owner, 2026-12-22: in the middle, lower).
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66000000), Color(0x8C000000), Color(0xE6000000)], stops: [0, .45, 1]),
+            ),
+          ),
+          Align(
+            alignment: const Alignment(0, 0.5),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 48),
               child: Column(
@@ -79,8 +84,15 @@ class WatchLoadingLayer extends StatelessWidget {
                       ),
                     ),
                   Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: Text(status, style: wt(14, c: W0.text3)),
+                    padding: const EdgeInsets.only(top: 28),
+                    child: SizedBox(
+                      width: 300,
+                      child: ClipRRect(borderRadius: BorderRadius.circular(3), child: LinearProgressIndicator(minHeight: 5, color: accentNow, backgroundColor: Colors.white24)),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(status, style: wt(15, w: FontWeight.w600, c: W0.text2)),
                   ),
                 ],
               ),

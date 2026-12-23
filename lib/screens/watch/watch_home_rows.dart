@@ -166,7 +166,7 @@ class _WatchRowViewState extends State<WatchRowView> {
             arrowsAt: _lift + size.height / 2,
             builder: (c) {
               _scroll = c;
-              return ListView.separated(
+              final list = ListView.separated(
                 controller: c,
                 scrollDirection: Axis.horizontal,
                 clipBehavior: tvClip,
@@ -175,6 +175,9 @@ class _WatchRowViewState extends State<WatchRowView> {
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (_, i) => WatchPoster(widget.items[i], size: size, wide: wide, named: names, node: i == 0 ? widget.firstNode : null, onTap: () => widget.onOpen(widget.items[i]), onFocus: widget.onFocusItem),
               );
+              // a poster scrolled past the row's start goes under a black edge there, not half-shown beside the menu
+              // (the owner, 2026-12-22); a TV's rows keep their own way
+              return isTv ? list : ClipRect(clipper: _FromEdge(widget.side - 6), child: list);
             },
           ),
         ),
@@ -340,4 +343,14 @@ class WatchPoster extends StatelessWidget {
     if (host != null) out = MouseRegion(onEnter: (_) => host.near(m, context, true), onExit: (_) => host.near(m, context, false), child: out);
     return Semantics(label: m.name, button: true, excludeSemantics: true, child: out);
   }
+}
+
+/// Everything right of [left], and over and under the row, so a poster's hover can still rise.
+class _FromEdge extends CustomClipper<Rect> {
+  const _FromEdge(this.left);
+  final double left;
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(left.clamp(0, size.width), -200, size.width + 200, size.height + 200);
+  @override
+  bool shouldReclip(_FromEdge old) => old.left != left;
 }
