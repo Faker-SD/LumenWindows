@@ -25,8 +25,9 @@ Widget gameTvLayout({
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      // no Back key (the owner, 2026-12-21): the games start where the preview does; Esc, the mouse's back
-      // button or Sports at the side go back
+      // a small Back over the games at the top (the owner, 2026-12-22: here, inside the game); Esc and the
+      // mouse's back button go back too
+      const Align(alignment: Alignment.centerLeft, child: GameBack()),
       SizedBox(height: 92, child: _Strip(strip, hideScores)),
       const SizedBox(height: 12),
       Expanded(

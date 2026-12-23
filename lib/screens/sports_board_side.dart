@@ -5,7 +5,6 @@ import '../core/data/sports_data.dart';
 import '../core/db.dart';
 import '../ui/look.dart';
 import 'game_card.dart' show openGame;
-import 'game_layout.dart' show GameBack;
 import 'game_preview.dart';
 import 'match_table.dart';
 import 'highlights.dart' show HighlightsCard, offersHighlights;
@@ -70,11 +69,8 @@ class _BoardSideState extends State<BoardSide> {
     final nets = '${g['networks'] ?? ''}';
     final f = _feeds;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(4, 20, 28, 40),
+      padding: const EdgeInsets.fromLTRB(4, 54, 28, 40),
       children: [
-        // a small Back over the game picked (the owner, 2026-12-22)
-        const Align(alignment: Alignment.centerLeft, child: GameBack(home: '/home')),
-        const SizedBox(height: 4),
         if (_previewing && f != null && _at < f.length) ...[
           AspectRatio(
             aspectRatio: 16 / 9,

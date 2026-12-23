@@ -324,7 +324,7 @@ class _GameScreenState extends State<GameScreen> {
     // previews (the owner's ask, 2026-11-10).
     final shelf = g['state'] != 'post';
     final shown = _released ? null : _shown(s, g, feeds);
-    final board = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [const Align(alignment: Alignment.centerLeft, child: GameBack()), GameBoard(g, hide: hide, onReveal: () => setState(() => _reveal = true))]);
+    final bare = GameBoard(g, hide: hide, onReveal: () => setState(() => _reveal = true)); final board = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [const Align(alignment: Alignment.centerLeft, child: GameBack()), bare]);
     // no Back key (the owner, 2026-12-21): Esc, a remote's Back or the mouse's back button go back
     return _backs(LayoutBuilder(
       builder: (_, box) {
@@ -454,7 +454,7 @@ class _GameScreenState extends State<GameScreen> {
           final next = leftW >= 860;
           final w = next ? (leftW * 0.6 < leftW - 460 ? leftW * 0.6 : leftW - 460) : leftW;
           final pic = shelf ? picture(w) : SizedBox(width: w, height: w * 9 / 16, child: clips ? HighlightsCard(g) : DecoratedBox(decoration: ShapeDecoration(color: Ink0.panel, shape: squircle(22))));
-          return gameTvLayout(hideScores: s.hideScores, strip: spoils ? [...others, ...elsewhere] : stripGames(s, g), picture: pic, beside: next, board: hide ? board : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [const Align(alignment: Alignment.centerLeft, child: GameBack()), GameFacts(g, key: ValueKey('f${widget.id}'))]), centre: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [TvStart(child: MatchCentre(g, key: ValueKey(widget.id), hide: hide, hideOthers: s.hideScores, momentumAside: true, inLeaders: soccerGame(g) || spoils ? null : NextGames(g, key: ValueKey('n${widget.id}'), top: false))), if (g['kind'] == 'team') ...[if (!spoils && soccerGame(g)) NextGames(g, key: ValueKey('n${widget.id}'))] else gameStripRow(comingTitle, coming, hideScores: s.hideScores)]), feeds: _channelsPart(s, g, shelf ? feeds : _load(s, g), shown), scroll: _scroll);
+          return gameTvLayout(hideScores: s.hideScores, strip: spoils ? [...others, ...elsewhere] : stripGames(s, g), picture: pic, beside: next, board: hide ? bare : GameFacts(g, key: ValueKey('f${widget.id}')), centre: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [TvStart(child: MatchCentre(g, key: ValueKey(widget.id), hide: hide, hideOthers: s.hideScores, momentumAside: true, inLeaders: soccerGame(g) || spoils ? null : NextGames(g, key: ValueKey('n${widget.id}'), top: false))), if (g['kind'] == 'team') ...[if (!spoils && soccerGame(g)) NextGames(g, key: ValueKey('n${widget.id}'))] else gameStripRow(comingTitle, coming, hideScores: s.hideScores)]), feeds: _channelsPart(s, g, shelf ? feeds : _load(s, g), shown), scroll: _scroll);
         }
         // A scroll view of one column, not a list: a list lets go of rows that
         // scroll out of sight, which would stop the preview and cut its sound.
