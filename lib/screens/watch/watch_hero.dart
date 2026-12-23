@@ -162,7 +162,7 @@ class WatchBackdrop extends StatelessWidget {
     final url = watchBigArt(m?.background, px) ?? webArt(m?.poster);
     final art = url == null
         ? const SizedBox.expand(key: ValueKey('none'))
-        : NetImage(url, key: ValueKey(url), fit: BoxFit.cover, cacheWidth: math.min(px, 3840).round(), failed: const SizedBox.expand());
+        : NetImage(url, key: ValueKey(url), fit: BoxFit.cover, alignment: tv ? Alignment.center : Alignment.topCenter, cacheWidth: math.min(px, 3840).round(), failed: const SizedBox.expand());
     return Stack(
       fit: StackFit.expand,
       children: [

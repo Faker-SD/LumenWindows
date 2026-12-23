@@ -241,7 +241,7 @@ void warmNetImage(BuildContext context, String url, {int? cacheWidth}) {
 /// over http; anything else that fails shows [failed], and the address rests a
 /// while before it is asked for again.
 class NetImage extends StatefulWidget {
-  const NetImage(this.url, {super.key, required this.failed, this.retrying, this.fit = BoxFit.cover, this.width, this.height, this.cacheWidth, this.frameBuilder, this.still = false});
+  const NetImage(this.url, {super.key, required this.failed, this.retrying, this.fit = BoxFit.cover, this.width, this.height, this.cacheWidth, this.frameBuilder, this.still = false, this.alignment = Alignment.center});
   final String url;
 
   /// An animation shown as its first picture, standing still.
@@ -253,6 +253,9 @@ class NetImage extends StatefulWidget {
   /// and only takes a stand-in once every try is spent.
   final Widget? retrying;
   final BoxFit fit;
+
+  /// Which part shows when [fit] crops: the top for a banner, so heads aren't cut off.
+  final Alignment alignment;
   final double? width;
   final double? height;
   final int? cacheWidth;
@@ -373,6 +376,7 @@ class _NetImageState extends State<NetImage> {
       // A new key on each try, so the image is asked for afresh.
       key: ValueKey(_tries),
       fit: widget.fit,
+      alignment: widget.alignment,
       width: widget.width,
       height: widget.height,
       gaplessPlayback: true,

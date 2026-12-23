@@ -56,9 +56,12 @@ MetaPreview watchPreviewOf(WatchProgress w) => MetaPreview(id: w.id, type: w.typ
 /// card opens the streams for that film or episode; right-click, a long press
 /// or the remote's menu key takes it off the row.
 class WatchContinueRow extends StatelessWidget {
-  const WatchContinueRow({super.key, required this.items, required this.side, this.firstNode, this.onFocusItem});
+  const WatchContinueRow({super.key, required this.items, required this.side, this.firstNode, this.onFocusItem, this.wide = false});
   final List<WatchProgress> items;
   final double side;
+
+  /// Wide whatever Movies' look says: Home's row (the owner, 2026-12-22: wide on Home, posters in Movies).
+  final bool wide;
 
   /// Given to the first card, so a TV can start there.
   final FocusNode? firstNode;
@@ -66,7 +69,7 @@ class WatchContinueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final posters = context.store.watchPref(watchContinueStylePref) == 'poster';
+    final posters = !wide && context.store.watchPref(watchContinueStylePref) == 'poster';
     final size = _cardSize(context, posters);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

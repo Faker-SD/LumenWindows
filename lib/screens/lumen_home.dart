@@ -162,7 +162,7 @@ class _LumenHomeState extends State<LumenHome> {
         if (off.contains(k)) continue;
         switch (k) {
           case 'continue' when going.isNotEmpty && s.continueShown:
-            parts.add(Padding(padding: const EdgeInsets.only(top: 26), child: WatchContinueRow(items: going, side: Shelf.gutter)));
+            parts.add(Padding(padding: const EdgeInsets.only(top: 26), child: WatchContinueRow(items: going, side: Shelf.gutter, wide: true)));
           case 'mylist' when saved.isNotEmpty:
             parts.add(_myList(name(k, 'My list'), saved));
           case 'games' || 'live' || 'teams' || 'sports_today' || 'sports!' when games.isNotEmpty && !gamesDone:
@@ -209,7 +209,7 @@ class _LumenHomeState extends State<LumenHome> {
         padding: const EdgeInsets.only(bottom: 120),
         children: [
           LumenSpot(films: slides, games: games),
-          if (going.isNotEmpty && s.continueShown) Padding(padding: const EdgeInsets.only(top: 26), child: WatchContinueRow(items: going, side: Shelf.gutter)),
+          if (going.isNotEmpty && s.continueShown) Padding(padding: const EdgeInsets.only(top: 26), child: WatchContinueRow(items: going, side: Shelf.gutter, wide: true)),
           // to start: Continue watching, the games (on now, else today's results), a films row, then the rest (the owner, 2026-12-21)
           if (games.isNotEmpty) ...[
             _heading(games.any((g) => g['state'] == 'in') ? 'Live now' : games.every((g) => g['state'] == 'post') ? 'Today\'s results' : 'Today\'s games', more: () => context.go('/sports')),
