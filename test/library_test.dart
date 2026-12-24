@@ -779,6 +779,8 @@ http://x/series/3.mp4
       _add(s, 'c', 'Dune (2021) 1080p', added: 1);
       _add(s, 'd', 'Heat (1995)', added: 0);
       _settle(s);
+      // the source's categories, off until turned on (the owner, 2026-12-23)
+      s.setPref('ui.media_cats', '1');
       await t.pumpWidget(StoreScope(store: s, child: MaterialApp(theme: buildTheme(Color(accents[defaultAccent]!)), home: const Scaffold(body: MediaScreen(kind: 'movie')))));
       await t.pump();
       expect(find.text('3 versions'), findsOneWidget);

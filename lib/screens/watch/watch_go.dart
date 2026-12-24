@@ -10,6 +10,7 @@ import '../../core/addons/stremio.dart';
 import '../../core/addons/watch_rows.dart';
 import '../../core/addons/watch_streams.dart';
 import '../../core/data/addon_data.dart';
+import '../../core/data/look_data.dart' show LookData;
 import '../../core/data/watch_download_data.dart' show WatchDownloadData;
 import '../../core/data/watch_progress_data.dart';
 import '../../core/log.dart';
@@ -172,6 +173,8 @@ class _WatchGoPageState extends State<WatchGoPage> {
       final ready = [for (final x in own.streams) if (x.playable) x];
       return ready.isEmpty ? null : bestStream(rankStreams(prefs: _prefs, ready), prefs: _prefs) ?? ready.first;
     }
+    // add-ons off: the TV source's copy in the language kept, as they come (the owner, 2026-12-23: English plays)
+    if (_s.moviesAddonsOff) return firstAddonStream(_groups);
     final mode = watchAutoplay(_s);
     if (mode == 'last') {
       if (_pick?.find(_ranked) case final s?) return s;
@@ -193,7 +196,7 @@ class _WatchGoPageState extends State<WatchGoPage> {
     vlog.info('player', 'Streams found in ${_took.elapsedMilliseconds} ms (${_ranked.length} ready)');
     // a film or an episode (not a game's event, not the source he picked last time): the next two best are asked at
     // the same time, and one whose server answers first goes when the best is slow to (source_race.dart)
-    if (chosen != null && widget.from == null && watchAutoplay(_s) != 'last' && _ranked.length > 1) {
+    if (chosen != null && widget.from == null && watchAutoplay(_s) != 'last' && !_s.moviesAddonsOff && _ranked.length > 1) {
       final race = Stopwatch()..start();
       unawaited(raceStreams(chosen, [for (final x in _ranked) if (x.url != chosen.url) x]).then((s) {
         vlog.info('player', 'The sources answered in ${race.elapsedMilliseconds} ms; ${identical(s, chosen) ? 'the best one' : 'a quicker one'} plays');

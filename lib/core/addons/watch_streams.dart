@@ -3,12 +3,15 @@ import 'dart:convert';
 import 'dart:isolate';
 
 import '../data/addon_data.dart';
+import '../data/iptv_copies.dart';
+import '../data/look_data.dart';
 import '../db.dart';
 import '../sources/failure.dart';
 import '../store.dart';
 import 'addon_client.dart';
 import 'stream_trim.dart';
 import 'streams.dart';
+import 'watch_rows.dart';
 
 /// One addon's answer to "how can I watch this".
 class StreamGroup {
@@ -153,6 +156,19 @@ extension WatchStreams on Store {
     // Vesper's own filters, Settings, Playback, cut each addon's answer here.
     final trim = StreamTrim.read(watchPref);
     void onGroups(List<StreamGroup> g) => heard(trim.cutGroups(g));
+    // add-ons off: Lumen's catalog plays from the TV source, its own copies only (the owner, 2026-12-23)
+    if (moviesAddonsOff) {
+      heard([const StreamGroup(addonId: iptvCopiesId, addonName: iptvCopiesName, loading: true)]);
+      final meta = await loadMeta(type, id.split(':').first);
+      var g = meta == null || meta.name.isEmpty
+          ? const StreamGroup(addonId: iptvCopiesId, addonName: iptvCopiesName, problem: notInIptv)
+          : await iptvStreams(type, id, meta.name);
+      if (g.streams.isEmpty && g.problem == null) {
+        g = StreamGroup(addonId: iptvCopiesId, addonName: iptvCopiesName, problem: type == 'series' && iptvCopiesOf('series', meta!.name).isNotEmpty ? episodeNotInIptv : notInIptv);
+      }
+      if (!closed) heard([g]);
+      return;
+    }
     final groups = <StreamGroup>[];
     final waits = <Future<void>>[];
     for (final (i, a) in _askers(type, id).indexed) {

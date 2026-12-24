@@ -35,7 +35,13 @@ class _MediaScreenState extends State<MediaScreen> {
   final _scroll = ScrollController();
   final _find = TextEditingController();
   String _q = '';
-  bool _list = false;
+  /// Grid, List, or Rows: a row of posters for each of the source's categories (the owner, 2026-12-23: the phone's third).
+  String _view = 'grid';
+  bool get _list => _view == 'list';
+
+  /// What each category's row shows in Rows, read once for the catalog as it is.
+  final _rowsOf = <int, List<Row0>>{};
+  String? _rowsRead;
 
   /// Choosing several (the checklist key): their ids.
   Set<String>? _picked;
@@ -54,7 +60,7 @@ class _MediaScreenState extends State<MediaScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _list = context.storeOnce.pref('ui.media_view') == 'list';
+    _view = switch (context.storeOnce.pref('ui.media_view')) { 'list' => 'list', 'rows' => 'rows', _ => 'grid' };
   }
 
   // The list grows as it scrolls, so sorting by title reaches past the first page.
@@ -103,9 +109,61 @@ class _MediaScreenState extends State<MediaScreen> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  void _setList(bool v) {
-    setState(() => _list = v);
-    context.storeOnce.setPref('ui.media_view', v ? 'list' : 'grid');
+  void _setView(String v) {
+    setState(() => _view = v);
+    context.storeOnce.setPref('ui.media_view', v);
+  }
+
+  /// The source's categories as pills: off until turned on (the owner, 2026-12-23: all the films first).
+  // On the TV build they stay on: the remote reaches the keys above through them.
+  bool get _catsOn => (context.storeOnce.pref('ui.media_cats') ?? (isTv ? '1' : '0')) == '1';
+
+  Widget _catRows(List<Row0> cats, String sort) {
+    final s = context.storeOnce;
+    final mark = '$_kind|$sort|${s.shelfStamp()}';
+    if (mark != _rowsRead) {
+      _rowsRead = mark;
+      _rowsOf.clear();
+    }
+    return ListView.builder(
+      controller: _scroll,
+      clipBehavior: tvClip,
+      padding: tvListPad,
+      itemCount: cats.length,
+      itemBuilder: (_, i) {
+        final c = cats[i];
+        final id = c['id'] as int;
+        final got = _rowsOf[id] ??= s.mediaPage(_kind, category: id, sort: sort, limit: 30);
+        if (got.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text('${c['name']}', style: ts(17, w: FontWeight.w600)),
+              const SizedBox(width: 10),
+              Text('${c['n']}', style: ts(13, c: Ink0.faint)),
+              const Spacer(),
+              TextButton(onPressed: () => setState(() {
+                _view = 'grid';
+                _cat = id;
+                _read = null;
+              }), child: const Text('See all')),
+            ]),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 250 * rowScale,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: tvClip,
+                itemCount: got.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (_, k) => SizedBox(width: 150 * rowScale, child: _tile(got[k])),
+              ),
+            ),
+          ]),
+        );
+      },
+    );
   }
 
   @override
@@ -266,21 +324,32 @@ class _MediaScreenState extends State<MediaScreen> {
                   ),
                 ),
                 Builder(
-                  builder: (b) => _key(_list ? Icons.view_list_rounded : Icons.grid_view_rounded, 'Grid or List', () => _menu<bool>(b, const [
-                    (false, Icons.grid_view_rounded, 'Grid', 'All titles as posters'),
-                    (true, Icons.view_list_rounded, 'List', 'All titles one under another'),
-                  ], _list, _setList)),
+                  builder: (b) => _key(
+                    switch (_view) { 'list' => Icons.view_list_rounded, 'rows' => Icons.view_agenda_rounded, _ => Icons.grid_view_rounded },
+                    'How to show them',
+                    () => _menu<String>(b, const [
+                      ('grid', Icons.grid_view_rounded, 'Grid', 'All titles as posters'),
+                      ('list', Icons.view_list_rounded, 'List', 'All titles one under another'),
+                      ('rows', Icons.view_agenda_rounded, 'Rows', 'A row for each of your source\'s categories'),
+                    ], _view, _setView),
+                  ),
                 ),
                 Builder(
                   builder: (b) => _key(Icons.sort_rounded, 'Order: ${mediaSorts[sort] ?? sort}', () => _menu<String>(b, [
                     for (final e in mediaSorts.entries) (e.key, Icons.sort_rounded, e.value, ''),
                   ], sort, _sort)),
                 ),
+                _key(Icons.category_rounded, _catsOn ? 'Hide your source\'s categories' : 'Show your source\'s categories', () {
+                  final on = !_catsOn;
+                  s.setPref('ui.media_cats', on ? '1' : '0');
+                  if (!on) _pick(null);
+                }, on: _catsOn),
                 _key(Icons.checklist_rounded, 'Choose several', () => setState(() => _picked = {})),
                 _key(Icons.translate_rounded, 'Languages: ${vodLangsLabel(s.vodLangs)}', () => showVodLanguages(context), on: s.vodLangs.isNotEmpty),
               ],
             ],
           ),
+          if (_catsOn && _view != 'rows') ...[
           const SizedBox(height: 12),
           SizedBox(
             // Tall enough that a lit pill and its rim are not cut off.
@@ -297,6 +366,7 @@ class _MediaScreenState extends State<MediaScreen> {
               ),
             ),
           ),
+          ],
           const SizedBox(height: 14),
           Expanded(
             child: items.isEmpty && _q.isNotEmpty
@@ -308,7 +378,9 @@ class _MediaScreenState extends State<MediaScreen> {
                     action: s.hasSource || s.kidsMode ? null : Action0('Add a source', onTap: () => showAddSource(context)),
                   )
                 : TvStart(
-                    child: _list
+                    child: _view == 'rows' && _q.isEmpty
+                        ? _catRows(cats, sort)
+                        : _list
                         ? ListView.builder(controller: _scroll, clipBehavior: tvClip, padding: tvListPad, itemCount: items.length, itemExtent: 98, itemBuilder: (_, i) => _row(items[i]))
                         : GridView.builder(
                             controller: _scroll,

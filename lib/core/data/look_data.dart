@@ -44,6 +44,10 @@ const providerVodPaths = {'/movies', '/series'};
 /// Settings → Appearance: add-ons off for films, to see Lumen with the TV source's own movies and series only
 /// (the owner, 2026-12-23): Movies & Shows leaves the menu, the source's Movies and Series come in.
 const moviesAddonsOffPref = 'ui.movies_addons_off';
+
+/// Add-ons off: Movies is Lumen's catalog and spotlight, played from the TV source ('1', the default), or the
+/// source's own Movies as the provider has them ('0'). The owner, 2026-12-23.
+const moviesLumenRowsPref = 'ui.movies_lumen_rows';
 const cleanNamesPref = 'ui.clean_names';
 const groupVariantsPref = 'ui.group_variants';
 const netAgentPref = 'net.agent';
@@ -158,6 +162,7 @@ extension LookData on Store {
   List<String> get menuOrder => (pref(menuOrderPref) ?? '').split(',').where((s) => s.isNotEmpty).toList();
 
   bool get moviesAddonsOff => pref(moviesAddonsOffPref) == '1';
+  bool get moviesLumenRows => pref(moviesLumenRowsPref) != '0';
 
   /// The IPTV's own Movies and Series, on or off by themselves, whatever the add-ons (the owner, 2026-12-23: both
   /// on, both off, or one of the two).
@@ -175,7 +180,11 @@ extension LookData on Store {
 
   /// Everything left out of the menu: the person's hidden places, and Movies
   /// and Series while those are off.
-  Set<String> get menuLeftOut => {...showProviderVod ? menuHidden : {...menuHidden, ...providerVodPaths}, if (moviesAddonsOff) '/watch'};
+  /// With add-ons off: Lumen's catalog as Movies, or the source's own Movies, one of the two (the owner, 2026-12-23).
+  Set<String> get menuLeftOut {
+    final provider = moviesAddonsOff ? !moviesLumenRows : showProviderVod;
+    return {...provider ? menuHidden : {...menuHidden, ...providerVodPaths}, if (moviesAddonsOff && !moviesLumenRows) '/watch'};
+  }
 
   void setMenuShown(String path, bool shown) {
     final h = menuHidden;

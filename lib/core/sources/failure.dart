@@ -13,6 +13,10 @@ const portalBlocked = 'The portal says this device is blocked. Check with your p
 const portalLogin = 'This portal also asks for a login, which Lumen cannot enter yet.';
 const portalLost = 'The portal stopped answering properly. Try again in a moment.';
 const tunerNotFound = 'Something answered at that address, but it is not an antenna tuner.';
+/// Add-ons off: a title of Lumen's catalog the TV source has no copy of.
+const notInIptv = 'Your IPTV doesn\'t have this one.';
+/// Add-ons off: a series the TV source has, but not this episode.
+const episodeNotInIptv = 'Your IPTV has this series, but not this episode.';
 const tunerEmpty = 'This tuner has no channels yet. Run a channel scan on it first.';
 
 const wrongLogin = 'The server says this username or password is wrong. Check both exactly as your provider sent them.';

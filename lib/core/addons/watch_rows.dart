@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../data/addon_data.dart';
+import '../data/look_data.dart' show LookData;
 import '../log.dart';
 import '../store.dart';
 import 'addon_client.dart';
@@ -223,6 +224,8 @@ extension WatchRows on Store {
     final names = _names;
     final rows = [
       for (final a in watchAddons(enabledOnly: true))
+        // add-ons off: Lumen's own catalog only, none of the person's add-ons (the owner, 2026-12-23)
+        if (!moviesAddonsOff || a.manifest.id == 'vesper.catalog')
         for (final c in a.manifest.catalogs)
           if (!c.needsExtra) WatchRow(addonId: a.id, addonName: a.manifest.name, catalog: c, loading: true, rename: names['${a.id} ${c.type} ${c.id}']),
     ];

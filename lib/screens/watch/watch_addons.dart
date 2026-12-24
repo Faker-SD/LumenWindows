@@ -201,9 +201,12 @@ class _WatchAddonsState extends State<WatchAddons> {
       padding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
       decoration: BoxDecoration(color: W0.variant, borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
-        _line('Use add-ons', 'Off: Movies & Shows leaves the menu', !s.moviesAddonsOff, (v) => s.setPref(moviesAddonsOffPref, v ? '0' : '1')),
+        _line('Use add-ons', 'Off: Movies plays from your IPTV', !s.moviesAddonsOff, (v) => s.setPref(moviesAddonsOffPref, v ? '0' : '1')),
         const SizedBox(width: 16),
-        _line('IPTV movies and series', 'Your IPTV\'s own, in the menu', s.showProviderVod, s.setProviderVod),
+        // add-ons off: Lumen's catalog, or the IPTV's own Movies as the provider has them (the owner, 2026-12-23)
+        s.moviesAddonsOff
+            ? _line('Lumen\'s catalog', 'Off: your IPTV\'s own Movies', s.moviesLumenRows, (v) => s.setPref(moviesLumenRowsPref, v ? '1' : '0'))
+            : _line('IPTV movies and series', 'Your IPTV\'s own, in the menu', s.showProviderVod, s.setProviderVod),
       ]),
     );
   }

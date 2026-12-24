@@ -249,9 +249,15 @@ class AppearanceSection extends StatelessWidget {
         // add-ons off for films, as someone with none would see Lumen (the owner, 2026-12-23)
         SettingLine(
           'Use add-ons for movies',
-          note: 'Off: Movies & Shows leaves the menu and your TV source\'s own Movies and Series take its place, as for someone with no add-ons. Your add-ons stay saved, and Sports still uses them.',
+          note: 'Off: Movies plays everything from your TV source, as for someone with no add-ons. Your add-ons stay saved, and Sports still uses them.',
           trailing: Switch(key: const Key('movies-addons'), value: !s.moviesAddonsOff, onChanged: (v) => s.setPref(moviesAddonsOffPref, v ? '0' : '1')),
         ),
+        if (s.moviesAddonsOff)
+          SettingLine(
+            'Lumen\'s catalog in Movies',
+            note: 'On: Lumen\'s rows and spotlight, played from your TV source. Off: your TV source\'s own Movies, as your provider has them.',
+            trailing: Switch(key: const Key('movies-lumen'), value: s.moviesLumenRows, onChanged: (v) => s.setPref(moviesLumenRowsPref, v ? '1' : '0')),
+          ),
         const SizedBox(height: 8),
         _menu(s),
         const SizedBox(height: 10),

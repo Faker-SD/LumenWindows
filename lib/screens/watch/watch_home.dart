@@ -368,6 +368,8 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
   List<Object> _mixed(List<WatchRow> shown) {
     final s = context.store;
     final cols = [
+      // add-ons off: no collections either, Lumen's catalog alone (the owner, 2026-12-23)
+      if (!s.moviesAddonsOff)
       for (final c in s.watchCollections)
         // one whose lists need a TMDB key shows too, saying so (WatchCollectionRow)
         if (!c.hidden && c.folders.any((f) => f.sources.isEmpty || context.storeOnce.folderSources(f).isNotEmpty || f.sources.any((x) => x.addon == 'vesper.catalog'))) c,
