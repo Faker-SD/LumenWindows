@@ -946,10 +946,10 @@ void main() {
     expect(watchQuietEpisodes, 0);
   });
 
-  testWidgets('by default it asks after one episode that started by itself with nothing pressed', (t) async {
-    watchQuietEpisodes = 0;
+  testWidgets('by default it asks after two episodes that started by themselves with nothing pressed', (t) async {
+    watchQuietEpisodes = 1;
     await boot(t, args(), prefs: {'addons.still': ''});
-    expect(store.stillWatchingAfter, 1);
+    expect(store.stillWatchingAfter, 2);
     final d = decks.single..play(_pct(0.995), _len);
     await t.pump(const Duration(seconds: 1));
     await _settle(t);

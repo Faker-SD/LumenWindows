@@ -85,7 +85,7 @@ extension PlayExtras on Store {
 
   /// After this many episodes in a row with no press, Vesper asks if anyone is still watching. Zero is never.
   /// On by default after one (someone asleep: the owner, 2026-12-07).
-  int get stillWatchingAfter => int.tryParse(pref('addons.still') ?? '') ?? 1;
+  int get stillWatchingAfter => int.tryParse(pref('addons.still') ?? '') ?? 2;
 
   /// Whether to stop and ask now, after [quiet] episodes in a row with no press.
   bool stillAsk(int quiet) => stillWatchingAfter > 0 && quiet >= stillWatchingAfter;
