@@ -3,6 +3,7 @@ import 'package:media_kit/media_kit.dart' show SubtitleTrack;
 
 import '../core/data/player_prefs.dart';
 import '../core/engine.dart';
+import '../core/sources/link_kind.dart';
 import '../core/sources/stremio.dart';
 import '../core/store.dart';
 import '../ui/art.dart';
@@ -404,3 +405,21 @@ class _SubtitleSheetState extends State<SubtitleSheet> {
     ),
   );
 }
+
+/// Details: where the playing stream comes from (moved out of addon_player.dart, which was past its size).
+Widget addonDetailsSheet(AddonStream stream, VoidCallback onClose) => PlayerListSheet(
+  title: 'Details',
+  onClose: onClose,
+  rows: const [],
+  body: Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(stream.name.isEmpty ? stream.addon : stream.name.replaceAll('\n', '  '), style: ts(17, w: FontWeight.w700, c: accentNow)),
+      const SizedBox(height: 8),
+      Text(stream.title, style: ts(15, c: Ink0.dim).copyWith(height: 1.45)),
+      const SizedBox(height: 12),
+      Text('From ${stream.addon}\n${linkKind(stream.url)}', style: ts(14, c: Ink0.faint).copyWith(height: 1.5)),
+    ],
+  ),
+);

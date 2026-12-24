@@ -11,7 +11,6 @@ import '../core/device.dart' show hasWindow, isTv;
 import '../core/engine.dart';
 import '../core/knobs.dart' show playerOnTop;
 import '../core/sources/skip_segments.dart' show SkipPart;
-import '../core/sources/link_kind.dart';
 import '../core/sources/stremio.dart';
 import '../core/sources/tmdb_more.dart';
 import '../core/store.dart';
@@ -20,6 +19,7 @@ import '../ui/tv.dart' show isBack, isOk;
 import 'addon_multi_keys.dart' show MultiStart, openAddonMulti, liveKind;
 import 'addon_play_overlay.dart';
 import 'addon_player_bar.dart';
+import 'addon_player_settings.dart';
 import 'addon_player_sheets.dart';
 import 'space_key.dart';
 import 'player_panels.dart' show applySavedTracks, subtitleLook, trackKey;
@@ -487,6 +487,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
               // sheets place themselves (Positioned), so they sit in a Stack of
               // their own inside the scope: wrapped bare, they drew a white
               // screen (the owner's Google TV, 2026-11-11).
+              if (_begun) Positioned.fill(child: AddonPlayerClock(left: () => _e.player.state.duration - _e.player.state.position)),
               if (_sheet != null) Positioned.fill(child: FocusScope(autofocus: isTv, child: Stack(fit: StackFit.expand, children: [_sheetView()]))),
               if (_toast case final t?)
                 Positioned(
@@ -611,6 +612,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
                   ('fit', Icons.aspect_ratio_rounded, 'Picture size', _fit != 'Fit'),
                   ('speed', Icons.speed_rounded, 'Speed', _speed != 1),
                   ('info', Icons.info_outline_rounded, 'Details', false),
+                  ('settings', Icons.settings_rounded, 'Player settings', false), // all of them, at the right (the owner, 2026-12-23)
                 ])
                   PopupMenuItem(
                     value: k,
@@ -688,22 +690,8 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
               _shut();
             }),
         ]),
-      _ => PlayerListSheet(
-          title: 'Details',
-          onClose: _shut,
-          rows: const [],
-          body: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(_stream.name.isEmpty ? _stream.addon : _stream.name.replaceAll('\n', '  '), style: ts(17, w: FontWeight.w700, c: gold)),
-              const SizedBox(height: 8),
-              Text(_stream.title, style: ts(15, c: Ink0.dim).copyWith(height: 1.45)),
-              const SizedBox(height: 12),
-              Text('From ${_stream.addon}\n${linkKind(_stream.url)}', style: ts(14, c: Ink0.faint).copyWith(height: 1.5)),
-            ],
-          ),
-        ),
+      'settings' => AddonPlayerSettings(onClose: _shut),
+      _ => addonDetailsSheet(_stream, _shut),
     };
   }
 }
