@@ -10,7 +10,10 @@ class SpaceKey {
   bool _on(KeyEvent e) {
     if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.space) return false;
     final ctx = FocusManager.instance.primaryFocus?.context;
-    if (ctx != null && (ctx.widget is EditableText || ctx.findAncestorWidgetOfExactType<EditableText>() != null)) return false;
+    // a box being typed in keeps its spaces; one left focused on the page under the player doesn't (the owner,
+    // 2026-12-23: Space did nothing in a film, a search box behind it had kept the keyboard)
+    final typing = ctx != null && (ctx.widget is EditableText || ctx.findAncestorWidgetOfExactType<EditableText>() != null);
+    if (typing && (ModalRoute.of(ctx)?.isCurrent ?? true)) return false;
     toggle();
     return true;
   }
