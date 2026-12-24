@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -74,17 +75,22 @@ class ScrubThumbs {
   bool _moving = false;
   Duration? _next;
   final shown = ValueNotifier<bool>(false);
+  // The place's picture, taken from the quiet player (its own screen stayed black or on its first picture while
+  // paused: the owner, 2026-12-23).
+  final pic = ValueNotifier<Uint8List?>(null);
 
   Future<void> _open(Duration at) async {
     final p = _p = Player(configuration: const PlayerConfiguration(muted: true, bufferSize: 4 * 1048576, title: 'Lumen bar'));
     _c = VideoController(p, configuration: const VideoControllerConfiguration(width: 320, height: 180, hwdec: 'auto-safe'));
     final mpv = p.platform as NativePlayer?;
-    for (final (k, v) in [('aid', 'no'), ('sid', 'no'), ('hr-seek', 'no'), ('vd-lavc-skiploopfilter', 'all'), ('vd-lavc-fast', 'yes'), ('demuxer-readahead-secs', '1'), ('cache-secs', '2')]) {
+    for (final (k, v) in [('aid', 'no'), ('sid', 'no'), ('hr-seek', 'no'), ('vd-lavc-skiploopfilter', 'all'), ('vd-lavc-fast', 'yes'), ('demuxer-readahead-secs', '1'), ('cache-secs', '2'), ('vf', 'scale=320:-2')]) {
       await mpv?.setProperty(k, v);
     }
     await p.open(Media(url, start: at), play: false);
     _ready = true;
     shown.value = true;
+    _next ??= at;
+    if (!_moving) unawaited(_move());
   }
 
   /// Moves the picture to [at]; a move asked while one is on its way waits,
@@ -106,9 +112,10 @@ class ScrubThumbs {
       _next = null;
       try {
         await _p!.seek(to);
-        // a paused player kept showing its first picture (the owner, 2026-12-23: the same one wherever the
-        // mouse sat): one frame stepped draws the place it moved to
-        await (_p!.platform as NativePlayer?)?.command(['frame-step']);
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        if (_next != null || _p == null) continue;
+        final b = await _p!.screenshot(format: 'image/jpeg');
+        if (b != null && b.isNotEmpty) pic.value = b;
       } catch (_) {
         break;
       }
@@ -116,10 +123,16 @@ class ScrubThumbs {
     _moving = false;
   }
 
-  Widget view() => _c == null ? const SizedBox.shrink() : Video(controller: _c!, controls: NoVideoControls, fit: BoxFit.cover, fill: Colors.black);
+  Widget view() => _c == null
+      ? const SizedBox.shrink()
+      : Stack(fit: StackFit.expand, children: [
+          Video(controller: _c!, controls: NoVideoControls, fit: BoxFit.cover, fill: Colors.black),
+          ValueListenableBuilder<Uint8List?>(valueListenable: pic, builder: (_, b, _) => b == null ? const SizedBox.shrink() : Image.memory(b, fit: BoxFit.cover, gaplessPlayback: true)),
+        ]);
 
   void dispose() {
     shown.dispose();
+    pic.dispose();
     unawaited(_p?.dispose());
   }
 }
