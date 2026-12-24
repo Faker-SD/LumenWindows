@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/data/our_addons.dart';
 import '../core/data/addon_watch.dart';
@@ -619,7 +620,10 @@ class _PlayOverlayState extends State<PlayOverlay> {
     ),
   );
 
-  Widget _stillWatching(AddonVideo? next) => ColoredBox(
+  // Esc, a click beside it or "This episode": only the card goes, the episode paused near its end (the owner, 2026-12-24).
+  void _stillAway() { setState(() => _ask = false); final d = widget.engine.player.state.duration; if (d > const Duration(seconds: 8)) unawaited(widget.engine.player.seek(d - const Duration(seconds: 5))); }
+  KeyEventResult _away() { _stillAway(); return KeyEventResult.handled; }
+  Widget _stillWatching(AddonVideo? next) => Focus(autofocus: true, onKeyEvent: (_, k) => k is KeyDownEvent && k.logicalKey == LogicalKeyboardKey.escape ? _away() : KeyEventResult.ignored, child: GestureDetector(onTap: _stillAway, child: ColoredBox(
     color: Colors.black87,
     child: Center(
       child: Column(
@@ -641,10 +645,11 @@ class _PlayOverlayState extends State<PlayOverlay> {
               _pill('Stop', Icons.stop_rounded, () => Navigator.of(context).maybePop()),
             ],
           ),
+          TextButton(onPressed: _stillAway, child: Text('Back to this episode', style: ts(14, c: Ink0.dim))),
         ],
       ),
     ),
-  );
+  )));
 
   // The season the episode list shows: the one playing until another is
   // picked at its top (the owner's ask, 2026-11-11: no going back to the show
