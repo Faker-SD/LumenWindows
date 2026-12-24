@@ -106,6 +106,9 @@ class ScrubThumbs {
       _next = null;
       try {
         await _p!.seek(to);
+        // a paused player kept showing its first picture (the owner, 2026-12-23: the same one wherever the
+        // mouse sat): one frame stepped draws the place it moved to
+        await (_p!.platform as NativePlayer?)?.command(['frame-step']);
       } catch (_) {
         break;
       }
