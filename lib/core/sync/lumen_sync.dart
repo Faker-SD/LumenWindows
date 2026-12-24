@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
-import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
+import '../addons/addon_client.dart' show AddonFailure, addonBase, vesperCatalogLink;
 import '../addons/watch_collections.dart' show CollectionSource, WatchCollection, WatchCollections, watchCollectionList, watchCollectionsPref;
 import 'lumen_src.dart';
 import '../addons/watch_rows.dart' show watchRowsPref, watchRowNamesPref, watchRowShapesPref;
@@ -311,8 +311,8 @@ class LumenSync {
       if (have.containsKey(e.key)) continue;
       try {
         await s.addAddon('${e.value}');
-      } on Object {
-        vlog.info('account', 'An addon from Lumen could not be added');
+      } on Object catch (e) { // why, in a word: never its link, which can hold a key
+        vlog.info('account', 'An addon from Lumen could not be added: ${e is AddonFailure ? e.problem.name : e.runtimeType}');
       }
     }
     for (final k in have.keys) {
