@@ -39,6 +39,7 @@ import '../../ui/controls.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
+import '../../core/sync/film_hold.dart';
 import '../player_guide.dart' show span;
 import '../player_panels.dart' show NotePill;
 import '../player_remote.dart';
@@ -178,6 +179,7 @@ class _WatchPlayerState extends State<WatchPlayer> {
 
   @override
   void initState() {
+    filmPlaying = true;
     super.initState();
     if (!isTv) _space.start();
     _players++;
@@ -465,6 +467,7 @@ class _WatchPlayerState extends State<WatchPlayer> {
 
   @override
   void dispose() {
+    filmPlaying = false;
     _space.stop();
     if (--_players == 0) playerOnTop = false;
     _save();

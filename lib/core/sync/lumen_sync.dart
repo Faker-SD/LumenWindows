@@ -25,6 +25,7 @@ import '../db.dart' show activeProfile; import '../log.dart';
 import '../store.dart';
 import 'vesper_account.dart';
 import 'vesper_sync.dart' show SyncState, syncState;
+import 'film_hold.dart';
 
 part 'lumen_home_parts.dart';
 part 'lumen_movies.dart';
@@ -65,7 +66,6 @@ class LumenSync {
   static LumenSync? get running => _one;
 
   Timer? _soon;
-  // every two minutes, as the phone (kept so it lives as long as this does)
   // ignore: unused_field
   Timer? _every;
   Future<void>? _now;
@@ -73,7 +73,7 @@ class LumenSync {
 
   void _begin() {
     s.addListener(_moved);
-    _every = Timer.periodic(const Duration(minutes: 2), (_) => syncNow());
+    _every = Timer.periodic(const Duration(minutes: 2), (_) => filmPlaying ? null : syncNow()); // as the phone; not over a film
     _soon = Timer(const Duration(seconds: 6), syncNow);
   }
 
