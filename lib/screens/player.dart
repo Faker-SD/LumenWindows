@@ -26,7 +26,8 @@ import 'player_guide.dart';
 import 'player_languages.dart';
 import 'player_panels.dart';
 import 'player_remote.dart';
-import 'popout.dart';
+import 'popout.dart';
+
 import 'space_key.dart';
 
 /// A past programme, played from its start.
@@ -148,7 +149,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   String _digits = '';
   Timer? _digitTimer;
 
-  late final _space = SpaceKey(() => _e.togglePlay());
+  late final _space = SpaceKey(() => _e.togglePlay(), _focus);
 
   @override
   void initState() {

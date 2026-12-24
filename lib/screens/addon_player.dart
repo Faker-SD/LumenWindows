@@ -97,7 +97,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
   // Until the first picture, the title's backdrop shows, as in Nuvio.
   bool _begun = false;
 
-  late final _space = SpaceKey(() => unawaited(_toggle()));
+  late final _space = SpaceKey(() => unawaited(_toggle()), _focus);
 
   @override
   void initState() {

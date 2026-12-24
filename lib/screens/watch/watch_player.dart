@@ -176,7 +176,7 @@ class _WatchPlayerState extends State<WatchPlayer> {
   // A film's one video has the film's own id.
   bool get _series => _a.meta.type != 'movie' && _a.videoId != _a.meta.id;
 
-  late final _space = SpaceKey(_toggle);
+  late final _space = SpaceKey(_toggle, _focus);
 
   @override
   void initState() {
