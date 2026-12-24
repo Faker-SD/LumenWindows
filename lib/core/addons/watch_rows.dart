@@ -222,10 +222,13 @@ extension WatchRows on Store {
   /// first as placed, newer ones follow in addon order. Hidden ones included.
   List<WatchRow> _allRows() {
     final names = _names;
+    final on = watchAddons(enabledOnly: true);
+    // add-ons off: Lumen's own catalog only, none of the person's add-ons (the owner, 2026-12-23); Cinemeta's
+    // where Lumen Catalog isn't there (no TMDB key)
+    final lumen = on.any((a) => a.manifest.id == 'vesper.catalog') ? 'vesper.catalog' : 'com.linvo.cinemeta';
     final rows = [
-      for (final a in watchAddons(enabledOnly: true))
-        // add-ons off: Lumen's own catalog only, none of the person's add-ons (the owner, 2026-12-23)
-        if (!moviesAddonsOff || a.manifest.id == 'vesper.catalog')
+      for (final a in on)
+        if (!moviesAddonsOff || a.manifest.id == lumen)
         for (final c in a.manifest.catalogs)
           if (!c.needsExtra) WatchRow(addonId: a.id, addonName: a.manifest.name, catalog: c, loading: true, rename: names['${a.id} ${c.type} ${c.id}']),
     ];

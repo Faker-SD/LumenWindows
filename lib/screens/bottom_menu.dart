@@ -43,9 +43,10 @@ class BottomMenu extends StatelessWidget {
     final order = _list(s, bottomOrderPref), hidden = _list(s, bottomHiddenPref).toSet();
     final all = [
       for (final p in bottomPlaces) ...[
-        if (!(kids || s.moviesAddonsOff) || p.$1 != '/watch') p,
+        // add-ons off: Lumen's catalog as Movies, or the IPTV's own Movies, one of the two (the owner, 2026-12-23)
+        if (p.$1 != '/watch' || !(kids || (s.moviesAddonsOff && !s.moviesLumenRows))) p,
         // the IPTV's own films beside Movies when they're on (the owner, 2026-12-23)
-        if (p.$1 == '/watch' && s.showProviderVod) ...iptvPlaces,
+        if (p.$1 == '/watch' && (s.moviesAddonsOff ? !s.moviesLumenRows : s.showProviderVod)) ...iptvPlaces,
       ],
     ];
     final all0 = [...all];
