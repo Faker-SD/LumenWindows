@@ -21,6 +21,7 @@ import '../ui/look.dart';
 import 'addon_player_sheets.dart' show addonSubtitleTitles, languageName;
 import 'addon_multi_keys.dart' show MultiStart, openAddonMulti, liveKind;
 import 'addon_streams_board.dart';
+import 'addon_play_loading.dart';
 part 'addon_play_clip.dart'; // a source that's only a clip gives way
 
 /// Over Vesper's own player while a film or episode from the addons plays.
@@ -111,7 +112,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
   bool _showPause = false;
   int _inRow = 0;
   bool _ask = false;
-  AddonVideo? _askNext; // asked at the very end, then played (the owner, 2026-12-23: asked at the credits, replayed the same)
+  AddonVideo? _askNext, _switching; // _switching: another episode opening, its loading screen up // asked at the very end, then played (the owner, 2026-12-23: asked at the credits, replayed the same)
 
   bool _subsAdded = false;
   DateTime? _playingSince;
@@ -173,14 +174,9 @@ class _PlayOverlayState extends State<PlayOverlay> {
     }));
   }
 
-  // A Dolby Vision copy with no ordinary picture underneath (profile 5, often
-  // iTunes 4K) shows pink and green here: mpv names its color matrix
-  // "dolbyvision". Such a copy gives way to the next source by itself
-  // (seen 2026-11-10); its name rarely says so, so the filter misses it.
-  // It came back on 2026-11-11 with "Leave out Dolby Vision" on: with the
-  // graphics card decoding, the matrix can read as plain BT.2020, so the
-  // file's own Dolby Vision profile is asked too, and asked again a moment
-  // later when the picture's details were not in yet.
+  // A Dolby Vision copy with no ordinary picture underneath (profile 5) shows pink and green: mpv's matrix
+  // "dolbyvision", or the file's own profile (the matrix can read BT.2020 with the graphics card decoding), asked
+  // again a moment later; such a copy gives way to the next source (2026-11-10, 2026-11-11).
   Future<void> _checkColors({int round = 0}) async {
     final mpv = widget.engine.player.mpv;
     if (mpv == null) return;
@@ -245,6 +241,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
     _firstPos ??= pos;
     if (!_began && (pos - _firstPos!).abs() > const Duration(milliseconds: 500)) {
       _began = true;
+      if (_switching != null) setState(() => _switching = null);
       unawaited(_checkColors()); _checkLength();
       _autoTries = 0;
       _picked = false;
@@ -325,7 +322,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
   }
 
   void _say(String? t) {
-    setState(() => _note = t);
+    setState(() { _note = t; _switching = null; });
     if (t != null) {
       Timer(const Duration(seconds: 4), () {
         if (mounted && _note == t) setState(() => _note = null);
@@ -347,11 +344,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
         return;
       }
     }
-    setState(() {
-      _near = false;
-      _panel = null;
-      _note = 'Finding S${v.season} E${v.episode}';
-    });
+    if (widget.engine.player.state.playing) unawaited(widget.engine.player.playOrPause());
+    setState(() { _near = false; _panel = null; _switching = v; });
     final find = widget.findNext;
     var st = find != null ? await find(v, _stream) : _s.lastLink(v.id) ?? await _s.findAndPick(_type, v.id, binge: _stream.binge, addon: _stream.addon);
     if (st != null && st.url == _stream.url && mounted) st = await _s.findAndPick(_type, v.id, addon: _stream.addon);
@@ -511,6 +505,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
         if (_near && _panel == null && v != null && next != null) Positioned(right: 32, bottom: 130, width: 380, child: _nextCard(next)),
         if (_near && _panel == null && v == null && _more.isNotEmpty) Positioned(right: 32, bottom: 130, width: 520, child: _moreCard()),
         if (_ask) Positioned.fill(child: _stillWatching(next)),
+        if (_switching case final v?) Positioned.fill(child: episodeLoading(widget.item, v)),
         // A press beside Sources or Episodes closes them.
         if (_panel == 'sources' || (_panel == 'episodes' && v != null)) Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => setState(() => _panel = null))),
         if (_panel == 'episodes' && v != null) _side(_seasonName(_listSeason ?? v.season), _episodeList(v)),
@@ -651,9 +646,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
     ),
   )));
 
-  // The season the episode list shows: the one playing until another is
-  // picked at its top (the owner's ask, 2026-11-11: no going back to the show
-  // to change season).
+  // The season the episode list shows: the one playing until another is picked at its top (the owner, 2026-11-11).
   int? _listSeason;
 
   static String _seasonName(int n) => n == 0 ? 'Specials' : 'Season $n';
