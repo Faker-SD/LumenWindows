@@ -99,9 +99,12 @@ class WatchTune extends ChangeNotifier {
 }
 
 class MorePanel extends StatelessWidget {
-  const MorePanel({super.key, required this.tune, required this.onClose, this.onDownload});
+  const MorePanel({super.key, required this.tune, required this.onClose, this.onDownload, this.onSettings});
   final WatchTune tune;
   final VoidCallback onClose;
+
+  /// The player's settings, in a panel of their own at the right.
+  final VoidCallback? onSettings;
 
   /// Downloads what is playing, from this stream. Null when it can't.
   final VoidCallback? onDownload;
@@ -118,7 +121,7 @@ class MorePanel extends StatelessWidget {
           // the player's own settings, opened over the film (the owner, 2026-12-23: as the other app keeps them in
           // its player): starting, the stream picked, skipping intros, subtitles and their look
           _head('Player settings'),
-          Align(alignment: Alignment.centerLeft, child: WPill('All player settings', icon: Icons.settings_rounded, onTap: () => _settings(context))),
+          Align(alignment: Alignment.centerLeft, child: WPill('All player settings', icon: Icons.settings_rounded, onTap: onSettings ?? () => _settings(context))),
           _head('Speed'),
           _chips([for (final v in watchSpeeds) (speedName(v), tune.speed == v, () => tune.setSpeed(v))]),
           _head('Picture'),

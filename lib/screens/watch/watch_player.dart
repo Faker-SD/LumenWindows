@@ -56,6 +56,7 @@ import 'watch_player_panels.dart';
 import 'watch_go.dart' show watchPickPath, watchPlayPath;
 import 'watch_loading.dart';
 import 'watch_player_tracks.dart';
+import 'watch_player_settings.dart';
 import 'watch_popout_keys.dart';
 
 import '../space_key.dart';

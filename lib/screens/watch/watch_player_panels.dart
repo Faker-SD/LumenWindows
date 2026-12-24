@@ -21,7 +21,7 @@ export '../../ui/subtitle_look.dart' show LiveSubtitles;
 // The panels that slide in from the right over the picture: Sources, Episodes,
 // Subtitles and Audio. More is in watch_player_more.dart.
 
-enum WPanel { none, sources, episodes, subtitles, audio, more }
+enum WPanel { none, sources, episodes, subtitles, audio, more, settings }
 
 /// 520 on a TV. On a PC 36% of the window, between 560 and 680.
 double panelWidth(BuildContext c) => isTv ? 520 : (MediaQuery.sizeOf(c).width * 0.36).clamp(560.0, 680.0);

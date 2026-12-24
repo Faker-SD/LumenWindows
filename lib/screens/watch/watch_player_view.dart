@@ -160,6 +160,8 @@ extension _View on _WatchPlayerState {
                           top: 36,
                           child: WRound(Icons.arrow_back_rounded, tip: 'Back (Esc)', size: 42, onTap: _leave),
                         ),
+                      // the clock over the film, as set in the player's settings (the owner, 2026-12-23)
+                      if (started) PlayerClock(left: () => _d.time.value.duration - _d.time.value.position),
                       if (note != null)
                         Positioned(
                           top: isTv ? 8 : 40,
@@ -390,6 +392,7 @@ extension _View on _WatchPlayerState {
     WPanel.more => MorePanel(
       tune: _tune,
       onClose: _closePanel,
+      onSettings: () => _openPanel(WPanel.settings),
       onDownload: isTv || !canDownload(_stream)
           ? null
           : () {
@@ -397,6 +400,7 @@ extension _View on _WatchPlayerState {
               startDownload(context, m, v: m is Meta ? m.videos.where((v) => v.id == _a.videoId).firstOrNull : null, stream: _stream);
             },
     ),
+    WPanel.settings => PlayerSettingsPanel(onClose: _closePanel),
     WPanel.none => const SizedBox.shrink(),
   };
 
