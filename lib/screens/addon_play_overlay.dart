@@ -7,6 +7,7 @@ import '../core/data/addon_watch.dart';
 import '../core/data/play_extras_data.dart';
 import '../core/data/player_prefs.dart' show subtitleLanguagePref;
 import '../core/data/title_more_data.dart';
+import '../core/data/watch_progress_data.dart';
 import '../core/device.dart';
 import '../core/engine.dart';
 import '../core/log.dart' show vlog;
@@ -124,19 +125,14 @@ class _PlayOverlayState extends State<PlayOverlay> {
   bool get _series => _video != null;
   String get _type => kindOf(widget.item.type) == widget.item.type ? widget.item.type : widget.kind;
 
-  AddonVideo? get _next {
-    final v = _video;
-    if (v == null) return null;
-    final all = widget.item.videos;
-    final i = all.indexWhere((x) => x.id == v.id);
-    return i >= 0 && i + 1 < all.length ? all[i + 1] : null;
+  // In order, season by season, specials last (the owner, 2026-12-23: Previous went far back).
+  List<AddonVideo> get _order => [...widget.item.videos]..sort((a, b) => a.season != b.season ? (a.season == 0 ? 1 : b.season == 0 ? -1 : a.season - b.season) : a.episode - b.episode);
+  AddonVideo? _step(int by) {
+    final all = _order, i = _video == null ? -1 : all.indexWhere((x) => x.id == _video!.id);
+    return i >= 0 && i + by >= 0 && i + by < all.length ? all[i + by] : null;
   }
-
-  AddonVideo? get _prev {
-    final v = _video;
-    final i = v == null ? -1 : widget.item.videos.indexWhere((x) => x.id == v.id);
-    return i > 0 ? widget.item.videos[i - 1] : null;
-  }
+  AddonVideo? get _next => _step(1);
+  AddonVideo? get _prev => _step(-1);
 
   @override
   void initState() {
@@ -272,7 +268,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
     final near = _s.nextWhen == 'percent' ? pos.inMilliseconds / dur.inMilliseconds >= _s.nextPercent / 100 : left.inSeconds <= _s.nextSeconds;
     final nearEnd = near || (credits != null && at >= credits.start);
     final offer = _series ? _next != null : _more.isNotEmpty;
-    if (nearEnd && offer && !_near && !_dismissed) {
+    if (nearEnd && offer && !_near && !_dismissed && _askNext == null) {
       setState(() {
         _near = true;
         _left = 10;
@@ -686,7 +682,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
 
   Widget _episodeList(AddonVideo now) {
     final shown = _listSeason ?? now.season;
-    final season = widget.item.videos.where((x) => x.season == shown).toList();
+    final season = _order.where((x) => x.season == shown).toList(), seen = _s.watchedVideos(widget.item.type, widget.item.id);
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
       itemCount: season.length + 1,
@@ -710,7 +706,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
                   children: [
                     Text('${v.episode}. ${v.title.isEmpty ? 'Episode ${v.episode}' : v.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(14.5, w: FontWeight.w600, c: on ? Colors.black : Ink0.text)),
                     if (on) Text('Playing', style: ts(12.5, w: FontWeight.w700, c: Colors.black87)),
-                    if (!on && _s.addonSeen(v.id)) Text('Watched', style: ts(12.5, c: Ink0.faint)),
+                    // seen: a tick in the app's colour (the owner, 2026-12-23: they didn't show)
+                    if (!on && (seen.contains(v.id) || _s.addonSeen(v.id))) Row(children: [Icon(Icons.check_circle_rounded, size: 15, color: accentNow), const SizedBox(width: 4), Text('Watched', style: ts(12.5, w: FontWeight.w600, c: accentNow))]),
                   ],
                 ),
               ),
