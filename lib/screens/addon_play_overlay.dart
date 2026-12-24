@@ -356,15 +356,17 @@ class _PlayOverlayState extends State<PlayOverlay> {
       _note = 'Finding S${v.season} E${v.episode}';
     });
     final find = widget.findNext;
-    final st = find != null ? await find(v, _stream) : _s.lastLink(v.id) ?? await _s.findAndPick(_type, v.id, binge: _stream.binge, addon: _stream.addon);
+    var st = find != null ? await find(v, _stream) : _s.lastLink(v.id) ?? await _s.findAndPick(_type, v.id, binge: _stream.binge, addon: _stream.addon);
+    if (st != null && st.url == _stream.url && mounted) st = await _s.findAndPick(_type, v.id, addon: _stream.addon);
     if (!mounted) return;
-    if (st == null) return _say('No stream found for S${v.season} E${v.episode}.');
+    // never the link just played: that is the same episode again (the owner, 2026-12-23)
+    if (st == null || st.url == _stream.url) return _say('No stream found for S${v.season} E${v.episode}.');
     final now = Playable(st.url, false, widget.titleOf(v));
     unawaited(widget.engine.play(now, from: _s.addonResumeAt(widget.item.id, v.id)));
     _s.followAddonPlay(widget.engine, now, widget.item, widget.kind, v);
     setState(() {
       _video = v;
-      _stream = st;
+      _stream = st!;
       _dismissed = false;
       _note = null;
     });
