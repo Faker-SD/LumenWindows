@@ -12,6 +12,7 @@ import 'settings_look.dart';
 import 'settings_looks.dart';
 import 'settings_playback.dart';
 import 'settings_watching.dart';
+import 'settings_iptv.dart';
 import 'source_sections.dart';
 import 'titles.dart' show MovieDetailsSection;
 import 'watch/watch_account.dart' show WatchAccount;
@@ -21,6 +22,7 @@ const settingsSections = <(String, IconData)>[
   ('Account', Icons.account_circle_rounded),
   ('Sports look', Icons.palette_outlined),
   ('Sports', Icons.emoji_events_rounded),
+  ('Your IPTV', Icons.live_tv_rounded),
   ('Movies look', Icons.palette_outlined),
   ('Addons', Icons.extension_rounded),
   ('Movies playback', Icons.play_arrow_rounded),
@@ -55,7 +57,7 @@ const settingsGroups = <(String?, List<String>)>[
   // Highlights and Player photos inside Sports, no For You, no VPN)
   (null, ['Account']),
   ('Sports', ['Sports look', 'Sports']),
-  ('Movies', ['Movies look', 'Addons', 'Movies playback', 'Services', 'Downloads', 'Movie details']),
+  ('Movies', ['Your IPTV', 'Movies look', 'Addons', 'Movies playback', 'Services', 'Downloads', 'Movie details']),
   ('Live TV', ['Live TV look', 'Sources', 'Channels', 'Guide', 'Playback', 'Recording']),
   ('App', ['Profiles', 'Appearance', 'Interface', 'Keyboard and input', 'Startup and updates', 'Watch history', 'Privacy', 'Storage', 'Advanced', 'Support', 'About']),
 ];
@@ -82,6 +84,7 @@ const settingsBlurbs = {
   'Channels': 'Which channels show, and in what order.',
   'Guide': 'Where the schedule comes from, and how it lines up.',
   'Profiles': 'Separate stars and history for each person, and Kids mode.',
+  'Your IPTV': 'Your IPTV\'s own movies, the add-ons for Movies, Lumen\'s catalog and languages.',
   'Movie details': 'Overviews, cast and backdrops, with your own key.',
   'Appearance': 'Theme, accent color and the side menu.',
   'Interface': 'How big things are, where Lumen opens and how times read.',
@@ -107,6 +110,7 @@ const settingsBlurbs = {
 const _searchable = <String, Map<String, String>>{
   'Sports look': {'Sports page': 'board classic look style', 'Cards': 'teams colours colors dark rows scoreboard', 'Games a row': 'one two columns', 'Order on the board': 'sort time latest competition teams'},
   'Live TV look': {'Guide layout': 'grid list', 'Guide rows': 'size compact standard large height', 'Guide style': 'channel numbers logos time left mark sports', 'Clean up channel names': 'prefix country vip tags raw provider', 'Group channel copies': 'variants uhd fhd hd sd duplicates one row'},
+  'Your IPTV': {'IPTV movies and series': 'vod provider films', 'Use add-ons in Movies': 'addons off', 'Lumen\'s catalog in Movies': 'catalog spotlight rows', 'Languages': 'english spanish language'},
   'Addons': {'Add an addon': 'stremio addon install manifest link torrentio catalog remove order'},
   'Movies playback': {'Starting': 'autoplay next episode resume from start', 'Picking a stream': 'quality resolution 4k size biggest leave out', 'Skip intro': 'recap outro credits introdb', 'Subtitles': 'captions language', 'Continue watching': 'resume progress'},
   'Movies look': {'Accent': 'colour color', 'Continue watching style': 'posters wide cards', 'Collections': 'folders home rows', 'Home rows': 'catalogs order hide'},
@@ -179,6 +183,7 @@ class SettingsSection extends StatelessWidget {
     'Storage' => const StorageSection(),
     'Profiles' => const ProfilesSection(),
     'Movie details' => const MovieDetailsSection(),
+    'Your IPTV' => const IptvMoviesSection(),
     'Privacy' => PrivacySection(onOpenSection: onOpenSection),
     'Advanced' => const AdvancedSection(),
     'Support' => const SupportSection(),

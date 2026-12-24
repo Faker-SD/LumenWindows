@@ -22,7 +22,6 @@ import 'watch_go.dart' show watchOpenTitle;
 import 'watch_collections_view.dart';
 import 'watch_continue.dart';
 import 'watch_customize.dart';
-import 'watch_top_keys.dart';
 import 'watch_filters.dart';
 import 'watch_grid.dart';
 import 'watch_hero.dart';
@@ -315,7 +314,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
             // on a dark plate of its own, so it shows over any banner (the owner, 2026-12-02)
             child: DecoratedBox(
               decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(999)),
-              child: WatchTopKeys(onCustomize: () => setState(() => _custom = true)),
+              child: WPill('Customize', icon: Icons.tune_rounded, onTap: () => setState(() => _custom = true)),
             ),
           ),
         if (_custom)
