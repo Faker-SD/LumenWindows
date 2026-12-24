@@ -246,8 +246,13 @@ Map<String, Object?> seriesMeta(String imdb, Map d, List<Map> seasons, String re
       for (final e in _maps(s, 'episodes'))
         if (e['season_number'] is int && e['episode_number'] is int) _episode(imdb, e),
   ];
-  final renumbered = cinemeta == null ? null : renumberAnime(episodes, cinemetaEpisodes(imdb, cinemeta));
-  final counted = renumbered != null || imdbOrder == null ? episodes : _withImdbCounts(episodes, cinemetaEpisodes(imdb, imdbOrder));
+  final cEpisodes = cinemeta == null ? const <Map<String, Object?>>[] : cinemetaEpisodes(imdb, cinemeta);
+  final renumbered = cinemeta == null ? null : renumberAnime(episodes, cEpisodes);
+  final counted = cinemeta != null && renumbered == null && cEpisodes.isNotEmpty
+      ? withCinemetaNames(episodes, cEpisodes)
+      : renumbered != null || imdbOrder == null
+      ? episodes
+      : _withImdbCounts(episodes, cinemetaEpisodes(imdb, imdbOrder));
 
   return {
     ..._common(imdb, 'series', d),

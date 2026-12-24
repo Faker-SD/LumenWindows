@@ -102,10 +102,17 @@ bool _near(Object? a, Object? b) {
 
 bool _generic(Object? thumb) => thumb is String && (Uri.tryParse(thumb)?.host ?? '') == _genericThumbs;
 
-// One episode under Cinemeta's numbers, told in TMDB's words where it has them.
+// Cinemeta's own name for an episode, unless it only says "Episode 4".
+String? _realName(Map c) {
+  final n = _str(c['name']);
+  return n == null || _placeholder.hasMatch(n) ? null : n;
+}
+
+// One episode under Cinemeta's numbers, with TMDB's pictures and words; its name is Cinemeta's, the one Stremio
+// apps show and stream addons go by (the owner, 2026-12-23: Yu Yu Hakusho's names differed from the phone's).
 Map<String, Object?> _paired(Map<String, Object?> c, Map<String, Object?> t) {
   final title = _str(t['name']);
-  final name = title == null || _placeholder.hasMatch(title) ? c['name'] : title;
+  final name = _realName(c) ?? (title == null || _placeholder.hasMatch(title) ? c['name'] : title);
   final cThumb = c['thumbnail'];
   return {
     'id': c['id'],
@@ -160,4 +167,14 @@ AnimeNumbers? renumberAnime(List<Map<String, Object?>> tmdb, List<Map<String, Ob
     if (cSpecials.isEmpty && tSpecials.isNotEmpty) 0: 0,
   };
   return AnimeNumbers(videos, posterFrom);
+}
+
+/// An anime TMDB already splits as Cinemeta does: each episode keeps TMDB's pictures and words where the two air
+/// within [animePairWithin] of each other, under Cinemeta's name; one whose dates disagree is Cinemeta's own.
+List<Map<String, Object?>> withCinemetaNames(List<Map<String, Object?>> tmdb, List<Map<String, Object?>> cinemeta) {
+  final byId = {for (final c in cinemeta) c['id']: c};
+  return [
+    for (final t in tmdb)
+      if (byId[t['id']] case final c?) _near(c['released'], t['released']) ? {...t, 'title': _realName(c) ?? t['title'], 'name': _realName(c) ?? t['name']} : c else t,
+  ];
 }

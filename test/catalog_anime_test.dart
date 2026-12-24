@@ -72,7 +72,7 @@ List<Map<String, Object?>> _tmdbVideos(List<Map> seasons) => (seriesMeta(_imdb, 
 
 void main() {
   group('the merge', () {
-    test('a lumped TMDB season takes Cinemeta split ids, with TMDB words and pictures', () {
+    test('a lumped TMDB season takes Cinemeta split ids and names, with TMDB words and pictures', () {
       final m = parseMeta({
         'meta': seriesMeta(_imdb, _details, [_specials(), _lumped()], 'US', cinemeta: _split()),
       })!;
@@ -80,7 +80,8 @@ void main() {
       expect(eps.map((v) => v.id), ['$_imdb:1:1', '$_imdb:1:2', '$_imdb:1:3', '$_imdb:2:1', '$_imdb:2:2']);
       expect(eps[3].season, 2);
       expect(eps[3].episode, 1);
-      expect(eps.first.title, 'Tmdb 1');
+      // The name is Cinemeta's, as Stremio apps show it (the owner, 2026-12-23).
+      expect(eps.first.title, 'Cinemeta 1');
       expect(eps.first.overview, 'Tmdb about 1.');
       expect(eps.first.thumbnail, 'https://image.tmdb.org/t/p/w500/still1.jpg');
       expect(eps.first.released, '${_day(0)}T00:00:00.000Z');
@@ -116,18 +117,18 @@ void main() {
       expect(second['thumbnail'], 'https://episodes.metahub.space/$_imdb/1/2/w780.jpg');
       expect(second.containsKey('runtime'), isFalse);
       // Its neighbours still pair.
-      expect(r.videos.firstWhere((v) => v['id'] == '$_imdb:1:1')['title'], 'Tmdb 1');
-      expect(r.videos.firstWhere((v) => v['id'] == '$_imdb:1:3')['title'], 'Tmdb 3');
+      expect(r.videos.firstWhere((v) => v['id'] == '$_imdb:1:1')['overview'], 'Tmdb about 1.');
+      expect(r.videos.firstWhere((v) => v['id'] == '$_imdb:1:3')['overview'], 'Tmdb about 3.');
     });
 
     test('two days apart still pairs, three does not', () {
       final near = renumberAnime(_tmdbVideos([_lumped()]), cinemetaEpisodes(_imdb, _split(shift: (_) => 1)))!;
-      expect(near.videos.first['title'], 'Tmdb 1');
+      expect(near.videos.first['overview'], 'Tmdb about 1.');
       final far = renumberAnime(_tmdbVideos([_lumped()]), cinemetaEpisodes(_imdb, _split(shift: (_) => 3)))!;
-      expect(far.videos.first['title'], 'Cinemeta 1');
+      expect(far.videos.first['overview'], 'Cinemeta about 1.');
     });
 
-    test('a show TMDB already splits the same way stays exactly as it is', () {
+    test('a show TMDB already splits the same way keeps its numbers and words, under Cinemeta names', () {
       final s1 = {
         'season_number': 1,
         'episodes': [for (final e in (_lumped()['episodes'] as List).take(3)) e],
@@ -148,7 +149,12 @@ void main() {
         ],
       };
       final meta = seriesMeta(_imdb, details, [s1, s2], 'US', cinemeta: _split());
-      expect(meta, seriesMeta(_imdb, details, [s1, s2], 'US'));
+      final plain = seriesMeta(_imdb, details, [s1, s2], 'US');
+      final eps = (meta['videos'] as List).cast<Map>(), was = (plain['videos'] as List).cast<Map>();
+      expect(eps.map((v) => v['id']), was.map((v) => v['id']));
+      expect(eps.first['title'], 'Cinemeta 1');
+      expect(eps.first['overview'], was.first['overview']);
+      expect(meta['app_extras'], plain['app_extras']);
     });
 
     test('a season cut cleanly from one TMDB season keeps its poster', () {
