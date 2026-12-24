@@ -109,3 +109,9 @@ MDBList and YouTube go to the owner's Lumen account when the account has none,
 as the phone already keeps them there, so they come back after signing out
 and reach the phone and the TV. They are the person's own keys to public
 film, ratings and video data; never provider logins.
+
+Continue watching's source (2026-12-24, at the owner's OK): each place in
+Continue watching carries the source it played from by name only (the addon's
+name, its binge group or season pack's first line, and its release group), so
+the next episode on the phone or the TV plays from the same release. Never the
+stream's link, which holds a debrid key and expires anyway.

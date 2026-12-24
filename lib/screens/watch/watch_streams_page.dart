@@ -172,9 +172,11 @@ class _WatchStreamsPageState extends State<WatchStreamsPage> {
 
   WatchStream? _autoPick() {
     final all = _playable();
-    if (_auto == 'last') {
+    // an episode: last episode's release first under "best" too (the owner, 2026-12-24: it took another source)
+    if (_auto == 'last' || (_auto == 'best' && widget.type != 'movie')) {
       if (_pick?.find(all) case final s?) return s;
-    } else if (_auto != 'best') {
+    }
+    if (_auto != 'best' && _auto != 'last') {
       return null;
     }
     return bestStream(all, prefs: _prefs);

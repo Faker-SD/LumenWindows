@@ -299,23 +299,53 @@ class StreamFilter {
 /// The stream someone chose, remembered without its link, so the same release
 /// can be found again in a fresh list next time.
 class StreamPick {
-  const StreamPick({required this.addonId, this.bingeGroup, this.filename, this.firstLine});
-  factory StreamPick.of(WatchStream s) => StreamPick(addonId: s.addonId, bingeGroup: s.bingeGroup, filename: s.filename, firstLine: s.lines.firstOrNull);
+  const StreamPick({required this.addonId, this.bingeGroup, this.filename, this.firstLine, this.addonName, this.release});
+  factory StreamPick.of(WatchStream s) => StreamPick(
+    addonId: s.addonId,
+    bingeGroup: s.bingeGroup,
+    filename: s.filename,
+    firstLine: s.lines.firstOrNull,
+    addonName: s.addonName,
+    release: dashRelease(s.lines.firstOrNull) ?? dashRelease(s.filename),
+  );
   final int addonId;
   final String? bingeGroup;
   final String? filename;
   final String? firstLine;
 
+  /// The addon by name, as the phone and the TV name it (another device's pick has no id here).
+  final String? addonName;
+
+  /// The release's group ("qxr", the word after the last dash), for a show with no packs.
+  final String? release;
+
   WatchStream? find(List<WatchStream> all) {
-    final mine = all.where((s) => s.addonId == addonId && s.playable);
-    if (bingeGroup != null) return mine.where((s) => s.bingeGroup == bingeGroup).firstOrNull;
-    if (filename != null) return mine.where((s) => s.filename == filename).firstOrNull;
-    if (firstLine != null) return mine.where((s) => s.lines.firstOrNull == firstLine).firstOrNull;
-    return null;
+    final mine = all.where((s) => (s.addonId == addonId || (addonName != null && s.addonName == addonName)) && s.playable);
+    WatchStream? at(bool Function(WatchStream) same) => mine.where(same).firstOrNull;
+    return (bingeGroup == null ? null : at((s) => s.bingeGroup == bingeGroup)) ??
+        (filename == null ? null : at((s) => s.filename == filename)) ??
+        (firstLine == null ? null : at((s) => s.lines.firstOrNull == firstLine)) ??
+        // the next episode's file from the same group (the owner, 2026-12-24: it took another source)
+        (release == null ? null : at((s) => (dashRelease(s.lines.firstOrNull) ?? dashRelease(s.filename)) == release));
   }
 
-  Map<String, Object?> toJson() => {'addon': addonId, 'binge': ?bingeGroup, 'file': ?filename, 'line': ?firstLine};
+  Map<String, Object?> toJson() => {'addon': addonId, 'binge': ?bingeGroup, 'file': ?filename, 'line': ?firstLine, 'name': ?addonName, 'rel': ?release};
 
-  static StreamPick fromJson(Map<String, Object?> j) =>
-      StreamPick(addonId: j['addon'] as int, bingeGroup: j['binge'] as String?, filename: j['file'] as String?, firstLine: j['line'] as String?);
+  static StreamPick fromJson(Map<String, Object?> j) => StreamPick(
+    addonId: j['addon'] as int,
+    bingeGroup: j['binge'] as String?,
+    filename: j['file'] as String?,
+    firstLine: j['line'] as String?,
+    addonName: j['name'] as String?,
+    release: j['rel'] as String?,
+  );
+}
+
+/// A release's group: the word after the last dash of [line] ("...H265-QxR" is "qxr"), or its last [bracketed]
+/// word, as the phone and the TV read it; null when there is none.
+String? dashRelease(String? line) {
+  final first = line?.split('\n').first.trim() ?? '';
+  final b = RegExp(r'\[([^\]]+)\]\s*$').firstMatch(first);
+  if (b != null) return b[1]!.toLowerCase();
+  return RegExp(r'-([A-Za-z0-9]+)(\.[a-z0-9]{2,4})?\s*$').firstMatch(first)?[1]?.toLowerCase();
 }

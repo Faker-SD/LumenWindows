@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 
 import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
 import '../addons/watch_collections.dart' show CollectionSource, WatchCollection, WatchCollections, watchCollectionList, watchCollectionsPref;
+import 'lumen_src.dart';
 import '../addons/watch_rows.dart' show watchRowsPref, watchRowNamesPref, watchRowShapesPref;
 import '../brain/lumen_picks.dart' show byCard, byName, channelCountry, lumenLeague, lumenSportsPref;
 import '../data/addon_data.dart';
@@ -371,9 +372,8 @@ class LumenSync {
         'name': r['name'],
         'what': r['label'] ?? '',
         'poster': r['poster'] ?? '',
-        'pos': pos,
-        'dur': len,
-        'at': r['at'],
+        'pos': pos, 'dur': len, 'at': r['at'],
+        if (srcOfPick(r['pick'] == null ? null : StreamPick.fromJson((jsonDecode('${r['pick']}') as Map).cast())) case final src?) 'src': src,
       });
     }
     out.removeWhere((_, v) => v == null);
@@ -388,8 +388,8 @@ class LumenSync {
       // "Up next" from the TV (no length yet): left on the account, not shown here
       if (dur <= 0 || '${x['video'] ?? ''}'.isEmpty) continue;
       s.db.execute(
-        'INSERT OR REPLACE INTO me.watch_progress (type, id, video_id, pos_ms, len_ms, name, poster, background, label, pick, at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, ?)',
-        ['${x['type'] ?? 'movie'}', e.key, '${x['video']}', pos, dur, '${x['name'] ?? ''}', x['poster'], x['what'], (x['at'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch],
+        'INSERT OR REPLACE INTO me.watch_progress (type, id, video_id, pos_ms, len_ms, name, poster, background, label, pick, at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, COALESCE(?, (SELECT pick FROM me.watch_progress WHERE id = ?)), ?)',
+        ['${x['type'] ?? 'movie'}', e.key, '${x['video']}', pos, dur, '${x['name'] ?? ''}', x['poster'], x['what'], pickOfSrc(x['src']) == null ? null : jsonEncode(pickOfSrc(x['src'])!.toJson()), e.key, (x['at'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch],
       );
     }
     for (final k in have.keys) {
