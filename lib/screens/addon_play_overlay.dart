@@ -100,19 +100,17 @@ class _PlayOverlayState extends State<PlayOverlay> {
   Timer? _sleep;
   String? _note;
 
-  // Skipping.
   List<SkipPart> _parts = const [];
   SkipPart? _in;
   final _skipped = <SkipPart>{};
 
-  // Paused, and episodes played in a row with no press.
   bool _paused = false;
   Timer? _pauseWait;
   bool _showPause = false;
   int _inRow = 0;
   bool _ask = false;
+  AddonVideo? _askNext; // asked at the very end, then played (the owner, 2026-12-23: asked at the credits, replayed the same)
 
-  // Subtitles are added once the stream has a length, once per stream.
   bool _subsAdded = false;
   DateTime? _playingSince;
   Duration? _firstPos;
@@ -257,6 +255,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
     // Moving, so not paused, whatever the player said.
     if (_showPause) setState(() => _showPause = false);
     final dur = widget.engine.player.state.duration;
+    if (_askNext != null && !_ask && dur > Duration.zero && dur - pos <= const Duration(seconds: 2)) { if (widget.engine.player.state.playing) unawaited(widget.engine.player.playOrPause()); setState(() => _ask = true); }
     if (pos > Duration.zero) _playingSince ??= DateTime.now(); // Subtitles wait 6 s, not to slow the start.
     if (widget.addonSubs && dur > Duration.zero && !_subsAdded && DateTime.now().difference(_playingSince ?? DateTime.now()).inSeconds >= 6) {
       _subsAdded = true;
@@ -346,11 +345,8 @@ class _PlayOverlayState extends State<PlayOverlay> {
       _inRow++;
       final most = _s.stillWatchingAfter;
       if (most > 0 && _inRow >= most) {
-        if (widget.engine.player.state.playing) unawaited(widget.engine.player.playOrPause());
-        setState(() {
-          _near = false;
-          _ask = true;
-        });
+        setState(() => _near = false);
+        _askNext = v; // the question waits for the episode's end (_moved)
         return;
       }
     }
@@ -639,11 +635,9 @@ class _PlayOverlayState extends State<PlayOverlay> {
             mainAxisSize: MainAxisSize.min,
             children: [
               _pill('Keep watching', Icons.play_arrow_rounded, () {
-                setState(() {
-                  _ask = false;
-                  _inRow = 0;
-                });
-                if (next != null) unawaited(_playEpisode(next));
+                final go = _askNext ?? next; // the next episode, never this one again
+                setState(() { _ask = false; _inRow = 0; _askNext = null; });
+                if (go != null) unawaited(_playEpisode(go));
               }, light: true),
               const SizedBox(width: 12),
               _pill('Stop', Icons.stop_rounded, () => Navigator.of(context).maybePop()),
