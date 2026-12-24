@@ -283,7 +283,9 @@ extension WatchRows on Store {
   Future<void> loadHomeRows(void Function(List<WatchRow> rows) onRows) async {
     pruneAddonCache();
     shareHomeRowKeys();
-    final hidden = _plan.hidden;
+    // add-ons off: Lumen's catalog shows whole, whatever was hidden of it while the add-ons' rows were in use (the
+    // owner, 2026-12-23: Movies said none of his addons had lists)
+    final hidden = moviesAddonsOff ? const <String>{} : _plan.hidden;
     final lastItems = _lastRowItemsOf[this] ??= {};
     // each row with what it showed last time, while it's asked again: a change in Customize made every row again,
     // empty, and a live one whose addon then answered nothing or failed stayed empty (the owner, 2026-12-21: Live

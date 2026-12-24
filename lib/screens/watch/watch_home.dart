@@ -288,7 +288,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     if (rows == null) return const SizedBox.expand();
     if (rows.isEmpty) {
       // Addons that only give streams, such as AIOStreams, bring no rows of their own.
-      final names = [for (final a in context.store.watchAddons(enabledOnly: true)) a.manifest.name];
+      final names = [if (!context.store.moviesAddonsOff) for (final a in context.store.watchAddons(enabledOnly: true)) a.manifest.name];
       return _Empty(streamsOnly: names);
     }
     final shown = [
