@@ -9,6 +9,7 @@ import '../../core/store.dart';
 import '../../ui/watch_look.dart';
 import 'watch_player_deck.dart';
 import 'watch_player_panels.dart' show WatchPanel;
+import 'watch_settings.dart' show WatchSettingsTab, watchSettingsPart;
 
 // The player's More panel: speed, picture shape, subtitle delay, sound
 // delay, night mode and stream stats. Picture in picture is not here: it is
@@ -114,6 +115,10 @@ class MorePanel extends StatelessWidget {
       builder: (_, _) => ListView(
         padding: const EdgeInsets.only(right: 8, bottom: 24),
         children: [
+          // the player's own settings, opened over the film (the owner, 2026-12-23: as the other app keeps them in
+          // its player): starting, the stream picked, skipping intros, subtitles and their look
+          _head('Player settings'),
+          Align(alignment: Alignment.centerLeft, child: WPill('All player settings', icon: Icons.settings_rounded, onTap: () => _settings(context))),
           _head('Speed'),
           _chips([for (final v in watchSpeeds) (speedName(v), tune.speed == v, () => tune.setSpeed(v))]),
           _head('Picture'),
@@ -147,6 +152,16 @@ class MorePanel extends StatelessWidget {
       ),
     ),
   );
+
+  static void _settings(BuildContext context) => unawaited(showDialog<void>(
+    context: context,
+    barrierColor: const Color(0x99000000),
+    builder: (c) => Dialog(
+      backgroundColor: const Color(0xF2141416),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 80, vertical: 40),
+      child: SizedBox(width: 820, child: Padding(padding: const EdgeInsets.fromLTRB(24, 18, 12, 0), child: watchSettingsPart(WatchSettingsTab.media))),
+    ),
+  ));
 
   static Widget _head(String text) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 10),
