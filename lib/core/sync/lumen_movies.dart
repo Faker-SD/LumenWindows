@@ -99,7 +99,8 @@ extension LumenMovies on LumenSync {
     final theirCols = '${theirs['collections'] ?? ''}';
     final readable = theirCols.trim().startsWith('[') && (theirCols.contains('tileShape') || theirCols.trim() == '[]');
     final changedHere = s.watchPref(watchCollectionsPref) != null && s.watchPref(watchCollectionsPref) != s.pref('lumen.collections_seen');
-    if ((changedHere || !readable) && s.watchCollections.isNotEmpty) {
+    // the starting ones are every device's own already: nothing chosen, nothing sent (2026-12-26)
+    if ((changedHere || !readable && !s.collectionsStarting) && s.watchCollections.isNotEmpty) {
       final cols = jsonEncode(lumenCollectionsOut(s.watchCollections, region: s.watchRegion));
       if (cols != theirCols) {
         out['collections'] = cols;

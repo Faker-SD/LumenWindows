@@ -14,6 +14,7 @@ import '../../ui/watch_look.dart';
 import 'watch_grid.dart';
 import 'watch_hero.dart' show watchArt;
 import 'watch_hover.dart';
+import 'watch_start_note.dart';
 
 // Collections on Home: a row of big cards for each, and a page of titles for
 // each card. See core/addons/watch_collections.dart.
@@ -55,7 +56,9 @@ class WatchCollectionRow extends StatelessWidget {
       final tmdb = collection.folders.any((f) => f.sources.any((x) => x.addon == 'vesper.catalog'));
       // the starting ones (Discover, Platform Streaming, Genres) left out until there's a key: someone new sees
       // Movies plain, with the catalog's rows, not three notes (the owner, 2026-12-21)
-      if (!tmdb || defaultCollections.any((d) => d.id == collection.id)) return const SizedBox.shrink();
+      if (!tmdb) return const SizedBox.shrink();
+      // but one card for all four, until it's sent away (the owner, 2026-12-26)
+      if (defaultCollections.any((d) => d.id == collection.id)) return collection.id == defaultCollections.first.id ? WatchStartNote(side: side) : const SizedBox.shrink();
       return Padding(
         padding: EdgeInsets.symmetric(horizontal: side),
         child: Column(
@@ -141,7 +144,7 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
 
   Widget _name(double size, {Color color = Colors.white, bool always = false}) {
     final f = widget.folder;
-    if (f.hideName && !always) return const SizedBox.shrink();
+    if (f.hideName && !f.drawn && !always) return const SizedBox.shrink();
     return Text(
       [?f.emoji, f.title].join(' '),
       maxLines: 2,
@@ -158,7 +161,7 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
     // only a real GIF: a still picture put there (the decades' have none of their number) would wipe the card's own
     // (a .gifv or .webp moves too: the owner's streaming folders' are .gifv, 2026-12-22)
     final moving = f.gif != null && RegExp(r'\.(gif|gifv|webp|apng)$').hasMatch(f.gif!.toLowerCase().split('?').first);
-    final pic = _over && moving ? f.gif : f.cover;
+    final pic = _over && moving ? f.gif : (f.drawn ? null : f.cover);
     if (pic != null && pic.trim().isNotEmpty) {
       final plain = ColoredBox(color: _hex(f.color) ?? W0.raised, child: Center(child: _name(size.height * 0.2, always: true)));
       final other = [f.gif, f.logo].where((x) => x != null && x.trim().isNotEmpty && x != pic).firstOrNull;

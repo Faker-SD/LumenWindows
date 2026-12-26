@@ -431,6 +431,21 @@ void main() {
     expect(find.byKey(_card), findsOneWidget);
   });
 
+  testWidgets('one that comes to its own end goes back to the picture, and is not played again', (t) async {
+    await boot(t);
+    await rest(t, 'The Glass Orchard');
+    await preview(t);
+    deck.show();
+    await t.pump(const Duration(milliseconds: 100));
+    final opens = deck.opens.length, stops = deck.stops;
+    deck.onEnd!();
+    expect(watchPreviews.showing(watchPreviews.owner), isFalse, reason: 'the picture is back at once');
+    await t.pump(const Duration(milliseconds: 700));
+    expect(deck.stops, greaterThan(stops));
+    await t.pump(const Duration(seconds: 5));
+    expect(deck.opens, hasLength(opens));
+  });
+
   testWidgets('on a TV the banner shows the fuller facts and plays the preview once focus rests', (t) async {
     await boot(t, tv: true);
     expect(find.text('Play'), findsNothing, reason: 'no hover card and no keys on a TV banner');

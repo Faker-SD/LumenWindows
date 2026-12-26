@@ -19,11 +19,14 @@ class FakePreviewDeck implements PreviewDeck {
   @override
   ValueListenable<bool> get showing => _showing;
 
+  @override
+  VoidCallback? onEnd;
+
   /// The first frame arrives.
   void show() => _showing.value = true;
 
   @override
-  Future<void> open(String url, double at, {ContentLanguage? language, String? audio, bool loop = false}) async {
+  Future<void> open(String url, double at, {ContentLanguage? language, String? audio}) async {
     opens.add((url, at));
     languages.add(language);
     _showing.value = false;

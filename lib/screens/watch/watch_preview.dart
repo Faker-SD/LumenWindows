@@ -79,7 +79,7 @@ class WatchPreviews extends ChangeNotifier {
   /// any hover, so the first preview does not wait for it to start.
   void hold() {
     _users++;
-    if (budget.previewClips) _deck ??= makePreviewDeck()..showing.addListener(_picture);
+    if (budget.previewClips) _deck ??= _newDeck();
   }
 
   /// A page that showed previews closed. Once none is open the preview stops;
@@ -156,7 +156,7 @@ class WatchPreviews extends ChangeNotifier {
     final yt = youtube == null ? null : await youtube.catchError((Object _) => null);
     final link = yt == null ? null : await trailerLink(yt);
     if (link != null && _wanted(s, turn)) {
-      final d = _deck ??= makePreviewDeck()..showing.addListener(_picture);
+      final d = _deck ??= _newDeck();
       _opened = turn;
       _quality = null;
       notifyListeners();
@@ -166,11 +166,11 @@ class WatchPreviews extends ChangeNotifier {
       // muted unless the card's speaker was turned on: its sound comes with it, to turn on there
       await d.setSound(_sound && (_trailer || !popOut.windowed));
       if (!_wanted(s, turn)) return;
-      _looping = true;
-      await d.open(link, 0, audio: trailerSound(yt!), loop: true);
+      _whole = true;
+      await d.open(link, 0, audio: trailerSound(yt!));
       return;
     }
-    _looping = false;
+    _whole = false;
     if (!_wanted(s, turn)) return;
     final mine = StreamPrefs.read(s.watchPref);
     final groups = await _find(s, turn, what.type, what.id, mine, title);
@@ -186,7 +186,7 @@ class WatchPreviews extends ChangeNotifier {
       }
       return;
     }
-    final d = _deck ??= makePreviewDeck()..showing.addListener(_picture);
+    final d = _deck ??= _newDeck();
     _opened = turn;
     // The card says the quality Play would start, which may be sharper than
     // the lighter stream the preview plays.
@@ -227,27 +227,35 @@ class WatchPreviews extends ChangeNotifier {
     return done.future;
   }
 
-  /// A YouTube trailer plays: it loops, with no end to its turn.
-  bool _looping = false;
+  /// A YouTube trailer plays: to its own end, not for a set time.
+  bool _whole = false;
 
   void _picture() {
     final d = _deck;
     if (d == null || !d.showing.value || _owner == 0 || _shown) return;
     _shown = true;
-    final turn = _owner;
-    // a YouTube trailer starts over by itself while the card stays open (the owner, 2026-12-03): no end
-    if (_looping) {
+    // a YouTube trailer plays once, to its end (the owner, 2026-12-26; it started over before)
+    if (_whole) {
       notifyListeners();
       return;
     }
-    _end = Timer(_trailer ? trailerLength : previewLength, () {
-      // The picture comes back, then the stream goes.
-      _shown = false;
-      notifyListeners();
-      _out = Timer(const Duration(milliseconds: 600), () => stop(turn));
-    });
+    _end = Timer(_trailer ? trailerLength : previewLength, _finish);
     notifyListeners();
   }
+
+  /// The picture comes back, then the stream goes.
+  void _finish() {
+    if (_owner == 0 || !_shown) return;
+    final turn = _owner;
+    _end?.cancel();
+    _shown = false;
+    notifyListeners();
+    _out = Timer(const Duration(milliseconds: 600), () => stop(turn));
+  }
+
+  PreviewDeck _newDeck() => makePreviewDeck()
+    ..showing.addListener(_picture)
+    ..onEnd = _finish;
 
   void _halt() {
     for (final t in [_end, _out, _check, _wait, _grace]) {

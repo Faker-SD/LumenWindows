@@ -384,7 +384,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
       for (final (i, c) in cols.indexed)
         (
           switch (order.indexOf(watchCollectionKey(c.id))) {
-            -1 => -1000.0 + i,
+            -1 => (i > 1 && s.collectionsStarting ? 200000.0 : -1000.0) + i, // the starting Genres and Decades under the rows, as on the TV
             final at => at.toDouble(),
           },
           c,

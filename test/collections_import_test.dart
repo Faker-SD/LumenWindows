@@ -45,4 +45,19 @@ void main() {
     expect(discoverQuery(tmdb.query!, 'US')['with_genres'], '10759');
     expect(discoverQuery('api_key=x&with_genres=1&bad key=2&with_keywords=<script>', 'US'), {'with_genres': '1'});
   });
+
+  test('the starting collections are the four, as on the TV and the phone', () {
+    expect([for (final c in defaultCollections) c.title], ['Discover', 'Platform Streaming', 'Genres', 'Decades']);
+    final eighties = defaultCollections.last.folders.firstWhere((f) => f.title == '1980s');
+    expect(discoverQuery(eighties.sources.first.query!, 'US'), {'primary_release_date.gte': '1980-01-01', 'primary_release_date.lte': '1989-12-31', 'vote_count.gte': '200', 'sort_by': 'popularity.desc'});
+    expect(discoverQuery(eighties.sources.last.query!, 'US')['first_air_date.gte'], '1980-01-01');
+  });
+
+  test("a cover of Lumen's own is drawn here from its titles, and goes back as it came", () {
+    final f = CollectionFolder.fromJson({'id': 'netflix', 'title': 'Netflix', 'coverImageUrl': 'lumen:netflix', 'hideTitle': true, 'sources': <Object>[]})!;
+    expect(f.drawn, isTrue);
+    expect(f.cover, 'lumen:netflix');
+    expect(CollectionFolder.fromJson(f.toJson())!.cover, 'lumen:netflix');
+    expect(CollectionFolder.fromJson({'id': 'a', 'title': 'A', 'cover': 'https://x.test/a.jpg'})!.drawn, isFalse);
+  });
 }

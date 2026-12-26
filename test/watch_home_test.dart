@@ -171,6 +171,17 @@ void main() {
     expect(router.state.uri.path, '/watch/title/movie/tt9000002');
   });
 
+  testWidgets('with no TMDB key one card offers the starting collections, and sending it away is kept', (t) async {
+    await boot(t);
+    expect(find.text('Discover, Netflix, genres and decades'), findsOneWidget);
+    expect(find.text('Platform Streaming'), findsNothing);
+    await t.tap(find.byTooltip("Don't show this again"));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Discover, Netflix, genres and decades'), findsNothing);
+    expect(store.watchPref('watch.start_note_off'), '1');
+    expect(store.collectionsStarting, isTrue, reason: 'they still come with a key');
+  });
+
   testWidgets('a collection shows its folders as cards, and a card opens its titles from every list', (t) async {
     final router = await boot(t);
     expect(find.text('Discover'), findsNothing, reason: 'the starting collections read Lumen Catalog, which is not here');
@@ -331,6 +342,9 @@ void main() {
       t.view.physicalSize = const Size(667, 470);
       await t.pump();
       await t.drag(find.byType(ListView).first, const Offset(0, -400));
+      await t.pump(const Duration(milliseconds: 400));
+      // the card about the starting collections is above the row
+      await t.ensureVisible(find.bySemanticsLabel('The Glass Orchard'));
       await t.pump(const Duration(milliseconds: 400));
       final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: Offset.zero);

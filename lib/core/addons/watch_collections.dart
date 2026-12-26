@@ -152,6 +152,9 @@ class CollectionFolder {
     'sources': [for (final s in sources) s.toJson()],
   };
 
+  /// Its cover is Lumen's own for the TV and the phone: here it's drawn from its titles, with its name.
+  bool get drawn => cover?.startsWith(ourCover) ?? false;
+
   /// This folder with [changes] laid over it; an empty string clears a field.
   CollectionFolder edit(Map<String, Object?> changes) => fromJson({...toJson(), ...changes})!;
 
@@ -219,12 +222,23 @@ class WatchCollection {
 CollectionSource _m(String catalog, {String? genre}) => CollectionSource(addon: _vc, type: 'movie', catalog: catalog, genre: genre);
 CollectionSource _s(String catalog, {String? genre}) => CollectionSource(addon: _vc, type: 'series', catalog: catalog, genre: genre);
 
-CollectionFolder _f(String id, String title, List<CollectionSource> sources, {String? color, FolderArt art = FolderArt.backdrop}) => CollectionFolder(id: id, title: title, sources: sources, color: color, art: art);
+CollectionFolder _f(String id, String title, List<CollectionSource> sources, {String? color, FolderArt art = FolderArt.backdrop}) => CollectionFolder(id: id, title: title, sources: sources, color: color, art: art, cover: '$ourCover$id', hideName: true);
 
 // TMDB's genre names: films and series name a few differently.
 CollectionFolder _genre(String id, String title, String movie, String? series) => _f(id, title, [_m('vc.popular', genre: movie), if (series != null) _s('vc.popular', genre: series)]);
 
-/// Discover, Streaming services and Genres, all from Vesper Catalog.
+/// A cover of Lumen's own on the TV and the phone ("lumen:netflix"), kept so a list changed here still has it
+/// there. This PC draws those folders from their own first titles instead ([CollectionFolder.drawn]).
+const ourCover = 'lumen:';
+
+CollectionFolder _decade(int year) {
+  CollectionSource one(String type, String date, int votes) =>
+      CollectionSource(addon: _vc, type: type, catalog: 'vc.discover', query: '$date.gte=$year-01-01&$date.lte=${year + 9}-12-31&vote_count.gte=$votes&sort_by=popularity.desc');
+  return _f('decade-$year', '${year}s', [one('movie', 'primary_release_date', 200), one('series', 'first_air_date', 60)]);
+}
+
+/// Discover, Platform Streaming, Genres and Decades, all from Vesper Catalog; the TV's and the phone's start with
+/// the same (their collections/start.json).
 final defaultCollections = <WatchCollection>[
   WatchCollection(
     id: 'discover',
@@ -274,6 +288,7 @@ final defaultCollections = <WatchCollection>[
       _genre('thriller', 'Thriller', 'Thriller', null),
     ],
   ),
+  WatchCollection(id: 'decades', title: 'Decades', folders: [for (var y = 2020; y >= 1960; y -= 10) _decade(y)]),
 ];
 
 const _vc = 'vesper.catalog';
@@ -289,6 +304,9 @@ List<Object?>? watchCollectionList(Object? j) => switch (j) {
 };
 
 extension WatchCollections on Store {
+  /// None ever chosen, here or on the account: the starting ones show.
+  bool get collectionsStarting => (watchPref(watchCollectionsPref) ?? '').isEmpty;
+
   /// The profile's collections; the starting ones until it changes them.
   List<WatchCollection> get watchCollections {
     final raw = watchPref(watchCollectionsPref);

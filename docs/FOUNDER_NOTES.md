@@ -176,3 +176,9 @@ title opened and when it began. Next: read the timings from the log after a few 
 **To go back:** `WatchBackdrop(deep:)` and `watchHeroArtHeight` for the picture, `ScrollController` in place of `SmoothWheel`, `grow` in `watch_home_rows.dart`.
 
 **Tests:** `smooth_wheel_test.dart`, two in `watch_home_test.dart` changed for the new lines, and the whole suite with no failures. The banner was drawn here with made-up pictures. **Not checked:** 3.87 on his PC.
+
+## 2026-12-26: collections for everyone, and a trailer that plays once
+
+**Did:** the owner wants everyone to start with Discover, Platform Streaming, Genres and Decades. They were here already but Decades, now added; Genres and Decades sit under the rows. With no TMDB key one card says how to get a free one (`watch_start_note.dart`), in place of nothing. An account with no collections is no longer sent the starting ones: each device has its own. Covers named `lumen:…` are the TV's and phone's own pictures; this PC draws those folders from their titles. A preview or trailer goes back to the title's picture at its end (`PreviewDeck.onEnd`), where a YouTube trailer started over.
+
+**Tests:** new ones in `collections_import_test.dart`, `watch_home_test.dart` and `watch_hover_test.dart`; the whole suite with no failures. **Not checked:** 3.88 on his PC.
