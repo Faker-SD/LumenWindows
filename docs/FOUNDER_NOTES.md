@@ -113,3 +113,9 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Not checked:** the running app on Windows.
 
 **Later the same day:** Settings, Support has Send report, as the TV and the phone do: the report is read, a few words added, and the browser opens a public issue on `Faker-SD/lumen-tv` with it written (`send_report.dart`, `core/report_issue.dart`, the same file as the phone's). SECURITY.md lists it.
+
+## 2026-12-25, night: an addon asked again and again, and K League
+
+**Why:** the owner's PC report (issue 4). **Did:** an addon on the Lumen account whose link isn't an addon rests a day instead of being asked every 2 minutes (`core/data/addon_missed.dart`), and the Addons page names its site, with Try again and Take off my account (`screens/watch/watch_missed.dart`). A server's error (500 and the like) no longer counts as "not an addon". K League 1 isn't on ESPN, so it reads from TheSportsDB (`tsdb/4689`), on all three apps.
+
+**Tests:** `addon_missed_test.dart` passes. The 117 that fail on Flutter 3.50.4 fail the same without this work. **Not checked:** the running app on Windows, a live K League game (the season is over).

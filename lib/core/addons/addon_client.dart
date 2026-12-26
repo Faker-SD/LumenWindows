@@ -10,8 +10,11 @@ import 'stremio.dart';
 /// A failed addon request. Its text never quotes the link, which can hold the
 /// user's debrid key.
 class AddonFailure implements Exception {
-  const AddonFailure(this.problem);
+  const AddonFailure(this.problem, {this.serverError = false});
   final AddonProblem problem;
+
+  /// Its server answered with an error, which says nothing of what the link is.
+  final bool serverError;
   String get message => addonFailure(problem);
   @override
   String toString() => message;
@@ -82,7 +85,7 @@ class AddonClient {
     }
     if (res.statusCode == 401 || res.statusCode == 403) throw const AddonFailure(AddonProblem.refused);
     if (res.statusCode == 404) throw const AddonFailure(AddonProblem.notAddon);
-    if (res.statusCode != 200) throw const AddonFailure(AddonProblem.badReply);
+    if (res.statusCode != 200) throw const AddonFailure(AddonProblem.badReply, serverError: true);
     return res.body;
   }
 
@@ -101,7 +104,7 @@ class AddonClient {
       json = (await fetchText('manifest.json')).$1;
     } on AddonFailure catch (e) {
       // A web page or garbage where a manifest should be means it isn't an addon.
-      throw e.problem == AddonProblem.badReply ? const AddonFailure(AddonProblem.notAddon) : e;
+      throw e.problem == AddonProblem.badReply && !e.serverError ? const AddonFailure(AddonProblem.notAddon) : e;
     }
     final m = AddonManifest.parse(json);
     if (m == null) throw const AddonFailure(AddonProblem.notAddon);

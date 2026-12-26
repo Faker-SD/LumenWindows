@@ -8,12 +8,13 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
-import '../addons/addon_client.dart' show AddonFailure, addonBase, vesperCatalogLink;
+import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
 import '../addons/watch_collections.dart' show CollectionSource, WatchCollection, WatchCollections, watchCollectionList, watchCollectionsPref;
 import 'lumen_src.dart';
 import '../addons/watch_rows.dart' show watchRowsPref, watchRowNamesPref, watchRowShapesPref;
 import '../brain/lumen_picks.dart' show byCard, byName, channelCountry, lumenLeague, lumenSportsPref;
 import '../data/addon_data.dart';
+import '../data/addon_missed.dart';
 import '../data/catalog_data.dart' show CatalogData;
 import '../data/highlights_data.dart' show youtubeKeyName;
 import '../data/profile_data.dart';
@@ -301,6 +302,7 @@ class LumenSync {
   }
 
   Future<void> _putAddons(Map<String, Object?> want, Map<String, Object?> have) async {
+    s.settleMissed(want, have);
     final me = activeProfile(s.db);
     final ids = <String, int>{};
     for (final r in s.sql('SELECT id FROM me.addon')) {
@@ -308,12 +310,7 @@ class LumenSync {
       if (link != null) ids[link] = r['id'] as int;
     }
     for (final e in want.entries) {
-      if (have.containsKey(e.key)) continue;
-      try {
-        await s.addAddon('${e.value}');
-      } on Object catch (e) { // why, in a word: never its link, which can hold a key
-        vlog.info('account', 'An addon from Lumen could not be added: ${e is AddonFailure ? e.problem.name : e.runtimeType}');
-      }
+      if (!have.containsKey(e.key)) await s.addFromAccount(e.key, '${e.value}');
     }
     for (final k in have.keys) {
       if (want.containsKey(k) || ids[k] == null) continue;

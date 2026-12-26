@@ -510,7 +510,7 @@ const extraLeagues = [
   League('soccer/swe.1', 'Allsvenskan', 'Soccer'),
   League('soccer/jpn.1', 'J1 League', 'Soccer'),
   League('soccer/aus.1', 'A-League', 'Soccer'),
-  League('soccer/kor.1', 'K League 1', 'Soccer'),
+  League('tsdb/4689', 'K League 1', 'Soccer'), // not on ESPN: TheSportsDB's (2026-12-25)
   League('soccer/club.friendly', 'Club Friendlies', 'Soccer'),
 ];
 

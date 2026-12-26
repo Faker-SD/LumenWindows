@@ -13,6 +13,7 @@ import '../../ui/watch_look.dart';
 import '../../ui/watch_menu.dart';
 import '../highlights.dart' show highlightsPlayHere, openInBrowser;
 import 'watch_addon_web.dart' show configureInVesper;
+import 'watch_missed.dart';
 import '../source_page.dart' show askFirst;
 
 /// Opens an addon's own settings page. Tests hand in their own.
@@ -231,6 +232,7 @@ class _WatchAddonsState extends State<WatchAddons> {
                 const SizedBox(height: 22),
                 _installCard(),
                 const SizedBox(height: 28),
+                const MissedAddons(),
                 if (addons.isEmpty)
                   Text('No addons yet. Paste an addon link above to add one.', style: wt(15, c: W0.text2))
                 else ...[
