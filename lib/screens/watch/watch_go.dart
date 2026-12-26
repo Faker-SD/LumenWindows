@@ -202,7 +202,7 @@ class _WatchGoPageState extends State<WatchGoPage> {
     // the same time, and one whose server answers first goes when the best is slow to (source_race.dart)
     if (chosen != null && widget.from == null && watchAutoplay(_s) != 'last' && !_s.moviesAddonsOff && _ranked.length > 1) {
       final race = Stopwatch()..start();
-      unawaited(raceStreams(chosen, [for (final x in _well(_ranked)) if (x.url != chosen.url) x]).then((s) {
+      unawaited(raceStreams(chosen, raceRivals(chosen, _well(_ranked), ownOnly: watchAutoplay(_s) == 'first')).then((s) {
         vlog.info('player', 'The sources answered in ${race.elapsedMilliseconds} ms; ${identical(s, chosen) ? 'the best one' : 'a quicker one'} plays');
         if (!_gone && mounted) _open(s);
       }));

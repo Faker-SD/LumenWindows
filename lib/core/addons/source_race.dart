@@ -4,6 +4,13 @@ import 'package:http/http.dart' as http;
 
 import 'streams.dart';
 
+/// Those that may take [chosen]'s place in the race. [ownOnly] ("First addon in my list"): only its own addon's, so a
+/// quicker addon below it never does (the owner, 2026-12-26: the second in his list always played).
+List<WatchStream> raceRivals(WatchStream chosen, List<WatchStream> ranked, {required bool ownOnly}) => [
+  for (final x in ranked)
+    if (x.url != chosen.url && (!ownOnly || x.addonName == chosen.addonName)) x,
+];
+
 /// Which of a few streams answers first, so a film opens on a server that is awake (the owner, 2026-12-22: "que
 /// cargue todo más rápido"; the phone races its sources the same way). [first] keeps its place when it answers
 /// within [grace]; otherwise the first of the others to answer goes, and with none answering, [first] still does.

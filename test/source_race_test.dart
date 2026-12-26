@@ -25,4 +25,11 @@ void main() {
     final got = await raceStreams(s('https://a/1'), [s('https://b/2')], client: c, grace: const Duration(milliseconds: 100), most: const Duration(milliseconds: 300));
     expect(got.url, 'https://a/1');
   });
+
+  test('by the order of the list, only the first addon\'s own may take its place', () {
+    WatchStream of(String addon, String url) => parseStreams({'streams': [{'name': 'T', 'url': url}]}, addonId: 1, addonName: addon).first;
+    final first = of('SELection', 'https://a/1'), its = of('SELection', 'https://a/2'), other = of('Other', 'https://b/1');
+    expect(raceRivals(first, [other, first, its], ownOnly: true).map((x) => x.url), ['https://a/2']);
+    expect(raceRivals(first, [other, first, its], ownOnly: false), hasLength(2));
+  });
 }

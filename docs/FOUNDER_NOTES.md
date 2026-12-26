@@ -190,3 +190,9 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Found:** his Nuvio Live Sports link lacks Premier League games because the add-on's own competition choice ("Premier League") doesn't match what it calls them ("England - Premier League"). Nothing to fix here.
 
 **Tests:** new `watch_holidays_test.dart`. **Not checked:** 3.89 on his PC, nor against TMDB itself.
+
+## 2026-12-26: the first addon in the list plays
+
+**Did:** under "First addon in my list" the race between servers could still give the place to a quicker addon below it (the owner: the second in his list always played). Now only that addon's own streams race (`raceRivals`). An episode still goes on with the source of the last one.
+
+**Tests:** a new one in `source_race_test.dart`; the whole suite. **Not checked:** 3.90 on his PC.
