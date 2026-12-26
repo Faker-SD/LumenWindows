@@ -92,6 +92,27 @@ Future<WatchStream?> pickStream(BuildContext context, List<WatchStream> l, Strin
   ),
 );
 
+/// A game's minute ("67'", "HT", "3:12 - 4th") first in its row, in red, to choose by it (the owner, 2026-12-26).
+class GameMinute extends StatelessWidget {
+  const GameMinute(this.game, {super.key});
+  final Row0 game;
+
+  /// What it takes of the row, the gap after it too.
+  static const room = 74.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final clock = '${game['clock'] ?? ''}';
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: SizedBox(
+        width: room - 10,
+        child: Text(clock.isEmpty ? 'LIVE' : clock, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: ts(14, w: FontWeight.w800, c: Ink0.live)),
+      ),
+    );
+  }
+}
+
 /// The games on now to add one, each with both crests (the owner, 2026-12-08): the board's at once, then every
 /// other league's as [more] brings them, with a spinner till then. [free] leaves out a game in already.
 Future<Row0?> pickLiveGame(BuildContext context, List<Row0> live, {Future<List<Row0>>? more, ValueListenable<List<Row0>>? some, bool Function(Row0)? free}) => showDialog<Row0>(
@@ -130,18 +151,16 @@ Future<Row0?> pickLiveGame(BuildContext context, List<Row0> live, {Future<List<R
                       for (final x in l)
                         ListTile(
                           leading: SizedBox(
-                            width: 68,
+                            width: 68 + GameMinute.room,
                             child: Row(children: [
+                              GameMinute(x),
                               TeamCrest(x['home_logo'] as String?, '${x['home'] ?? ''}', short: x['home_short'] as String?, size: 30),
                               const SizedBox(width: 6),
                               TeamCrest(x['away_logo'] as String?, '${x['away'] ?? ''}', short: x['away_short'] as String?, size: 30),
                             ]),
                           ),
                           title: Text('${x['home'] ?? ''} v ${x['away'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(
-                            [if ('${x['clock'] ?? ''}'.isNotEmpty) '${x['clock']}', '${x['league'] ?? ''}'].join('  ·  '),
-                            style: ts(12.5, c: Ink0.dim),
-                          ),
+                          subtitle: Text('${x['league'] ?? ''}', style: ts(12.5, c: Ink0.dim)),
                           trailing: Icon(Icons.add_rounded, color: accentNow),
                           onTap: () => Navigator.pop(c, x),
                         ),

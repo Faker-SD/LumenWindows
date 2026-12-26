@@ -10,6 +10,7 @@ import '../core/db.dart';
 import '../core/store.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
+import 'addon_multi_pick.dart' show GameMinute;
 import 'channel_menu.dart' show ChannelNumber;
 import 'flag_logo.dart';
 
@@ -161,8 +162,13 @@ class _ChannelPickerState extends State<ChannelPicker> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // the teams' whole names, the score beside each (the owner, 2026-12-21: GW 50 at USU 50 said little)
+              Row(children: [
+                GameMinute(g),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(g['kind'] == 'team' || g['kind'] == null ? '${g['away'] ?? g['away_short']} ${g['away_score'] ?? ''}  at  ${g['home'] ?? g['home_short']} ${g['home_score'] ?? ''}' : gameTitle(g), style: ts(15, w: FontWeight.w600)),
-              Text('${g['league']}${g['clock'] == null ? '' : ' · ${g['clock']}'}', style: ts(12.5, c: Ink0.faint)),
+              Text('${g['league']}', style: ts(12.5, c: Ink0.faint)),
+                ])),
+              ]),
               if (feeds.isEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('No channel found for this game.', style: ts(13, c: Ink0.dim))),
               // The reason and certainty sit on each row, and nothing plays until one is pressed.
               // the three channels that carry it best (the owner, 2026-12-21)
