@@ -1,6 +1,5 @@
 import 'core/sync/vesper_account.dart';
-import 'core/sync/lumen_sync.dart';
-import 'core/sync/lumen_live.dart';
+import 'core/sync/lumen_sync.dart'; import 'core/sync/lumen_live.dart';
 import 'dart:async' show Timer, unawaited;
 import 'dart:io' show Platform, exit;
 
@@ -252,6 +251,7 @@ class _Closing with WindowListener {
       await popOut.close().timeout(_closeWait, onTimeout: () {});
       // The pop-out window says where it got to, and closes. It would close anyway, as this one ends.
       await watchWindow.close().timeout(_closeWait, onTimeout: () {});
+      await LumenSync.running?.clock.closing(); // what was just watched, for the TV and the phone
     } catch (_) {
       // Closing never stops for a recording that would not let go.
     }

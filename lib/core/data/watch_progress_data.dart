@@ -7,6 +7,7 @@ import '../addons/watch_next.dart' show nextVideo, outAt;
 import '../addons/watch_rows.dart';
 import '../db.dart';
 import '../store.dart';
+import '../sync/film_hold.dart' show placeUnsent;
 import 'addon_data.dart' show AddonData, holdsAddonLink;
 import 'profile_data.dart';
 
@@ -118,6 +119,7 @@ extension WatchProgressData on Store {
       // Artwork that carries an addon's own address, key and all, is left out.
       [meta.type, meta.id, videoId, posMs, lenMs, meta.name, _art(meta.poster), _art(meta.background), label, pick == null ? null : jsonEncode(pick.toJson()), _nowMs()],
     );
+    placeUnsent = true;
   }
 
   /// Where [videoId] stopped, or with no [videoId] the title's newest.

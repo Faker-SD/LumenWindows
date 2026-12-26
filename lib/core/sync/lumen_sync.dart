@@ -67,22 +67,18 @@ class LumenSync {
 
   static LumenSync? get running => _one;
 
-  Timer? _soon;
-  // ignore: unused_field
-  Timer? _every;
   Future<void>? _now;
+  late final clock = SyncClock(syncNow, running: () => _now);
   bool _applying = false;
 
   void _begin() {
     s.addListener(_moved);
-    _every = Timer.periodic(const Duration(minutes: 2), (_) => filmPlaying ? null : syncNow()); // as the phone; not over a film
-    _soon = Timer(const Duration(seconds: 6), syncNow);
+    clock.start();
   }
 
   void _moved() {
     if (_applying || s.closed || s.accountNow == null) return;
-    _soon?.cancel();
-    _soon = Timer(const Duration(seconds: 45), syncNow);
+    clock.moved();
   }
 
   Future<void> syncNow() => _now ??= _run().whenComplete(() => _now = null);
@@ -124,6 +120,8 @@ class LumenSync {
     if (a == null) return;
     syncState.value = SyncState(at: syncState.value.at, busy: true);
     String? said;
+    final unsent = placeUnsent;
+    placeUnsent = false;
     try {
       final res = await http
           .get(Uri.parse('${s.syncUrl}/rest/v1/lumen_state?select=key,value&key=not.like.snap:*'), headers: _head(a))
@@ -192,6 +190,7 @@ class LumenSync {
       syncState.value = SyncState(at: DateTime.now(), problem: said);
       vlog.info('account', 'Synced with Lumen');
     } on Object catch (e) {
+      placeUnsent = placeUnsent || unsent;
       syncState.value = SyncState(at: syncState.value.at, problem: e is String ? e : 'Syncing with Lumen didn\'t finish. It tries again soon.');
       vlog.info('account', 'Lumen sync did not finish (${e.runtimeType})');
     }

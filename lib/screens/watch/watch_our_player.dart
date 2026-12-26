@@ -12,6 +12,8 @@ import '../../core/data/addon_data.dart' show AddonData;
 import '../../core/data/addon_watch.dart';
 import '../../core/data/player_prefs.dart';
 import '../../core/data/watch_progress_data.dart';
+import '../../core/sync/film_hold.dart' show filmPlaying;
+import '../../core/sync/lumen_sync.dart' show LumenSync;
 import '../../core/device.dart' show isTv;
 import '../../core/engine.dart';
 import '../../core/play_watch.dart';
@@ -102,6 +104,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
   @override
   void initState() {
     super.initState();
+    filmPlaying = ++_playing > 0;
     unawaited(popOut.close());
     _now = Playable(_stream0.url, false, _video0 == null ? _item0.name : _titleOf(_video0));
     _e.prefs = _s.playerPrefs;
@@ -148,6 +151,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
   // The last place heard, since the engine may be closed before this page goes.
   (Duration, Duration)? _last;
 
+  static int _playing = 0; // one may open before the last has gone
   Meta? _full;
   final _opened = Stopwatch();
 
@@ -211,7 +215,9 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
       _save();
       _trakt();
       _s.changed();
+      LumenSync.running?.clock.watched();
     });
+    filmPlaying = --_playing > 0;
     unawaited(_place?.cancel());
     try {
       _subs0.dispose();

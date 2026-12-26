@@ -2,6 +2,12 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2026-12-25, PC: what was just watched reaches the TV and the phone
+
+**Did:** the owner watched a moment on the PC and closed Lumen 34 seconds after pressing Play; the TV and the phone never showed it first in Continue watching. His log had no sync between the two. Syncing's times are now `SyncClock` (`core/sync/film_hold.dart`): two seconds after a film is left, and before Lumen closes (hidden, 8 seconds at most, and only with something unsent). The first sync, meant for 6 seconds after opening, came at two minutes, since any change put it off; it no longer does. The hold on syncing over a film (2026-12-23) had been put in a player nobody opens any more: it is now in the one in use.
+
+**Next:** not seen on the owner's devices. The TV asks the account every two minutes while home is open.
+
 ## 2026-12-25, PC: the 117 tests that had been failing
 
 **Did:** the owner asked for them to be fixed, or deleted if they no longer served. Most were the tests' own trouble: 67 read a font from one person's PC (now `test/real_fonts.dart`), others read the old look of Live or the bottom menu (they now set it). Real faults they showed, fixed: the side menu was cut off in a low window; two overflows, on Live's top list and on Movies in a narrow window; looking for a source went on asking forever when none answered; a list import could finish after Lumen closed; Up, Down and Top in Edit channels moved a channel past ones of other groups, so it seemed not to move.
