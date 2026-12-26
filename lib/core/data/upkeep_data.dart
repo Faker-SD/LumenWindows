@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../log.dart';
+import '../play_log.dart';
 import '../store.dart';
 import 'backup_data.dart';
 import 'capture_data.dart';
@@ -67,7 +68,7 @@ Future<int> _folderBytes(String path) async {
 
 /// A short report, in plain text, for a person to read first. It carries counts
 /// and redacted log lines only: no names, addresses, logins or channels.
-String buildReport({required String version, required String system, required Map<String, int> sources, required Map<String, int> library, required List<String> logLines, DateTime? now}) {
+String buildReport({required String version, required String system, required Map<String, int> sources, required Map<String, int> library, required List<String> logLines, String plays = '', DateTime? now}) {
   final had = sources.entries.map((e) => '${e.value} ${e.key}').join(', ');
   final items = library.entries.map((e) => '${e.value} ${e.key}').join(', ');
   return [
@@ -76,6 +77,7 @@ String buildReport({required String version, required String system, required Ma
     'Lumen $version on $system',
     'Sources: ${had.isEmpty ? 'none' : had}',
     'Library: ${items.isEmpty ? 'empty' : items}',
+    if (plays.isNotEmpty) 'How things played, two weeks:\n$plays',
     '',
     'Recent log',
     if (logLines.isEmpty) 'Nothing logged yet.',
@@ -160,7 +162,7 @@ extension UpkeepData on Store {
     final items = {
       for (final e in libraryCounts().entries) (const {'live': 'channels', 'movie': 'movies', 'series': 'series'}[e.key] ?? e.key): e.value,
     };
-    return vlog.clean(buildReport(version: vesperVersion, system: '${Platform.operatingSystem} ${Platform.operatingSystemVersion}', sources: kinds, library: items, logLines: await vlog.recent(lines: lines)));
+    return vlog.clean(buildReport(version: vesperVersion, system: '${Platform.operatingSystem} ${Platform.operatingSystemVersion}', sources: kinds, library: items, plays: PlayLog.i.summary, logLines: await vlog.recent(lines: lines)));
   }
 
   /// Writes a report next to recordings and returns its path.

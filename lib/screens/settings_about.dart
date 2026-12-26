@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/data/settings_data.dart';
 import '../core/sources/tmdb.dart' show tmdbCredit;
 import '../core/store.dart';
+import '../core/sync/vesper_account.dart';
 import '../core/updates.dart';
 import '../ui/look.dart';
 import 'settings.dart' show showAddSource;
@@ -236,6 +237,10 @@ class AboutSection extends StatelessWidget {
             SettingLine('Version', note: 'The version of Lumen on this device.', trailing: Text(vesperVersion, style: ts(14.5).copyWith(fontFeatures: tabular))),
             const _UpdateLine(),
             SettingLine('Look for updates by itself', note: 'When Lumen opens, and every hour while it is open.', trailing: Switch(value: s.pref(updateCheckPref) != '0', onChanged: (v) => s.setPref(updateCheckPref, v ? '1' : '0'))),
+            FutureBuilder<bool>(
+              future: s.updatesEarly(),
+              builder: (_, on) => SettingLine('New versions first', note: 'Some days before everyone. They may still have something wrong.', trailing: Switch(value: on.data ?? false, onChanged: (v) => s.setPref(updateEarlyPref, v ? '1' : '0'))),
+            ),
             SettingLine('What\'s new', note: 'The highlights of this version, whenever you want them.', trailing: Action0('Show', onTap: () => showWhatsNew(context, vesperVersion))),
             SettingLine('What changed lately', note: 'Each batch of changes, newest first.', trailing: Action0('Show', onTap: () => showChanges(context, changeNotes.keys.toList()))),
             SettingLine('Show what\'s new after updates', note: 'A short card the first time you open a bigger update.', trailing: Switch(value: s.pref(showNewPref) != '0', onChanged: (v) => s.setPref(showNewPref, v ? '1' : '0'))),

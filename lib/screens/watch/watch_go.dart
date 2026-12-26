@@ -14,6 +14,7 @@ import '../../core/data/look_data.dart' show LookData;
 import '../../core/data/watch_download_data.dart' show WatchDownloadData;
 import '../../core/data/watch_progress_data.dart';
 import '../../core/log.dart';
+import '../../core/play_log.dart';
 import '../../core/store.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';
@@ -180,8 +181,11 @@ class _WatchGoPageState extends State<WatchGoPage> {
       if (_pick?.find(_ranked) case final s?) return s;
     }
     if (mode == 'first') return firstAddonStream(_groups);
-    return bestStream(_ranked, prefs: _prefs);
+    // a server that keeps failing on this PC is passed over while another has it (the owner, 2026-12-25)
+    return bestStream(_well(_ranked), prefs: _prefs) ?? bestStream(_ranked, prefs: _prefs);
   }
+
+  List<WatchStream> _well(List<WatchStream> l) => PlayLog.i.good(l, (x) => x.addonName, (x) => x.url ?? '');
 
   List<StreamGroup> _groups = const [];
 
@@ -198,7 +202,7 @@ class _WatchGoPageState extends State<WatchGoPage> {
     // the same time, and one whose server answers first goes when the best is slow to (source_race.dart)
     if (chosen != null && widget.from == null && watchAutoplay(_s) != 'last' && !_s.moviesAddonsOff && _ranked.length > 1) {
       final race = Stopwatch()..start();
-      unawaited(raceStreams(chosen, [for (final x in _ranked) if (x.url != chosen.url) x]).then((s) {
+      unawaited(raceStreams(chosen, [for (final x in _well(_ranked)) if (x.url != chosen.url) x]).then((s) {
         vlog.info('player', 'The sources answered in ${race.elapsedMilliseconds} ms; ${identical(s, chosen) ? 'the best one' : 'a quicker one'} plays');
         if (!_gone && mounted) _open(s);
       }));

@@ -13,7 +13,7 @@ import '../core/data/player_prefs.dart';
 import '../core/data/watch_data.dart';
 import '../core/db.dart';
 import '../core/engine.dart';
-import '../core/knobs.dart';
+import '../core/knobs.dart'; import '../core/play_watch.dart';
 import '../core/recorder.dart';
 import '../core/store.dart';
 import '../ui/art.dart';
@@ -96,7 +96,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// The volume the last player closed at, this run: what full screen from a preview opens at.
   static double? _heard;
 
-  late final Engine _e = widget.args.popped?.engine ?? widget.args.warm ?? Engine();
+  late final Engine _e = PlayWatch.on(widget.args.popped?.engine ?? widget.args.warm ?? Engine());
   bool _handed = false;
   final _focus = FocusNode();
   late final Store _s = context.storeOnce;

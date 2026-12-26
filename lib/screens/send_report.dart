@@ -4,9 +4,15 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/data/upkeep_data.dart';
+import '../core/data/settings_data.dart' show vesperVersion;
+import '../core/play_log.dart';
+import '../core/play_watch.dart';
 import '../core/report_issue.dart';
+import '../core/sync/vesper_account.dart';
 import '../ui/look.dart';
 import 'highlights.dart' show openInBrowser;
+import 'source_page.dart' show tell;
 
 /// [report] (what `Store.problemReport` wrote) in two: its first lines, and its log, the newest line first.
 (String, List<String>) _halves(String report) {
@@ -29,6 +35,36 @@ Future<void> openReport(Uri issue) async {
   await f.writeAsString('<!doctype html><meta charset="utf-8"><title>Lumen</title><meta http-equiv="refresh" content="0;url=$to">'
       '<body style="font:18px sans-serif;background:#0b0b0d;color:#fff;padding:40px"><a style="color:#ff8a63" href="$to">Send the report on GitHub</a>');
   await openInBrowser(f.path);
+}
+
+/// "Didn't work" in the player (the owner, 2026-12-25): what was going on just now sent with the report, asked first,
+/// as anyone can read it.
+Future<void> didntWork(BuildContext context) async {
+  final s = context.storeOnce;
+  // read before the question: what was going on is what counts
+  final now = PlayLog.i.nowText, more = PlayWatch.lines;
+  final inNow = s.syncReady && await s.accountSession() != null;
+  if (!context.mounted) return;
+  if (!inNow) return tell(context, 'To send a report, sign in with your Lumen account, in Settings.');
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('Didn\'t work?', style: ts(21, w: FontWeight.w600)),
+      content: SizedBox(
+        width: 460,
+        child: Text('Send Lumen\'s developer what was happening just now? It says which addon, how it opened and what failed, never what you were watching. Anyone can read it on GitHub.', style: ts(15)),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
+        Action0('Send report', main: true, onTap: () => Navigator.of(c).pop(true)),
+      ],
+    ),
+  );
+  if (yes != true) return;
+  final (about, log) = _halves(await s.problemReport());
+  final w = reportWords(version: vesperVersion, said: 'didn\'t work, $now', about: about, parts: ['DIDN\'T WORK, just now\n${more.join('\n')}', ...log]);
+  final ok = await s.sendReport(w.title, w.body);
+  if (context.mounted) tell(context, ok ? 'Report sent. Thank you.' : 'It couldn\'t be sent. Try again in a while.');
 }
 
 /// What the dialog was closed with.

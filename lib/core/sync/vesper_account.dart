@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:crypto/crypto.dart' show sha256;
+import 'package:crypto/crypto.dart' show md5, sha256;
 import 'package:http/http.dart' as http;
 
 import '../log.dart';
 import '../store.dart';
+import '../updates.dart' show ownerAccount, updateEarlyPref;
 
 // A Vesper account (the owner's ask, 2026-11-10): sign in on the PC, the phone
 // and the TV, and each keeps the same profiles, settings, addons, Library,
@@ -252,6 +253,26 @@ extension VesperAccount on Store {
     }
     await _keep(null);
     vlog.info('account', 'Signed out');
+  }
+
+  /// Whether the account answers with this PC signed in to it (Check Lumen).
+  Future<bool> accountAnswers() async {
+    final a = await freshSession();
+    if (a == null) return false;
+    try {
+      return (await _http.get(Uri.parse('$syncUrl/auth/v1/user'), headers: _head(token: a.access)).timeout(const Duration(seconds: 15))).statusCode < 300;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// New versions some days before everyone (the owner, 2026-12-25): as set under About; not set, on for his own
+  /// account, named as its reports are.
+  Future<bool> updatesEarly() async {
+    final set = pref(updateEarlyPref);
+    if (set != null) return set == '1';
+    final a = await accountSession();
+    return a != null && '${md5.convert(utf8.encode(a.user))}'.startsWith(ownerAccount);
   }
 
   /// A problem report sent as it is (the owner, 2026-12-25): the account's server opens the public issue, with a key

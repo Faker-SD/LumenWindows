@@ -134,8 +134,8 @@ const _searchable = <String, Map<String, String>>{
   'Movie details': {'TMDB key': 'themoviedb api overview cast trailer rating backdrop'},
   'Privacy': {'What leaves this PC': 'telemetry tracking data network provider tmdb', 'Reset Lumen': 'delete everything erase wipe start over factory', 'Passwords and keys': 'keystore secrets'},
   'Advanced': {'Back up': 'export save json preferences stars teams matches', 'Restore from a file': 'import load json', 'Daily backups': 'automatic seven restore go back', 'Export settings': 'move another pc json', 'Import settings': 'load', 'Detailed logging': 'debug verbose', 'Log files': 'open folder rotation', 'Default user agent': 'provider name sign in', 'Copy diagnostics': 'clipboard logs'},
-  'Support': {'Report a problem': 'bug help logs diagnostics file send report problems issue github'},
-  'About': {'Version': 'legal build', 'What\'s new': 'changes release notes', 'Playback engine': 'mpv ffmpeg', 'Open-source licenses': 'license licence legal'},
+  'Support': {'Check Lumen': 'revisar comprobar que falla internet no funciona test diagnose failing down', 'Report a problem': 'bug help logs diagnostics file send report problems issue github'},
+  'About': {'Version': 'legal build', 'New versions first': 'versiones nuevas primero prueba beta early test', 'What\'s new': 'changes release notes', 'Playback engine': 'mpv ffmpeg', 'Open-source licenses': 'license licence legal'},
 };
 
 /// Entries that only a TV shows.

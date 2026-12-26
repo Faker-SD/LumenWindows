@@ -19,6 +19,18 @@ import 'log.dart';
 /// file live on Lumen's public releases page, in its "windows" release.
 const updateFeed = 'https://github.com/Faker-SD/lumen-tv/releases/download/windows/lumen-windows.json';
 
+/// The same for a version still being tried, for those who get new versions first (the owner, 2026-12-25).
+const updateFeedTest = 'https://github.com/Faker-SD/lumen-tv/releases/download/windows/lumen-windows-test.json';
+
+/// '1' or '0' when set by hand: new versions some days before everyone.
+const updateEarlyPref = 'updates.early';
+
+/// The owner's own account, as its reports are named.
+const ownerAccount = '7a8957ad';
+
+/// Whether this copy gets them; the app says as it starts.
+Future<bool> Function() updateEarly = () async => false;
+
 /// Absent or anything but '0' means Vesper looks for updates by itself.
 const updateCheckPref = 'updates.check';
 
@@ -89,12 +101,24 @@ Future<Update?> checkForUpdate({http.Client? client, String? current, String? pl
     }
     final u = updateFrom(jsonDecode(res.body), platform: platform ?? updatePlatform, current: current ?? runningVersion);
     lastCheckReached = true;
-    return u;
+    if (!await updateEarly()) return u;
+    final t = await _testUpdate(c, platform: platform ?? updatePlatform, current: u?.version ?? current ?? runningVersion);
+    return t ?? u;
   } catch (e) {
     vlog.info('update', 'check failed: ${e.runtimeType}');
     return null;
   } finally {
     if (client == null) c.close();
+  }
+}
+
+// The version being tried, when it is past [current]. None there, or an answer it can't read: nothing.
+Future<Update?> _testUpdate(http.Client c, {required String platform, required String current}) async {
+  try {
+    final res = await c.get(Uri.parse(updateFeedTest)).timeout(const Duration(seconds: 15));
+    return res.statusCode == 200 ? updateFrom(jsonDecode(res.body), platform: platform, current: current) : null;
+  } on Object {
+    return null;
   }
 }
 

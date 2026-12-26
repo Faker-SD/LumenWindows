@@ -7,18 +7,21 @@ import '../../core/addons/watch_streams.dart' show StreamGroup, WatchStreams;
 import '../../core/addons/stremio.dart' show CastMember, Meta, MetaVideo;
 import '../../core/addons/watch_rows.dart' show WatchRows;
 import '../../core/log.dart';
-import '../../core/addons/watch_next.dart' show keptAt;
+import '../../core/addons/watch_next.dart' show keptAt, nextVideo;
 import '../../core/data/addon_data.dart' show AddonData;
 import '../../core/data/addon_watch.dart';
 import '../../core/data/player_prefs.dart';
 import '../../core/data/watch_progress_data.dart';
 import '../../core/device.dart' show isTv;
 import '../../core/engine.dart';
+import '../../core/play_watch.dart';
+import '../../core/data/look_data.dart' show LookData;
 import '../../core/data/our_addons.dart' show OurAddons;
 import '../../core/data/play_extras_data.dart';
 import '../../core/sources/stremio.dart';
 import '../../core/store.dart';
 import '../../ui/look.dart' show Ctx;
+import '../addon_multi_keys.dart' show liveKind;
 import '../addon_player.dart';
 import 'package:go_router/go_router.dart';
 
@@ -89,7 +92,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
   late final _video0 = _video(widget.args);
   late final _stream0 = _stream(widget.args.stream);
   late final Playable _now;
-  final _e = Engine();
+  late final Engine _e = PlayWatch.on(Engine(), kind: liveKind(widget.args.meta.type) ? 'event' : 'film', addon: (u) => _subs0.streamOf(u)?.addonName ?? widget.args.stream.addonName);
   late final _subs0 = OurSubs(_s, _e, meta: widget.args.meta, streams: widget.args.streams, first: widget.args.stream, videoId: widget.args.videoId);
   StreamSubscription<Duration>? _place;
   var _saved = DateTime.fromMillisecondsSinceEpoch(0);
@@ -163,9 +166,22 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
       unawaited(mpv?.setProperty('demuxer-max-back-bytes', '${(isTv ? 32 : 256) * 1048576}'));
     }
     _last = (pos, len);
+    _readyNext(len - pos);
     if (DateTime.now().difference(_saved).inSeconds < 10) return;
     _saved = DateTime.now();
     _save();
+  }
+
+  // The next episode's streams asked for quietly three minutes before this one ends, so it starts at once (the owner,
+  // 2026-12-25). Answers are kept a while by the Store itself.
+  String? _readied;
+  void _readyNext(Duration left) {
+    if (left > const Duration(minutes: 3)) return;
+    final all = _full?.videos ?? const <MetaVideo>[], here = _subs0.video?.id ?? widget.args.videoId;
+    final n = nextVideo(all, here);
+    if (n == null || n.id == _readied || _s.moviesAddonsOff) return;
+    _readied = n.id;
+    WatchStreams(_s).streamsAhead(_item0.type, n.id);
   }
 
   void _save() {

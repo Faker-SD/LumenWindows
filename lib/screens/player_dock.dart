@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ui/look.dart';
+import 'send_report.dart' show didntWork;
 
 /// The controls over a film: one line of keys and what is on, with the timeline
 /// under it. It is glass so the picture stays in view behind it.
@@ -33,6 +34,7 @@ class PlayerDock extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(child: info),
                 const SizedBox(width: 14),
+                DockKey(Icons.flag_outlined, 'Didn\'t work', () => didntWork(context)),
                 ...tools,
               ],
             ),

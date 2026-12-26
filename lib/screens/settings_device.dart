@@ -15,6 +15,7 @@ import '../core/sync/vesper_account.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'highlights.dart' show highlightsPlayHere;
+import 'check_lumen.dart';
 import 'send_report.dart';
 import 'shortcuts_sheet.dart' show settingsJump;
 import 'settings_look.dart' show SettingHead;
@@ -399,6 +400,7 @@ class _SupportSectionState extends State<SupportSection> {
     children: [
       Group0(
         children: [
+          SettingLine('Check Lumen', note: 'Asks the internet, your account, your TV sources and your addons, and says which one isn\'t working.', trailing: Action0('Check', onTap: () => CheckLumenDialog.open(context))),
           SettingLine('Report a problem', note: 'A report with recent logs. You read it first, and it goes nowhere on its own.', trailing: Action0('Send report', main: true, onTap: _report)),
         ],
       ),

@@ -13,7 +13,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'core/background_recording.dart';
 import 'core/clip_relay.dart';
-import 'core/data/capture_data.dart';
+import 'core/data/capture_data.dart'; import 'core/data/care_data.dart';
 import 'core/data/key_data.dart';
 import 'core/data/live_proxy_data.dart';
 import 'core/data/look_data.dart';
@@ -214,7 +214,7 @@ Future<void> main(List<String> args) async {
   // An update shows as a line at the top the moment it is found, at launch or while Vesper is open.
   // Nothing installs until a whole copy of what the person set up is saved.
   updateRun.beforeInstall = (u) => store.copyBeforeUpdate(u.version);
-  watchForUpdates(() => store.pref(updateCheckPref) != '0');
+  startCare(store);
   // A signed-in Vesper account keeps this device in step with the others.
   LumenSync.start(store);
   // Live TV the same on every device, change by change (the owner, 2026-12-21)

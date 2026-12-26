@@ -20,7 +20,7 @@ import 'addon_multi_keys.dart' show MultiStart, openAddonMulti, liveKind;
 import 'addon_play_overlay.dart';
 import 'addon_player_bar.dart';
 import 'addon_player_settings.dart';
-import 'addon_player_sheets.dart';
+import 'addon_player_sheets.dart'; import 'send_report.dart' show didntWork;
 import 'space_key.dart';
 import 'player_panels.dart' show applySavedTracks, subtitleLook, trackKey;
 import 'watch/watch_our_subs.dart' show OurSubs;
@@ -586,8 +586,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
             ],
             _btn(Icons.closed_caption_rounded, 'Subtitles', () => setState(() => _sheet = 'subs')),
             _btn(Icons.graphic_eq_rounded, 'Audio', () => setState(() => _sheet = 'audio')),
-            // the same order on the TV, the phone and here (the owner, 2026-12-03): sources, the episodes,
-            // then "…" holding the picture's size, the speed, download and details, for films too
+            // the same order on the TV, the phone and here (the owner, 2026-12-03): sources, the episodes, then "…" holding the picture's size, the speed, download and details, for films too
             _btn(Icons.cloud_outlined, 'Sources', () => _panel.value = 'sources'),
             if (series) _btn(Icons.filter_none_rounded, 'Episodes', () => _panel.value = 'episodes'),
             if (!series && liveKind(_kind)) _btn(Icons.grid_view_rounded, 'Multi', () => openAddonMulti(context, MultiStart(widget.item.name, _stream.url, _kind, _video?.id ?? widget.item.id))),
@@ -621,6 +620,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
               ],
             ),
             const Spacer(),
+            _btn(Icons.flag_outlined, 'Didn\'t work', () => didntWork(context)),
             _btn(st.volume <= 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Sound', () => _e.player.setVolume(st.volume > 0 ? 0 : 100)),
             // The TV's own remote sets the volume; no slider to trap it.
             if (!isTv) SizedBox(

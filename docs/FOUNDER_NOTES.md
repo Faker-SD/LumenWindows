@@ -119,3 +119,9 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Why:** the owner's PC report (issue 4). **Did:** an addon on the Lumen account whose link isn't an addon rests a day instead of being asked every 2 minutes (`core/data/addon_missed.dart`), and the Addons page names its site, with Try again and Take off my account (`screens/watch/watch_missed.dart`). A server's error (500 and the like) no longer counts as "not an addon". K League 1 isn't on ESPN, so it reads from TheSportsDB (`tsdb/4689`), on all three apps.
 
 **Tests:** `addon_missed_test.dart` passes. The 117 that fail on Flutter 3.50.4 fail the same without this work. **Not checked:** the running app on Windows, a live K League game (the season is over).
+
+## 2026-12-25, late: how things play, and six asks at once
+
+**Did (the owner's OK to all six):** how each source opens, stops and fails is kept on the PC (`core/play_log.dart`, the phone's file too; fed by `core/play_watch.dart` from what the engine says of itself, `engine.dart` untouched) and goes in a report as sums. An addon's server that keeps failing here is passed over where Lumen picks the best stream, never under First addon. The next episode's streams are asked for three minutes before the end. Didn't work is a key in both players (`send_report.dart`). Check Lumen is in Settings, Support (`check_lumen.dart`, `core/check_up.dart`). New versions first is in About: on by itself for the owner's account.
+
+**Tests:** `play_log_test.dart` and `play_watch_test.dart` pass; the whole suite fails the same 117 as before on Flutter 3.50.4. **Not checked:** the running app on Windows, with a real stream.
