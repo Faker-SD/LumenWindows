@@ -259,7 +259,9 @@ extension AddonData on Store {
   /// [onFresh] hears the newer one. With nothing kept it waits for the network
   /// and throws [AddonFailure] when that fails. [soon] puts the wait ahead of
   /// rows filling in the background, for what a person is looking at.
-  Future<T?> watchFetch<T>(int id, String path, T? Function(Object? json) read, {Duration fresh = const Duration(hours: 6), void Function(T value)? onFresh, bool soon = false}) async {
+  /// [newest] is how long to wait for the newer one when the kept is old, before giving the kept: for lists of
+  /// live games, where yesterday's say nothing (the owner, 2026-12-26).
+  Future<T?> watchFetch<T>(int id, String path, T? Function(Object? json) read, {Duration fresh = const Duration(hours: 6), void Function(T value)? onFresh, bool soon = false, Duration? newest}) async {
     final kept = sql('SELECT body, fetched_at FROM addon_cache WHERE addon_id = ? AND path = ?', [id, path]).firstOrNull;
     if (kept != null) {
       final base = await _linkOf(id);
@@ -267,7 +269,15 @@ extension AddonData on Store {
       final value = read(await _unpack(kept['body'] as String, base));
       final age = nowS() - (kept['fetched_at'] as int);
       if (age >= fresh.inSeconds) {
-        unawaited(_refresh(id, path).then((json) {
+        final asked = _refresh(id, path);
+        if (newest != null) {
+          try {
+            final v = read(await asked.timeout(newest));
+            if (v != null) return v;
+          } catch (_) {}
+          return value;
+        }
+        unawaited(asked.then((json) {
           if (json == null || closed) return;
           final v = read(json);
           if (v != null) onFresh?.call(v);

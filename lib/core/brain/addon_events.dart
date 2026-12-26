@@ -59,7 +59,7 @@ Future<List<AddonEvent>> _allEvents(Store s) async {
       for (final c in a.manifest.catalogs)
         if (liveCatalogType(c.type) && !c.needsExtra)
           s
-              .watchFetch(a.id, AddonClient.catalogPath(c.type, c.id), parseMetas, fresh: const Duration(minutes: 2))
+              .watchFetch(a.id, AddonClient.catalogPath(c.type, c.id), parseMetas, fresh: const Duration(minutes: 2), newest: const Duration(seconds: 8))
               .then((l) => [for (final m in l ?? const <MetaPreview>[]) (addonId: a.id, addonName: a.manifest.name, meta: m)], onError: (_) => <AddonEvent>[]),
   ];
   final seen = <String>{};
@@ -87,7 +87,7 @@ Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required
   Future<void> one(WatchAddon a, AddonCatalog c) async {
     final List<MetaPreview> l;
     try {
-      l = await s.watchFetch(a.id, AddonClient.catalogPath(c.type, c.id), parseMetas, fresh: const Duration(minutes: 2)) ?? const [];
+      l = await s.watchFetch(a.id, AddonClient.catalogPath(c.type, c.id), parseMetas, fresh: const Duration(minutes: 2), newest: const Duration(seconds: 8)) ?? const [];
     } catch (_) {
       return;
     }

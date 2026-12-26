@@ -160,3 +160,11 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Did (the owner's OK to all six):** how each source opens, stops and fails is kept on the PC (`core/play_log.dart`, the phone's file too; fed by `core/play_watch.dart` from what the engine says of itself, `engine.dart` untouched) and goes in a report as sums. An addon's server that keeps failing here is passed over where Lumen picks the best stream, never under First addon. The next episode's streams are asked for three minutes before the end. Didn't work is a key in both players (`send_report.dart`). Check Lumen is in Settings, Support (`check_lumen.dart`, `core/check_up.dart`). New versions first is in About: on by itself for the owner's account.
 
 **Tests:** `play_log_test.dart` and `play_watch_test.dart` pass; the whole suite fails the same 117 as before on Flutter 3.50.4. **Not checked:** the running app on Windows, with a real stream.
+
+## 2026-12-26: a game just begun wasn't in the addons on its page
+
+**Why:** the owner saw nothing from Nuvio Live Sports and Sport-O-Hub. Both work: his PC showed them on Wizards v Blazers. **Did:** a game's page and Multi used the addons' kept list, however old, and today's only came at the next look; now a list over 2 minutes old is asked for again first, up to 8 seconds, and the kept one is used only if the addon doesn't answer (`watchFetch`'s `newest`). A Sports Streams event with a blank name reads as its game.
+
+**Not ours:** for Hull City v Liverpool, on at that moment, his own set-up of Nuvio listed nothing live while Nuvio with no set-up had it: what he picked in its Configure page decides it.
+
+**Tests:** `addon_events_fresh_test.dart`, and the whole suite with no failures. **Not checked:** 3.86 on his PC.

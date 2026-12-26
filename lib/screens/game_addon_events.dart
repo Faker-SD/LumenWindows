@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/brain/addon_events.dart';
 import '../core/data/sports_data.dart' show SportsData;
 import '../core/db.dart';
+import '../core/sources/normalize.dart' show norm;
 import '../ui/look.dart';
 import 'game_addon_preview.dart';
 import 'game_window.dart';
@@ -157,7 +158,8 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              e.meta.name,
+              // one whose name is blank to the eye (his Sports Streams) reads as its game
+              norm(e.meta.name).isEmpty ? '${widget.g['home'] ?? ''} vs ${widget.g['away'] ?? ''}' : e.meta.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: ts(15, w: FontWeight.w500),
