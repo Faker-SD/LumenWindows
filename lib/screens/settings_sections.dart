@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/db.dart' show activeProfile;
+import '../core/loose.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'channels_section.dart';
@@ -123,7 +124,7 @@ const _searchable = <String, Map<String, String>>{
   'Appearance': {'Theme': 'dark black oled look nightfall harbor moss hearth plum', 'Accent color': 'theme colour look', 'Menu labels': 'sidebar side menu collapse icons only narrow', 'Side menu': 'menu items hide reorder order move reset', 'Movies and Series': 'movies series vod films shows library provider source menu home'},
   'Interface': {'Interface size': 'zoom scale bigger smaller larger ctrl wheel percent', 'Density': 'compact comfortable large rows spacing room', 'Open Lumen on': 'start launch startup first screen last', 'Clock': '12 24 hour time am pm format', 'Movies sort order': 'recently added title year rating', 'Series sort order': 'recently added title year rating', 'Home sections': 'customize reset rows layout', 'Start Lumen with the TV': 'tv box boot power on wake startup launch automatically', 'Use Lumen as the home screen': 'home button launcher default apps tv box'},
   'Keyboard and input': {'Shortcuts': 'keys hotkeys f1 help list', 'Change a key': 'remap rebind assign custom', 'Reset all keys': 'default restore'},
-  'Playback': {'Auto-play next episode': 'autoplay series binge', 'Are you still watching?': 'asleep sleep stop ask episodes in a row', 'Next episode button': 'skip credits card', 'Open to last channel': 'instant start launch startup', 'Keep playing when I leave the player': 'pop out mini player picture in picture floating window', 'Buffer': 'cache seconds delay behind live interruptions', 'Live rewind buffer': 'memory timeshift rewind', 'Channel switching delay': 'zap zapping pause ms', 'Offer to switch freezing streams': 'stall buffering feed fallback', 'Check feeds before offering': 'spare stream background', 'Lower quality to stop buffering': 'resolution adaptive', 'Hide the controls after': 'timeout overlay never seconds', 'Show stream details': 'codec bitrate readout info', 'Resume': 'continue position', 'Deinterlace': 'combing interlaced picture', 'Picture shape': 'aspect ratio fit fill stretch 16:9 4:3', 'Zoom': 'crop picture', 'Preferred audio language': 'track sound dub', 'Previews start with sound': 'mute muted', 'Remember volume': 'level sound', 'Audio delay': 'sync lips lag', 'Volume boost': 'louder gain quiet', 'Dolby and DTS passthrough': 'surround receiver soundbar hdmi spdif optical', 'Preferred subtitle language': 'captions cc', 'Turn subtitles on automatically': 'captions cc', 'Subtitle size': 'captions text font', 'Subtitle color': 'captions text white yellow green cyan pink orange', 'Subtitle outline color': 'captions edge border black navy', 'Subtitle outline thickness': 'captions edge border stroke', 'Subtitle background box': 'captions shade opacity dark', 'Subtitle position': 'captions height', 'Video decoding': 'hardware software safe mode gpu green black broken', 'Simple rendering': 'flicker glitches graphics', 'Decoding threads': 'software cpu', 'Reset playback settings': 'default restore'},
+  'Playback': {'Auto-play next episode': 'autoplay series binge', 'Are you still watching?': 'asleep sleep stop ask episodes in a row', 'Next episode button': 'skip credits card', 'Open to last channel': 'instant start launch startup', 'Keep playing when I leave the player': 'pop out mini player picture in picture floating window', 'Buffer': 'cache seconds delay behind live interruptions', 'Live rewind buffer': 'memory timeshift rewind', 'Channel switching delay': 'zap zapping pause ms', 'Offer to switch freezing streams': 'stall buffering feed fallback', 'Check feeds before offering': 'spare stream background', 'Lower quality to stop buffering': 'resolution adaptive', 'Hide the controls after': 'timeout overlay never seconds', 'Show stream details': 'codec bitrate readout info', 'Resume': 'continue position', 'Smooth motion': 'judder 60 hz frames', 'Keep the last few minutes for clips': 'clip buffer disk', 'Deinterlace': 'combing interlaced picture', 'Picture shape': 'aspect ratio fit fill stretch 16:9 4:3', 'Zoom': 'crop picture', 'Preferred audio language': 'track sound dub', 'Previews start with sound': 'mute muted', 'Remember volume': 'level sound', 'Audio delay': 'sync lips lag', 'Volume boost': 'louder gain quiet', 'Dolby and DTS passthrough': 'surround receiver soundbar hdmi spdif optical', 'Preferred subtitle language': 'captions cc', 'Turn subtitles on automatically': 'captions cc', 'Subtitle font': 'captions letters typeface', 'Anime uses its own font': 'subtitle captions', 'Subtitle size': 'captions text font', 'Subtitle color': 'captions text white yellow green cyan pink orange', 'Subtitle outline color': 'captions edge border black navy', 'Subtitle outline thickness': 'captions edge border stroke', 'Subtitle background box': 'captions shade opacity dark', 'Subtitle position': 'captions height', 'Video decoding': 'hardware software safe mode gpu green black broken', 'Simple rendering': 'flicker glitches graphics', 'Decoding threads': 'software cpu', 'Reset playback settings': 'default restore'},
   'Recording': {'Recordings folder': 'clips capture save choose open location', 'Start early': 'padding before', 'End late': 'padding after extra time'},
   'Guide': {'Guide sources': 'epg xmltv listings link file add a guide programmes interval source', 'Guide time': 'epg early late shift offset hours minutes', 'Guide coverage': 'epg xmltv listings', 'Review matches': 'epg link fix suggestions accept lock', 'Keep the guide on now': 'anchor now line follow scroll', 'Refresh all sources': 'reload update epg'},
   'Sports': {'Hide scores': 'spoiler', 'Delay scores to match my stream': 'spoiler lag behind live', 'Update live scores every': 'refresh interval rate', 'Preview games automatically': 'muted game page', 'Addons open full screen': 'addon preview click again full', 'Open a game\'s addon at once': 'lists off straight play addons', 'Scores and schedules': 'espn games turn off offline public', 'Game alerts': 'notification goal score started finished', 'Preferred feed language': 'spanish english best feed ranking', 'Home area': 'local station city state', 'Upcoming reminders': 'notification cancel programme game', 'Followed teams': 'favorite unfollow add a team', 'Highlights': 'youtube key google api video goals recap official', 'Player photos': 'api-football key api sports lineup faces headshots pictures squad'},
@@ -143,7 +144,14 @@ const _tvOnly = {'Start Lumen with the TV', 'Use Lumen as the home screen'};
 /// A section's name on screen. On a TV the shortcuts are a remote's.
 String sectionLabel(String name) => isTv && name == 'Keyboard and input' ? 'Remote' : name;
 
-/// Sections that match, with the entries that matched.
+final _near = [
+  for (final s in _searchable.entries)
+    for (final e in s.value.entries) LooseEntry((s.key, e.key), e.key, '${e.value} ${s.key}'),
+];
+
+/// Sections that match, with the entries that matched. Words that are written there exactly come first and alone;
+/// with none, the nearest settings do, the nearest first: a slip of the keys, another word for it, Spanish (the
+/// owner's ask, 2026-12-25).
 Map<String, List<String>> settingsHits(String query) {
   final words = query.toLowerCase().split(' ').where((w) => w.isNotEmpty).toList();
   final out = <String, List<String>>{};
@@ -154,6 +162,11 @@ Map<String, List<String>> settingsHits(String query) {
       if (words.every(hay.contains)) (out[section] ??= []).add(label);
     });
   });
+  if (out.isEmpty) {
+    for (final (section, label) in looseFind(_near, query)) {
+      if (isTv || !_tvOnly.contains(label)) (out[section] ??= []).add(label);
+    }
+  }
   return out;
 }
 

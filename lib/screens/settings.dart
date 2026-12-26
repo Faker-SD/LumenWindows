@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 
 import '../core/data/for_you_data.dart';
 import '../core/data/settings_data.dart';
+import '../ui/found_row.dart';
 import '../ui/look.dart';
+import '../ui/subtitle_beside.dart';
 import '../ui/tv.dart';
 import 'settings_sections.dart';
 import 'shortcuts_sheet.dart';
@@ -22,6 +24,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _section = settingsSections.first.$1;
   String _query = '';
   int? _source;
+
+  // The setting a search result named, for its page to go to and light; and how many were opened, so the same one
+  // opened twice is gone to twice.
+  String? _found;
+  int _finds = 0;
   final _railPane = FocusScopeNode(debugLabel: 'settings rail');
   final _bodyPane = FocusScopeNode(debugLabel: 'settings body');
 
@@ -62,8 +69,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (hit != null) tvReveal(hit);
   }
 
-  void _open(String section) => setState(() {
+  void _open(String section, [String? found]) => setState(() {
     _section = section;
+    _found = found;
+    if (found != null) _finds++;
     _source = null;
     final g = _groupOf(section);
     if (g != null) _unfolded.add(g);
@@ -71,8 +80,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   // On a TV (the owner's Google TV, 2026-11-11): OK goes straight into a
   // section's settings, rather than waiting for Right.
-  void _enter(String section) {
-    _open(section);
+  void _enter(String section, [String? found]) {
+    _open(section, found);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final hit = tvStartIn(_bodyPane);
@@ -90,7 +99,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _item(String name, IconData icon, {required bool searching, List<String> hits = const []}) => Padding(
     padding: const EdgeInsets.only(bottom: 3),
     child: Card0(
-      onTap: () => isTv ? _enter(name) : _open(name),
+      onTap: () => isTv ? _enter(name, hits.firstOrNull) : _open(name, hits.firstOrNull),
       radius: 9,
       color: name == _section && !searching ? Ink0.hover : Colors.transparent,
       hoverColor: name == _section && !searching ? Ink0.hover : Ink0.panel,
@@ -105,7 +114,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(sectionLabel(name), style: ts(14, w: name == _section ? FontWeight.w500 : FontWeight.w400)),
-                for (final h in hits.take(3)) Text(h, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, c: Ink0.faint)),
+                // each opens at itself; the card, at the first
+                for (final h in hits.take(4))
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: isTv ? null : () => _open(name, h),
+                    child: Padding(padding: const EdgeInsets.symmetric(vertical: 1.5), child: Text(h, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, c: Ink0.dim))),
+                  ),
               ],
             ),
           ),
@@ -138,7 +153,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final kids = !context.store.hasForYou;
     final icons = {for (final (name, icon) in settingsSections) name: icon};
     bool here(String n) => sectionHere(n) && (!kids || n != 'For You') && icons.containsKey(n);
-    final found = [for (final (n, _) in settingsSections) if (here(n) && hits.containsKey(n)) n];
+    final found = hits.keys.where(here).toList();
     return SizedBox(
       width: _tight ? 176 : 236,
       child: Column(
@@ -179,6 +194,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _page() {
+    Widget page = SettingsSection(_section, onOpenSource: (id) => setState(() => _source = id), onOpenSection: _open);
+    // how the subtitles will look, in sight the whole time (the owner, 2026-12-25)
+    if (_section == 'Playback') page = SubtitleBeside(child: page);
+    page = TvRows(child: page);
+    return _found == null ? page : FoundRow(key: ValueKey('$_section $_found $_finds'), label: _found!, light: context.accent, child: page);
+  }
+
   @override
   // On a TV, Back inside a section goes back to the list of sections, and only
   // from the list does it leave Settings (the owner's Google TV, 2026-11-11).
@@ -207,12 +230,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               alignment: Alignment.topLeft,
               child: ConstrainedBox(
                 // Movies look keeps its small Home beside the choices, so it has room for both
-                constraints: BoxConstraints(maxWidth: _section == 'Movies look' && _source == null ? 1240 : 780),
+                // (and Playback, the subtitles' sample)
+                constraints: BoxConstraints(maxWidth: (_section == 'Movies look' || _section == 'Playback') && _source == null ? 1240 : 780),
                 child: TvPane(
                   node: _bodyPane,
                   onLeft: _railPane.requestFocus,
                   child: _source == null
-                      ? TvRows(child: SettingsSection(_section, onOpenSource: (id) => setState(() => _source = id), onOpenSection: _open))
+                      ? _page()
                       : SourcePage(key: ValueKey(_source), id: _source!, onBack: () => setState(() => _source = null)),
                 ),
               ),

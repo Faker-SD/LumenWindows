@@ -103,3 +103,11 @@ not channels or live games (rule 14). Done so far, outside `engine.dart`: films 
 0.5 s instead of 2 (`PlayerPrefs.engineProps`, channels unchanged); Play races the next two best sources and takes
 the first server that answers when the best is slow (`core/addons/source_race.dart`); the log now says when a
 title opened and when it began. Next: read the timings from the log after a few films, then the TV and the phone.
+
+## 2026-12-25: subtitles seen as they're set, and a search that forgives
+
+**Did:** a subtitle sample stays in sight beside Settings, Playback (over it in a narrow window) and in the player's settings (`lib/ui/subtitle_beside.dart`). Settings' search still puts exact words first; with none, it finds the nearest setting: typos, half words, other words for it, Spanish (`lib/core/loose.dart`, the same file as the phone's and matching the TV's `Loose.java`). A result opens its section at that setting and lights it (`lib/ui/found_row.dart`). A new setting needs a line in `_searchable`.
+
+**Tests:** `settings_find_test.dart` passes. On Flutter 3.50.4 in a cloud machine 117 others fail, the same 117 with and without this work.
+
+**Not checked:** the running app on Windows.

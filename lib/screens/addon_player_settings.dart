@@ -8,6 +8,7 @@ import '../core/addons/streams.dart' show StreamPrefs;
 import '../core/data/play_extras_data.dart' show PlayExtras;
 import '../core/store.dart';
 import '../ui/look.dart';
+import '../ui/subtitle_beside.dart';
 import '../ui/tv.dart' show isTv;
 import '../ui/watch_look.dart';
 import 'player_panels.dart' show pictures;
@@ -74,8 +75,7 @@ class _AddonPlayerSettingsState extends State<AddonPlayerSettings> {
 
   List<Widget> _lines(Store s) {
     final p = s.playerPrefs;
-    final look = s.subtitleStyle;
-    final langs = languageChoices(stream: true), subLangs = languageChoices(stream: false);
+    final langs = languageChoices(stream: true);
     final auto = watchAutoplayChoices.containsKey(s.watchPref(watchAutoplayPref)) ? s.watchPref(watchAutoplayPref)! : 'first';
     final max = StreamPrefs.read(s.watchPref).maxQuality;
     final delays = [for (var d = -audioDelayMostMs; d <= audioDelayMostMs; d += audioDelayStepMs) d];
@@ -101,6 +101,14 @@ class _AddonPlayerSettingsState extends State<AddonPlayerSettings> {
       _line<int>('Volume boost', boostSteps, boostSteps.contains(p.boostDb) ? p.boostDb : 0, (d) => d == 0 ? 'Off' : '+$d dB', (v) => s.setPref(boostPref, '$v')),
       _line<int>('Audio delay', delays, delays.contains(p.audioDelayMs) ? p.audioDelayMs : 0, (d) => '$d ms', (v) => s.setPref(audioDelayPref, '$v')),
       _onOff(s, 'Dolby and DTS passthrough', spdifFilmsPref, on: false),
+    ];
+  }
+
+  // The subtitles' own lines, last, under a sample that stays in sight while they go by (the owner, 2026-12-25).
+  List<Widget> _subtitleLines(Store s) {
+    final look = s.subtitleStyle;
+    final subLangs = languageChoices(stream: false);
+    return [
       _head('Subtitles'),
       _line<String>('Subtitle language', subLangs.keys.toList(), s.pref(subtitleLanguagePref) ?? languageAuto, (k) => subLangs[k]!, (v) => s.setPref(subtitleLanguagePref, v)),
       _onOff(s, 'Subtitles on by themselves', subtitleAutoPref, on: false),
@@ -138,7 +146,13 @@ class _AddonPlayerSettingsState extends State<AddonPlayerSettings> {
                   Expanded(child: Text('Player settings', style: wt(22, w: FontWeight.w700))),
                   IconButton(onPressed: widget.onClose, icon: const Icon(Icons.close_rounded, color: Colors.white)),
                 ]),
-                Expanded(child: ListView(children: _lines(s))),
+                Expanded(
+                  child: CustomScrollView(slivers: [
+                    SliverList.list(children: _lines(s)),
+                    const SliverPersistentHeader(pinned: true, delegate: _SampleBar()),
+                    SliverList.list(children: _subtitleLines(s)),
+                  ]),
+                ),
               ]),
             ),
           ),
@@ -146,4 +160,17 @@ class _AddonPlayerSettingsState extends State<AddonPlayerSettings> {
       ),
     ]);
   }
+}
+
+class _SampleBar extends SliverPersistentHeaderDelegate {
+  const _SampleBar();
+  @override
+  double get minExtent => 150;
+  @override
+  double get maxExtent => 150;
+  @override
+  bool shouldRebuild(_SampleBar old) => false;
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      const ColoredBox(color: Color(0xFF101216), child: Padding(padding: EdgeInsets.fromLTRB(8, 12, 8, 8), child: SubtitleSample(height: 130, scale: 0.5)));
 }
