@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 import 'dart:isolate';
 
@@ -9,7 +8,9 @@ import '../sources/failure.dart';
 import '../sources/tmdb.dart';
 import 'addon_client.dart';
 import 'vesper_catalog_anime.dart';
+import 'vesper_catalog_gate.dart';
 import 'vesper_catalog_meta.dart';
+import 'watch_holidays.dart';
 
 /// Remembered IMDb ids for TMDB ids of one kind, `movie` or `tv`. An empty
 /// string means TMDB had none.
@@ -21,10 +22,6 @@ typedef TmdbRecall = int? Function(String media, String imdb);
 
 const _perPage = 20;
 const _lastPage = 500;
-const _busyAtOnce = 20;
-const _second = Duration(seconds: 1);
-const _perSecond = 36;
-const _perSecondLater = 30;
 // One details call carries at most 20 extra replies.
 const _seasonsPerCall = 20;
 const _seasonsFresh = Duration(days: 1);
@@ -89,10 +86,11 @@ class CatalogList {
   // The address and settings for one page, narrowed to any of [genres] and
   // any of [providers] when given: TMDB reads a pipe as or, a comma as and.
   // [anime] narrows to Japanese animation too, for the Genre menu's Anime.
-  (String, Map<String, String>) request(String region, int page, {List<int> genres = const [], bool anime = false, List<int> providers = const []}) {
+  // [more] is any other of TMDB's discover settings: a year, a holiday.
+  (String, Map<String, String>) request(String region, int page, {List<int> genres = const [], bool anime = false, List<int> providers = const [], Map<String, String> more = const {}}) {
     var path = this.path;
     var params = {for (final e in this.params.entries) e.key: e.value.replaceAll('{region}', region)};
-    if (genres.isNotEmpty || providers.isNotEmpty) {
+    if (genres.isNotEmpty || providers.isNotEmpty || more.isNotEmpty) {
       if (!path.startsWith('/discover/')) {
         path = '/discover/$media';
         params = rated ? {'sort_by': 'vote_average.desc', 'vote_count.gte': '300'} : {'sort_by': 'popularity.desc'};
@@ -100,6 +98,7 @@ class CatalogList {
       if (genres.isNotEmpty) params['with_genres'] = [?params['with_genres'], genres.join('|')].join(',');
       if (anime) params['with_original_language'] = 'ja';
       if (providers.isNotEmpty) params.addAll({'with_watch_providers': providers.join('|'), 'watch_region': region});
+      params.addAll(more);
     }
     return (path, {...params, 'page': '$page'});
   }
@@ -155,65 +154,17 @@ final catalogLists = <CatalogList>[
   CatalogList('vc.world', 'movie', 'International movies', '/discover/movie', params: _discover({'with_original_language': _notEnglish})),
 ];
 
-// Keeps Vesper under TMDB's limit of about 40 requests a second, so a full
-// Home on a first start is never turned away, and lets 20 go at once. A request
-// counts from when it is sent until a second after its answer, so however late
-// it reaches TMDB, no second there sees more than the limit. What a person is
-// waiting on, a title they opened or a page they scrolled to, goes ahead of
-// rows filling in the background, and those leave a few places free for it.
-class _Gate {
-  final _clock = Stopwatch()..start();
-  var _busy = 0;
-  final _soon = Queue<Completer<void>>();
-  final _later = Queue<Completer<void>>();
-  final _ended = Queue<Duration>();
-  Timer? _wake;
-
-  Future<T> run<T>(Future<T> Function() f, {required bool soon}) async {
-    final turn = Completer<void>();
-    (soon ? _soon : _later).add(turn);
-    _next();
-    await turn.future;
-    try {
-      return await f();
-    } finally {
-      _busy--;
-      _ended.add(_clock.elapsed);
-      _next();
-    }
-  }
-
-  void _next() {
-    while (_busy < _busyAtOnce && (_soon.isNotEmpty || _later.isNotEmpty)) {
-      final now = _clock.elapsed;
-      while (_ended.isNotEmpty && now - _ended.first >= _second) {
-        _ended.removeFirst();
-      }
-      final soon = _soon.isNotEmpty;
-      if (_busy + _ended.length >= (soon ? _perSecond : _perSecondLater)) {
-        if (_ended.isNotEmpty) {
-          _wake ??= Timer(_ended.first + _second - now, () {
-            _wake = null;
-            _next();
-          });
-        }
-        return;
-      }
-      _busy++;
-      (soon ? _soon : _later).removeFirst().complete();
-    }
-  }
-}
-
 // Shared by every client this run, since one is made for each request.
-final _gate = _Gate();
+final _gate = CatalogGate();
 final _genreNames = <String, Future<Map<int, String>>>{};
+final _holidayKeys = <String, Future<List<int>>>{};
 final _seasons = <String, (DateTime, Future<Map>)>{};
 final _searches = <String, (DateTime, Future<List<Map>>)>{};
 
 /// Forgets what this run kept from TMDB, for tests and a changed key.
 void forgetCatalogMemory() {
   _genreNames.clear();
+  _holidayKeys.clear();
   _seasons.clear();
   _searches.clear();
 }
@@ -254,7 +205,7 @@ class VesperCatalogClient extends AddonClient {
   @override
   String get configureUrl => '';
 
-  // [soon] when a person is waiting on the answer, see _Gate.
+  // [soon] when a person is waiting on the answer, see CatalogGate.
   Future<Object?> _get(String path, Map<String, String> params, {required bool soon}) => _gate.run(() => _tmdb.getJson(path, params), soon: soon);
 
   /// One TMDB reply through the same gate as every list, for the rest of
@@ -362,7 +313,7 @@ class VesperCatalogClient extends AddonClient {
     // Home's first pages fill in the background. A further page, a genre or a
     // search is someone scrolling, picking or typing, so it goes first, as
     // does anything a page [asked] for while someone looks at it.
-    final soon = asked || skip > 0 || words.isNotEmpty || extra['genre'] != null || extra['service'] != null;
+    final soon = asked || skip > 0 || words.isNotEmpty || extra['genre'] != null || extra['service'] != null || extra['year'] != null || extra['holiday'] != null;
     final genres = _genres(list.media, soon: soon).then((g) => g, onError: (Object _) => const <int, String>{});
     final List<Map> found;
     if (words.isNotEmpty) {
@@ -387,7 +338,13 @@ class VesperCatalogClient extends AddonClient {
         if (ids.isEmpty) return {'metas': const []};
       }
       final providers = {for (final s in (extra['service'] ?? '').split('|')) ?_provider(s)}.toList();
-      final (path, params) = list.request(region, page, genres: ids, anime: anime, providers: providers);
+      final more = watchYearParams(extra['year'] ?? '', series: list.media == 'tv');
+      if (extra['holiday'] case final days?) {
+        final keys = await _keywords(days);
+        if (keys.isEmpty) return {'metas': const []};
+        more['with_keywords'] = keys.join('|');
+      }
+      final (path, params) = list.request(region, page, genres: ids, anime: anime, providers: providers, more: more);
       found = _results(await _get(path, list.query ? {...params, ...discoverQuery(extra['q'] ?? '', region)} : params, soon: soon));
     }
     final ids = await _imdbIds(list.media, [for (final r in found) r['id'] as int], soon: soon);
@@ -398,6 +355,26 @@ class VesperCatalogClient extends AddonClient {
           if (ids[r['id']] case final imdb? when imdb.isNotEmpty) catalogItem(r, type, imdb, names),
       ],
     };
+  }
+
+  // TMDB's numbers for the keywords of [days], holidays joined by `|`. Each word is asked once a run.
+  Future<Set<int>> _keywords(String days) async {
+    final ids = await Future.wait([
+      for (final h in watchHolidays)
+        if (days.split('|').contains(h.id))
+          for (final w in h.words)
+            _holidayKeys.putIfAbsent(w, () {
+              final f = _get('/search/keyword', {'query': w}, soon: true).then((j) => watchKeywordIds(j, h.words));
+              f.then(
+                (_) {},
+                onError: (Object _) {
+                  _holidayKeys.remove(w);
+                },
+              );
+              return f;
+            }),
+    ]);
+    return {for (final l in ids) ...l};
   }
 
   // One search serves both the movie and the series row.

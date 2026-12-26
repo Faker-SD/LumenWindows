@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/addons/stremio.dart';
 import '../../core/addons/watch_filter.dart';
+import '../../core/addons/watch_holidays.dart' show watchYearFits;
 import '../../core/addons/watch_rows.dart';
 import '../../core/data/addon_data.dart';
 import '../../core/store.dart';
@@ -251,17 +252,17 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
 
   bool _custom = false;
 
-  // While words are typed only Type and Genre narrow the results: they carry
+  // While words are typed only Type, Genre and Year narrow the results: they carry
   // no service, and can't tell anime from other animation. Those stay chosen
   // and come back once the field is empty.
   WatchFilter get _typedFilter {
     final f = filter;
-    return WatchFilter(types: f.types, genres: plan.hasServices ? {...f.genres}.difference(const {watchAnime}) : f.genres);
+    return WatchFilter(types: f.types, genres: plan.hasServices ? {...f.genres}.difference(const {watchAnime}) : f.genres, year: f.year);
   }
 
   void _chooseTyped(WatchFilter f) {
     final now = filter;
-    filter = now.copy(types: f.types, genres: {...f.genres, if (plan.hasServices && now.genres.contains(watchAnime)) watchAnime});
+    filter = now.copy(types: f.types, genres: {...f.genres, if (plan.hasServices && now.genres.contains(watchAnime)) watchAnime}, year: f.year);
   }
 
   // A rounded bar: the search mark, the words, and a clear key once there are some.
@@ -345,7 +346,7 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
     ),
   );
 
-  // Type and Genre narrow what came back at once, with no new search.
+  // Type, Genre and Year narrow what came back at once, with no new search.
   List<Widget> _results() {
     final f = _typedFilter;
     final genres = f.genres;
@@ -353,11 +354,11 @@ class _WatchSearchState extends State<WatchSearch> with WatchFiltering<WatchSear
       for (final r in watchSearchSorted(context.storeOnce, _rows, _key))
         if (!watchSearchHidden(context.storeOnce).contains(_key(r)))
           if (f.kind == WatchKind.all || f.kind.types.contains(r.catalog.type))
-            if ((genres.isEmpty
+            if ((genres.isEmpty && f.year.isEmpty
                     ? r.items
                     : [
                         for (final m in r.items)
-                          if (plan.matches(m, genres)) m,
+                          if ((genres.isEmpty || plan.matches(m, genres)) && watchYearFits(m.releaseInfo, f.year)) m,
                       ])
                 case final items)
               if (r.loading || items.isNotEmpty || r.problem != null) (r, items),

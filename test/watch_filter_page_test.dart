@@ -158,7 +158,11 @@ void main() {
       for (var i = 0; i < 3 && r.focused() != 'watch filter genre'; i++) {
         await r.key(LogicalKeyboardKey.arrowUp);
       }
-      await r.key(LogicalKeyboardKey.arrowRight);
+      // past Holiday and Year
+      for (var i = 0; i < 3; i++) {
+        await r.key(LogicalKeyboardKey.arrowRight);
+      }
+      expect(r.focused(), 'watch filter clear');
       expect(find.byKey(clearKey), findsOneWidget);
       await r.key(LogicalKeyboardKey.select);
       expect(find.byKey(hero), findsOneWidget);

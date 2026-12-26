@@ -30,19 +30,17 @@ class _PcHeroState extends State<PcHero> {
   static const _every = Duration(seconds: 8);
   int _at = 0;
   bool _over = false;
-  late final Timer _turn;
+  Timer? _turn;
 
   @override
   void initState() {
     super.initState();
-    _turn = Timer.periodic(_every, (_) {
-      if (!_over && mounted && widget.items.length > 1) setState(() => _at = (_at + 1) % widget.items.length);
-    });
+    _start();
   }
 
   @override
   void dispose() {
-    _turn.cancel();
+    _turn?.cancel();
     super.dispose();
   }
 
@@ -59,7 +57,20 @@ class _PcHeroState extends State<PcHero> {
     unawaited(findTitleLogo(context.storeOnce, next).then((found) => found ? load() : null));
   }
 
-  void _step(int by) => setState(() => _at = (_at + by + widget.items.length) % widget.items.length);
+  void _step(int by) => _go((_at + by + widget.items.length) % widget.items.length);
+
+  /// To title [i], which then gets its whole 8 seconds.
+  void _go(int i) {
+    _start();
+    setState(() => _at = i);
+  }
+
+  void _start() {
+    _turn?.cancel();
+    _turn = Timer.periodic(_every, (_) {
+      if (!_over && mounted && widget.items.length > 1) setState(() => _at = (_at + 1) % widget.items.length);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,19 +138,12 @@ class _PcHeroState extends State<PcHero> {
                 ),
             if (items.length > 1)
               Positioned(
-                right: widget.side,
-                bottom: 48,
+                right: widget.side - 4,
+                bottom: 40,
                 child: Row(
                   children: [
                     for (var i = 0; i < items.length; i++)
-                      AnimatedContainer(
-                        duration: motion(context, W0.enter),
-                        curve: W0.curve,
-                        margin: const EdgeInsets.only(left: 8),
-                        width: i == _at % items.length ? 30 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(color: i == _at % items.length ? W0.text : const Color(0x8CFFFFFF), borderRadius: BorderRadius.circular(4)),
-                      ),
+                      _Dot(key: ValueKey('hero dot $i'), on: i == _at % items.length, name: 'Show ${items[i].name}', onTap: () => _go(i)),
                   ],
                 ),
               ),
@@ -148,6 +152,47 @@ class _PcHeroState extends State<PcHero> {
       ),
     );
   }
+}
+
+/// One title's mark under the banner, clicked to go to it (the owner, 2026-12-26). The room that takes the click is
+/// much larger than the mark, and it brightens under the pointer.
+class _Dot extends StatefulWidget {
+  const _Dot({super.key, required this.on, required this.name, required this.onTap});
+  final bool on;
+  final String name;
+  final VoidCallback onTap;
+  @override
+  State<_Dot> createState() => _DotState();
+}
+
+class _DotState extends State<_Dot> {
+  bool _over = false;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: widget.on,
+    label: widget.name,
+    child: MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _over = true),
+      onExit: (_) => setState(() => _over = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: AnimatedContainer(
+            duration: motion(context, W0.enter),
+            curve: W0.curve,
+            width: widget.on ? 30 : 8,
+            height: 8,
+            decoration: BoxDecoration(color: widget.on || _over ? W0.text : const Color(0x8CFFFFFF), borderRadius: BorderRadius.circular(4)),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The banner's words, with the running time and age rating once the title's details come.

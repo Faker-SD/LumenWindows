@@ -182,3 +182,11 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Did:** the owner wants everyone to start with Discover, Platform Streaming, Genres and Decades. They were here already but Decades, now added; Genres and Decades sit under the rows. With no TMDB key one card says how to get a free one (`watch_start_note.dart`), in place of nothing. An account with no collections is no longer sent the starting ones: each device has its own. Covers named `lumen:…` are the TV's and phone's own pictures; this PC draws those folders from their titles. A preview or trailer goes back to the title's picture at its end (`PreviewDeck.onEnd`), where a YouTube trailer started over.
 
 **Tests:** new ones in `collections_import_test.dart`, `watch_home_test.dart` and `watch_hover_test.dart`; the whole suite with no failures. **Not checked:** 3.88 on his PC.
+
+## 2026-12-26: Holiday and Year, and the banner's marks can be clicked
+
+**Did:** Movies' menus are now Type, Service, Genre, Holiday and Year (`watch_holidays.dart`), all narrowing together. TMDB keeps a holiday as a keyword, asked by its name once a run. Year is one choice: each year back to 2000, then decades. Typed results narrow by year too. The marks under Movies' banner go to their title when clicked, as Nuvio's do. TMDB's request gate moved to `vesper_catalog_gate.dart`, unchanged, so `vesper_catalog.dart` is under 500 lines.
+
+**Found:** his Nuvio Live Sports link lacks Premier League games because the add-on's own competition choice ("Premier League") doesn't match what it calls them ("England - Premier League"). Nothing to fix here.
+
+**Tests:** new `watch_holidays_test.dart`. **Not checked:** 3.89 on his PC, nor against TMDB itself.

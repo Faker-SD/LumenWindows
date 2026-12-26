@@ -1,8 +1,9 @@
 import 'addon_client.dart';
 import 'stremio.dart';
 import 'vesper_catalog.dart' show catalogAnime, catalogServices;
+import 'watch_holidays.dart';
 
-// The three filter menus of Movies & Shows: Type, Service and Genre, and the
+// The filter menus of Movies & Shows: Type, Service, Genre, Holiday and Year, and the
 // addon lists each choice is answered from. Pure Dart, no widgets.
 
 /// What kind of title the Type menu keeps.
@@ -64,10 +65,10 @@ const watchGenres = [
 /// The services in the Service menu, in Vesper Catalog's own order.
 final watchServices = <(String, String)>[for (final (id, name, _) in catalogServices) (id, name), ('crunchyroll', 'Crunchyroll')];
 
-/// The three choices. Within a menu the picks are or: Netflix or Max. Across
+/// The choices. Within a menu the picks are or: Netflix or Max. Across
 /// menus they are and: Netflix or Max, and Comedy. Nothing picked means any.
 class WatchFilter {
-  const WatchFilter({this.types = const {}, this.services = const {}, this.genres = const {}});
+  const WatchFilter({this.types = const {}, this.services = const {}, this.genres = const {}, this.holidays = const {}, this.year = ''});
 
   /// The kinds Type has on, `movie` and `series`. Neither or both means all.
   final Set<String> types;
@@ -78,30 +79,38 @@ class WatchFilter {
   /// Genres' menu labels, such as `Sci-Fi`.
   final Set<String> genres;
 
+  /// Holidays' ids, such as `christmas`.
+  final Set<String> holidays;
+
+  /// One year or decade, "2019" or "1990s"; empty for any.
+  final String year;
+
   static const none = WatchFilter();
 
   WatchKind get kind => types.length == 1 ? (types.single == 'movie' ? WatchKind.movies : WatchKind.series) : WatchKind.all;
 
-  bool get isEmpty => kind == WatchKind.all && services.isEmpty && genres.isEmpty;
+  bool get isEmpty => kind == WatchKind.all && services.isEmpty && genres.isEmpty && holidays.isEmpty && year.isEmpty;
 
-  WatchFilter copy({Set<String>? types, Set<String>? services, Set<String>? genres}) => WatchFilter(types: types ?? this.types, services: services ?? this.services, genres: genres ?? this.genres);
+  WatchFilter copy({Set<String>? types, Set<String>? services, Set<String>? genres, Set<String>? holidays, String? year}) =>
+      WatchFilter(types: types ?? this.types, services: services ?? this.services, genres: genres ?? this.genres, holidays: holidays ?? this.holidays, year: year ?? this.year);
 
   WatchFilter flipType(String t) => copy(types: _flip(types, t));
   WatchFilter flipService(String s) => copy(services: _flip(services, s));
   WatchFilter flipGenre(String g) => copy(genres: _flip(genres, g));
+  WatchFilter flipHoliday(String h) => copy(holidays: _flip(holidays, h));
 
   static Set<String> _flip(Set<String> s, String v) => s.contains(v) ? ({...s}..remove(v)) : {...s, v};
   static bool _same(Set<String> a, Set<String> b) => a.length == b.length && a.containsAll(b);
 
   @override
-  bool operator ==(Object other) => other is WatchFilter && _same(other.types, types) && _same(other.services, services) && _same(other.genres, genres);
+  bool operator ==(Object other) => other is WatchFilter && _same(other.types, types) && _same(other.services, services) && _same(other.genres, genres) && _same(other.holidays, holidays) && other.year == year;
   @override
-  int get hashCode => Object.hash(Object.hashAllUnordered(types), Object.hashAllUnordered(services), Object.hashAllUnordered(genres));
+  int get hashCode => Object.hash(Object.hashAllUnordered(types), Object.hashAllUnordered(services), Object.hashAllUnordered(genres), Object.hashAllUnordered(holidays), year);
 }
 
 /// One addon list the filtered grid reads, page by page.
 class WatchGridSource {
-  const WatchGridSource({required this.addonId, required this.type, required this.catalog, this.genre, this.service, this.query, this.paged = true});
+  const WatchGridSource({required this.addonId, required this.type, required this.catalog, this.genre, this.service, this.holiday, this.year, this.query, this.paged = true});
   final int addonId;
   final String type;
   final String catalog;
@@ -112,15 +121,19 @@ class WatchGridSource {
   /// Vesper Catalog only: every service picked, joined by `|`, when more than one.
   final String? service;
 
+  /// Vesper Catalog only: the holidays picked, joined by `|`, and the year or decade.
+  final String? holiday;
+  final String? year;
+
   /// Vesper Catalog's vc.discover only: TMDB's own discover settings, as a query string.
   final String? query;
 
   /// It takes `skip`, so it has further pages.
   final bool paged;
 
-  String path(int skip) => AddonClient.catalogPath(type, catalog, genre: genre, skip: skip, more: {'service': ?service, 'q': ?query});
+  String path(int skip) => AddonClient.catalogPath(type, catalog, genre: genre, skip: skip, more: {'service': ?service, 'holiday': ?holiday, 'year': ?year, 'q': ?query});
 
-  String get key => '$addonId|$type|$catalog|${genre ?? ''}|${service ?? ''}|${query ?? ''}';
+  String get key => '$addonId|$type|$catalog|${genre ?? ''}|${service ?? ''}|${holiday ?? ''}|${year ?? ''}|${query ?? ''}';
 }
 
 // A list of years is not a genre.
@@ -230,6 +243,7 @@ class WatchFilterPlan {
     var out = f.copy(types: f.types.where(kinds.contains).toSet());
     final services = {for (final s in this.services(out)) s.$1};
     out = out.copy(services: out.services.where(services.contains).toSet());
+    if (_catalog == null) out = out.copy(holidays: const {}, year: '');
     final genres = this.genres(out).toSet();
     return out.copy(genres: out.genres.where(genres.contains).toSet());
   }
@@ -252,6 +266,14 @@ class WatchFilterPlan {
 
   /// The Genre pill, the same way.
   String genreLabel(WatchFilter f) => _pill(_genresOf(f), 'Genre');
+
+  /// The Holiday pill, the same way, and Year: "Year" or "1990s". Both need Vesper Catalog.
+  String holidayLabel(WatchFilter f) => _pill(_holidayNames(f), 'Holiday');
+  String yearLabel(WatchFilter f) => f.year.isEmpty ? 'Year' : f.year;
+  List<String> _holidayNames(WatchFilter f) => [
+    for (final h in watchHolidays)
+      if (f.holidays.contains(h.id)) h.label,
+  ];
 
   static String _pill(List<String> n, String none) => n.isEmpty ? none : (n.length == 1 ? n.single : '${n.first} +${n.length - 1}');
 
@@ -294,7 +316,21 @@ class WatchFilterPlan {
         if (names.isEmpty) continue;
         genre = names.join('|');
       }
-      out.add(WatchGridSource(addonId: _catalogId!, type: type, catalog: c.id, genre: genre, service: services.length > 1 ? services.join('|') : null));
+      final days = [
+        for (final h in watchHolidays)
+          if (f.holidays.contains(h.id)) h.id,
+      ];
+      out.add(
+        WatchGridSource(
+          addonId: _catalogId!,
+          type: type,
+          catalog: c.id,
+          genre: genre,
+          service: services.length > 1 ? services.join('|') : null,
+          holiday: days.isEmpty ? null : days.join('|'),
+          year: f.year.isEmpty ? null : f.year,
+        ),
+      );
     }
     return out;
   }
@@ -313,8 +349,18 @@ class WatchFilterPlan {
   }
 
   /// The grid's heading in plain words: "Netflix and Max series", "Comedy and
-  /// Action movies", "Comedy on Netflix and Max", "Series on 3 services".
+  /// Action movies", "Comedy on Netflix and Max", "Series on 3 services", then
+  /// "Christmas: Comedy movies" and "Movies, 1990s".
   String title(WatchFilter f) {
+    final rest = f.copy(holidays: const {}, year: '');
+    final days = _names(_holidayNames(f), 'holidays');
+    final kind = f.kind == WatchKind.all ? '' : ' ${f.kind.label.toLowerCase()}';
+    final base = days.isEmpty ? (rest.isEmpty ? '' : _title(rest)) : (rest.genres.isEmpty && rest.services.isEmpty ? '$days$kind' : '$days: ${_title(rest)}');
+    if (base.isEmpty && f.year.isEmpty) return _title(rest);
+    return [if (base.isNotEmpty) base, if (f.year.isNotEmpty) f.year].join(', ');
+  }
+
+  String _title(WatchFilter f) {
     final kind = switch (f.kind) {
       WatchKind.all => null,
       WatchKind.movies => 'movies',

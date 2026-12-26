@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/addons/watch_filter.dart';
+import '../../core/addons/watch_holidays.dart';
 import '../../core/data/addon_data.dart';
 import '../../core/store.dart';
 import '../../ui/look.dart';
@@ -106,11 +107,12 @@ mixin WatchFiltering<T extends StatefulWidget> on State<T> {
   }
 }
 
-/// Type, Service and Genre as three pills, each opening a short list under it,
+/// Type, Service, Genre, Holiday and Year as pills, each opening a short list under it,
 /// then Clear once anything is picked. A pill with picks turns light. Each
 /// list's rows turn on and off and the list stays open, so several can be
 /// picked: any of them within a menu, and every menu at once. [typing] hides
-/// Service and Anime, which typed results can't be narrowed by.
+/// Service, Holiday and Anime, which typed results can't be narrowed by. Year is
+/// one choice, so its list closes on it.
 class WatchFilterBar extends StatefulWidget {
   const WatchFilterBar({super.key, required this.plan, required this.filter, required this.onChanged, this.onClear, this.typing = false, this.center = false, this.firstNode, this.places = false});
 
@@ -135,6 +137,8 @@ class _WatchFilterBarState extends State<WatchFilterBar> {
   final _own = FocusNode(debugLabel: 'watch filter type');
   final _service = FocusNode(debugLabel: 'watch filter service');
   final _genre = FocusNode(debugLabel: 'watch filter genre');
+  final _holiday = FocusNode(debugLabel: 'watch filter holiday');
+  final _year = FocusNode(debugLabel: 'watch filter year');
   final _clear = FocusNode(debugLabel: 'watch filter clear');
 
   FocusNode get _type => widget.firstNode ?? _own;
@@ -144,6 +148,8 @@ class _WatchFilterBarState extends State<WatchFilterBar> {
     _own.dispose();
     _service.dispose();
     _genre.dispose();
+    _holiday.dispose();
+    _year.dispose();
     _clear.dispose();
     super.dispose();
   }
@@ -176,9 +182,18 @@ class _WatchFilterBarState extends State<WatchFilterBar> {
     if (mounted) _refocus(node);
   }
 
+  Future<void> _openYears(BuildContext at) async {
+    final years = watchYears(DateTime.now());
+    final i = await showWatchMenu(at, labels: ['Any year', ...years], current: years.indexOf(widget.filter.year) + 1, name: 'Year');
+    if (!mounted) return;
+    if (i != null) widget.onChanged(widget.filter.copy(year: i == 0 ? '' : years[i - 1]));
+    _refocus(_year);
+  }
+
   @override
   Widget build(BuildContext context) {
     final plan = widget.plan;
+    final holidays = watchHolidaysFrom(DateTime.now());
     final f = widget.filter;
     final kinds = plan.kinds;
     final services = widget.typing ? const <(String, String)>[] : plan.services(f);
@@ -228,6 +243,22 @@ class _WatchFilterBarState extends State<WatchFilterBar> {
             (f, i) => i == 0 ? f.copy(genres: const {}) : f.flipGenre(genres[i - 1]),
           ),
         ),
+      if (plan.hasServices && !widget.typing)
+        _MenuPill(
+          key: const ValueKey('watch filter holiday'),
+          label: plan.holidayLabel(f),
+          on: f.holidays.isNotEmpty,
+          node: _holiday,
+          onTap: (at) => _open(
+            at,
+            _holiday,
+            'Holiday',
+            ['Any time', for (final h in holidays) h.label],
+            (f) => f.holidays.isEmpty ? {0} : {for (final (i, h) in holidays.indexed) if (f.holidays.contains(h.id)) i + 1},
+            (f, i) => i == 0 ? f.copy(holidays: const {}) : f.flipHoliday(holidays[i - 1].id),
+          ),
+        ),
+      if (plan.hasServices) _MenuPill(key: const ValueKey('watch filter year'), label: plan.yearLabel(f), on: f.year.isNotEmpty, node: _year, onTap: _openYears),
       if (!f.isEmpty)
         WPill(
           'Clear',
