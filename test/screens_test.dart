@@ -17,13 +17,7 @@ import 'package:vesper/screens/settings.dart';
 import 'package:vesper/screens/sports.dart';
 import 'package:vesper/ui/look.dart';
 
-Future<void> _font(String family, List<String> files) async {
-  final l = FontLoader(family);
-  for (final f in files) {
-    l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
-  }
-  await l.load();
-}
+import 'real_fonts.dart';
 
 void main() {
   testWidgets('every screen lays out with demo data', (t) async {
@@ -33,8 +27,7 @@ void main() {
     addTearDown(t.view.reset);
 
     final store = (await t.runAsync(() async {
-      await _font(uiFont!, [r'C:\Windows\Fonts\segoeui.ttf', r'C:\Windows\Fonts\seguisb.ttf', r'C:\Windows\Fonts\segoeuib.ttf']);
-      await _font('MaterialIcons', [r'C:\Users\benbn\flutter\bin\cache\artifacts\material_fonts\MaterialIcons-Regular.otf']);
+      await realFonts();
       final s = Store(p.join(dir.path, 'v.db'), dir.path, dir.path);
       expect(await s.addPlaylist(await s.demoPlaylist()), isNull);
       expect(s.channelCount(), 5);

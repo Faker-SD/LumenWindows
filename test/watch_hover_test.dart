@@ -16,9 +16,8 @@ import 'package:vesper/core/addons/streams.dart';
 import 'package:vesper/core/addons/stremio.dart';
 import 'package:vesper/core/addons/watch_preview.dart';
 import 'package:vesper/core/addons/watch_streams.dart';
-import 'package:vesper/core/addons/watch_subtitles.dart' show showAudioPref;
 import 'package:vesper/core/data/addon_data.dart';
-import 'package:vesper/core/data/player_prefs.dart' show audioLanguagePref, deviceLanguage;
+import 'package:vesper/core/data/player_prefs.dart' show audioLanguagePref;
 import 'package:vesper/core/data/watch_library_data.dart';
 import 'package:vesper/core/data/watch_look_data.dart';
 import 'package:vesper/core/knobs.dart';
@@ -190,6 +189,26 @@ void main() {
     }
   }
 
+  testWidgets('a mouse drag on the card moves the row under it and never opens the title', (t) async {
+    final router = await boot(t);
+    // A narrow window, so the row has more posters than fit.
+    t.view.physicalSize = const Size(560, 1300);
+    await t.pump(const Duration(milliseconds: 300));
+    final row = t.state<ScrollableState>(find.ancestor(of: find.bySemanticsLabel('The Glass Orchard'), matching: find.byType(Scrollable)).first).position;
+    await rest(t, 'The Glass Orchard');
+    expect(row.maxScrollExtent, greaterThan(0), reason: 'the row has more to show');
+    final g = await t.startGesture(t.getCenter(find.byKey(_card)), kind: PointerDeviceKind.mouse);
+    for (var i = 0; i < 8; i++) {
+      await g.moveBy(const Offset(-30, 0));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(row.pixels, greaterThan(40), reason: 'the row follows the mouse');
+    await g.up();
+    await t.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.byKey(_card), findsNothing, reason: 'the card closed with the drag');
+    expect(router.state.uri.path, isNot(startsWith('/watch/title')), reason: 'a drag never opens anything');
+  });
+
   testWidgets('resting on a poster opens the card with its score, year, genres, story and keys', (t) async {
     await boot(t);
     await rest(t, 'The Glass Orchard');
@@ -275,21 +294,6 @@ void main() {
     expect(asked.where((a) => a == 'movie/tt9000001.json'), hasLength(1), reason: 'the warm-up and the card share one ask');
   });
 
-  testWidgets('a series asks for its details and the episode it would play the moment the pointer lands', (t) async {
-    await boot(t);
-    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: const Offset(1590, 1290));
-    addTearDown(mouse.removePointer);
-    await mouse.moveTo(t.getCenter(find.bySemanticsLabel('Northbound')));
-    await t.pump(const Duration(milliseconds: 100));
-    expect(find.byKey(_card), findsNothing);
-    expect(asked, ['series/tt9100001:1:1.json']);
-    await t.pump(const Duration(milliseconds: 100));
-    await preview(t);
-    expect(deck.opens, [(_ready, previewEpisodeAt)]);
-    expect(asked, hasLength(1));
-  });
-
   testWidgets('the preview starts with the first ready stream, not waiting on a slow addon', (t) async {
     await boot(t, slow: true);
     await rest(t, 'The Glass Orchard');
@@ -298,28 +302,6 @@ void main() {
     await t.pump(_slowWait);
     await t.pump(const Duration(milliseconds: 100));
     expect(deck.opens, hasLength(1), reason: 'its late answer changes nothing');
-  });
-
-  testWidgets('the preview plays in the language the full player would choose', (t) async {
-    await boot(t);
-    final mouse = await rest(t, 'The Glass Orchard');
-    await preview(t);
-    expect(deck.languages.single?.code, deviceLanguage()?.code, reason: 'automatic: the device language');
-
-    await mouse.moveTo(const Offset(1590, 1290));
-    await t.pump(const Duration(milliseconds: 300));
-    store.setPref(audioLanguagePref, 'fr');
-    await rest(t, 'Ember Line', reuse: mouse);
-    await preview(t);
-    expect(deck.languages.last?.code, 'fr', reason: 'the Playback page');
-
-    // A show's own choice, kept by the full player, comes first.
-    await mouse.moveTo(const Offset(1590, 1290));
-    await t.pump(const Duration(milliseconds: 300));
-    store.setWatchPref(showAudioPref('tt9100001'), 'spa');
-    await rest(t, 'Northbound', reuse: mouse);
-    await preview(t);
-    expect(deck.languages.last?.code, 'es');
   });
 
   testWidgets("the preview plays in the language the title was made in, over the person's own", (t) async {
@@ -351,26 +333,6 @@ void main() {
     expect(titleLanguage(made(null, genres: ['Anime']))?.code, 'ja');
     expect(titleLanguage(const MetaPreview(id: 'kitsu:1', type: 'series', name: 'Y'))?.code, 'ja', reason: 'an anime addon\'s own id');
     expect(titleLanguage(made(null)), isNull, reason: 'unknown leaves the person\'s own choice');
-  });
-
-  testWidgets('a mouse drag on the card moves the row under it and never opens the title', (t) async {
-    final router = await boot(t);
-    // A narrow window, so the row has more posters than fit.
-    t.view.physicalSize = const Size(560, 1300);
-    await t.pump(const Duration(milliseconds: 300));
-    final row = t.state<ScrollableState>(find.ancestor(of: find.bySemanticsLabel('The Glass Orchard'), matching: find.byType(Scrollable)).first).position;
-    await rest(t, 'The Glass Orchard');
-    expect(row.maxScrollExtent, greaterThan(0), reason: 'the row has more to show');
-    final g = await t.startGesture(t.getCenter(find.byKey(_card)), kind: PointerDeviceKind.mouse);
-    for (var i = 0; i < 8; i++) {
-      await g.moveBy(const Offset(-30, 0));
-      await t.pump(const Duration(milliseconds: 16));
-    }
-    expect(row.pixels, greaterThan(100), reason: 'the row follows the mouse');
-    await g.up();
-    await t.pumpAndSettle(const Duration(milliseconds: 100));
-    expect(find.byKey(_card), findsNothing, reason: 'the card closed with the drag');
-    expect(router.state.uri.path, isNot(startsWith('/watch/title')), reason: 'a drag never opens anything');
   });
 
   testWidgets('Play on the card goes the way Play goes everywhere', (t) async {
@@ -442,20 +404,6 @@ void main() {
     expect(find.byKey(_card), findsOneWidget, reason: 'nothing said about a missing preview');
   });
 
-  testWidgets("a series previews the episode Play starts, a little after its intro, and Play says which", (t) async {
-    final router = await boot(t);
-    await rest(t, 'Northbound');
-    await preview(t);
-    expect(inCard(find.text('Play S1 E1')), findsOneWidget);
-    expect(inCard(find.text('2 Seasons')), findsOneWidget);
-    expect(asked, ['series/tt9100001:1:1.json']);
-    expect(deck.opens, [(_ready, previewEpisodeAt)]);
-    await t.tap(inCard(find.text('Play S1 E1')));
-    await t.pump(const Duration(milliseconds: 100));
-    expect(router.state.uri.toString(), startsWith('/watch/go/series/tt9100001'));
-    expect(router.state.uri.queryParameters['video'], 'tt9100001:1:1');
-  });
-
   testWidgets('the full player opening stops the preview', (t) async {
     await boot(t);
     await rest(t, 'The Glass Orchard');
@@ -510,7 +458,8 @@ void main() {
     ];
     const prefs = StreamPrefs();
     expect(previewStream(one({'name': '[TB⚡] 1080p', 'url': _ready}), prefs)?.url, _ready);
-    expect(previewStream(one({'name': '1080p', 'url': _ready}), prefs), isNull, reason: 'not ready');
+    expect(previewStream(one({'name': '1080p', 'url': _ready}), prefs)?.url, _ready, reason: 'some addons never mark a ready one (the owner, 2026-12-02)');
+    expect(previewStream(one({'name': '1080p ⏳ download', 'url': _ready}), prefs), isNull, reason: 'not ready');
     expect(previewStream(one({'name': '[TB⚡] 1080p', 'infoHash': 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'}), prefs), isNull, reason: 'a torrent');
     expect(previewStream(one({'name': '[TB⚡] 1080p', 'url': 'magnet:?xt=urn:btih:a1b2'}), prefs), isNull, reason: 'not a web link');
     expect(

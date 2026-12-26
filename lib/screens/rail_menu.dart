@@ -74,7 +74,8 @@ class _RailMenuState extends State<RailMenu> {
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: const Color(0x1FFFFFFF)),
               ),
-              child: Column(
+              // a window too low for every place: the rail scrolls, nothing cut off
+              child: LayoutBuilder(builder: (_, box) => SingleChildScrollView(child: ConstrainedBox(constraints: BoxConstraints(minHeight: box.maxHeight), child: IntrinsicHeight(child: Column(
                 children: [
                   // who is watching, at the top; Exit at the foot (the owner, 2026-12-02)
                   if (s.profiles().where((p) => p.active).firstOrNull case final me?)
@@ -92,7 +93,7 @@ class _RailMenuState extends State<RailMenu> {
                   _Item('Exit', Icons.power_settings_new_rounded, false, open, windowManager.close, (at) => menu(at, null)),
                   const SizedBox(height: 10),
                 ],
-              ),
+              ))))),
             ),
           ),
         ),

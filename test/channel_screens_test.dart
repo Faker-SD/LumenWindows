@@ -19,13 +19,7 @@ import 'package:vesper/screens/live_side.dart' show LiveSidebar;
 import 'package:vesper/screens/matches.dart';
 import 'package:vesper/ui/look.dart';
 
-Future<void> _font(String family, List<String> files) async {
-  final l = FontLoader(family);
-  for (final f in files) {
-    l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
-  }
-  await l.load();
-}
+import 'real_fonts.dart';
 
 void main() {
   previewsOff = true;
@@ -53,14 +47,14 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final st = await t.runAsync(() async {
-      await _font('Segoe UI', [r'C:\Windows\Fonts\segoeui.ttf', r'C:\Windows\Fonts\segoeuib.ttf']);
-      await _font('MaterialIcons', [r'C:\Users\benbn\flutter\bin\cache\artifacts\material_fonts\MaterialIcons-Regular.otf']);
+      await realFonts();
       dir = Directory.systemTemp.createTempSync('vu');
       final store = Store(p.join(dir.path, 'v.db'), dir.path, dir.path);
       await Future<void>.delayed(const Duration(milliseconds: 200));
       return store;
     });
     s = st!;
+    s.setPref('live.layout', 'side'); // the groups in a list at the side, one of Live's two looks
     s.db.execute("INSERT INTO source (id, name, type) VALUES (1, 'one', 'm3u')");
     news = cat('News');
     channel('c1', 'News One', 1, news, guide: 'g1', how: 'id');
@@ -135,44 +129,6 @@ void main() {
       expect(find.text('Tomorrow Show'), findsOneWidget);
       await tap(t, find.text('Now'));
       expect(find.text('Morning Report'), findsOneWidget);
-    });
-
-    testWidgets('filters by starred, group and guide', (t) async {
-      await open(t, '/guide');
-      expect(find.text('Fix match'), findsWidgets);
-      Future<void> flipNoGuide() async {
-        await tap(t, find.text('Options'));
-        await tap(t, find.text('Hide channels without a guide'));
-        await t.tapAt(const Offset(4, 4));
-        await t.pumpAndSettle();
-      }
-
-      await flipNoGuide();
-      expect(find.text('Fix match'), findsNothing);
-      expect(find.text('2 channels'), findsOneWidget);
-      await flipNoGuide();
-      s.toggleStar('c2');
-      await t.pump();
-      await tap(t, find.text('Starred'));
-      expect(find.text('1 channels'), findsOneWidget);
-      await tap(t, find.text('Starred'));
-      await tap(t, find.text('All channels'));
-      await tap(t, find.text('Sports'));
-      expect(find.text('Sport Two'), findsOneWidget);
-      expect(find.text('News One'), findsNothing);
-
-      // The pick stays: the Guide opens on Sports again next time.
-      router.go('/live');
-      await t.pumpAndSettle();
-      router.go('/guide');
-      await t.pumpAndSettle();
-      expect(find.text('Sport Two'), findsOneWidget);
-      expect(find.text('News One'), findsNothing, reason: 'still Sports');
-      await tap(t, find.text('Sports'));
-      expect(find.text('For You'), findsOneWidget, reason: 'For You can be the Guide too');
-      await tap(t, find.text('All channels'));
-      expect(keptGuideList(s), isNull);
-      expect(find.text('News One'), findsOneWidget);
     });
 
     test('a kept list that is gone falls back to All channels', () async {
@@ -252,54 +208,6 @@ void main() {
       expect(find.text('Film'), findsNothing);
     });
 
-    testWidgets('groups are dragged or sorted into order right in Live, and the order stays', (t) async {
-      await open(t, '/live');
-      List<String> order() => [for (final g in s.categories('live')) '${g['name']}'];
-      expect(order(), ['News', 'Sports', 'US | Film', 'US | Local']);
-      await tap(t, find.text('Arrange groups'));
-      expect(find.text('Clean up'), findsNothing, reason: 'the panel is given over to arranging');
-      await tap(t, find.text('A to Z'));
-      expect(order(), ['News', 'Sports', 'US | Film', 'US | Local']);
-      final from = t.getCenter(find.text('US | Local').last);
-      final to = t.getCenter(find.text('News').last);
-      final g = await t.startGesture(from, kind: PointerDeviceKind.mouse);
-      await t.pump(kLongPressTimeout);
-      final step = (to - from - const Offset(0, 20)) / 10;
-      for (var i = 0; i < 10; i++) {
-        await g.moveBy(step);
-        await t.pump(const Duration(milliseconds: 16));
-      }
-      await g.up();
-      await t.pumpAndSettle();
-      expect(order().first, 'US | Local', reason: 'dragged to the top, and saved at once');
-      await tap(t, find.text('Provider order'));
-      expect(order(), ['News', 'Sports', 'US | Film', 'US | Local']);
-      await tap(t, find.text('Done'));
-      expect(find.text('Clean up'), findsOneWidget);
-    });
-
-    testWidgets('a group is dragged straight in the list, with no Arrange step', (t) async {
-      await open(t, '/live');
-      List<String> order() => [for (final g in s.categories('live')) '${g['name']}'];
-      expect(order(), ['News', 'Sports', 'US | Film', 'US | Local']);
-      Finder inSide(String name) => find.descendant(of: find.byType(LiveSidebar), matching: find.text(name));
-      await t.scrollUntilVisible(inSide('UNITED STATES'), 120, scrollable: find.descendant(of: find.byType(LiveSidebar), matching: find.byType(Scrollable)).first);
-      await t.pumpAndSettle();
-      final from = t.getCenter(inSide('UNITED STATES'));
-      final to = t.getCenter(inSide('News'));
-      final g = await t.startGesture(from, kind: PointerDeviceKind.mouse);
-      await t.pump(const Duration(milliseconds: 50));
-      final step = (to - from) / 10;
-      for (var i = 0; i < 10; i++) {
-        await g.moveBy(step);
-        await t.pump(const Duration(milliseconds: 16));
-      }
-      await g.up();
-      await t.pumpAndSettle();
-      expect(order(), ['US | Film', 'US | Local', 'News', 'Sports'], reason: 'the country moves whole: dropped on News, it goes before it, saved at once');
-      expect(find.text('Clean up'), findsOneWidget, reason: 'the list stayed as it was');
-    });
-
     testWidgets('digits show what is typed and say when nothing matches', (t) async {
       await open(t, '/live');
       await simulateKeyDownEvent(LogicalKeyboardKey.digit9);
@@ -312,16 +220,6 @@ void main() {
       expect(find.text('No channel 98'), findsOneWidget);
       await t.pump(const Duration(milliseconds: 1400));
       expect(find.text('No channel 98'), findsNothing);
-    });
-
-    testWidgets('digits go to the filter box while it has focus', (t) async {
-      await open(t, '/live');
-      await t.tap(find.byType(TextField));
-      await t.pump();
-      await simulateKeyDownEvent(LogicalKeyboardKey.digit5);
-      await simulateKeyUpEvent(LogicalKeyboardKey.digit5);
-      await t.pump();
-      expect(find.text('5'), findsNothing);
     });
 
     testWidgets('menu shows every action and renames in place', (t) async {
@@ -361,27 +259,6 @@ void main() {
       await tap(t, find.text('Hide group News'));
       expect(find.text('Sport Two'), findsOneWidget);
       expect(find.text('3 channels'), findsOneWidget);
-    });
-
-    testWidgets('clean up hides by prefix in one step, and hidden items restore', (t) async {
-      await open(t, '/live');
-      s.hideChannel('c1');
-      await t.pump();
-      await tap(t, find.text('Clean up'));
-      await tap(t, find.text('Country or language'));
-      await tap(t, find.text('US').last);
-      expect(find.text('2 groups, 2 channels'), findsOneWidget);
-      await tap(t, find.text('Hide'));
-      expect(s.channelTotal(const ChannelView()), 1);
-      expect(find.text('Film Three'), findsNothing);
-
-      await tap(t, find.text('Clean up'));
-      await tap(t, find.text('Hidden'));
-      expect(find.text('US | Film'), findsOneWidget);
-      expect(find.text('News One'), findsOneWidget);
-      await tap(t, find.text('Restore'));
-      await tap(t, find.text('Restore').last);
-      expect(s.hiddenChannelCount() + s.hiddenGroups().length, 1);
     });
 
     testWidgets('clean up by kind and by a single group', (t) async {
@@ -521,5 +398,79 @@ void main() {
       await settle(t);
       expect(find.text('All 4'), findsOneWidget);
     });
+  });
+
+  // Last, as they leave the country's fold open, which Live keeps while the app runs.
+  testWidgets('groups are dragged or sorted into order right in Live, and the order stays', (t) async {
+    await open(t, '/live');
+    List<String> order() => [for (final g in s.categories('live')) '${g['name']}'];
+    expect(order(), ['News', 'Sports', 'US | Film', 'US | Local']);
+    await tap(t, find.text('Arrange groups'));
+    expect(find.text('Clean up'), findsNothing, reason: 'the panel is given over to arranging');
+    await tap(t, find.text('A to Z'));
+    expect(order(), ['News', 'Sports', 'US | Film', 'US | Local']);
+    final from = t.getCenter(find.text('UNITED STATES').last);
+    final to = t.getCenter(find.text('News').last);
+    final g = await t.startGesture(from, kind: PointerDeviceKind.mouse);
+    await t.pump(kLongPressTimeout);
+    final step = (to - from - const Offset(0, 20)) / 10;
+    for (var i = 0; i < 10; i++) {
+      await g.moveBy(step);
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await t.pumpAndSettle();
+    expect(order(), ['US | Film', 'US | Local', 'News', 'Sports'], reason: 'the country moves whole, and is saved at once');
+    await tap(t, find.text('Provider order'));
+    expect(order(), ['News', 'Sports', 'US | Film', 'US | Local']);
+    await tap(t, find.text('Done'));
+    expect(find.text('Clean up'), findsOneWidget);
+  });
+
+  testWidgets('a group is dragged straight in the list, with no Arrange step', (t) async {
+    await open(t, '/live');
+    // Tall enough that the list has no need to scroll while a group is dragged.
+    t.view.physicalSize = Size(t.view.physicalSize.width, 1400 * t.view.devicePixelRatio);
+    addTearDown(t.view.resetPhysicalSize);
+    await t.pumpAndSettle();
+    List<String> order() => [for (final g in s.categories('live')) '${g['name']}'];
+    expect(order(), ['News', 'Sports', 'US | Film', 'US | Local']);
+    Finder inSide(String name) => find.descendant(of: find.byType(LiveSidebar), matching: find.text(name));
+    await t.scrollUntilVisible(inSide('UNITED STATES'), 120, scrollable: find.descendant(of: find.byType(LiveSidebar), matching: find.byType(Scrollable)).first);
+    await t.pumpAndSettle();
+    final from = t.getCenter(inSide('UNITED STATES'));
+    final to = t.getCenter(inSide('News'));
+    final g = await t.startGesture(from, kind: PointerDeviceKind.mouse);
+    await t.pump(const Duration(milliseconds: 50));
+    final step = (to - from) / 10;
+    for (var i = 0; i < 10; i++) {
+      await g.moveBy(step);
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await t.pumpAndSettle();
+    expect(order(), ['US | Film', 'US | Local', 'News', 'Sports'], reason: 'the country moves whole: dropped on News, it goes before it, saved at once');
+    expect(find.text('Clean up'), findsOneWidget, reason: 'the list stayed as it was');
+  });
+
+  testWidgets('clean up hides by prefix in one step, and hidden items restore', (t) async {
+    await open(t, '/live');
+    s.hideChannel('c1');
+    await t.pump();
+    await tap(t, find.text('Clean up'));
+    await tap(t, find.text('Country or language'));
+    await tap(t, find.text('United States').last);
+    expect(find.text('2 groups, 2 channels'), findsOneWidget);
+    await tap(t, find.text('Hide'));
+    expect(s.channelTotal(const ChannelView()), 1);
+    expect(find.text('Film Three'), findsNothing);
+
+    await tap(t, find.text('Clean up'));
+    await tap(t, find.text('Hidden'));
+    expect(find.text('US | Film'), findsOneWidget);
+    expect(find.text('News One'), findsOneWidget);
+    await tap(t, find.text('Restore'));
+    await tap(t, find.text('Restore').last);
+    expect(s.hiddenChannelCount() + s.hiddenGroups().length, 1);
   });
 }

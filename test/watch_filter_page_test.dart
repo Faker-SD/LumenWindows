@@ -13,21 +13,6 @@ import 'watch_fixtures.dart';
 
 void main() {
   group('Home on a PC', () {
-    testWidgets('three menus sit over the banner, and nothing picked leaves Home as it was', (t) async {
-      final r = FilterRig(t);
-      await r.boot();
-      expect(find.byKey(hero), findsOneWidget);
-      expect(find.text('Trending movies'), findsOneWidget);
-      expect([r.pill(typeKey), r.pill(serviceKey), r.pill(genreKey)], ['All', 'Service', 'Genre']);
-      expect(find.byKey(clearKey), findsNothing);
-      final banner = t.getRect(find.byKey(hero));
-      final type = t.getRect(find.byKey(typeKey));
-      expect(banner.contains(type.center), isTrue, reason: 'over the top of the banner');
-      expect(type.top - banner.top, lessThan(60));
-      expect(type.left, W0.side(t.element(find.byKey(typeKey))) + t.getTopLeft(find.byKey(const ValueKey('watch page'))).dx, reason: "at the page's side margin");
-      expect(r.pillColor(serviceKey), isNot(W0.accent));
-    });
-
     testWidgets('a menu opens under its pill with a box by each choice, and stays open as they are picked', (t) async {
       final r = FilterRig(t);
       await r.boot();
@@ -182,27 +167,6 @@ void main() {
   });
 
   group('Search', () {
-    testWidgets('the menus sit centred under the bar, and a choice shows its grid in place of the picks', (t) async {
-      final r = FilterRig(t);
-      await r.boot(at: '/watch/search');
-      final box = t.getRect(find.byKey(const ValueKey('watch search box')));
-      final type = t.getRect(find.byKey(typeKey));
-      final genre = t.getRect(find.byKey(genreKey));
-      expect(type.top, greaterThan(box.bottom));
-      expect(type.top - box.bottom, lessThan(40));
-      expect(((type.left + genre.right) / 2 - box.center.dx).abs(), lessThan(2), reason: 'centred under the bar');
-      expect(find.text('Browse by genre'), findsNothing);
-      await r.pick(typeKey, ['Series']);
-      expect(r.title(), 'Series');
-      expect(find.text('series popular 0'), findsOneWidget);
-      await r.pick(serviceKey, ['Netflix', 'Max']);
-      expect(r.pill(serviceKey), 'Netflix +1');
-      expect(r.title(), 'Netflix and Max series');
-      await t.tap(find.byKey(clearKey));
-      await r.settle();
-      expect(find.byKey(titleKey), findsNothing);
-    });
-
     testWidgets('while typing, Type narrows the results at once with no new search, and Genre by any of their genres', (t) async {
       final r = FilterRig(t);
       await r.boot(at: '/watch/search');

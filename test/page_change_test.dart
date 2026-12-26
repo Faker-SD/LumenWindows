@@ -47,15 +47,6 @@ void main() {
     expect(find.text('MOVIES'), findsNothing);
   });
 
-  testWidgets('a new page shows from its first frame, then firms up', (t) async {
-    await t.pumpWidget(const MaterialApp(home: PageEnter(child: Text('NEW'))));
-    double seen() => t.widget<Opacity>(find.byType(Opacity)).opacity;
-    expect(seen(), greaterThan(0.4));
-    await t.pump(const Duration(milliseconds: 10));
-    await t.pump(pageIn);
-    expect(seen(), 1);
-  });
-
   testWidgets('content changing in place drops the old at once', (t) async {
     Widget show(String text) => MaterialApp(home: PageEnter(key: ValueKey(text), child: Text(text)));
     await t.pumpWidget(show('Soccer'));

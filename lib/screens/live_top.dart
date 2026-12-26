@@ -246,7 +246,7 @@ class _LiveTopBarState extends State<LiveTopBar> {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
             SizedBox(height: 38, child: Center(child: lead ?? Icon(icon, size: 30, color: on ? context.accent : Colors.white70))),
-            const SizedBox(height: 6),
+            const SizedBox(height: 2),
             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, w: FontWeight.w700)),
             Text('$n channels', style: ts(11.5, c: Ink0.dim)),
           ]),

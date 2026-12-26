@@ -34,8 +34,13 @@ abstract class _Order {
 }
 
 class _SourceOrder extends _Order {
-  _SourceOrder(super.s, super.v, this.source);
+  _SourceOrder(super.s, super.v, this.source, this.category);
   final int source;
+  final int? category;
+
+  // The whole list shown group by group: a channel moves past those of its own group, the ones beside it on screen.
+  // By place alone it went past others far from it, and looked as if it hadn't moved.
+  String get _beside => v.group == null && wholeByGroups ? 'AND i.category_id IS ${category ?? 'NULL'} ' : '';
 
   @override
   double keyOf(String id) => (s.sql('SELECT $chanPlace AS k FROM item i WHERE i.id = ?', [id]).first['k'] as num).toDouble();
@@ -48,7 +53,7 @@ class _SourceOrder extends _Order {
     final (where, args) = channelClause(v);
     final (way, sort) = dir < 0 ? ('<', 'DESC') : ('>', 'ASC');
     final rows = s.sql(
-      'SELECT i.id FROM item i ${channelScan(v)} WHERE $where AND i.source_id = ? AND ($chanPlace, i.id) $way (?, ?) ORDER BY $chanPlace $sort, i.id $sort LIMIT ?',
+      'SELECT i.id FROM item i ${channelScan(v)} WHERE $where AND i.source_id = ? ${_beside}AND ($chanPlace, i.id) $way (?, ?) ORDER BY $chanPlace $sort, i.id $sort LIMIT ?',
       [...args, source, keyOf(id), id, n],
     );
     return [for (final r in rows) r['id'] as String];
@@ -57,7 +62,7 @@ class _SourceOrder extends _Order {
   @override
   String? first() {
     final (where, args) = channelClause(v);
-    return s.sql('SELECT i.id FROM item i ${channelScan(v)} WHERE $where AND i.source_id = ? ORDER BY $chanPlace, i.id LIMIT 1', [...args, source]).firstOrNull?['id'] as String?;
+    return s.sql('SELECT i.id FROM item i ${channelScan(v)} WHERE $where AND i.source_id = ? ${_beside}ORDER BY $chanPlace, i.id LIMIT 1', [...args, source]).firstOrNull?['id'] as String?;
   }
 
   // Provider numbers are whole, so everything sharing a whole number spreads out
@@ -118,7 +123,7 @@ class _GroupOrder extends _Order {
 /// columns a refresh leaves alone. No move reads more than a few rows, so a list
 /// of 60,000 channels costs the same as a list of ten.
 extension ChannelEdit on Store {
-  _Order _orderFor(String id, ChannelView v) => v.myGroup != null ? _GroupOrder(this, v) : _SourceOrder(this, v, _sourceOf(id));
+  _Order _orderFor(String id, ChannelView v) => v.myGroup != null ? _GroupOrder(this, v) : _SourceOrder(this, v, _sourceOf(id), sql('SELECT category_id AS c FROM item WHERE id = ?', [id]).first['c'] as int?);
 
   int _sourceOf(String id) => sql('SELECT source_id FROM item WHERE id = ?', [id]).first['source_id'] as int;
 

@@ -136,6 +136,8 @@ void main() {
     watchQuietEpisodes = 0;
     popOutWindowChoice = true;
     win = FakeWindow();
+    // Lumen's own window, which the pop-out asks for so it can hand the keyboard back.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('window_manager'), (c) async => c.method == 'getId' ? 4242 : null);
     startPopOutWindow = () async {
       starts++;
       return win;
@@ -262,7 +264,7 @@ void main() {
     expect(find.text('Start'), findsOneWidget, reason: 'the full player has gone');
     expect(find.byType(WatchControls), findsNothing);
     expect(d.gone, isTrue, reason: 'the window opens the stream itself, so this one stops');
-    expect(sets.last, isFalse, reason: 'popping out leaves full screen');
+    expect(sets, isEmpty, reason: 'a Lumen already full screen stays full (the owner, 2026-12-02)');
     expect(watchWindow.active, isTrue);
     expect(popOut.active, isFalse, reason: 'nothing in the small window inside Lumen');
     expect(popOut.windowed, isTrue, reason: 'so previews start quiet');

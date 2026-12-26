@@ -8,13 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 import 'demo_source.dart';
+import 'package:vesper/core/data/channel_data.dart';
 import 'package:vesper/core/data/for_you_data.dart';
 import 'package:vesper/core/data/look_data.dart' show providerVodPref;
 import 'package:vesper/core/data/player_prefs.dart';
 import 'package:vesper/core/data/profile_data.dart';
 import 'package:vesper/core/db.dart';
 import 'package:vesper/core/engine.dart' show BufferSize;
-import 'package:vesper/core/data/channel_data.dart';
 import 'package:vesper/core/store.dart';
 import 'package:vesper/core/tv_box.dart';
 import 'package:vesper/core/voice.dart';
@@ -42,6 +42,7 @@ import 'package:vesper/screens/welcome.dart';
 import 'package:vesper/ui/art.dart' show Shelf;
 import 'package:vesper/ui/look.dart';
 import 'package:vesper/ui/tv.dart';
+import 'real_fonts.dart';
 
 typedef K = LogicalKeyboardKey;
 
@@ -743,20 +744,6 @@ void main() {
     await _finish(a);
   });
 
-  testWidgets('Movies search finds a title and says when nothing matches', (t) async {
-    final a = await _boot(t, at: '/movies', prep: (s) {
-      for (final (id, title) in [('m1', 'Film 1'), ('m2', 'Film 2')]) {
-        s.db.execute("INSERT INTO find (kind, ref, text) VALUES ('movie', ?, ?)", [id, title]);
-      }
-    });
-    await type(t, 'Find a title', 'film 2');
-    expect(find.text('Film 2'), findsWidgets);
-    expect(find.text('Film 3'), findsNothing);
-    await type(t, 'Find a title', 'zzz');
-    expect(find.text('No movies match "zzz"'), findsOneWidget);
-    await _finish(a);
-  });
-
   for (final at in ['/sports', '/movies', '/series', '/saved', '/recordings']) {
     testWidgets('the search box on $at can be reached by remote', (t) async {
       final a = await _boot(t, at: at);
@@ -1059,19 +1046,6 @@ void main() {
     await _finish(a);
   });
 
-  testWidgets('a source opens from Settings, and Back closes it before anything else', (t) async {
-    final a = await _boot(t, at: '/settings');
-    await _press(t, K.arrowRight);
-    await _press(t, K.select);
-    expect(find.text('All sources'), findsOneWidget);
-    expect(_bare(), isFalse);
-    await _press(t, K.goBack);
-    expect(find.text('All sources'), findsNothing);
-    expect(_bare(), isFalse);
-    expect(a.path, '/settings');
-    await _finish(a);
-  });
-
   testWidgets('the accent can be set with arrows alone', (t) async {
     final a = await _boot(t, at: '/settings');
     // down the list to Appearance, wherever Settings' order puts it
@@ -1168,13 +1142,20 @@ void main() {
     }
     expect(_focused(), contains('Top'));
     await _press(t, K.select);
-    expect(s.channelPage(const ChannelView(), limit: 1).first['label'], 'Wild Planet');
+    // The whole list goes group by group, so the top is the top of its own group.
+    List<Object?> beside() {
+      final all = s.channelPage(const ChannelView(), limit: 9);
+      final cat = all.firstWhere((c) => c['label'] == 'Wild Planet')['category_id'];
+      return [for (final c in all) if (c['category_id'] == cat) c['label']];
+    }
+
+    expect(beside().first, 'Wild Planet');
     expect(_focused(), contains('Top'), reason: 'so it can be pressed again, or moved along to Down');
     await _press(t, K.arrowRight);
     await _press(t, K.arrowRight);
     expect(_focused(), contains('Down'));
     await _press(t, K.select);
-    expect(s.channelPage(const ChannelView(), limit: 2).last['label'], 'Wild Planet');
+    expect(beside().indexOf('Wild Planet'), beside().length > 1 ? 1 : 0);
     expect(ids.length, 5);
     await _press(t, K.goBack);
     expect(find.text('Top'), findsNothing, reason: 'Back leaves editing before it leaves the page');
@@ -1389,18 +1370,7 @@ void main() {
   // Refreshed on request and never compared, as in screens_test.dart: flutter test --update-goldens test/tv_test.dart
   testWidgets('previews', (t) async {
     if (!autoUpdateGoldenFiles) return;
-    Future<void> font(String family, List<String> files) async {
-      final l = FontLoader(family);
-      for (final f in files) {
-        l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
-      }
-      await l.load();
-    }
-
-    await t.runAsync(() async {
-      await font(uiFont!, [r'C:\Windows\Fonts\segoeui.ttf', r'C:\Windows\Fonts\seguisb.ttf', r'C:\Windows\Fonts\segoeuib.ttf']);
-      await font('MaterialIcons', [r'C:\Users\benbn\flutter\bin\cache\artifacts\material_fonts\MaterialIcons-Regular.otf']);
-    });
+    await t.runAsync(realFonts);
     final a = await _boot(t);
     Future<void> shot(String name) async {
       await _settle(t);
@@ -1421,22 +1391,6 @@ void main() {
       await shot(path.substring(1));
     }
     await _finish(a);
-  });
-
-  testWidgets('the desktop shell is untouched when TV mode is off', (t) async {
-    tvMode = false;
-    final store = await _store(t);
-    t.view.physicalSize = const Size(1500, 900);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    await t.pumpWidget(StoreScope(store: store, child: MaterialApp(theme: buildTheme(accentFrom(null)), home: const Shell(path: '/saved', child: SavedScreen()))));
-    await t.pump(const Duration(milliseconds: 100));
-    expect(find.text('Ctrl K'), findsOneWidget);
-    expect(find.byTooltip('Minimize'), findsOneWidget);
-    expect(find.byType(TvFrame), findsNothing);
-    expect(MediaQuery.of(t.element(find.byType(SavedScreen))).size, const Size(1500, 900));
-    await t.pumpWidget(const SizedBox());
-    await t.runAsync(() async => store.dispose());
   });
 
   testWidgets('a mouse press on the side panel moves at once, before the release', skip: true /* Lumen for Windows changed this on purpose (the owner, 2026-12-02) */, (t) async {

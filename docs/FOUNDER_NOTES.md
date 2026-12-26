@@ -2,6 +2,14 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2026-12-25, PC: the 117 tests that had been failing
+
+**Did:** the owner asked for them to be fixed, or deleted if they no longer served. Most were the tests' own trouble: 67 read a font from one person's PC (now `test/real_fonts.dart`), others read the old look of Live or the bottom menu (they now set it). Real faults they showed, fixed: the side menu was cut off in a low window; two overflows, on Live's top list and on Movies in a narrow window; looking for a source went on asking forever when none answered; a list import could finish after Lumen closed; Up, Down and Top in Edit channels moved a channel past ones of other groups, so it seemed not to move.
+
+**Removed:** the tests of screens and wording that are gone (the commit shows each one). Those whose feature is still there were rewritten.
+
+**Next:** the pop-out asks Windows for its own window, so its tests answer for it. Nothing here was seen on the owner's PC.
+
 ## 2026-12-07, Lumen (TV, phone, PC): handoff to a new session
 
 **Did:** a long run of work on all three apps, released as TV v4.03, phone mobile-v2.08 and Windows 2.63 (relayed). Multi on all four, "Are you still watching?", Continue watching keeping series, the VPN key, TV Movies rows, and new Sports and Live TV looks on the phone with the older Sports looks kept selectable.

@@ -408,23 +408,6 @@ void main() {
     expect(store.homeRowChoices().first.hidden, isTrue);
   });
 
-  testWidgets("the hover card's round key saves to Library and takes it out again", (t) async {
-    await boot(t);
-    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: const Offset(1590, 1290));
-    addTearDown(mouse.removePointer);
-    await mouse.moveTo(t.getCenter(find.bySemanticsLabel('Paper Saints')));
-    await t.pump(const Duration(milliseconds: 2100));
-    await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.bySemanticsLabel('Save to Library'));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(store.inLibrary('movie', 'tt9000004'), isTrue);
-    expect(find.bySemanticsLabel('Remove from Library'), findsOneWidget, reason: 'the key shows it is saved');
-    await t.tap(find.bySemanticsLabel('Remove from Library'));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(store.inLibrary('movie', 'tt9000004'), isFalse);
-  });
-
   testWidgets('right-click a poster to save it to Library or remove it', (t) async {
     await boot(t);
     await t.tap(find.bySemanticsLabel('Ember Line'), buttons: kSecondaryButton);

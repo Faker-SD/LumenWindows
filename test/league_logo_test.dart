@@ -8,6 +8,6 @@ void main() {
     feedLeagueLogos['Africa Cup of Nations'] = 'https://a.espncdn.com/i/leaguelogos/soccer/500/76.png';
     expect(leagueMark('Africa Cup of Nations'), 'https://a.espncdn.com/i/leaguelogos/soccer/500/76.png');
     expect(leagueLogo('Africa Cup of Nations'), 'https://a.espncdn.com/i/leaguelogos/soccer/500/76.png');
-    expect(leagueMark('Premier League'), contains('countries'), reason: 'a league in one country keeps its flag');
+    expect(leagueMark('Premier League'), 'https://a.espncdn.com/i/leaguelogos/soccer/500/23.png');
   });
 }

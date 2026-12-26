@@ -15,10 +15,7 @@ import 'package:vesper/core/downloads/downloader.dart';
 import 'package:vesper/core/sources/failure.dart';
 import 'package:vesper/core/store.dart';
 import 'package:vesper/main.dart';
-import 'package:vesper/screens/highlights.dart' show openInBrowser;
 import 'package:vesper/screens/watch/watch_routes.dart';
-import 'package:vesper/screens/watch/watch_title_more.dart';
-import 'package:vesper/ui/art.dart' show Strip0;
 import 'package:vesper/ui/look.dart';
 import 'package:vesper/ui/net_image.dart';
 import 'package:vesper/ui/tv.dart';
@@ -50,7 +47,6 @@ http.Response _json(Object body) => http.Response(jsonEncode(body), 200, headers
 
 const _show = '/watch/title/series/tt9100001';
 const _movie = '/watch/title/movie/tt9000001';
-const _rich = '/watch/title/movie/tt9000002';
 final _down = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down);
 
 void main() {
@@ -135,54 +131,6 @@ void main() {
     }
   });
 
-  testWidgets('a rich movie page shows its rating, cast, trailers and details as Nuvio does', (t) async {
-    final opened = <String>[];
-    watchOpenLink = (url) async => opened.add(url);
-    addTearDown(() => watchOpenLink = openInBrowser);
-    await boot(t, at: _rich);
-    expect(find.text('2026'), findsOneWidget);
-    expect(find.text('1h 33m'), findsOneWidget);
-    expect(find.byKey(const ValueKey('watch certification')), findsOneWidget, reason: 'the rating sits in a box');
-    expect(find.text('Crime • Science Fiction • Thriller'), findsOneWidget);
-    expect(find.text('IMDb 6.8'), findsOneWidget);
-
-    // Cast: a photo, or the initials on a dark circle, with the part below.
-    await t.scrollUntilVisible(find.text('Marla Quist'), 200, scrollable: _down);
-    expect(find.text('Cast'), findsOneWidget);
-    expect(find.text('Detective Hale'), findsOneWidget);
-    expect(find.text('Corin Vale'), findsOneWidget);
-    expect(find.byWidgetPredicate((w) => w is NetImage && w.url == 'https://image.example.test/t/p/w276_and_h350_face/marla.jpg'), findsOneWidget);
-    expect(find.text('CV'), findsOneWidget, reason: 'no photo, so the initials');
-    expect(find.ancestor(of: find.text('Corin Vale'), matching: find.byType(Strip0)), findsOneWidget, reason: 'a mouse can drag the row');
-
-    // Trailers use the title's own picture, never one from YouTube.
-    await t.scrollUntilVisible(find.text('Official trailer'), 200, scrollable: _down);
-    expect(find.text('Trailers'), findsOneWidget);
-    expect(find.text('Teaser'), findsOneWidget);
-    expect(find.byWidgetPredicate((w) => w is NetImage && w.url == 'https://image.example.test/t/p/w1280/ember-bg.jpg'), findsNWidgets(3), reason: 'the backdrop and both trailer cards');
-    expect(find.byWidgetPredicate((w) => w is NetImage && (w.url.contains('youtube') || w.url.contains('ytimg'))), findsNothing);
-    await t.ensureVisible(find.text('Teaser'));
-    await t.pump();
-    await t.tap(find.text('Teaser'));
-    await t.pump();
-    expect(opened, ['https://www.youtube.com/watch?v=tEaSeR00002']);
-
-    await t.scrollUntilVisible(find.text('Awards'), 200, scrollable: _down);
-    for (final (label, value) in [
-      ('Status', 'Released'),
-      ('Release info', 'Jan 16, 2026'),
-      ('Runtime', '1h 33m'),
-      ('Certification', 'R'),
-      ('Origin country', 'United States'),
-      ('Original language', 'English'),
-      ('Awards', '2 wins & 5 nominations'),
-    ]) {
-      expect(find.text(label), findsOneWidget, reason: label);
-      expect(find.text(value), findsWidgets, reason: value);
-    }
-    expect(find.text('Movie details'), findsOneWidget);
-  });
-
   testWidgets("a movie's Download key queues it, then says it is on its way, then that it is kept", (t) async {
     downloadFreeSpace = (_) async => null;
     final router = await boot(t, at: _movie);
@@ -209,36 +157,6 @@ void main() {
     await t.tap(find.byTooltip('Back').last);
     await settle(t);
     expect(router.state.uri.path, _movie);
-  });
-
-  testWidgets('a series page lists seasons with specials last', (t) async {
-    await boot(t);
-    for (final words in ['Northbound', '2 Seasons', 'IMDb 8.4', 'Creator: Ilse Marrow']) {
-      expect(find.text(words), findsOneWidget, reason: words);
-    }
-    expect(find.byTooltip('Trailer'), findsOneWidget);
-    // The seasons and episodes sit below the first screen.
-    await t.scrollUntilVisible(find.text('Cast'), 200, scrollable: _down);
-    final x = [for (final s in ['Season 1', 'Season 2', 'Specials']) t.getTopLeft(find.text(s)).dx];
-    expect(x[0] < x[1] && x[1] < x[2], isTrue, reason: 'in order, specials last: $x');
-    expect(find.text('The Long Haul'), findsOneWidget);
-    expect(find.text('White Miles'), findsOneWidget);
-    expect(find.text('EPISODE 1'), findsOneWidget);
-    expect(find.text('EPISODE 2'), findsOneWidget);
-    expect(find.text('A storm closes the pass.'), findsOneWidget);
-    expect(find.text('52m · Mar 3, 2026'), findsOneWidget);
-    expect(find.text('Thaw'), findsNothing, reason: 'season 2 waits for its tab');
-
-    expect(find.text('Drama • Thriller'), findsOneWidget);
-
-    // Cast sits below the episodes, as round faces: initials when there are no photos.
-    await t.scrollUntilVisible(find.text('Ada Brennick'), 200, scrollable: _down);
-    expect(find.text('Tomas Ilves'), findsOneWidget);
-    expect(find.text('AB'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('Series details'), 200, scrollable: _down);
-    expect(find.text('Trailer'), findsOneWidget, reason: 'the trailer card is named by its kind');
-    expect(find.text('Runtime'), findsOneWidget);
-    expect(find.text('Movie details'), findsNothing);
   });
 
   testWidgets('picking a season changes the episodes', (t) async {
@@ -307,30 +225,6 @@ void main() {
 
   TextStyle styleOf(WidgetTester t, String text) => t.widget<Text>(find.text(text)).style!;
 
-  testWidgets('at full screen the first screen holds the details and the seasons, at Nuvio sizes', (t) async {
-    await boot(t, window: const Size(1920, 1080));
-    // The seasons sit at the bottom of the first screen, with no scrolling.
-    final tile = t.getRect(find.text('Season 1'));
-    expect(tile.bottom, lessThanOrEqualTo(1080), reason: 'the seasons show without scrolling: $tile');
-    expect(find.text('Seasons'), findsOneWidget);
-    expect(styleOf(t, 'Seasons').fontSize, 26);
-    expect(styleOf(t, 'Seasons').fontWeight, FontWeight.w700);
-    // The hero ends about two thirds down, with Play near its bottom.
-    final play = t.getRect(find.ancestor(of: find.text('Play'), matching: find.byType(SizedBox)).first);
-    expect(play.height, 56);
-    expect(play.bottom, inInclusiveRange(1080 * .5, 1080 * .7), reason: 'Play sits at the hero bottom: $play');
-    expect(styleOf(t, 'Play').fontSize, 18);
-    expect(t.getSize(find.byTooltip('Save to Library')), const Size(52, 52));
-    for (final (text, size) in [('2 Seasons', 18.0), ('IMDb 8.4', 18.0), ('2026-', 18.0), ('Drama • Thriller', 16.0)]) {
-      expect(styleOf(t, text).fontSize, size, reason: text);
-    }
-    expect(styleOf(t, '2 Seasons').fontWeight, FontWeight.w700);
-    const about = 'Two brothers drive a failing freight line across the far north.';
-    expect(styleOf(t, about).fontSize, 18);
-    expect(styleOf(t, about).height, 1.45);
-    expect(t.getSize(find.text(about)).width, lessThanOrEqualTo(640));
-  });
-
   testWidgets('a film page with little below the hero barely scrolls, and never bounces', (t) async {
     await boot(t, at: _movie, window: const Size(1920, 1080));
     expect(styleOf(t, 'The Glass Orchard').fontSize, 56, reason: 'no logo, so the name in big letters');
@@ -375,44 +269,6 @@ void main() {
     expect(t.getRect(find.byKey(fade)).bottom, greaterThan(t.getRect(find.byIcon(Icons.arrow_back_rounded)).bottom));
   });
 
-  testWidgets('TV focus starts on Play and Down reaches the season tabs then the episodes', (t) async {
-    await boot(t, tv: true);
-    String? at() => FocusManager.instance.primaryFocus?.debugLabel;
-    expect(at(), 'watch play');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await t.pump();
-    expect(at(), isNot('watch play'), reason: 'Right reaches the trailer key');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await t.pump();
-    expect(at(), 'watch play');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(at(), 'watch season 1');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(at(), 'watch season 2');
-    expect(find.text('Thaw', skipOffstage: false), findsOneWidget, reason: 'resting on a tab picks it');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await t.pump(const Duration(milliseconds: 300));
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(at(), 'watch episode tt9100001:1:1');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(at(), 'watch episode tt9100001:1:2');
-    // Down picks what is under the card; this show's two faces sit under the first.
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await t.pump(const Duration(milliseconds: 300));
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(at(), startsWith('watch cast '), reason: 'below the episodes comes the cast');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(at(), 'watch trailer 0', reason: 'then the trailers');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(at(), startsWith('watch cast '));
-  });
 }
 
 /// Lets the page fetch, paint and fade in.

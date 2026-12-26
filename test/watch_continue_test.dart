@@ -256,27 +256,6 @@ void main() {
       expect(inRow('S1 · E2 next'), findsOneWidget);
     });
 
-    testWidgets('on a TV focus starts on the first Continue watching card', (t) async {
-      await boot(t, tv: true, before: (s) => watched(s, _show, 'tt9100001:1:2', min: 10, label: 'S1 · E2'));
-      await settle(t);
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'watch continue first');
-      await t.sendKeyEvent(LogicalKeyboardKey.enter);
-      await settle(t);
-      expect(find.text('S1 · E2 · White Miles'), findsOneWidget, reason: 'OK opens its streams page');
-      expect(FocusManager.instance.primaryFocus?.debugLabel, isNot('watch play'), reason: 'the title page under it leaves focus alone');
-
-      Future<void> back() async {
-        await simulateKeyDownEvent(LogicalKeyboardKey.goBack, physicalKey: PhysicalKeyboardKey.escape);
-        await simulateKeyUpEvent(LogicalKeyboardKey.goBack, physicalKey: PhysicalKeyboardKey.escape);
-        await settle(t);
-      }
-
-      await back();
-      expect(find.text('Seasons'), findsOneWidget, reason: 'Back lands on the title page');
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'watch play', reason: 'and the remote starts on Play');
-      await back();
-      expect(find.text('Continue watching'), findsOneWidget, reason: 'then Back comes home');
-    });
   });
 
   group('Title page', () {

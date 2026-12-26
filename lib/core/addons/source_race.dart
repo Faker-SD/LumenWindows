@@ -15,6 +15,7 @@ Future<WatchStream> raceStreams(WatchStream first, List<WatchStream> others, {Du
   final web = client ?? http.Client();
   final answered = <WatchStream>[];
   final done = Completer<void>();
+  var over = false;
   Future<void> ask(WatchStream s) async {
     try {
       final req = http.Request('GET', Uri.parse(s.url!))..headers.addAll({...s.headers, 'Range': 'bytes=0-0'});
@@ -36,10 +37,11 @@ Future<WatchStream> raceStreams(WatchStream first, List<WatchStream> others, {Du
     // the first one past its grace: whichever answers next, else everyone given up on
     await Future.any([Future.wait(asks), Future.doWhile(() async {
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      return answered.isEmpty;
+      return answered.isEmpty && !over;
     })]).timeout(most, onTimeout: () => <void>[]);
     return answered.isEmpty ? first : answered.first;
   } finally {
+    over = true; // with no server answering, the look every 50 ms went on for good
     if (client == null) Timer(most, web.close);
   }
 }

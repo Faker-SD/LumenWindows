@@ -13,11 +13,9 @@ import 'package:vesper/core/addons/stremio.dart';
 import 'package:vesper/core/addons/vesper_catalog_meta.dart';
 import 'package:vesper/core/data/addon_data.dart';
 import 'package:vesper/core/store.dart';
-import 'package:vesper/screens/highlights.dart' show openInBrowser;
 import 'package:vesper/screens/watch/watch_routes.dart';
 import 'package:vesper/screens/watch/watch_title_more.dart';
 import 'package:vesper/ui/look.dart';
-import 'package:vesper/ui/net_image.dart';
 
 import 'quiet_store.dart';
 import 'watch_fixtures.dart';
@@ -156,29 +154,6 @@ void main() {
     expect(find.byKey(const ValueKey('watch episodes waiting')), findsNothing);
     await t.pump(const Duration(seconds: 2));
     await _settle(t);
-  });
-
-  testWidgets('each trailer card has its own picture, its kind and a name of its own', (t) async {
-    final opened = <String>[];
-    watchOpenLink = (url) async => opened.add(url);
-    addTearDown(() => watchOpenLink = openInBrowser);
-    await boot(t, '/watch/title/movie/tt9000041');
-    await t.scrollUntilVisible(find.text('Final Look'), 200, scrollable: _down);
-    await t.pump();
-    String? artOf(String name) {
-      final card = find.ancestor(of: find.text(name), matching: find.byWidgetPredicate((w) => w is SizedBox && w.width == 260)).first;
-      return t.widget<NetImage>(find.descendant(of: card, matching: find.byType(NetImage))).url;
-    }
-
-    // Two pictures besides the main one, at w780, going round for the third trailer.
-    expect(artOf('Official Trailer 1'), 'https://image.tmdb.org/t/p/w780/one.jpg');
-    expect(artOf('Final Look'), 'https://image.tmdb.org/t/p/w780/two.jpg');
-    expect(artOf('Official Trailer 2'), 'https://image.tmdb.org/t/p/w780/one.jpg');
-    expect(find.text('TEASER'), findsOneWidget, reason: 'a teaser says so');
-    expect(find.text('TRAILER'), findsNWidgets(2));
-    await t.tap(find.text('Final Look'));
-    await t.pump();
-    expect(opened, ['https://www.youtube.com/watch?v=aaaaaaaaaa2']);
   });
 
   group('trailer pictures', () {

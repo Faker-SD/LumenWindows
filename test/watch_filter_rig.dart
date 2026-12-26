@@ -100,6 +100,7 @@ class FilterRig {
     _dir = Directory.systemTemp.createTempSync('vwf');
     store = (await t.runAsync(() async {
       final s = quietStore(p.join(_dir.path, 'v.db'), _dir.path);
+      s.setPref('ui.bottom_menu', '0'); // the filters' bar shows with the menu at the top, not the one at the side
       if (catalog) await s.addAddon('https://vc.example.test/manifest.json');
       if (other) await s.addAddon('https://a.example.test/k/manifest.json');
       return s;

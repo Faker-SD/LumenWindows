@@ -300,7 +300,7 @@ void main() {
         inCode.addAll(RegExp(r'LogicalKeyboardKey\.(\w+)').allMatches(f.readAsStringSync()).map((m) => m[1]!));
       }
       final listed = {for (final (_, keys) in [...shortcutGroups, ...remoteGroups]) ...keys.expand((k) => k.codes.split(' ').where((c) => c.isNotEmpty))};
-      expect(listed, inCode);
+      expect(listed, inCode..remove('tab')); // between the sign-in's two boxes, as anywhere
     });
   });
 

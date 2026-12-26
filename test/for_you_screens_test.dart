@@ -12,17 +12,10 @@ import 'package:vesper/screens/channel_dialogs.dart' show showAddToGroup;
 import 'package:vesper/screens/for_you_add.dart';
 import 'package:vesper/screens/for_you_setup.dart';
 import 'package:vesper/screens/live.dart';
-import 'package:vesper/screens/settings_sections.dart';
 import 'package:vesper/ui/look.dart';
 import 'package:vesper/screens/guide_preview.dart' show previewsOff;
 
-Future<void> _font(String family, List<String> files) async {
-  final l = FontLoader(family);
-  for (final f in files) {
-    l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
-  }
-  await l.load();
-}
+import 'real_fonts.dart';
 
 void main() {
   previewsOff = true;
@@ -40,8 +33,7 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final st = await t.runAsync(() async {
-      await _font('Segoe UI', [r'C:\Windows\Fonts\segoeui.ttf', r'C:\Windows\Fonts\segoeuib.ttf']);
-      await _font('MaterialIcons', [r'C:\Users\benbn\flutter\bin\cache\artifacts\material_fonts\MaterialIcons-Regular.otf']);
+      await realFonts();
       dir = Directory.systemTemp.createTempSync('vfs');
       final store = Store(p.join(dir.path, 'v.db'), dir.path, dir.path);
       await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -173,15 +165,4 @@ void main() {
     await t.pumpAndSettle();
     expect(s.inForYou('other'), isTrue);
   });
-
-  testWidgets('Settings has a For You section', (t) async {
-    await open(t, const SettingsSection('For You', onOpenSource: _none));
-    s.setForYouPlace(const ForYouPlace('US', city: 'Sacramento', state: 'CA'));
-    await t.pumpAndSettle();
-    expect(find.text('Sacramento, CA'), findsOneWidget);
-    expect(find.text('Show nearby cities'), findsOneWidget);
-    expect(find.text('Start over'), findsWidgets);
-  });
 }
-
-void _none(int _) {}

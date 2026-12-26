@@ -205,7 +205,7 @@ void main() {
     expect(liveProxyState.value, startsWith('On: Live TV goes through SOCKS5'));
     // The stand-in sends the test's page to a plain one, so the test fails here: in words, with no password.
     await expectLater(s.testLiveProxy(), throwsA(isA<ProxyFailure>().having((e) => e.message, 'message', isNot(contains('secret')))));
-    expect(asked, ['ipinfo.io:443'], reason: 'the test went through the proxy, with the saved password');
+    expect(asked.toSet(), {'ipinfo.io:443'}, reason: 'the test went through the proxy, with the saved password');
     await s.setLiveProxyOn(false);
     expect(liveRoute, isNull);
     expect(liveProxyState.value, 'Off');

@@ -144,6 +144,7 @@ void main() {
     expect(played!.stream.url, 'https://cdn.example.test/s/1080-token');
     expect(played!.from, isNull);
     expect(played!.streams, isNotEmpty, reason: 'the player can switch source');
+    await t.pump(const Duration(seconds: 5)); // the race between sources is over
   });
 
   testWidgets('an episode started before plays from its place', (t) async {
@@ -164,6 +165,7 @@ void main() {
     expect(played!.videoId, 'tt9100001:1:2');
     expect(played!.from, const Duration(minutes: 12));
     expect(played!.label, 'S1 · E2');
+    await t.pump(const Duration(seconds: 5));
   });
 
   testWidgets('with nothing ready, the streams page opens to pick, with no countdown', (t) async {

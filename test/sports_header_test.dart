@@ -1,16 +1,35 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:vesper/core/store.dart';
 import 'package:vesper/screens/sports_header.dart';
 import 'package:vesper/ui/look.dart';
 
+import 'quiet_store.dart';
+
 void main() {
+  late Store store;
+  late Directory dir;
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    dir = Directory.systemTemp.createTempSync('vsh');
+    store = quietStore(p.join(dir.path, 'v.db'), dir.path);
+  });
+  tearDown(() {
+    store.dispose();
+    dir.deleteSync(recursive: true);
+  });
+
   Future<List<String>> pump(WidgetTester t, double width, {int hidden = 0}) async {
     t.view.physicalSize = Size(width, 400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final ran = <String>[];
     await t.pumpWidget(
-      MaterialApp(
+      StoreScope(store: store, child: MaterialApp(
         theme: buildTheme(Color(accents[defaultAccent]!)),
         home: Scaffold(
           body: SportsHeader(
@@ -26,7 +45,7 @@ void main() {
             onArrange: () => ran.add('arrange'),
           ),
         ),
-      ),
+      )),
     );
     await t.pump();
     return ran;

@@ -175,7 +175,7 @@ void main() {
       await other.tick();
       expect(other.holding, isTrue);
       await other.stop();
-    });
+    }, skip: !Platform.isWindows); // the lock between two copies is Windows' own
 
     test('tells the system when the next recording starts, and when none is left', () async {
       final told = <int?>[];

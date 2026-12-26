@@ -24,13 +24,7 @@ import 'package:vesper/screens/player.dart';
 import 'package:vesper/screens/source_page.dart' show SettingLine;
 import 'package:vesper/ui/look.dart';
 
-Future<void> _font(String family, List<String> files) async {
-  final l = FontLoader(family);
-  for (final f in files) {
-    l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
-  }
-  await l.load();
-}
+import 'real_fonts.dart';
 
 void main() {
   previewsOff = true;
@@ -61,13 +55,13 @@ void main() {
     addTearDown(t.view.reset);
     final dir = (await t.runAsync(() async => Directory.systemTemp.createTempSync('vui')))!;
     final st = await t.runAsync(() async {
-      await _font('Segoe UI', [r'C:\Windows\Fonts\segoeui.ttf', r'C:\Windows\Fonts\segoeuib.ttf']);
-      await _font('MaterialIcons', [r'C:\Users\benbn\flutter\bin\cache\artifacts\material_fonts\MaterialIcons-Regular.otf']);
+      await realFonts();
       final store = Store(p.join(dir.path, 'v.db'), dir.path, dir.path);
       await Future<void>.delayed(const Duration(milliseconds: 200));
       return store;
     });
     s = st!;
+    s.setPref('live.layout', 'side'); // the groups in a list at the side, one of Live's two looks
     s.db.execute("INSERT INTO source (id, name, type) VALUES (1, 'one', 'm3u')");
     news = cat('News');
     sport = cat('Sports');
@@ -266,12 +260,13 @@ void main() {
       await editing(t);
       await tap(t, find.text('Sport Four'));
       expect(find.text('1 ticked'), findsOneWidget);
+      // in its own group: the list goes group by group
       await tap(t, find.text('Top'));
-      expect(order(const ChannelView()), ['c4', 'c1', 'c2', 'c3']);
+      expect(order(const ChannelView()), ['c1', 'c2', 'c4', 'c3']);
       await tap(t, find.text('Down'));
-      expect(order(const ChannelView()), ['c1', 'c4', 'c2', 'c3']);
+      expect(order(const ChannelView()), ['c1', 'c2', 'c3', 'c4']);
       await tap(t, find.text('Up'));
-      expect(order(const ChannelView()), ['c4', 'c1', 'c2', 'c3']);
+      expect(order(const ChannelView()), ['c1', 'c2', 'c4', 'c3']);
     });
 
     testWidgets('buttons wait for something to act on', (t) async {
@@ -311,7 +306,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
       await g.up();
       await t.pumpAndSettle();
-      expect(order(const ChannelView()), ['c1', 'c4', 'c2', 'c3']);
+      expect(order(const ChannelView()), ['c1', 'c2', 'c4', 'c3']);
     });
 
     testWidgets('Reset order asks, and goes back to the provider', (t) async {

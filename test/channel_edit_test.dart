@@ -79,7 +79,7 @@ void main() {
         ALTER TABLE listing DROP COLUMN kind;
         INSERT INTO source (id, name, type) VALUES (1, 'one', 'm3u');
         INSERT INTO item (id, source_id, kind, number, name, title, seen_at) VALUES ('a', 1, 'live', 7, 'Alpha', 'Alpha', 0);
-        INSERT INTO listing VALUES ('g', 1, 2, 'Show', NULL);
+        INSERT INTO listing (guide_id, start_at, end_at, title, blurb) VALUES ('g', 1, 2, 'Show', NULL);
         PRAGMA user_version = $version;
       ''');
       db.close();

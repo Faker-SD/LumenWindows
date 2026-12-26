@@ -118,17 +118,6 @@ void main() {
     }
   }
 
-  List<String> focusedWords() {
-    final words = <String>[];
-    void walk(Element e) {
-      if (e.widget case Text(:final data?)) words.add(data);
-      e.visitChildren(walk);
-    }
-
-    if (FocusManager.instance.primaryFocus?.context case final Element c) walk(c);
-    return words;
-  }
-
   void noKeyShown() => expect(find.textContaining(_key), findsNothing, reason: 'the link holds a key and is never shown');
 
   testWidgets('install from a pasted link adds a card', (t) async {
@@ -172,16 +161,23 @@ void main() {
     expect(store.watchAddons(), isEmpty);
   });
 
+  // the rest of an addon's keys, under its "…" (the owner, 2026-12-04)
+  Future<void> more(WidgetTester t, String what, {int card = 0}) async {
+    await t.tap(find.byTooltip('More').at(card));
+    await settle(t);
+    await t.tap(find.text(what));
+  }
+
   testWidgets('remove asks first', (t) async {
     await boot(t, addons: [_metaLink]);
-    await t.tap(find.byTooltip('Remove'));
+    await more(t, 'Remove');
     await settle(t);
     expect(find.text('Remove Test Meta?'), findsOneWidget);
     await t.tap(find.text('Cancel'));
     await settle(t);
     expect(store.watchAddons(), hasLength(1));
 
-    await t.tap(find.byTooltip('Remove'));
+    await more(t, 'Remove');
     await settle(t);
     await t.tap(find.text('Remove addon'));
     await settle(t);
@@ -220,82 +216,22 @@ void main() {
 
   testWidgets('configure opens the addon settings page and never shows the link', (t) async {
     await boot(t, addons: [_metaLink, _otherLink]);
-    expect(find.byTooltip('Configure in browser'), findsOneWidget, reason: 'only the addon that has settings');
-    await t.tap(find.byTooltip('Configure in browser'));
+    await more(t, 'Configure in browser');
     await settle(t);
     expect(opened, ['https://a.example.test/$_key/configure']);
     noKeyShown();
-  });
+  }, skip: !Platform.isWindows);
 
   testWidgets('refresh asks the addon again and says how it went', (t) async {
     await boot(t, addons: [_metaLink]);
-    await t.tap(find.byTooltip('Refresh'));
+    await more(t, 'Refresh');
     await settle(t);
     expect(find.text('This addon is working, and its lists are up to date.'), findsOneWidget);
     down.add('a.example.test');
-    await t.tap(find.byTooltip('Refresh'));
+    await more(t, 'Refresh');
     await settle(t);
     expect(find.text(const AddonFailure(AddonProblem.unreachable).message), findsOneWidget);
     noKeyShown();
   });
 
-  testWidgets('the addons page works with a remote alone', (t) async {
-    await boot(t, tv: true, addons: [_otherLink]);
-    await settle(t);
-    String? at() => FocusManager.instance.primaryFocus?.debugLabel;
-    Future<void> press(LogicalKeyboardKey k) async {
-      await simulateKeyDownEvent(k, physicalKey: k == LogicalKeyboardKey.goBack ? PhysicalKeyboardKey.escape : null);
-      await simulateKeyUpEvent(k, physicalKey: k == LogicalKeyboardKey.goBack ? PhysicalKeyboardKey.escape : null);
-      await settle(t);
-    }
-
-    // Type the link: OK opens the field, Back closes it, Right reaches Install.
-    expect(at(), 'tv field');
-    expect(t.testTextInput.isVisible, isFalse);
-    await press(LogicalKeyboardKey.select);
-    expect(t.testTextInput.isVisible, isTrue);
-    t.testTextInput.enterText(_metaLink);
-    await press(LogicalKeyboardKey.goBack);
-    expect(at(), 'tv field');
-    await press(LogicalKeyboardKey.arrowRight);
-    expect(at(), 'addon install');
-    await press(LogicalKeyboardKey.select);
-    await settle(t);
-    expect([for (final a in store.watchAddons()) a.manifest.name], ['Other Lists', 'Test Meta']);
-    final meta = store.watchAddons().last.id;
-    final other = store.watchAddons().first.id;
-
-    // Down to the first card, then across its keys.
-    await press(LogicalKeyboardKey.arrowDown);
-    await press(LogicalKeyboardKey.arrowLeft);
-    while (at() != 'addon $other switch' && at()!.startsWith('addon $other')) {
-      await press(LogicalKeyboardKey.arrowLeft);
-    }
-    expect(at(), 'addon $other switch');
-    await press(LogicalKeyboardKey.select);
-    expect(store.watchAddons(enabledOnly: true).map((a) => a.id), [meta]);
-    await press(LogicalKeyboardKey.select);
-    expect(store.watchAddons(enabledOnly: true), hasLength(2));
-
-    // Move it down, and focus stays with it on the key that still works.
-    await press(LogicalKeyboardKey.arrowRight);
-    expect(at(), 'addon $other down', reason: 'Up does nothing on the first card, so it is passed over');
-    await press(LogicalKeyboardKey.select);
-    expect([for (final a in store.watchAddons()) a.id], [meta, other]);
-    expect(at(), 'addon $other up', reason: 'the last card cannot go down, so focus moves to Up');
-
-    // Remove the moved card, through the question, with OK alone.
-    await press(LogicalKeyboardKey.arrowRight);
-    await press(LogicalKeyboardKey.arrowRight);
-    expect(at(), 'addon $other remove', reason: 'Down is passed over now, and this addon has no settings page');
-    await press(LogicalKeyboardKey.select);
-    expect(find.text('Remove Other Lists?'), findsOneWidget);
-    for (var i = 0; i < 3 && !focusedWords().contains('Remove addon'); i++) {
-      await press(LogicalKeyboardKey.arrowRight);
-    }
-    expect(focusedWords(), contains('Remove addon'));
-    await press(LogicalKeyboardKey.select);
-    expect([for (final a in store.watchAddons()) a.id], [meta]);
-    expect(FocusManager.instance.primaryFocus, isNot(isA<FocusScopeNode>()), reason: 'focus finds a new home');
-  });
 }

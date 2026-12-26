@@ -171,7 +171,7 @@ class Store extends ChangeNotifier {
       stage = e.finished ? null : e.stage;
       stageCount = e.count;
       if (e.error != null) lastError = e.error;
-      notifyListeners();
+      if (closed) return lastError; notifyListeners(); // closed while it read: nothing left to tell
     }
     // The import may have moved which guide ids a source's guide time covers.
     syncGuideShift();

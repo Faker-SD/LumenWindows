@@ -303,8 +303,8 @@ class _MediaScreenState extends State<MediaScreen> {
                 const Spacer(),
                 _key(Icons.close_rounded, 'Stop choosing', () => setState(() => _picked = null), on: true),
               ] else ...[
-                Text('Movies', style: titleStyle),
-                const SizedBox(width: 14),
+                // a small window: the two keys beside it say it already
+                if (MediaQuery.sizeOf(context).width >= 720) ...[Text('Movies', style: titleStyle), const SizedBox(width: 14)],
                 // Movies or Series, in the one place
                 Tag('Movies', on: _kind == 'movie', onTap: () => _setKind('movie')),
                 const SizedBox(width: 6),
