@@ -7,6 +7,7 @@ import '../../core/addons/watch_rows.dart';
 import '../../core/data/addon_data.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';
+import '../../ui/smooth_wheel.dart';
 import '../../ui/watch_look.dart';
 import 'watch_grid.dart';
 import 'watch_hover.dart';
@@ -29,7 +30,7 @@ class _WatchSeeAllState extends State<WatchSeeAll> {
   WatchRow? _row;
   String? _genre;
   WatchGridFeed? _feed;
-  final _scroll = ScrollController();
+  final _scroll = SmoothWheel();
   final _back = FocusNode(debugLabel: 'watch all back');
   final _first = FocusNode(debugLabel: 'watch all first poster');
   bool _entered = false;

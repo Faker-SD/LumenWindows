@@ -305,11 +305,12 @@ class WatchPoster extends StatelessWidget {
       focusNode: node,
       onTap: onTap,
       // A TV rings the focused poster without growing it.
-      grow: isTv ? 1 : 1.045,
+      grow: isTv ? 1 : 1.06,
       onFocus: (v) {
         if (v) onFocus?.call(m);
       },
-      builder: (_, _) => ClipRRect(
+      // drawn once and only scaled, so growing costs nothing
+      builder: (_, _) => RepaintBoundary(child: ClipRRect(
         borderRadius: BorderRadius.circular(wlook(context).posterRadius),
         child: SizedBox.fromSize(
           size: size,
@@ -335,7 +336,7 @@ class WatchPoster extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
     // Its own pointer watch, as the lift's hover depends on the focus highlight
     // mode. The page's hover host opens the card once the pointer rests.

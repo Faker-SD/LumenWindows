@@ -213,7 +213,8 @@ void main() {
   testWidgets('the hero shows the first title, and Play opens it', (t) async {
     final router = await boot(t);
     expect(inHero('THE GLASS ORCHARD'), findsOneWidget);
-    expect(inHero('IMDb 7.9'), findsOneWidget);
+    expect(inHero('IMDb'), findsOneWidget);
+    expect(inHero('7.9'), findsOneWidget);
     expect(inHero('The last family on a fruit farm under a glass dome.'), findsOneWidget);
     expect(inHero('More info'), findsOneWidget);
     await t.tap(inHero('Play'));
@@ -233,7 +234,7 @@ void main() {
 
     await settle();
     expect(asked.where((a) => a.endsWith('meta/movie/tt9000002.json')), hasLength(1), reason: 'Ember Line, next, is looked up while The Glass Orchard shows');
-    expect(asked.where((a) => a.endsWith('meta/movie/tt9000001.json')), isEmpty, reason: 'a title whose list entry has a logo is not looked up');
+    expect(asked.where((a) => a.endsWith('meta/movie/tt9000001.json')), hasLength(1), reason: 'the one showing is asked for its running time and age rating, once');
 
     await t.pump(const Duration(seconds: 8));
     await settle();

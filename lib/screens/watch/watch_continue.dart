@@ -229,7 +229,7 @@ class _CardState extends State<_Card> {
                 focusNode: node,
                 onTap: _open,
                 ring: false,
-                grow: isTv ? 1 : 1.03,
+                grow: isTv ? 1 : 1.05,
                 onFocus: (v) {
                   if (v) widget.onFocus?.call(watchPreviewOf(w));
                 },

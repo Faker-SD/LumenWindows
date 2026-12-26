@@ -274,7 +274,7 @@ class _PosterState extends State<_Poster> {
             child: WFocus(
               focusNode: _node,
               onTap: _open,
-              grow: isTv ? 1 : 1.045,
+              grow: isTv ? 1 : 1.06,
               radius: wlook(context).posterRadius,
               builder: (_, _) => ClipRRect(
                 borderRadius: radius,

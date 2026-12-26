@@ -168,3 +168,11 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Not ours:** for Hull City v Liverpool, on at that moment, his own set-up of Nuvio listed nothing live while Nuvio with no set-up had it: what he picked in its Configure page decides it.
 
 **Tests:** `addon_events_fresh_test.dart`, and the whole suite with no failures. **Not checked:** 3.86 on his PC.
+
+## 2026-12-26: Movies' banner reaches behind the first row, and the wheel glides
+
+**Why:** the owner put Movies beside another app and liked its Spotlight, its posters under the mouse and how it moved. Looked at on screen only; nothing of it is in the code. **Did:** the banner's picture fills the window and fades behind Continue watching (`watch_pc_hero.dart`), with the running time, age rating and score in two short lines; its arrows come only with the mouse on it and no longer sit on the logo; the next picture is loaded before its turn. The mouse wheel glides instead of jumping 100 at a time (`ui/smooth_wheel.dart`: Movies, its filtered grid, See all, a title's page); a touchpad is as before. Posters grow 6% over 0.3 s, not 4.5% in 0.18.
+
+**To go back:** `WatchBackdrop(deep:)` and `watchHeroArtHeight` for the picture, `ScrollController` in place of `SmoothWheel`, `grow` in `watch_home_rows.dart`.
+
+**Tests:** `smooth_wheel_test.dart`, two in `watch_home_test.dart` changed for the new lines, and the whole suite with no failures. The banner was drawn here with made-up pictures. **Not checked:** 3.87 on his PC.

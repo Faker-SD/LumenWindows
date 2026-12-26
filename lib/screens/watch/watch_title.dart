@@ -11,6 +11,7 @@ import '../../core/data/watch_progress_data.dart';
 import '../../ui/look.dart';
 import '../../ui/net_image.dart';
 import '../../ui/tv.dart';
+import '../../ui/smooth_wheel.dart';
 import '../../ui/watch_look.dart';
 import 'watch_clip_window.dart' show watchPlayClip;
 import 'watch_download_progress.dart' show DownloadProgress;
@@ -66,7 +67,7 @@ class _WatchTitleState extends State<WatchTitle> {
   final _back = FocusNode(debugLabel: 'watch back');
   final _play = FocusNode(debugLabel: 'watch play');
   final _addons = FocusNode(debugLabel: 'watch open addons');
-  final _scroll = ScrollController();
+  final _scroll = SmoothWheel();
   Meta? _meta;
   var _load = _Load.waiting;
   // The season in view. Picking one rebuilds only the seasons and episodes.

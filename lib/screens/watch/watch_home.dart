@@ -13,6 +13,7 @@ import '../../core/data/addon_data.dart';
 import '../../core/data/profile_data.dart' show ProfileData;
 import '../../core/data/watch_progress_data.dart';
 import '../../ui/look.dart';
+import '../../ui/smooth_wheel.dart';
 import '../../ui/tv.dart';
 import '../../core/data/look_data.dart' show LookData;
 import '../../core/data/watch_look_data.dart';
@@ -26,8 +27,10 @@ import 'watch_filters.dart';
 import 'watch_grid.dart';
 import 'watch_hero.dart';
 import 'watch_home_rows.dart';
+import 'watch_home_empty.dart';
 import 'watch_hover.dart';
 import 'watch_hover_card.dart';
+import 'watch_pc_hero.dart';
 import 'watch_preview.dart';
 import 'watch_soon.dart';
 
@@ -80,7 +83,8 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
   final _bar = GlobalKey(debugLabel: 'watch filters');
   final _barFirst = FocusNode(debugLabel: 'watch filter type');
   final _rowsScope = FocusScopeNode(debugLabel: 'watch home rows');
-  final _grid = ScrollController();
+  final _grid = SmoothWheel();
+  final _page = SmoothWheel();
 
   @override
   ValueNotifier<WatchFilter> choiceIn(WatchFilterScope scope) => scope.home;
@@ -124,6 +128,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     _barFirst.dispose();
     _rowsScope.dispose();
     _grid.dispose();
+    _page.dispose();
     super.dispose();
   }
 
@@ -289,7 +294,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     if (rows.isEmpty) {
       // Addons that only give streams, such as AIOStreams, bring no rows of their own.
       final names = [if (!context.store.moviesAddonsOff) for (final a in context.store.watchAddons(enabledOnly: true)) a.manifest.name];
-      return _Empty(streamsOnly: names);
+      return WatchHomeEmpty(streamsOnly: names);
     }
     final shown = [
       for (final r in rows)
@@ -429,6 +434,9 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     final heroH = (w * 0.5).clamp(420.0, 560.0 * watchHeroScale(w));
     final banner = wlook(context).banner;
     return ListView(
+      controller: _page,
+      // the banner's picture hangs below it, and has to stay till it's out of sight
+      cacheExtent: 700,
       padding: const EdgeInsets.only(bottom: 48),
       children: [
         _overTop(
@@ -511,51 +519,3 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     );
   }
 }
-
-/// Nothing to show yet: no addons, or only addons that give streams without
-/// lists of titles. Says which, and what to do.
-class _Empty extends StatelessWidget {
-  const _Empty({this.streamsOnly = const []});
-  final List<String> streamsOnly;
-  @override
-  Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, W0.top, 24, 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.theaters_rounded, size: 48, color: W0.text3),
-            const SizedBox(height: 16),
-            if (streamsOnly.isEmpty)
-              Text(
-                'Add an addon to fill Movies & Shows. Paste its link on the Addons page.',
-                textAlign: TextAlign.center,
-                style: wt(18, c: W0.text2, height: 1.45),
-              )
-            else ...[
-              Text(
-                '${_names(streamsOnly)} ${streamsOnly.length == 1 ? 'gives' : 'give'} streams, but no lists of titles.',
-                textAlign: TextAlign.center,
-                style: wt(20, w: FontWeight.w700, height: 1.35),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Home is built from lists of movies and series. Add an addon that has them, and your streams play from its titles.',
-                textAlign: TextAlign.center,
-                style: wt(16, c: W0.text2, height: 1.5),
-              ),
-            ],
-            const SizedBox(height: 24),
-            TvStart(
-              child: WPlayPill('Add an addon', icon: Icons.add_rounded, onTap: () => context.go('/watch/addons')),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-String _names(List<String> n) => n.length <= 2 ? n.join(' and ') : '${n.take(n.length - 1).join(', ')} and ${n.last}';

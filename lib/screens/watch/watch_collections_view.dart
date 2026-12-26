@@ -292,7 +292,7 @@ class _WatchFolderCardState extends State<WatchFolderCard> {
         excludeSemantics: true,
         child: WFocus(
           onTap: widget.onTap,
-          grow: isTv ? 1 : 1.04,
+          grow: isTv ? 1 : 1.05,
           radius: r,
           onFocus: (v) {
             if (!isTv) return;

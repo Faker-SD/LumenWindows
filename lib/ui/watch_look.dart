@@ -109,7 +109,8 @@ class _WFocusState extends State<WFocus> {
           onTap: widget.onTap,
           child: AnimatedScale(
             scale: _down ? 0.98 : (lit && live ? widget.grow : 1),
-            duration: motion(context, W0.focus),
+            // a poster rises gently and comes down a little quicker (the owner, 2026-12-26)
+            duration: motion(context, widget.grow > 1 && lit && !_down ? W0.enter : W0.focus),
             curve: W0.curve,
             child: Container(
               foregroundDecoration: widget.ring && _focus && live
