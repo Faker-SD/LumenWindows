@@ -8,12 +8,16 @@ import '../core/report_issue.dart';
 import '../ui/look.dart';
 import 'highlights.dart' show openInBrowser;
 
-/// The new issue's address for [report] (what `Store.problemReport` wrote): its first lines, then its log, the newest
-/// line first, as much as fits.
-Uri reportToSend(String report, {required String version, String said = ''}) {
+/// [report] (what `Store.problemReport` wrote) in two: its first lines, and its log, the newest line first.
+(String, List<String>) _halves(String report) {
   final at = report.indexOf('\nRecent log\n');
-  final about = at < 0 ? report : report.substring(0, at);
-  final log = at < 0 ? const <String>[] : report.substring(at + 12).split('\n').where((l) => l.trim().isNotEmpty).toList().reversed.toList();
+  if (at < 0) return (report, const []);
+  return (report.substring(0, at), report.substring(at + 12).split('\n').where((l) => l.trim().isNotEmpty).toList().reversed.toList());
+}
+
+/// The new issue's address for [report], as much of it as fits.
+Uri reportToSend(String report, {required String version, String said = ''}) {
+  final (about, log) = _halves(report);
   return reportIssue(app: 'PC', version: version, said: said, about: about, parts: log);
 }
 
@@ -27,15 +31,22 @@ Future<void> openReport(Uri issue) async {
   await openInBrowser(f.path);
 }
 
-/// The report to read, what went wrong in the person's own words, and Send report. Gives back whether to save it to a
-/// file, or null when it's closed or sent.
+/// What the dialog was closed with.
+enum ReportDone { save, sent, signIn }
+
+/// The report to read, what went wrong in the person's own words, and Send report, with the Lumen account: signed out,
+/// it says so and leads to signing in (the owner, 2026-12-25). Null when it's closed.
 class SendReportDialog extends StatefulWidget {
-  const SendReportDialog(this.report, {super.key, required this.version, required this.canSend, this.open = openReport});
+  const SendReportDialog(this.report, {super.key, required this.version, required this.signedIn, required this.canBrowse, required this.send, this.open = openReport});
   final String report;
   final String version;
 
-  /// A browser is there to open.
-  final bool canSend;
+  /// Signed in to a Lumen account, which is what sends it.
+  final bool signedIn;
+
+  /// A browser is there to open, the way round when the account's server doesn't take it.
+  final bool canBrowse;
+  final Future<bool> Function(String title, String body) send;
   final Future<void> Function(Uri) open;
   @override
   State<SendReportDialog> createState() => _SendReportDialogState();
@@ -43,7 +54,7 @@ class SendReportDialog extends StatefulWidget {
 
 class _SendReportDialogState extends State<SendReportDialog> {
   final _said = TextEditingController();
-  bool _failed = false;
+  bool _going = false, _failed = false;
 
   @override
   void dispose() {
@@ -52,11 +63,27 @@ class _SendReportDialogState extends State<SendReportDialog> {
   }
 
   Future<void> _send() async {
+    setState(() {
+      _going = true;
+      _failed = false;
+    });
+    final (about, log) = _halves(widget.report);
+    final w = reportWords(version: widget.version, said: _said.text, about: about, parts: log);
+    final ok = await widget.send(w.title, w.body);
+    if (!mounted) return;
+    if (ok) return Navigator.of(context).pop(ReportDone.sent);
+    setState(() {
+      _going = false;
+      _failed = true;
+    });
+  }
+
+  Future<void> _github() async {
     try {
       await widget.open(reportToSend(widget.report, version: widget.version, said: _said.text));
       if (mounted) Navigator.of(context).pop();
     } on IOException {
-      if (mounted) setState(() => _failed = true);
+      // no browser: Save to a file is still there
     }
   }
 
@@ -69,15 +96,17 @@ class _SendReportDialogState extends State<SendReportDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (widget.canSend) ...[
+          if (widget.signedIn) ...[
             TextField(controller: _said, minLines: 2, maxLines: 4, maxLength: 600, style: ts(14.5), decoration: const InputDecoration(hintText: 'What went wrong? What did you press?')),
             const SizedBox(height: 6),
-            Text('Send report opens GitHub in your browser with this written: sign in, look it over and press Create. Anyone can read it there.', style: ts(14, c: Ink0.dim)),
+            Text('It goes straight to Lumen\'s developer, and anyone can read it on GitHub. Sign-ins, addresses and channel names are taken out.', style: ts(14, c: Ink0.dim)),
           ] else
-            Text('Nothing is sent: you decide what happens to the file.', style: ts(14, c: Ink0.dim)),
-          const SizedBox(height: 4),
-          Text('Sign-ins, addresses and channel names are taken out.', style: ts(14, c: Ink0.dim)),
-          if (_failed) Text('The browser could not be opened. Save it to a file instead.', style: ts(14, c: Ink0.text)),
+            Text('To send a report, sign in with your Lumen account.', style: ts(15.5, w: FontWeight.w600)),
+          if (_failed)
+            Row(children: [
+              Expanded(child: Text('It couldn\'t be sent. Try again in a while.', style: ts(14))),
+              if (widget.canBrowse) TextButton(onPressed: _github, child: const Text('Send it on GitHub instead')),
+            ]),
           const SizedBox(height: 10),
           Expanded(
             child: Card0(
@@ -91,8 +120,11 @@ class _SendReportDialogState extends State<SendReportDialog> {
     ),
     actions: [
       TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-      Action0('Save to a file', main: !widget.canSend, onTap: () => Navigator.of(context).pop(true)),
-      if (widget.canSend) Action0('Send report', main: true, onTap: _send),
+      Action0('Save to a file', onTap: () => Navigator.of(context).pop(ReportDone.save)),
+      if (widget.signedIn)
+        Action0(_going ? 'Sending…' : 'Send report', main: true, onTap: _going ? () {} : _send)
+      else
+        Action0('Sign in', main: true, onTap: () => Navigator.of(context).pop(ReportDone.signIn)),
     ],
   );
 }

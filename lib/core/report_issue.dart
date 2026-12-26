@@ -39,24 +39,34 @@ String cleanReport(String text) => text
 /// GitHub turns away an address much past 8,000 letters, and its sign-in page carries this one inside another.
 const reportMost = 5000;
 
-/// The new issue's address: what [said] of it, the [about] lines, then as many of [parts] (newest first) as fit.
-Uri reportIssue({required String app, required String version, String said = '', required String about, required List<String> parts}) {
+/// A report's title and body: what [said] of it, the [about] lines, then [parts] (newest first), the oldest left out
+/// past [most] letters. The account's server takes 60,000 (`tools/server/reports.sql`).
+({String title, String body}) reportWords({required String version, String said = '', required String about, required List<String> parts, int most = 50000}) {
   String fence(String s) => cleanReport(s).replaceAll('```', "'''").trim();
   var words = cleanReport(said.trim());
   if (words.runes.length > 600) words = '${String.fromCharCodes(words.runes.take(600))}…';
   final first = words.split('\n').first;
-  final title = '$app report: ${first.isEmpty ? 'a problem' : String.fromCharCodes(first.runes.take(70))} (Lumen $version)';
-  Uri made(int kept) => Uri.parse('$reportIssues/new?title=${Uri.encodeComponent(title)}&body=${Uri.encodeComponent([
+  String made(int kept) => [
         if (words.isNotEmpty) '$words\n',
         '```',
         fence(about),
         for (final p in parts.take(kept)) '\n${fence(p)}',
         '```',
         if (kept < parts.length) '\n${parts.length - kept} older left out.',
-      ].join('\n'))}');
-  for (var n = parts.length; n > 0; n--) {
-    final u = made(n);
-    if (u.toString().length <= reportMost) return u;
+      ].join('\n');
+  var n = parts.length;
+  while (n > 0 && made(n).length > most) {
+    n--;
   }
-  return made(0);
+  return (title: '${first.isEmpty ? 'a problem' : String.fromCharCodes(first.runes.take(70))} (Lumen $version)', body: made(n));
+}
+
+/// The new issue's address: what [said] of it, the [about] lines, then as many of [parts] (newest first) as fit.
+Uri reportIssue({required String app, required String version, String said = '', required String about, required List<String> parts}) {
+  for (var n = parts.length; ; n--) {
+    final w = reportWords(version: version, said: said, about: about, parts: parts.take(n).toList());
+    final left = parts.length - n;
+    final u = Uri.parse('$reportIssues/new?title=${Uri.encodeComponent('$app report: ${w.title}')}&body=${Uri.encodeComponent('${w.body}${left > 0 ? '\n\n$left older left out.' : ''}')}');
+    if (n == 0 || u.toString().length <= reportMost) return u;
+  }
 }

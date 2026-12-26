@@ -254,6 +254,21 @@ extension VesperAccount on Store {
     vlog.info('account', 'Signed out');
   }
 
+  /// A problem report sent as it is (the owner, 2026-12-25): the account's server opens the public issue, with a key
+  /// only it holds. False when signed out or not taken.
+  Future<bool> sendReport(String title, String body) async {
+    final a = await freshSession();
+    if (a == null) return false;
+    try {
+      final r = await _http
+          .post(Uri.parse('$syncUrl/rest/v1/rpc/lumen_report'), headers: _head(token: a.access), body: jsonEncode({'app': 'PC', 'title': title, 'body': body}))
+          .timeout(const Duration(seconds: 25));
+      return r.statusCode >= 200 && r.statusCode < 300;
+    } on Object {
+      return false;
+    }
+  }
+
   /// A key that still works, renewed when it is near its end. Null when
   /// signed out, or when the account server no longer knows this sign-in.
   Future<AccountSession?> freshSession() async {

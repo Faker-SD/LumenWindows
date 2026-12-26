@@ -11,10 +11,12 @@ import '../core/data/settings_data.dart';
 import '../core/data/upkeep_data.dart';
 import '../core/data/watch_data.dart';
 import '../core/log.dart';
+import '../core/sync/vesper_account.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
 import 'highlights.dart' show highlightsPlayHere;
 import 'send_report.dart';
+import 'shortcuts_sheet.dart' show settingsJump;
 import 'settings_look.dart' show SettingHead;
 import 'source_page.dart' show SettingLine, askFirst, pickLocalFile, tell;
 
@@ -217,7 +219,7 @@ class PrivacySection extends StatelessWidget {
                 const _Point(Icons.smart_display_rounded, 'Game highlights', 'Only when you press Official highlights on a finished game. With your own YouTube key, Lumen sends the two teams\' names and the competition to YouTube\'s search with your key, then plays the first video in YouTube\'s own player, ads included, which YouTube treats like any visit to its site. Without a key, your browser opens the search instead.'),
               if (Platform.isWindows)
                 const _Point(Icons.schedule_rounded, 'Recordings while closed', 'When you schedule a recording, Lumen sets one Windows task, "Lumen recordings", that starts it hidden in time to record, even from sleep, while you are signed in. It sends nothing anywhere, and goes when nothing is left to record or when Lumen is uninstalled.'),
-              const _Point(Icons.bug_report_rounded, 'Problem reports', 'Only when you press Send report. Your browser opens a new public issue on GitHub with the report written in it, and you send it with your own account. Lumen itself sends nothing.'),
+              const _Point(Icons.bug_report_rounded, 'Problem reports', 'Only when you press Send report, after reading it. It goes to Lumen\'s account server, which puts it on GitHub, where anyone can read it. Sign-ins, addresses and channel names are taken out.'),
               const _Point(Icons.block_rounded, 'Nothing else', 'No telemetry, analytics, crash reports or accounts. Your watch history, stars and team choices stay here.'),
             ],
           ),
@@ -378,12 +380,15 @@ class _SupportSectionState extends State<SupportSection> {
   Future<void> _report() async {
     final s = context.storeOnce;
     final text = await s.problemReport();
+    final account = await s.accountSession();
     if (!mounted) return;
-    final save = await showDialog<bool>(
+    final done = await showDialog<ReportDone>(
       context: context,
-      builder: (_) => SendReportDialog(text, version: vesperVersion, canSend: highlightsPlayHere),
+      builder: (_) => SendReportDialog(text, version: vesperVersion, signedIn: s.syncReady && account != null, canBrowse: highlightsPlayHere, send: s.sendReport),
     );
-    if (save != true) return;
+    if (done == ReportDone.signIn) settingsJump.value = 'Account';
+    if (done == ReportDone.sent && mounted) tell(context, 'Report sent. Thank you.');
+    if (done != ReportDone.save) return;
     final path = await s.saveReport(text);
     if (mounted) setState(() => _saved = path);
   }
