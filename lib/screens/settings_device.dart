@@ -13,6 +13,8 @@ import '../core/data/watch_data.dart';
 import '../core/log.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart';
+import 'highlights.dart' show highlightsPlayHere;
+import 'send_report.dart';
 import 'settings_look.dart' show SettingHead;
 import 'source_page.dart' show SettingLine, askFirst, pickLocalFile, tell;
 
@@ -215,6 +217,7 @@ class PrivacySection extends StatelessWidget {
                 const _Point(Icons.smart_display_rounded, 'Game highlights', 'Only when you press Official highlights on a finished game. With your own YouTube key, Lumen sends the two teams\' names and the competition to YouTube\'s search with your key, then plays the first video in YouTube\'s own player, ads included, which YouTube treats like any visit to its site. Without a key, your browser opens the search instead.'),
               if (Platform.isWindows)
                 const _Point(Icons.schedule_rounded, 'Recordings while closed', 'When you schedule a recording, Lumen sets one Windows task, "Lumen recordings", that starts it hidden in time to record, even from sleep, while you are signed in. It sends nothing anywhere, and goes when nothing is left to record or when Lumen is uninstalled.'),
+              const _Point(Icons.bug_report_rounded, 'Problem reports', 'Only when you press Send report. Your browser opens a new public issue on GitHub with the report written in it, and you send it with your own account. Lumen itself sends nothing.'),
               const _Point(Icons.block_rounded, 'Nothing else', 'No telemetry, analytics, crash reports or accounts. Your watch history, stars and team choices stay here.'),
             ],
           ),
@@ -222,7 +225,7 @@ class PrivacySection extends StatelessWidget {
         const SizedBox(height: 12),
         SettingLine('Send score requests', trailing: Switch(value: s.sportsEnabled, onChanged: (on) => s.setPref(sportsEnabledPref, on ? '1' : '0'))),
         const SettingLine('Passwords and keys', note: 'Passwords, portal MAC addresses and keys are kept in your system keystore. Never in the database, logs, backups or exports.'),
-        SettingLine('Report a problem', note: 'Saves a report you can read first, with sign-ins and addresses taken out. Nothing is sent.', trailing: Action0('Open Support', onTap: () => onOpenSection?.call('Support'))),
+        SettingLine('Report a problem', note: 'A report you read first, with sign-ins and addresses taken out. It is sent only if you send it.', trailing: Action0('Open Support', onTap: () => onOpenSection?.call('Support'))),
         const SettingHead('Delete your data'),
         SettingLine('Reset Lumen', note: 'Deletes everything Lumen keeps on this ${isTv ? 'device' : 'PC'}, including sources and sign-ins. Recorded videos stay in their folder.', trailing: Action0('Reset', onTap: () => _reset(context))),
       ],
@@ -378,31 +381,7 @@ class _SupportSectionState extends State<SupportSection> {
     if (!mounted) return;
     final save = await showDialog<bool>(
       context: context,
-      builder: (d) => AlertDialog(
-        title: Text('Your problem report', style: ts(21, w: FontWeight.w600)),
-        content: SizedBox(
-          width: 640,
-          height: 380,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('This is all of it. Sign-ins, addresses and channel names are taken out. Nothing is sent: you decide what happens to the file.', style: ts(14, c: Ink0.dim)),
-              const SizedBox(height: 10),
-              Expanded(
-                child: Card0(
-                  color: Ink0.bg,
-                  pad: const EdgeInsets.all(12),
-                  child: SingleChildScrollView(child: SelectableText(text, style: ts(12.5, c: Ink0.dim))),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Cancel')),
-          Action0('Save to a file', main: true, onTap: () => Navigator.of(d).pop(true)),
-        ],
-      ),
+      builder: (_) => SendReportDialog(text, version: vesperVersion, canSend: highlightsPlayHere),
     );
     if (save != true) return;
     final path = await s.saveReport(text);
@@ -415,7 +394,7 @@ class _SupportSectionState extends State<SupportSection> {
     children: [
       Group0(
         children: [
-          SettingLine('Report a problem', note: 'Writes a report with recent logs to a file. You read it first, and it goes nowhere on its own.', trailing: Action0('Make a report', onTap: _report)),
+          SettingLine('Report a problem', note: 'A report with recent logs. You read it first, and it goes nowhere on its own.', trailing: Action0('Send report', main: true, onTap: _report)),
         ],
       ),
       if (_saved != null) ...[

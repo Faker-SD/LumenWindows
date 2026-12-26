@@ -111,3 +111,5 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Tests:** `settings_find_test.dart` passes. On Flutter 3.50.4 in a cloud machine 117 others fail, the same 117 with and without this work.
 
 **Not checked:** the running app on Windows.
+
+**Later the same day:** Settings, Support has Send report, as the TV and the phone do: the report is read, a few words added, and the browser opens a public issue on `Faker-SD/lumen-tv` with it written (`send_report.dart`, `core/report_issue.dart`, the same file as the phone's). SECURITY.md lists it.
