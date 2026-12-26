@@ -13,46 +13,9 @@ import 'lumen_picks.dart';
 import 'lumen_usual.dart';
 import 'scores.dart';
 import 'teams.dart';
+import 'feed.dart';
 
-/// The order feeds show in: the owner's picks first, in their order (whatever the quality, the language or
-/// what was watched here: the owner, 2026-12-02), then the rest by rank.
-int feedOrder(Feed x, Feed y) {
-  final a = x.pick, b = y.pick;
-  if (a != null || b != null) {
-    if (a == null) return 1;
-    if (b == null) return -1;
-    if (a != b) return a.compareTo(b);
-  }
-  return y.rank.compareTo(x.rank);
-}
-
-/// [list] with the owner's picks moved to the front, in their order; the rest keep theirs.
-List<Feed> picksFirst(List<Feed> list) {
-  final picks = [for (final f in list) if (f.pick != null) f]..sort((x, y) => x.pick!.compareTo(y.pick!));
-  if (picks.isEmpty) return list;
-  return [...picks, for (final f in list) if (f.pick == null) f];
-}
-
-class Feed {
-  Feed(this.id, this.title, this.logo, this.quality, this.score, this.why);
-  final String id;
-  final String title;
-  final String? logo;
-  final String? quality;
-  int score;
-  String why;
-
-  /// Moves a feed up the list without touching how sure the match is, which
-  /// decides what may record on its own.
-  int lift = 0;
-  int get rank => score + lift;
-
-  /// Where the owner put this channel for the competition on the phone or the TV ("Your pick"), 0 first;
-  /// null when it is not one of theirs. A pick comes before every other feed, in the owner's order.
-  int? pick;
-
-  String get certainty => score >= Score.sure ? 'Sure match' : (score >= Score.likely ? 'Likely' : 'Worth a try');
-}
+export 'feed.dart';
 
 class GameAnswer {
   GameAnswer(this.game, this.feeds, this.teamKeys);
@@ -173,7 +136,7 @@ List<DateTime> nameDays(String raw, DateTime near) {
 
 /// True when a channel's name dates its event, and not near the game's day.
 /// A day either side covers time zones.
-bool _otherDay(String raw, int startAt) {
+bool otherDay(String raw, int startAt) {
   final start = DateTime.fromMillisecondsSinceEpoch(startAt * 1000);
   final days = nameDays(raw, start);
   if (days.isEmpty) return false;
@@ -379,7 +342,10 @@ class Scout {
     final b = _nick(g['away'] as String?);
     final out = <String, Feed>{};
     final sport = g['sport'] as String?;
-    if (a.isNotEmpty && b.isNotEmpty) _byEventName(g, a, b, sport, (c, s, w) => _add(out, c, s, w));
+    if (a.isNotEmpty && b.isNotEmpty) _byEventName(g, a, b, sport, (c, s, w) {
+      _add(out, c, s, w);
+      if (s == Score.eventBoth) out['${c['id']}']!.own = true;
+    });
     final networks = '${g['networks'] ?? ''}'.split(',').map((n) => n.trim()).where((n) => n.isNotEmpty).toList();
     _byBroadcast(networks, (c, s, w) => _add(out, c, s, w));
     if (a.isNotEmpty && b.isNotEmpty) _byGuide(g, a, b, networks, (c, s, w) => _add(out, c, s, w));
@@ -507,7 +473,7 @@ class Scout {
     final terms = _eventTerms(event);
     final named = terms.map((_) => 'name LIKE ?').join(' OR ');
     for (final c in q(db, "SELECT id, title, logo, quality, name FROM item WHERE kind = 'live' AND ($named) LIMIT 40", terms.map((t) => '%$t%').toList())) {
-      if (_otherDay(c['name'] as String, start)) continue;
+      if (otherDay(c['name'] as String, start)) continue;
       add(c, Score.eventName, 'The channel name lists this event');
     }
     final listed = terms.map((_) => 'l.title LIKE ?').join(' OR ');
@@ -564,7 +530,7 @@ class Scout {
       final name = norm(raw);
       final one = hasA.hasMatch(name);
       final two = hasB.hasMatch(name);
-      if ((one || two) && (_wrongSport(name, g) || _otherDay(raw, start))) continue;
+      if ((one || two) && (_wrongSport(name, g) || otherDay(raw, start))) continue;
       if (one && two) {
         add(c, Score.eventBoth, 'The channel name lists this ${who == 'player' ? 'match' : 'game'}');
       } else if ((one || two) && eventish.hasMatch(raw) && _otherSideFits(raw, one ? a : b, one ? '${g['away']}' : '${g['home']}')) {

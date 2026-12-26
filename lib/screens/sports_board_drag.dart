@@ -6,6 +6,8 @@ import '../core/data/sports_layout_data.dart';
 import '../core/db.dart' show Row0;
 import '../core/store.dart';
 import '../ui/look.dart';
+import 'game_card.dart' show openGame;
+import 'game_window.dart';
 import 'sports_board_edit.dart' show boardSportOrder;
 import 'sports_board_sort.dart';
 
@@ -35,7 +37,8 @@ void moveLeagueBefore(Store s, Row0 from, Row0 to) {
 }
 
 /// A game's card that can be taken and put on another game, with nothing to show it (the owner, 2026-12-22: no grip;
-/// whoever pulls one finds out), and a right-click menu to take its competition off.
+/// whoever pulls one finds out), and a right-click menu: open it, open it in a window of its own (the owner,
+/// 2026-12-26), or take its competition off.
 class BoardDrag extends StatelessWidget {
   const BoardDrag({super.key, required this.g, required this.child, required this.onDrop});
   final Row0 g;
@@ -45,20 +48,21 @@ class BoardDrag extends StatelessWidget {
   Future<void> _menu(BuildContext context, Offset at) async {
     final s = context.storeOnce;
     final league = '${g['league'] ?? ''}';
-    if (league.isEmpty) return;
     final v = await showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
       color: Ink0.solid,
       items: [
-        PopupMenuItem(
-          value: 'off',
-          child: Row(children: [const Icon(Icons.visibility_off_outlined, size: 19), const SizedBox(width: 12), Flexible(child: Text('Take off $league', style: ts(14.5, w: FontWeight.w500)))]),
-        ),
+        menuLine('open', Icons.play_arrow_rounded, 'Open'),
+        if (gameWindows && g['state'] != 'post') menuLine('window', Icons.open_in_new_rounded, 'Open in another window'),
+        if (league.isNotEmpty) menuLine('off', Icons.visibility_off_outlined, 'Take off $league'),
       ],
     );
     // off here and, through the account, on the phone and the TV (sports_share_data.dart)
     if (v == 'off') s.setLeagueHidden(league, true);
+    if (!context.mounted) return;
+    if (v == 'open') openGame(context, '${g['id']}');
+    if (v == 'window') await gameInWindow(context, g);
   }
 
   @override

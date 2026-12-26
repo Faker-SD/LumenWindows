@@ -19,15 +19,30 @@ import 'watch/watch_preview_deck.dart';
 
 /// The link of [e]'s best stream from the addon that listed it, unlocked first; null when it has none. Asked here
 /// so a click plays the event in the game's preview (the owner, 2026-12-22, as on the TV).
-Future<String?> addonEventLink(Store s, AddonEvent e) async {
+Future<String?> addonEventLink(Store s, AddonEvent e) async => (await addonEventLinks(s, e)).firstOrNull?.url;
+
+/// [e]'s streams that can play, the best first. Its own addon's answer is enough: the others aren't waited for.
+Future<List<WatchStream>> addonEventLinks(Store s, AddonEvent e) async {
   final prefs = StreamPrefs.read(s.watchPref);
   var groups = const <StreamGroup>[];
-  await s.loadStreams(e.meta.type, e.meta.id, (g) => groups = g).timeout(const Duration(seconds: 25), onTimeout: () {});
+  final own1 = Completer<void>();
+  unawaited(
+    s
+        .loadStreams(e.meta.type, e.meta.id, (g) {
+          groups = g;
+          if (!own1.isCompleted && g.any((x) => x.addonId == e.addonId && x.streams.any((w) => w.playable && !lockedStream(w)))) own1.complete();
+        })
+        .catchError((Object _) {})
+        .whenComplete(() => own1.isCompleted ? null : own1.complete()),
+  );
+  await own1.future.timeout(const Duration(seconds: 25), onTimeout: () {});
   List<WatchStream> from(Iterable<StreamGroup> gs) => [for (final g in gs) for (final x in g.streams) if (x.playable && !lockedStream(x)) x];
   final own = from(groups.where((g) => g.addonId == e.addonId));
   final ready = own.isNotEmpty ? own : from(groups);
-  if (ready.isEmpty) return null;
-  return (bestStream(rankStreams(prefs: prefs, ready), prefs: prefs) ?? ready.first).url;
+  if (ready.isEmpty) return const [];
+  final ranked = rankStreams(prefs: prefs, ready);
+  final best = bestStream(ranked, prefs: prefs) ?? ready.first;
+  return [best, ...ranked.where((w) => !identical(w, best))];
 }
 
 /// Each game's addon event left playing, by game id.

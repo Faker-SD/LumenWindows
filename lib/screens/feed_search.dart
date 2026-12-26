@@ -45,7 +45,7 @@ List<Feed> gameFeeds(Store s, Row0 g) => gameFeedsOn(s.db, g, FeedChoices.of(s, 
 List<Feed> gameFeedsOn(Database db, Row0 g, FeedChoices mine, [Scout? scout]) =>
     // the order moved on another device leads until this PC moves this competition's feeds itself: then
     // this PC's own order holds (the owner, 2026-12-03: a channel moved up went back down by itself)
-    _ordered(mine, withoutRemoved(db, mine, withPins(db, g, mine, withTeamSearch(db, g, (scout ?? Scout(db)).feeds(g, gameKeys(g))))));
+    gameFirst(_ordered(mine, withoutRemoved(db, mine, withPins(db, g, mine, withTeamSearch(db, g, (scout ?? Scout(db)).feeds(g, gameKeys(g)))))));
 
 List<Feed> _ordered(FeedChoices mine, List<Feed> list) {
   if (mine.order.isEmpty) return picksFirst(list);
@@ -204,7 +204,7 @@ List<Feed> withTeamSearch(Database db, Row0 g, List<Feed> found) {
         final id = '${r['id']}';
         final title = '${r['title'] ?? ''}';
         if (!names(title, other) || !have.add(id)) continue;
-        out.add(Feed(id, title, r['logo'] as String?, r['quality'] as String?, Score.likely, 'Its name has both teams'));
+        out.add(Feed(id, title, r['logo'] as String?, r['quality'] as String?, Score.likely, 'Its name has both teams')..own = !otherDay(title, g['start_at'] as int? ?? nowS()));
       }
     }
   }

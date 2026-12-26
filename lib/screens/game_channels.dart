@@ -115,7 +115,7 @@ class _GameChannelsState extends State<GameChannels> {
         // two groups, as the phone's (the owner, 2026-12-06): the game's own streams, then the channels
         ...(() {
           final shown = list.take(40).toList();
-          final game = [for (final f in shown) if (isGameFeed(f.title, widget.home, widget.away)) f];
+          final game = [for (final f in shown) if (f.own || isGameFeed(f.title, widget.home, widget.away)) f];
           final chans = [for (final f in shown) if (!game.contains(f)) f];
           return [
             if (game.isNotEmpty) ...[_head('THIS GAME', game.length), for (final f in game) widget.row(f, list)],

@@ -8,6 +8,7 @@ import '../core/data/sports_data.dart' show SportsData;
 import '../core/db.dart';
 import '../ui/look.dart';
 import 'game_addon_preview.dart';
+import 'game_window.dart';
 import 'watch/watch_go.dart' show watchGoPath;
 
 /// The game whose addon event plays now, with every addon's event for it as its page found them: the player's
@@ -59,7 +60,7 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
       return widget.lead ? Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('Looking for this game in your addons…', style: ts(15, c: Ink0.dim))) : const SizedBox.shrink();
     }
     final s = context.storeOnce;
-    final fav = s.pref(_lastAddonPref) ?? '';
+    final fav = s.pref(lastAddonPref) ?? '';
     final found = [..._found.where((e) => e.addonName == fav), ..._found.where((e) => e.addonName != fav)];
     if (widget.lead && s.gameAddonAuto && _auto != id) {
       _auto = id;
@@ -74,11 +75,14 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
         for (final e in found)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Card0(
-              autofocus: widget.lead && e == found.first,
-              onTap: () => _tap(e, id),
-              pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              child: _line(e),
+            child: GestureDetector(
+              onSecondaryTapDown: (d) => _menu(e, id, d.globalPosition),
+              child: Card0(
+                autofocus: widget.lead && e == found.first,
+                onTap: () => _tap(e, id),
+                pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                child: _line(e),
+              ),
             ),
           ),
       ],
@@ -87,6 +91,27 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
 
   String _auto = '';
 
+  /// A right click on an addon: here, or in a window of its own for another screen (the owner, 2026-12-26).
+  Future<void> _menu(AddonEvent e, String id, Offset at) async {
+    final v = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
+      color: Ink0.solid,
+      items: [
+        menuLine('open', Icons.play_arrow_rounded, 'Open'),
+        if (gameWindows) menuLine('window', Icons.open_in_new_rounded, 'Open in another window'),
+      ],
+    );
+    if (!mounted || v == null) return;
+    if (v == 'open') return _open(e, id);
+    context.storeOnce.setPref(lastAddonPref, e.addonName);
+    setState(() => _starting = e.meta.id);
+    final say = ScaffoldMessenger.maybeOf(context);
+    final ok = await eventInWindow(context, widget.g, e);
+    if (!ok) say?.showSnackBar(SnackBar(content: Text('${e.addonName} has nothing to play for this game yet.'), width: 460));
+    if (mounted) setState(() => _starting = null);
+  }
+
   /// Played in the page's preview (the owner, 2026-12-22, as on the TV); clicked again, or with Settings → Sports
   /// saying so, full screen. When it has nothing to play here, the full player looks further.
   Future<void> _tap(AddonEvent e, String id) async {
@@ -94,7 +119,7 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
     final path = watchGoPath(e.meta.type, e.meta.id, from: e.addonId);
     final now = addonPreviews.value[id];
     if (s.pref(addonFullPref) == '1' || (now != null && now.path == path)) return _open(e, id);
-    s.setPref(_lastAddonPref, e.addonName);
+    s.setPref(lastAddonPref, e.addonName);
     setState(() => _starting = e.meta.id);
     final url = await addonEventLink(s, e);
     if (!mounted || _for != id) return;
@@ -107,7 +132,7 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
   String? _starting;
 
   void _open(AddonEvent e, String id) {
-    context.storeOnce.setPref(_lastAddonPref, e.addonName);
+    context.storeOnce.setPref(lastAddonPref, e.addonName);
     widget.onOpen();
     // straight to its best stream, full size, as on the phone and the TV (the owner, 2026-12-21);
     // when none plays, the go page opens the list to choose by hand. What it played is kept for the
@@ -156,4 +181,4 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
 const addonFullPref = 'sports.addon_full';
 
 /// The addon whose event for a game was opened last: listed first on the next game's page.
-const _lastAddonPref = 'lumen.game_addon_last';
+const lastAddonPref = 'lumen.game_addon_last';

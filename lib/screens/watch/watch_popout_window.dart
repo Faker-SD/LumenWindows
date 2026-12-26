@@ -27,7 +27,7 @@ import 'watch_popout_os.dart';
 // does this.
 
 const _startSize = Size(480, 270);
-const _gameSize = Size(960, 540);
+const _gameSize = Size(720, 405);
 const _leastSize = Size(240, 135);
 const _margin = 24.0;
 const _reportEvery = 10;
@@ -47,7 +47,7 @@ Future<void> runPopOutWindow() async {
   await windowManager.setPreventClose(true);
   await windowManager.waitUntilReadyToShow(
     WindowOptions(
-      size: first.game ? _gameSize : place == null ? _startSize : Size(place[2], place[3]),
+      size: place != null ? Size(place[2], place[3]) : first.game ? _gameSize : _startSize,
       minimumSize: _leastSize,
       title: 'Lumen',
       titleBarStyle: TitleBarStyle.hidden,
@@ -56,11 +56,13 @@ Future<void> runPopOutWindow() async {
     ),
     () async {
       await windowManager.setAspectRatio(16 / 9);
-      if (first.game) {
-        // a game from Multi: in the middle, to be dragged to the other screen
-        await windowManager.setAlignment(Alignment.center);
-      } else if (place != null) {
+      if (place != null) {
         await windowManager.setPosition(Offset(place[0], place[1]));
+        // that screen isn't there any more: back to this one
+        if (await offEveryScreen()) await windowManager.setAlignment(first.game ? Alignment.center : Alignment.bottomRight);
+      } else if (first.game) {
+        // a game: in the middle, to be dragged to the other screen
+        await windowManager.setAlignment(Alignment.center);
       } else {
         // The bottom right of the screen the person is on, a little in from the edges.
         await windowManager.setAlignment(Alignment.bottomRight);
@@ -366,10 +368,10 @@ class _PopWindowState extends State<_PopWindow> with WindowListener {
 
   // The window's place is kept by the main Vesper, once the moving stops.
   void _placeChanged() {
-    // a game's window keeps no place: the full player's pop-out keeps its own
-    if (_now.game) return;
     _placeWait?.cancel();
     _placeWait = Timer(const Duration(milliseconds: 400), () async {
+      // a game filling its screen isn't a place to open the next one at
+      if (await windowManager.isFullScreen()) return;
       final b = await windowManager.getBounds();
       _link.send(PopMsg(PopFrom.place, {'x': b.left, 'y': b.top, 'w': b.width, 'h': b.height}));
     });

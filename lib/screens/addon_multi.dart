@@ -11,6 +11,7 @@ import '../core/store.dart';
 import '../ui/look.dart';
 import 'addon_multi_keys.dart';
 import 'addon_multi_pick.dart';
+import 'game_window.dart';
 import 'sports_days.dart' show dayOnly;
 
 // Multi for the addons' games, as the phone's (the owner, 2026-12-06): Sports' round orange key opens it with two

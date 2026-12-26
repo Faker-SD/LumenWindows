@@ -22,6 +22,19 @@ void letOthersForward() {
   }
 }
 
+/// Whether this window is on none of the screens there are now: the one it was on was unplugged.
+Future<bool> offEveryScreen() async {
+  if (!Platform.isWindows) return false;
+  try {
+    final user32 = DynamicLibrary.open('user32.dll');
+    final on = user32.lookupFunction<IntPtr Function(IntPtr, Uint32), int Function(int, int)>('MonitorFromWindow');
+    // MONITOR_DEFAULTTONULL.
+    return on(await windowManager.getId(), 0) == 0;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Shows the window, then gives the keyboard back to the main Vesper's window,
 /// [main], where the person goes on browsing. Windows puts a new window in front
 /// as it is made, before Vesper's own code runs, so it has to be handed back.

@@ -2,6 +2,15 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2026-12-26, PC: a game in another window, and THIS GAME first
+
+**Did:** three things the owner asked for.
+- **Open in another window**: a right click on a game in Sports (the first addon that has it now, the one used last first) or on an addon in the game's page. It is the pop-out window as Multi already used it (`screens/game_window.dart`, moved out of Multi's keys): a stream that fails goes on to the next, up to four, then the window closes with a word in Lumen. A game's window now opens where the last one was left (`popout.game_window`), and back on this screen when that one is unplugged. `addonEventLinks` stops waiting once the event's own addon has answered.
+- **THIS GAME first**: `Feed.own` marks a channel named for both sides, on its day. Those come before the owner's picks, pins and order everywhere a game's channels are listed or one plays by itself (`gameFirst`, `bestMatchOf`), on the TV and the phone too. The owner's stay right after. This replaces "a pick comes before every other feed" (2026-12-02). `Feed` is in `core/brain/feed.dart` now.
+- **Multi's lists**: each game's minute comes first in its row.
+
+**Next:** the window was not seen on the owner's PC with a real stream.
+
 ## 2026-12-26, PC: lighter between clicks
 
 **Did:** asked for by the owner: make it all faster, and delete what nothing uses. Seen for the first time on his PC (3.82): pages, search and a title's page already open in under a second. What was heavy was the account's sync every two minutes:
