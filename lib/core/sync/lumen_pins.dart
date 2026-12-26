@@ -46,7 +46,7 @@ extension LumenPins on LumenSync {
     final result = [...have.where((x) => !gone.contains(x)), ...added.where((x) => !have.contains(x))];
     var changed = !(result.length == have.length && result.every(have.contains));
     if (changed) sports['sports_pins'] = result;
-    if (_mirror || _takingAll) changed = _sportsShared(sports) || changed;
+    if (_mirror) changed = _sportsShared(sports) || changed;
     return changed ? sports : null;
   }
 

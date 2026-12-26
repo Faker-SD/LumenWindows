@@ -204,6 +204,7 @@ extension AddonData on Store {
   String? watchPref(String name) => sql('SELECT value FROM me.person_pref WHERE name = ?', [name]).firstOrNull?['value'] as String?;
 
   void setWatchPref(String name, String value) {
+    if (watchPref(name) == value) return;
     db.execute('INSERT OR REPLACE INTO me.person_pref (name, value) VALUES (?, ?)', [name, value]);
     changed();
   }

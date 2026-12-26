@@ -126,9 +126,9 @@ class Store extends ChangeNotifier {
   String? lastError;
 
   List<Row0> sql(String s, [List<Object?> a = const []]) => q(db, s, a);
-
   String? pref(String name) => sql('SELECT value FROM pref WHERE name = ?', [name]).firstOrNull?['value'] as String?;
   void setPref(String name, String value) {
+    if (pref(name) == value) return; // the same again: nothing to write, and no screen to draw again
     db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [name, value]);
     changed();
   }

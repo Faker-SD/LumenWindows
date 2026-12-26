@@ -258,7 +258,8 @@ class _WatchAccountState extends State<WatchAccount> {
       ),
     ),
     const SizedBox(height: 10),
-    _big('Sign out', _busy ? null : _signOut),
+    // quiet, not the page's big green key: it clears this device
+    Align(alignment: Alignment.centerLeft, child: WPill('Sign out', icon: Icons.logout_rounded, onTap: _busy ? null : _signOut)),
     const SizedBox(height: 10),
     Text('Signing out clears this device, so Lumen starts as new. Everything stays in your account for the next sign-in.', style: wt(13, c: W0.text3)),
   ];

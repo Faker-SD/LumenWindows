@@ -48,8 +48,13 @@ class RowCard extends StatelessWidget {
   /// Beside a side's name, such as Follow on the game's page.
   final Widget Function(String side)? extra;
 
+  /// Under this a card with a button gives its room to the names: they read "Ast…" and "Fulh…" (2026-12-26).
+  static const _tight = 400.0;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => button ? LayoutBuilder(builder: (c, box) => _card(c, box.maxWidth < _tight)) : _card(context, false);
+
+  Widget _card(BuildContext context, bool tight) {
     final live = g['state'] == 'in', post = g['state'] == 'post';
     final scores = !hide && g['state'] != 'pre' && g['home_score'] != null;
     final k = scale;
@@ -68,19 +73,19 @@ class RowCard extends StatelessWidget {
       return SizedBox(
         height: 62 * k,
         child: Row(children: [
-          TeamCrest(g['${side}_logo'] as String?, name, short: g['${side}_short'] as String?, size: 40 * k),
-          SizedBox(width: 14 * k),
+          TeamCrest(g['${side}_logo'] as String?, name, short: g['${side}_short'] as String?, size: tight ? 32 : 40 * k),
+          SizedBox(width: tight ? 10 : 14 * k),
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(18 * k, w: FontWeight.w800))),
+                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(tight ? 15.5 : 18 * k, w: FontWeight.w800))),
                 if (extra != null) ...[const SizedBox(width: 10), extra!(side)],
               ]),
               if (rec.isNotEmpty && k >= 0.9) Text(rec, style: ts(13 * k, c: Ink0.dim)),
             ]),
           ),
-          if (scores) Text('${g['${side}_score'] ?? ''}', style: ts(28 * k, w: FontWeight.w800)),
-          SizedBox(width: 16 * k),
+          if (scores) Text('${g['${side}_score'] ?? ''}', style: ts(tight ? 22 : 28 * k, w: FontWeight.w800)),
+          SizedBox(width: tight ? 8 : 16 * k),
         ]),
       );
     }
@@ -107,7 +112,7 @@ class RowCard extends StatelessWidget {
         ),
         IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(width: 22 * k),
+          SizedBox(width: tight ? 16 : 22 * k),
           Expanded(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 10 * k),
@@ -116,10 +121,10 @@ class RowCard extends StatelessWidget {
           ),
           Container(width: 1, margin: const EdgeInsets.symmetric(vertical: 14), color: const Color(0x1FFFFFFF)),
           SizedBox(
-            width: button ? 210 : (k < 0.9 ? 96 : 150 * k),
+            width: button ? (tight ? 118 : 210) : (k < 0.9 ? 96 : 150 * k),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(12 * k, 12 * k, 12 * k, 12 * k),
-              child: button ? _right(context, live, post, league) : _side(live, post, league, k),
+              padding: tight ? const EdgeInsets.all(8) : EdgeInsets.fromLTRB(12 * k, 12 * k, 12 * k, 12 * k),
+              child: button ? _right(context, live, post, league, tight) : _side(live, post, league, k),
             ),
           ),
         ]),
@@ -144,7 +149,7 @@ class RowCard extends StatelessWidget {
           ),
       ]);
 
-  Widget _right(BuildContext context, bool live, bool post, String league) => Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+  Widget _right(BuildContext context, bool live, bool post, String league, bool tight) => Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
           Flexible(
             child: Text(live ? '${g['clock'] ?? ''}' : post ? 'Final' : BoardCard.when(g),
@@ -160,15 +165,16 @@ class RowCard extends StatelessWidget {
           ],
         ]),
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          ?leagueBadge(league, size: 44),
-          const SizedBox(width: 8),
-          Flexible(child: Text(league, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, w: FontWeight.w600, c: Ink0.dim))),
+          ?leagueBadge(league, size: tight ? 36 : 44),
+          if (!tight) const SizedBox(width: 8),
+          if (!tight || leagueBadge(league) == null) Flexible(child: Text(league, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, w: FontWeight.w600, c: Ink0.dim))),
         ]),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             foregroundColor: Colors.white,
             side: const BorderSide(color: Color(0x40FFFFFF)),
-            minimumSize: const Size(178, 44),
+            minimumSize: tight ? const Size(102, 40) : const Size(178, 44),
+            padding: tight ? const EdgeInsets.symmetric(horizontal: 8) : null,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           onPressed: () => openGame(context, '${g['id']}'),

@@ -68,10 +68,9 @@ extension LumenMovies on LumenSync {
 
   /// The account's settings with this PC's Movies' Home in them; null when nothing changed here since
   /// the last time (the first time only remembers, so a phone's layout isn't overwritten unasked).
-  Future<Map<String, Object?>?> _moviesUp(Map theirs, {bool always = false}) async {
+  Future<Map<String, Object?>?> _moviesUp(Map theirs) async {
     if (s.kidsMode) return null;
     final mine = await _moviesHere(theirs);
-    if (always) return {for (final e in theirs.entries) '${e.key}': e.value, ...mine};
     // Only what this PC itself arranged goes up, each part on its own (the owner, 2026-12-03: the phone
     // leads): the rows and their names when arranged here, the first time only remembered; the
     // collections when changed here, or when the account's are in a form the phone and the TV can't read
@@ -232,8 +231,7 @@ extension LumenMirror on LumenSync {
   /// changes on all): Movies' rows, their names and the ones off, the posters' names, size and corners,
   /// Continue watching's cards and pure black. Taken only when changed there since last taken.
   Future<void> _takeLooks(Map theirs) async {
-    // "Sync from…" a device takes its Movies even with "The same on all my devices" off (the owner, 2026-12-03)
-    if ((!_mirror && !_takingAll) || s.kidsMode) return;
+    if (!_mirror || s.kidsMode) return;
     // Movies' rows: "cat:<link>|type|list" and "col:<id>" back to this PC's keys
     final layout = theirs['movies_layout'];
     final rowsText = jsonEncode([layout, theirs['movies_off'], theirs['movies_row_names']]);
@@ -338,9 +336,6 @@ extension LumenMirror on LumenSync {
     return sent == null ? null : mine;
   }
 }
-
-/// True while "Sync from…" another device is being taken: its Movies come even when kept apart here.
-bool _takingAll = false;
 
 /// An add-on's link compared loosely: no scheme, no ?…, no /manifest.json or slash at the end, any case.
 String _looseLink(String u) {

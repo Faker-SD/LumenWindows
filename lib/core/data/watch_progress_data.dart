@@ -87,7 +87,7 @@ WatchProgress _row(Row0 r) {
     name: r['name'] as String,
     poster: r['poster'] as String?,
     background: r['background'] as String?,
-    label: r['label'] as String?,
+    label: '${r['label'] ?? ''}'.isEmpty ? null : r['label'] as String?, // the TV writes a film's as ''
     pick: pick,
     at: r['at'] as int,
   );

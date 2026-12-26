@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
@@ -10,7 +11,7 @@ import 'package:path/path.dart' as p;
 
 import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
 import '../addons/watch_collections.dart' show CollectionSource, WatchCollection, WatchCollections, watchCollectionList, watchCollectionsPref;
-import 'lumen_src.dart';
+import 'lumen_parts.dart'; import 'lumen_src.dart';
 import '../addons/watch_rows.dart' show watchRowsPref, watchRowNamesPref, watchRowShapesPref;
 import '../brain/lumen_picks.dart' show byCard, byName, channelCountry, lumenLeague, lumenSportsPref;
 import '../data/addon_data.dart';
@@ -30,9 +31,11 @@ import 'vesper_sync.dart' show SyncState, syncState;
 import 'film_hold.dart';
 
 part 'lumen_home_parts.dart';
+part 'lumen_lists.dart';
 part 'lumen_movies.dart';
 part 'lumen_pins.dart';
 part 'lumen_profiles.dart';
+part 'lumen_quiet.dart';
 part 'lumen_seen.dart'; // the films and episodes finished, everywhere
 part 'lumen_take.dart';
 
@@ -51,8 +54,6 @@ part 'lumen_take.dart';
 
 /// The sync code, kept in the keystore only.
 const lumenCodeSecret = listCodeSecret;
-const _listsBaseSecret = 'lumen-base-lists';
-const _listsPlainSecret = 'lumen-lists-plain';
 
 class LumenSync {
   LumenSync._(this.s);
@@ -70,6 +71,9 @@ class LumenSync {
   Future<void>? _now;
   late final clock = SyncClock(syncNow, running: () => _now);
   bool _applying = false;
+  final _parts = AccountParts();
+  String _shut = '';
+  int _changesThen = -1, _rests = 0;
 
   void _begin() {
     s.addListener(_moved);
@@ -123,11 +127,13 @@ class LumenSync {
     final unsent = placeUnsent;
     placeUnsent = false;
     try {
-      final res = await http
-          .get(Uri.parse('${s.syncUrl}/rest/v1/lumen_state?select=key,value&key=not.like.snap:*'), headers: _head(a))
-          .timeout(const Duration(seconds: 30));
-      if (res.statusCode >= 300) throw 'The Lumen server answered ${res.statusCode}.';
-      final remote = <String, Object?>{for (final x in jsonDecode(utf8.decode(res.bodyBytes)) as List) '${x['key']}': x['value']};
+      final remote = await _parts.read(a.user, s.syncUrl, _head(a));
+      if (_quiet(unsent)) {
+        syncState.value = SyncState(at: DateTime.now(), problem: syncState.value.problem);
+        return;
+      }
+      final before = _changes();
+      var then = before;
       final base = _readBase(a.user);
       final up = <Map<String, Object?>>[
         {'key': 'device:$_device', 'value': {'name': 'Windows PC', 'kind': 'pc', 'at': DateTime.now().millisecondsSinceEpoch}},
@@ -159,24 +165,9 @@ class LumenSync {
         if (moved != null || looks != null || out != null) {
           up.add({'key': 'prefs', 'value': {...(moved ?? {for (final e in theirPrefs.entries) '${e.key}': e.value}), ...?looks, ...?out}});
         }
-        // and this PC's things as they are now, for "Sync from…" on the phone and the TV
-        final now = {...remote, for (final x in up) '${x['key']}': x['value']};
-        up.add({
-          'key': 'snap:$_device',
-          'value': {
-            'name': 'Windows PC',
-            'kind': 'pc',
-            'at': DateTime.now().millisecondsSinceEpoch,
-            'parts': {
-              for (final k in const ['addons', 'library', 'progress', 'sports'])
-                if (now[k] != null) k: now[k],
-              'prefs': await _moviesUp(theirPrefs, always: true) ?? theirPrefs,
-            },
-            if (now['lists'] is Map) 'lists': now['lists'],
-          },
-        });
       } finally {
-        s.changed();
+        if (_changes() != before) s.changed();
+        then = _changes(); // what changes from here on is for the next one
         _applying = false;
       }
       final w = await http
@@ -187,6 +178,7 @@ class LumenSync {
       if (w.statusCode >= 300) throw 'The Lumen server didn\'t keep the changes (${w.statusCode}).';
       // only once the account has them
       _writeBase(a.user, newBase);
+      _settled(then);
       syncState.value = SyncState(at: DateTime.now(), problem: said);
       vlog.info('account', 'Synced with Lumen');
     } on Object catch (e) {
@@ -394,138 +386,12 @@ class LumenSync {
     }
   }
 
-  // ── The Live TV lists, locked with a key from the account's password (a sync code before) ──
-
-  static final _gcm = AesGcm.with256bits();
-
-  static Future<SecretKey> _keyFor(String code, List<int> salt) =>
-      Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 120000, bits: 256).deriveKeyFromPassword(password: code, nonce: salt);
-
-  static Future<Map<String, String>> _lock(String plain, String code) async {
-    final rnd = Random.secure();
-    final salt = List<int>.generate(16, (_) => rnd.nextInt(256));
-    final box = await _gcm.encrypt(utf8.encode(plain), secretKey: await _keyFor(code, salt));
-    // the tag after the text, as Java's AES/GCM keeps it
-    return {'v': '1', 'salt': base64.encode(salt), 'iv': base64.encode(box.nonce), 'data': base64.encode([...box.cipherText, ...box.mac.bytes])};
-  }
-
-  static Future<String?> _unlock(Map j, String code) async {
-    try {
-      final all = base64.decode('${j['data']}');
-      final box = SecretBox(all.sublist(0, all.length - 16), nonce: base64.decode('${j['iv']}'), mac: Mac(all.sublist(all.length - 16)));
-      return utf8.decode(await _gcm.decrypt(box, secretKey: await _keyFor(code, base64.decode('${j['salt']}'))));
-    } on Object {
-      return null;
-    }
-  }
-
-  static String _trim(String u) => u.trim().replaceAll(RegExp(r'/+$'), '');
-  static String _listKey(Map l) => '${_trim('${l['url'] ?? ''}')}|${l['user'] ?? ''}';
-
-  Future<Map<String, Map<String, Object?>>> _listsHere() async {
-    final out = <String, Map<String, Object?>>{};
-    for (final r in s.sql("SELECT * FROM source WHERE type IN ('xtream', 'm3u')")) {
-      final xt = r['type'] == 'xtream';
-      String pass = '';
-      if (xt) {
-        try {
-          pass = await s.readSecret('source-${r['id']}') ?? '';
-        } on Object {
-          pass = '';
-        }
-      }
-      final guide = s.sql('SELECT url FROM source_guide WHERE source_id = ? ORDER BY id LIMIT 1', [r['id']]).firstOrNull?['url'];
-      final l = <String, Object?>{
-        'name': '${r['name'] ?? ''}',
-        'kind': xt ? 'xtream' : 'm3u',
-        'url': _trim('${xt ? r['host'] : r['url']}'),
-        'user': xt ? '${r['username'] ?? ''}' : '',
-        'pass': pass,
-        'epg': '${guide ?? ''}',
-      };
-      out[_listKey(l)] = l;
-    }
-    return out;
-  }
-
-  /// Null when done, else what to tell the person.
-  Future<String?> _lists(Map<String, Object?> remote, List<Map<String, Object?>> up) async {
-    final code = (await s.readSecret(lumenCodeSecret))?.trim() ?? '';
-    final locked = remote['lists'];
-    if (code.length < 6) return locked is Map ? 'Your Live TV lists are on your Lumen account, locked: type your Lumen password in Account.' : null;
-    List? theirs; var relock = false; // relock: opened with the sync code used before, locked again with the key
-    if (locked is Map) {
-      final seen = '${locked['iv']}${locked['data']}';
-      var plain = s.pref('lumen.lists_seen') == seen ? await s.readSecret(_listsPlainSecret) : null;
-      if ((plain ??= await _unlock(locked, code)) == null) (plain, relock) = await _withOldCode(locked);
-      if (plain == null) return 'Your Live TV lists on the Lumen account are still locked with a sync code. Open Lumen on your TV or phone, signed in, to unlock them.';
-      s.setPref('lumen.lists_seen', seen);
-      await s.writeSecret(_listsPlainSecret, plain);
-      theirs = jsonDecode(plain) as List;
-    }
-    final mine = await _listsHere();
-    Map<String, Object?>? last;
-    try {
-      final b = await s.readSecret(_listsBaseSecret);
-      if (b != null) last = {for (final e in (jsonDecode(b) as Map).entries) '${e.key}': e.value};
-    } on Object {
-      last = null;
-    }
-    final result = <String, Object?>{for (final x in theirs ?? const []) if (x is Map) _listKey(x): x};
-    if (theirs == null || last == null) {
-      for (final e in mine.entries) {
-        result.putIfAbsent(e.key, () => e.value);
-      }
-    } else {
-      for (final k in last.keys) {
-        if (!mine.containsKey(k)) result.remove(k);
-      }
-      for (final e in mine.entries) {
-        if (!last.containsKey(e.key) || _same(last[e.key]) != _same(e.value)) result[e.key] = e.value;
-      }
-    }
-    // here: the lists added elsewhere are added (and read in the background), those taken off go
-    for (final e in result.entries) {
-      if (mine.containsKey(e.key)) continue;
-      final l = _obj(e.value);
-      final guides = ['${l['epg'] ?? ''}'].where((g) => g.startsWith('http')).toList();
-      unawaited(Future(() async {
-        try {
-          if (l['kind'] == 'xtream') {
-            await s.addXtream('${l['url']}', '${l['user'] ?? ''}', '${l['pass'] ?? ''}', guides: guides);
-          } else {
-            await s.addPlaylist('${l['url']}', guides: guides);
-          }
-          vlog.info('account', 'Added a Live TV list from Lumen');
-        } on Object {
-          vlog.info('account', 'A Live TV list from Lumen could not be added');
-        }
-      }));
-    }
-    for (final k in mine.keys) {
-      if (result.containsKey(k)) continue;
-      for (final r in s.sql("SELECT id, type, host, url, username FROM source WHERE type IN ('xtream', 'm3u')")) {
-        final key = '${_trim('${r['type'] == 'xtream' ? r['host'] : r['url']}')}|${r['type'] == 'xtream' ? r['username'] ?? '' : ''}';
-        if (key == k) await s.removeSource(r['id'] as int);
-      }
-    }
-    final value = result.values.toList();
-    if (theirs == null || relock || _same(value) != _same(theirs)) {
-      final plain = jsonEncode(value);
-      final box = await _lock(plain, code);
-      up.add({'key': 'lists', 'value': box});
-      s.setPref('lumen.lists_seen', '${box['iv']}${box['data']}');
-      await s.writeSecret(_listsPlainSecret, plain);
-    }
-    await s.writeSecret(_listsBaseSecret, jsonEncode(result));
-    return null;
-  }
   // ── Keys the TV and the phone set: TMDB, MDBList and YouTube, taken when this PC has none ──
 
   Future<void> _keys(Object? prefs) async {
     if (prefs is! Map) return;
     // Home's order and the collections: this PC's own with "The same on all my devices" off
-    if (_mirror || _takingAll) _homeParts(prefs);
+    if (_mirror) _homeParts(prefs);
     for (final (from, to) in [('tmdb_key', tmdbKeyName), ('mdblist_key', mdbListKeyName), ('youtube_key', youtubeKeyName)]) {
       final v = '${prefs[from] ?? ''}'.trim();
       if (v.isEmpty) continue;

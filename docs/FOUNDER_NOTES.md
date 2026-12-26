@@ -2,6 +2,18 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2026-12-26, PC: lighter between clicks
+
+**Did:** asked for by the owner: make it all faster, and delete what nothing uses. Seen for the first time on his PC (3.82): pages, search and a title's page already open in under a second. What was heavy was the account's sync every two minutes:
+- it brought every part down and read it all again; now only what changed (`core/sync/lumen_parts.dart`), and with nothing changed on either side it stops there (`lumen_quiet.dart`; a whole one every sixth time all the same);
+- his Live TV lists are still locked on the account with an older code, and this PC tried two codes on them each time, half a second of sums each on the thread that draws; now away from it, and once per change;
+- it sent a whole copy of this PC's things for "Sync from…", which no app offers any more: gone from all three, with `LumenTake`;
+- it redrew every screen each time; now only when it wrote something. `setPref` and `setWatchPref` do nothing when the value is the same.
+
+Also: a narrow game card shows the teams' names; Sign out is a small key, not the page's big green one; a film from the TV no longer starts its line with a lone dot. `lumen_sync.dart` is under 500 lines (the lists are `lumen_lists.dart`). Two settings pages nothing opened are deleted.
+
+**Next:** the player nobody opens (`watch_player.dart` and its window, about 4,000 lines and its tests) is still here: only tests reach it, but it shares pieces with the one in use, so it needs its own change. Guide tests fail when run near midnight.
+
 ## 2026-12-25, PC: what was just watched reaches the TV and the phone
 
 **Did:** the owner watched a moment on the PC and closed Lumen 34 seconds after pressing Play; the TV and the phone never showed it first in Continue watching. His log had no sync between the two. Syncing's times are now `SyncClock` (`core/sync/film_hold.dart`): two seconds after a film is left, and before Lumen closes (hidden, 8 seconds at most, and only with something unsent). The first sync, meant for 6 seconds after opening, came at two minutes, since any change put it off; it no longer does. The hold on syncing over a film (2026-12-23) had been put in a player nobody opens any more: it is now in the one in use.
