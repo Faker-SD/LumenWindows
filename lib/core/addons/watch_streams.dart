@@ -9,6 +9,7 @@ import '../db.dart';
 import '../sources/failure.dart';
 import '../store.dart';
 import 'addon_client.dart';
+import 'stream_headers.dart' show rememberHeaders;
 import 'stream_trim.dart';
 import 'streams.dart';
 import 'watch_rows.dart';
@@ -96,6 +97,7 @@ Future<List<WatchStream>> _read(AddonClient c, String path, int addonId, String 
   if (c.base == vesperCatalogLink) return parseStreams(await c.fetch(path), addonId: addonId, addonName: addonName);
   final body = await c.fetchBody(path, wait: streamsWait);
   final out = body.length > _bigReply ? await Isolate.run(() => _parse(body, addonId, addonName)) : _parse(body, addonId, addonName);
+  if (out != null) rememberHeaders(out);
   return out ?? (throw const AddonFailure(AddonProblem.badReply));
 }
 

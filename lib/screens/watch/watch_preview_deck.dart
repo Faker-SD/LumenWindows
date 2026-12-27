@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/addons/stream_headers.dart' show sendHeaders;
 import '../../core/addons/watch_subtitles.dart' show chooseAudio;
 import '../../core/data/player_prefs.dart' show ContentLanguage, engineAgent;
 import '../../core/device.dart';
@@ -138,6 +139,11 @@ class MpvPreviewDeck implements PreviewDeck {
       try {
         await n.setProperty('audio-files', audio ?? '');
       } catch (_) {}
+    }
+    try {
+      await sendHeaders(n, url);
+    } on Object {
+      // opened without them
     }
     await _p.open(url, share: at);
   }

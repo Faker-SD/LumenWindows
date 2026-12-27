@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/addons/stream_headers.dart';
 import '../core/data/our_addons.dart';
 import '../core/data/addon_watch.dart';
 import '../core/data/play_extras_data.dart';
@@ -75,7 +76,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
   late AddonVideo? _video = widget.video;
   late AddonStream _stream = widget.stream;
   StreamSubscription<Duration>? _pos;
-  StreamSubscription<bool>? _playing;
+  StreamSubscription<bool>? _playing, _over;
 
   // What the bottom right shows: next episode, More like this.
   bool _near = false;
@@ -133,14 +134,12 @@ class _PlayOverlayState extends State<PlayOverlay> {
     final all = _order, i = _video == null ? -1 : all.indexWhere((x) => x.id == _video!.id);
     return i >= 0 && i + by >= 0 && i + by < all.length ? all[i + by] : null;
   }
-  AddonVideo? get _next => _step(1);
-  AddonVideo? get _prev => _step(-1);
 
   @override
   void initState() {
     super.initState();
     _panelN.addListener(_panelChanged);
-    _pos = widget.engine.player.stream.position.listen(_moved);
+    _pos = widget.engine.player.stream.position.listen(_moved); if (_live) _over = _watchEnds();
     _playing = widget.engine.player.stream.playing.listen(_playChanged);
     widget.engine.failed.addListener(_onFailed);
     _started();
@@ -353,7 +352,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
     // never the link just played: that is the same episode again (the owner, 2026-12-23)
     if (st == null || st.url == _stream.url) return _say('No stream found for S${v.season} E${v.episode}.');
     final now = Playable(st.url, false, widget.titleOf(v));
-    unawaited(widget.engine.play(now, from: _s.addonResumeAt(widget.item.id, v.id)));
+    unawaited(playAddon(widget.engine, now, from: _s.addonResumeAt(widget.item.id, v.id)));
     _s.followAddonPlay(widget.engine, now, widget.item, widget.kind, v);
     setState(() {
       _video = v;
@@ -369,10 +368,10 @@ class _PlayOverlayState extends State<PlayOverlay> {
   void _switchTo(AddonStream st, {bool picked = true}) {
     _picked = picked;
     if (picked) _panel = null;
-    final at = widget.engine.player.state.position;
+    final at = _live ? Duration.zero : widget.engine.player.state.position;
     final v = _video;
-    final now = Playable(st.url, false, v == null ? widget.item.name : widget.titleOf(v));
-    unawaited(widget.engine.play(now, from: at));
+    final now = Playable(st.url, _live, v == null ? widget.item.name : widget.titleOf(v));
+    unawaited(playAddon(widget.engine, now, from: _live ? null : at));
     // Should the new source open at its start, it is taken to the same place once its length is known.
     if (at > const Duration(seconds: 10)) {
       StreamSubscription<Duration>? once;
@@ -395,7 +394,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
   @override
   void dispose() {
     _panelN.removeListener(_panelChanged);
-    _pos?.cancel();
+    _pos?.cancel(); unawaited(_over?.cancel());
     _playing?.cancel();
     widget.engine.failed.removeListener(_onFailed);
     _startWait?.cancel();

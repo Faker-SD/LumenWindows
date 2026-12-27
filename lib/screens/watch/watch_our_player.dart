@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/addons/stream_headers.dart' show playAddon;
 import '../../core/addons/streams.dart';
 import '../../core/addons/watch_streams.dart' show StreamGroup, WatchStreams;
 import '../../core/addons/stremio.dart' show CastMember, Meta, MetaVideo;
@@ -106,7 +107,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     super.initState();
     filmPlaying = ++_playing > 0;
     unawaited(popOut.close());
-    _now = Playable(_stream0.url, false, _video0 == null ? _item0.name : _titleOf(_video0));
+    _now = Playable(_stream0.url, liveKind(widget.args.meta.type), _video0 == null ? _item0.name : _titleOf(_video0));
     _e.prefs = _s.playerPrefs;
     // The buffer size from Settings, as Movies & Shows' own player sets it.
     _e.setBuffer(BufferSize.named(_s.pref('player.buffer')));
@@ -124,7 +125,8 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
       _subs0.streams = all;
     }));
     if (_s.keepVolume) unawaited(_e.player.setVolume(double.tryParse(_s.pref(volumePref) ?? '') ?? 100));
-    unawaited(_e.play(_now, from: widget.args.from ?? _s.addonResumeAt(_item0.id, _video0?.id)));
+    // a game has no place to go back to: opened at one, it showed nothing
+    unawaited(playAddon(_e, _now, from: _now.live ? null : widget.args.from ?? _s.addonResumeAt(_item0.id, _video0?.id)));
     _s.followAddonPlay(_e, _now, _item0, _item0.type, _video0);
     // Movies & Shows' Continue watching keeps its own place too, every ten
     // seconds, with the title's full details so its card has its picture.

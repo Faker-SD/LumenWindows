@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart' show AudioTrack, SubtitleTrack, Tracks, Track;
 import 'package:media_kit_video/media_kit_video.dart' show SubtitleViewConfiguration;
 
+import '../../core/addons/stream_headers.dart' show headerFields;
 import '../../core/addons/streams.dart';
 import '../../core/addons/watch_next.dart';
 import '../../core/addons/watch_subtitles.dart' show addonKeyHead;
@@ -252,13 +253,10 @@ class EngineDeck extends WatchDeck {
     });
     // Files added to the last stream went with it.
     _added = {};
-    // Headers the addon asks for. mpv splits this list on commas.
+    // Headers the addon asks for.
     final n = _e.player.mpv;
     if (n != null) {
-      final fields = [
-        for (final h in headers.entries)
-          if (!h.key.contains(',') && !h.value.contains(',')) '${h.key}: ${h.value}',
-      ].join(',');
+      final fields = headerFields(headers);
       try {
         await n.setProperty('http-header-fields', fields);
       } catch (_) {}

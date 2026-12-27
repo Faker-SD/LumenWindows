@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart' show IOClient;
 
+import '../addons/stream_headers.dart' show headersFor;
 import '../net/live_proxy.dart' show liveTvProxy;
 import '../db.dart';
 import '../knobs.dart';
@@ -126,7 +127,7 @@ Future<HlsMaster?> fetchMaster(String url) async {
   // Live TV only, so through Live TV's proxy when it is on, wherever it moves to.
   final client = IOClient(HttpClient()..findProxy = liveTvProxy);
   try {
-    final req = http.Request('GET', Uri.parse(url))..headers['User-Agent'] = agentOr('libmpv');
+    final req = http.Request('GET', Uri.parse(url))..headers['User-Agent'] = agentOr('libmpv')..headers.addAll(headersFor(url));
     final res = await client.send(req).timeout(const Duration(milliseconds: 2500));
     if (res.statusCode != 200) return null;
     final body = await res.stream.take(64).fold<List<int>>([], (a, b) => a..addAll(b)).timeout(const Duration(milliseconds: 2500));

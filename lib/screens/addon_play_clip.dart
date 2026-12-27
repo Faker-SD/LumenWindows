@@ -4,6 +4,22 @@ part of 'addon_play_overlay.dart';
 /// source plays by itself, as on the TV and the phone (the owner, 2026-12-22: a 2-minute 15 trailer played as
 /// The Hunger Games). A source picked in Sources plays whatever its length.
 extension _ClipCheck on _PlayOverlayState {
+  AddonVideo? get _next => _step(1);
+  AddonVideo? get _prev => _step(-1);
+  bool get _live => liveKind(widget.item.type);
+
+  /// A game that ends is opened again by the engine; ending again soon, its next source plays instead (the owner,
+  /// 2026-12-27: it stopped by itself and stayed there).
+  StreamSubscription<bool> _watchEnds() {
+    final ends = ShortEnds()..began(DateTime.now());
+    return widget.engine.player.stream.completed.listen((over) {
+      if (!over || !mounted) return;
+      final another = ends.ended(DateTime.now());
+      vlog.info('player', 'The game\'s stream ended by itself; ${another ? 'another source' : 'opening it again'} (${headersFor(_stream.url).isEmpty ? 'its addon asks for no headers' : 'with its addon\'s headers'})');
+      if (another) unawaited(_onFailed(force: true));
+    });
+  }
+
   void _checkLength() {
     if (_picked) return;
     final len = widget.engine.player.state.duration;

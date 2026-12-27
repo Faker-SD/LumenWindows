@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/addons/stream_headers.dart' show playAddon;
 import '../core/brain/addon_events.dart';
 import '../core/data/live_everywhere_data.dart';
 import '../core/data/sports_data.dart';
@@ -33,7 +34,7 @@ class _Tile {
   /// The addon title it came from, so its other streams can be asked for.
   final String type, id;
   final Engine engine;
-  void play({bool fresh = false}) => unawaited(engine.play(Playable(url, true, label), fresh: fresh));
+  void play({bool fresh = false}) => unawaited(playAddon(engine, Playable(url, true, label), fresh: fresh));
 }
 
 class AddonMultiScreen extends StatefulWidget {
@@ -161,7 +162,7 @@ class _AddonMultiScreenState extends State<AddonMultiScreen> {
       _note = null;
     });
     _volumes();
-    await t.engine.play(Playable(url, true, name));
+    await playAddon(t.engine, Playable(url, true, name));
   }
 
   Future<void> _menu(int k, Offset at) async {

@@ -214,3 +214,12 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Did:** the owner's first addon had a 4K and its 1080p played: "First addon in my list" takes that addon's first stream. A new Autoplay choice, "First addon, best quality" (`firstbest`), takes its sharpest under "Best quality up to" (`sharpestFirst`), waits for that addon, and races only against its own of the same quality. A failed one is followed by its next sharpest, then the next addon's. Off until picked; on the TV and the phone too. To reverse: take `firstbest` out of `watchAutoplayChoices` and `watchAutoplay`.
 
 **Tests:** new ones in `source_race_test.dart` and `watch_go_test.dart`; the whole suite. **Not checked:** 3.93 on his PC.
+
+## 2026-12-27: an addon's games stop by themselves on the PC
+
+**Did:** the owner's report 12: Sports Streams stops a few seconds in with no loading mark, and other addons' games don't open, while the phone plays them. His log: three starts, each still after exactly 24 s, and the first source of each never opening in 8 s. Three causes, none in `engine.dart`, which was not touched.
+- The PC's player never sent what an addon says its stream's server must be told (`behaviorHints.proxyHeaders`: User-Agent, Referer). It does now, everywhere an addon's stream plays (`core/addons/stream_headers.dart`), given again at each opening because media_kit clears them. Kept in memory only, never logged. The pop-out window left out any with a comma, which every browser's User-Agent has.
+- A game was opened as a film, so nothing reopened it when it ended. It is live now, as Multi had it: the engine reopens it; ending again within two minutes, its next source plays (`ShortEnds`).
+- A game was opened at the place it was left at, which shows nothing. It starts at live now.
+
+**Tests:** new `stream_headers_test.dart`; the whole suite; and the real player library against a server of ours that refuses without the headers: nothing before, past 40 s and through three changes of source after. A server that refuses the second playlist ends at 24 s, as his. **Not checked:** 3.94 with his addons. If a game still ends, the log says "The game's stream ended by itself" and whether its addon asks for headers.
