@@ -223,3 +223,13 @@ title opened and when it began. Next: read the timings from the log after a few 
 - A game was opened at the place it was left at, which shows nothing. It starts at live now.
 
 **Tests:** new `stream_headers_test.dart`; the whole suite; and the real player library against a server of ours that refuses without the headers: nothing before, past 40 s and through three changes of source after. A server that refuses the second playlist ends at 24 s, as his. **Not checked:** 3.94 with his addons. If a game still ends, the log says "The game's stream ended by itself" and whether its addon asks for headers.
+
+## 2026-12-27: which addon plays on a game's page
+
+**Did:** the owner clicked an addon and couldn't tell it was on: nothing marked it, it jumped to the top of the list, and a channel under THIS GAME still read as previewing.
+- "From your addons" keeps the person's own order of addons (`addonEventsFor`), whichever answers first or played last. The pref `lumen.game_addon_last` is gone.
+- The one in the preview is green, outlined, with moving bars and "In preview" (`AddonEventRow`); while it's being found, "Opening". Clicked again, full screen. The preview says "Preview · <addon>".
+- While an addon plays there, no channel is marked, and a click on a channel previews it. A channel previewing is green too, where it was in the accent.
+- "Open a game's addon at once" waits for every addon, so it opens the first of the list.
+
+**Tests:** new `game_addon_events_test.dart`; the whole suite; the rows drawn to a picture. **Not checked:** 3.95 on his PC.

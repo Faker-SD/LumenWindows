@@ -124,14 +124,13 @@ Feed bestMatchOf(List<Feed> l) => (l.any((f) => f.own) ? l.where((f) => f.own) :
 
 /// Pressing the row previews it at the top; pressing it again watches it full screen. As the phone's (the owner,
 /// 2026-12-06): the logo in a dark rounded square, a short name over where it comes from, no HD / SD; the one
-/// previewing in orange with a bar at its edge and moving bars.
+/// previewing in green (2026-12-27, as the add-ons') with a bar at its edge and moving bars.
 class FeedRow extends StatelessWidget {
   const FeedRow(this.f, {super.key, required this.previewing, required this.onWatch, required this.onPreview});
   final Feed f;
   final bool previewing;
   final VoidCallback onWatch;
   final VoidCallback onPreview;
-  static Color get _orange => accentNow;
   @override
   Widget build(BuildContext context) {
     final (title, from) = feedTitle(f.title);
@@ -141,10 +140,10 @@ class FeedRow extends StatelessWidget {
       // (the owner, 2026-12-21); a press on the preview itself goes full screen too
       child: Card0(
         onTap: previewing ? onWatch : onPreview,
-        color: previewing ? accentNow.withValues(alpha: 0.14) : Ink0.panel,
+        color: previewing ? Ink0.good.withValues(alpha: 0.14) : Ink0.panel,
         pad: EdgeInsets.zero,
         child: Container(
-          decoration: BoxDecoration(border: Border(left: BorderSide(color: previewing ? _orange : Colors.transparent, width: 4))),
+          decoration: BoxDecoration(border: Border(left: BorderSide(color: previewing ? Ink0.good : Colors.transparent, width: 4))),
           padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
           child: Row(
             children: [
@@ -161,7 +160,7 @@ class FeedRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
-                      Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: FontWeight.w700, c: previewing ? _orange : Ink0.text))),
+                      Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: FontWeight.w700, c: previewing ? Ink0.good : Ink0.text))),
                       if (previewing) const Padding(padding: EdgeInsets.only(left: 8), child: PlayingBars()),
                     ]),
                     Text(from.isEmpty ? f.why : from, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, c: Ink0.dim)),
@@ -207,7 +206,7 @@ class _PlayingBarsState extends State<PlayingBars> with SingleTickerProviderStat
             width: 3,
             height: 4 + 10 * ((c.value + ph) % 1.0),
             margin: EdgeInsets.only(left: k == 0 ? 0 : 2),
-            decoration: BoxDecoration(color: FeedRow._orange, borderRadius: BorderRadius.circular(1.5)),
+            decoration: BoxDecoration(color: Ink0.good, borderRadius: BorderRadius.circular(1.5)),
           ),
       ],
     ),

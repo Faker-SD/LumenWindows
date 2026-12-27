@@ -72,12 +72,12 @@ class _GameScreenState extends State<GameScreen> {
   void initState() {
     super.initState();
     _previewing = takePendingPreview(widget.id);
-    _wait();
+    addonPreviews.addListener(_again); _wait();
   }
 
+  void _again() => mounted ? setState(() {}) : null;
   void _wait() {
-    _settle?.cancel();
-    _settled = false;
+    _settle?.cancel(); _settled = false;
     _settle = Timer(previewDelay, () {
       if (mounted) setState(() => _settled = true);
     });
@@ -86,7 +86,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void dispose() {
     _settle?.cancel();
-    _kept.dispose();
+    _kept.dispose(); addonPreviews.removeListener(_again);
     _edge.stop();
     _scroll.dispose();
     super.dispose();
@@ -148,9 +148,9 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
-  // What plays: the feed pressed Preview on, or the best match (not a hand pick) two seconds after opening.
+  // What plays: the feed pressed Preview on, or the best match (not a hand pick) two seconds after opening; none while an addon's event does.
   Feed? _shown(Store s, Row0 g, List<Feed> feeds) {
-    if (feeds.isEmpty && _found.isEmpty) return null;
+    if (feeds.isEmpty && _found.isEmpty || addonPreviews.value.containsKey('${g['id']}')) return null;
     final best = feeds.isEmpty ? null : bestMatchOf(feeds);
     final id = _previewing ?? (best != null && _settled && !_stopped && s.previewsGame(g, best, nowS()) ? best.id : null);
     return [...feeds, ..._found].where((f) => f.id == id).firstOrNull;
@@ -392,7 +392,7 @@ class _GameScreenState extends State<GameScreen> {
             children: [
               if (clips) ...[AspectRatio(aspectRatio: 16 / 9, child: HighlightsCard(g)), const SizedBox(height: 22)],
               board,
-              if (shown != null) ...[const SizedBox(height: 22), AspectRatio(aspectRatio: 16 / 9, child: _player(s, g, shown))],
+              if (shown != null || addonPreviews.value.containsKey('${g['id']}')) ...[const SizedBox(height: 22), AspectRatio(aspectRatio: 16 / 9, child: withAddonPreview('${g['id']}', onFull: (p) => context.push(p), () => shown == null ? const NoPreview() : _player(s, g, shown)))],
             ],
           );
         }

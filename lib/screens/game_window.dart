@@ -14,7 +14,6 @@ import '../core/knobs.dart' show videoHwdec, videoOutput, videoSimple;
 import '../core/store.dart';
 import '../ui/look.dart';
 import 'game_addon_preview.dart';
-import 'game_addon_events.dart' show lastAddonPref;
 
 // A game in a window of its own, to take to another screen while Lumen goes on here: from Multi (the owner,
 // 2026-12-07: two monitors, one Lumen), and with a right click on a game in Sports or on an addon in its page
@@ -117,8 +116,8 @@ Future<bool> _eventInWindow(Store s, ScaffoldMessengerState? at, Row0 g, AddonEv
 
 String gameName(Row0 g) => '${g['home'] ?? ''} v ${g['away'] ?? ''}';
 
-/// The first of the addons that has [g] now, straight into a window of its own (the owner, 2026-12-26). The one
-/// opened last goes first when it's among them.
+/// The first of the addons that has [g] now, straight into a window of its own (the owner, 2026-12-26). The
+/// person's order of addons decides among those that have answered.
 Future<void> gameInWindow(BuildContext context, Row0 g) async {
   final s = context.storeOnce;
   final at = ScaffoldMessenger.maybeOf(context);
@@ -138,10 +137,9 @@ Future<void> gameInWindow(BuildContext context, Row0 g) async {
     ).then<void>(came.add).catchError((Object _) {}).whenComplete(came.close),
   );
   final tried = <String>{};
-  final fav = s.pref(lastAddonPref) ?? '';
   // as each addon answers: the first with something to play is enough
   await for (final l in came.stream) {
-    for (final e in [...l.where((e) => e.addonName == fav), ...l.where((e) => e.addonName != fav)]) {
+    for (final e in l) {
       if (!tried.add('${e.addonId}|${e.meta.id}')) continue;
       if (await _eventInWindow(s, at, g, e)) return;
     }

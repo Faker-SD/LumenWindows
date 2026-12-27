@@ -8,6 +8,7 @@ import '../core/brain/addon_events.dart' show AddonEvent;
 import '../core/data/addon_data.dart';
 import '../core/store.dart';
 import '../ui/look.dart';
+import 'game_feeds.dart' show PlayingBars;
 import 'watch/watch_preview_deck.dart';
 
 // An addon's event played full screen from a game's page goes on in that page's preview when the player closes
@@ -48,7 +49,7 @@ Future<List<WatchStream>> addonEventLinks(Store s, AddonEvent e) async {
 /// Each game's addon event left playing, by game id.
 final addonPreviews = ValueNotifier<Map<String, ({String name, String url, String path})>>(const {});
 
-/// [game]'s preview shows [name] again, playing [url]; [path] opens it full screen again.
+/// [game]'s preview plays [name]'s (the addon's) event, [url]; [path] opens it full screen again.
 void keepAddonPreview(String game, String name, String url, String path) => addonPreviews.value = {...addonPreviews.value, game: (name: name, url: url, path: path)};
 
 /// [game]'s addon preview stops (a channel was picked, or it was closed).
@@ -126,7 +127,12 @@ class _AddonGamePreviewState extends State<AddonGamePreview> {
             left: 12,
             bottom: 10,
             right: 90,
-            child: Text(widget.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, w: FontWeight.w600)),
+            child: Row(
+              children: [
+                if (on) const Padding(padding: EdgeInsets.only(right: 8), child: PlayingBars()),
+                Flexible(child: Text('Preview · ${widget.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, w: FontWeight.w600))),
+              ],
+            ),
           ),
           Positioned(
             right: 8,

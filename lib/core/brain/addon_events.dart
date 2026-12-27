@@ -76,6 +76,11 @@ Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required
   if (norm(home).isEmpty || norm(away).isEmpty) return const [];
   final seen = <String>{};
   final out = <AddonEvent>[];
+  // by the person's own order of addons, whichever answers first (the owner, 2026-12-27: the one played last jumped
+  // to the top, and he looks for each where he put it); one addon's own as it lists them
+  final addons = s.watchAddons(enabledOnly: true);
+  final place = {for (final (i, a) in addons.indexed) a.id: i};
+  List<AddonEvent> sorted() => [for (final (i, _) in addons.indexed) ...out.where((e) => place[e.addonId] == i)];
   bool take(AddonEvent e) {
     if (e.meta.name.trim().isEmpty) return false;
     if (!eventIsGame('${e.meta.name} ${e.meta.description ?? ''}', home: home, away: away, homeShort: homeShort, awayShort: awayShort)) return false;
@@ -96,7 +101,7 @@ Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required
     for (final e in got) {
       if (take(e)) grew = true;
     }
-    if (grew) onSome?.call(List.of(out));
+    if (grew) onSome?.call(sorted());
     final blank = [
       for (final e in got)
         if (e.meta.name.trim().isEmpty) e,
@@ -106,15 +111,15 @@ Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required
     for (final e in await _named(s, blank)) {
       if (take(e)) grew = true;
     }
-    if (grew) onSome?.call(List.of(out));
+    if (grew) onSome?.call(sorted());
   }
 
   await Future.wait([
-    for (final a in s.watchAddons(enabledOnly: true))
+    for (final a in addons)
       for (final c in a.manifest.catalogs)
         if (liveCatalogType(c.type) && !c.needsExtra) one(a, c),
   ]);
-  return out;
+  return sorted();
 }
 
 DateTime? _warmedAt;
