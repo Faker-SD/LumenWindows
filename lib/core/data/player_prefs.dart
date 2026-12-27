@@ -18,7 +18,7 @@ const bufferSecondsPref = 'player.buffer_s';
 const liveCushionS = 2;
 
 // A dropped connection picks up again underneath the picture.
-const _resume = 'reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=2';
+const resumeOptions = 'reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=2';
 const zapDelayPref = 'player.zap_ms';
 const offerSwitchPref = 'player.offer_switch';
 const lowerQualityPref = 'player.lower_quality';
@@ -281,7 +281,7 @@ class PlayerPrefs {
     // MB before its first picture (the owner, 2026-12-22, asked for films to start faster, the player's opening
     // included). Channels keep the two seconds their tracks need.
     'demuxer-lavf-analyzeduration': live ? '2' : '0.5',
-    'stream-lavf-o': _resume,
+    'stream-lavf-o': resumeOptions,
     'deinterlace': deinterlace ? 'yes' : 'no',
     'audio-spdif': (live ? spdifLive : spdifFilms) ? _dtsAndDolby : '',
     'audio-delay': '${audioDelayMs / 1000}',

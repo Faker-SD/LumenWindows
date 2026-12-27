@@ -56,7 +56,8 @@ Future<bool> openGameWindow(Store s, String label, String url, {Map<String, Stri
         url: url,
         headers: headers,
         title: label,
-        props: s.playerPrefs.engineProps(live: true),
+        // as the phone opens a game (core/addons/stream_headers.dart)
+        props: {...s.playerPrefs.engineProps(live: true), 'stream-lavf-o': ''},
         hwdec: videoHwdec,
         output: videoOutput,
         simple: videoSimple,

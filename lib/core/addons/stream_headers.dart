@@ -1,5 +1,6 @@
 import 'package:media_kit/media_kit.dart' show NativePlayer;
 
+import '../data/player_prefs.dart' show resumeOptions;
 import '../engine.dart';
 import '../store.dart' show Playable;
 import 'streams.dart';
@@ -34,28 +35,46 @@ String headerFields(Map<String, String> headers) => [
     if (!RegExp('[\r\n]').hasMatch('${h.key}${h.value}')) '${h.key}: ${h.value}'.replaceAll(r'\', r'\\').replaceAll(',', r'\,'),
 ].join(',');
 
-final _now = Expando<String>('headers');
+class _Asks {
+  String fields = '';
+  bool game = false, plain = false;
+}
+
+final _now = Expando<_Asks>('addon stream');
 
 /// [n] sends what [url]'s server must be told, from its next opening on, and to every address that one leads to.
-Future<void> sendHeaders(NativePlayer? n, String url) async {
+///
+/// [game]: opened as the phone opens it, without the options that pick a dropped connection up again
+/// ([resumeOptions]). A game comes as a list read again every few seconds over one kept connection; when the server
+/// had closed it in between, those options spoiled the next reading of the list, and the game ended by itself at
+/// about 25 s on every source (the owner, 2026-12-27, report 13; the same here against a server that does that).
+/// The engine still opens it again if it ends.
+Future<void> sendHeaders(NativePlayer? n, String url, {bool game = false}) async {
   if (n == null) return;
   final fields = headerFields(headersFor(url));
-  if (_now[n] == null) {
-    if (fields.isEmpty) return;
-    // the player library empties them as the stream before closes, so they are given again at each opening
+  var a = _now[n];
+  if (a == null) {
+    if (fields.isEmpty && !game) return;
+    final now = a = _now[n] = _Asks();
+    // at each opening: the player library empties the headers as the stream before closes, and the engine sets its
+    // own options before this
     n.onLoadHooks.add(() async {
-      final f = _now[n] ?? '';
-      if (f.isNotEmpty) await n.setProperty('http-header-fields', f);
+      if (now.fields.isNotEmpty) await n.setProperty('http-header-fields', now.fields);
+      if (now.game != now.plain || now.game) {
+        now.plain = now.game;
+        await n.setProperty('stream-lavf-o', now.game ? '' : resumeOptions);
+      }
     });
   }
-  _now[n] = fields;
+  a.fields = fields;
+  a.game = game;
   await n.setProperty('http-header-fields', fields);
 }
 
 /// Plays an addon's stream with what its server must be told.
 Future<void> playAddon(Engine e, Playable p, {Duration? from, bool fresh = false}) async {
   try {
-    await sendHeaders(e.player.mpv, p.url);
+    await sendHeaders(e.player.mpv, p.url, game: p.live);
   } on Object {
     // It opens without them, as before.
   }

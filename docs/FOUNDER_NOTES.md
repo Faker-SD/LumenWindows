@@ -233,3 +233,11 @@ title opened and when it began. Next: read the timings from the log after a few 
 - "Open a game's addon at once" waits for every addon, so it opens the first of the list.
 
 **Tests:** new `game_addon_events_test.dart`; the whole suite; the rows drawn to a picture. **Not checked:** 3.95 on his PC.
+
+## 2026-12-27: a game still ended every 25 seconds (report 13)
+
+**Found:** Sports Streams asks for no headers (3.94's log line said so), so 3.94 fixed other addons at most, not this one. Every source ended at 23 to 27 s, though the phone plays them. The difference is `stream-lavf-o` (`resumeOptions`): over a live list read again on one kept connection that the server closes in between, the reconnect options spoil the next reading and mpv ends the file. Reproduced against a server of ours: with them it ended at 41 to 50 s, without them it played on, and so did the phone's plain way.
+
+**Did:** an addon's game opens without them (`sendHeaders(game: true)`, set as each file loads, after the engine's own options), in the player, Multi and its own window. `engine.dart`, films and Live TV channels keep theirs. To reverse: pass `game: false` in `playAddon`, and drop the line in `game_window.dart`.
+
+**Tests:** the whole suite; the real player library for 150 s on three such servers, with and without. **Open:** Live TV channels that are HLS use the same options and could end the same way; not touched (rule 14).
