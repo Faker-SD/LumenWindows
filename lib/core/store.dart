@@ -5,6 +5,7 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
@@ -12,6 +13,7 @@ import 'brain/finder.dart';
 import 'data/channel_data.dart' show ChannelData;
 import 'data/for_you_data.dart' show ForYouData, forYouMarkedPref;
 import 'data/title_data.dart' show TitleData;
+import 'brain/score_order.dart';
 import 'brain/scoreboard.dart';
 import 'brain/teams.dart';
 import 'data/alert_data.dart';
@@ -21,6 +23,7 @@ import 'data/guide_data.dart' show GuideData, rebuildGuideOffsets;
 import 'data/look_data.dart';
 import 'data/settings_data.dart';
 import 'data/sports_data.dart';
+import 'data/sports_layout_data.dart' show SportsLayout;
 import 'db.dart';
 import 'importer.dart';
 import 'kids.dart';
@@ -471,17 +474,13 @@ class Store extends ChangeNotifier {
       if (_closed) return;
       await _fetchDay(l, day);
     }
-    final list = wantedLeagues(onlyActive ? _activeLeagues() : leagueList);
+    final (list, soon) = scoreTurns(wantedLeagues(onlyActive ? _activeLeagues() : leagueList), now);
     for (var i = 0; i < days; i++) {
       final day = _dayOf(now.add(Duration(days: i)));
-      final queue = list.toList();
-      Future<void> worker() async {
-        while (queue.isNotEmpty && !_closed) {
-          await _fetchDay(queue.removeLast(), day);
-        }
-      }
-
-      await Future.wait([for (var n = 0; n < _scoreRequests; n++) worker()]);
+      // one client a day, its connections used again: a new one for each league was a handshake each
+      http.Client? client;
+      await askInOrder(list, (l) => _fetchDay(l, day, () => client ??= http.Client()), atOnce: _scoreRequests, stop: () => _closed, shown: i == 0 ? _nudge : null, soon: soon);
+      client?.close();
       // Replies can land after the app has closed the store.
       if (_closed) return;
       _nudge();
@@ -535,9 +534,9 @@ class Store extends ChangeNotifier {
     setPref('sports.league_logos', jsonEncode(feedLeagueLogos));
   }
 
-  Future<void> _fetchDay(League l, String day) async {
+  Future<void> _fetchDay(League l, String day, [http.Client Function()? client]) async {
     try {
-      final res = await espnScoreboard(l.path, l.sport, day);
+      final res = await espnScoreboard(l.path, l.sport, day, client: client?.call());
       if (res.statusCode != 200) return vlog.now('scores', '${l.name} scores answered ${res.statusCode}');
       final body = res.body;
       _noteLeagueLogo(l.name, body);

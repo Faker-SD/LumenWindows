@@ -202,3 +202,9 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Did:** the owner wants problems gone from the list once sent, in the three apps. The PC has no list but its log, so the next report starts after the last one the server took (`vlog.reportSent`, a line in the log itself). The log stays whole.
 
 **Tests:** a new one in `settings_upkeep_test.dart`; the whole suite. **Not checked:** 3.91 on his PC.
+
+## 2026-12-26: scores load sooner
+
+**Did:** the owner finds the scores slow. Competitions with a game on are asked first, then those with one that day, then his own order (`score_order.dart`); it asked the list from its end. Scores show as they come, at most every 1.2 s, where the whole day was waited for. One reading shares its connections. How often scores refresh is unchanged ("Update live scores").
+
+**Tests:** new `score_order_test.dart`; the whole suite. **Not checked:** 3.92 on his PC, nor how many seconds it saves.

@@ -1,6 +1,7 @@
 import '../brain/lumen_picks.dart' show LumenPicks;
-import '../brain/teams.dart' show leagueList, sports;
-import '../db.dart' show Row0;
+import '../brain/score_order.dart';
+import '../brain/teams.dart' show League, leagueList, sports;
+import '../db.dart' show Row0, nowS;
 import '../store.dart';
 import 'sports_data.dart';
 
@@ -130,6 +131,21 @@ extension SportsLayout on Store {
   }
   void saveLeagueOrder(String sport, List<String> keys) => setPref('$leagueOrderPref$sport', keys.join('\n'));
   void resetLeagueOrder(String sport) => setPref('$leagueOrderPref$sport', '');
+
+  /// [asked] in the order to ask for their scores on [day], and how many answers to wait for before showing them: those
+  /// with a game on, four at least.
+  (List<League>, int) scoreTurns(List<League> asked, DateTime day) {
+    final from = DateTime(day.year, day.month, day.day).millisecondsSinceEpoch ~/ 1000, now = nowS();
+    final live = <String>{}, playing = <String>{};
+    for (final r in sql("SELECT league, max(state = 'in' OR (state = 'pre' AND start_at <= ?)) AS live FROM game WHERE start_at >= ? AND start_at < ? GROUP BY league", [now, from - 6 * 3600, from + 86400])) {
+      (r['live'] == 1 ? live : playing).add('${r['league']}');
+    }
+    final mine = [
+      for (final sp in orderedLike([...sports], sportTabOrder)) ...leagueOrder(sp, [for (final l in leagueList) if (l.sport == sp) l.name]),
+    ];
+    final on = asked.where((l) => live.contains(l.name)).length;
+    return (scoreOrder(asked, live: live, playing: playing, mine: mine), on < 4 ? 4 : on);
+  }
 
   /// The order of All's sections and sport rows, as last dragged.
   List<String> get allOrder => _lines(pref(allOrderPref));

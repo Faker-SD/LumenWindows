@@ -23,8 +23,8 @@ bool get espnResting => _restUntil != null && DateTime.now().isBefore(_restUntil
 /// can stall or answer late, as its game pages did (November 2026), so soccer
 /// asks the web address first; every sport tries the other address when the
 /// first fails or is slow. Gives back a refusal (a 403, say) when both
-/// refuse, and throws when neither answers.
-Future<http.Response> espnScoreboard(String path, String sport, String day) async {
+/// refuse, and throws when neither answers. [client]: one for a whole reading.
+Future<http.Response> espnScoreboard(String path, String sport, String day, {http.Client? client}) async {
   // a competition ESPN does not carry comes from TheSportsDB, in ESPN's shape (the owner, 2026-12-23)
   if (isTsdb(path)) return tsdbScoreboard(path, day);
   // A new word every 20 seconds, so a cache between Vesper and ESPN (a VPN's,
@@ -38,7 +38,7 @@ Future<http.Response> espnScoreboard(String path, String sport, String day) asyn
   Object? failed;
   for (final u in order) {
     try {
-      final res = await http.get(u).timeout(_wait);
+      final res = await (client?.get(u) ?? http.get(u)).timeout(_wait);
       if (res.statusCode == 200) {
         _failsInRow = 0;
         _restUntil = null;
