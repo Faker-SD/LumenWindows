@@ -196,3 +196,9 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Did:** under "First addon in my list" the race between servers could still give the place to a quicker addon below it (the owner: the second in his list always played). Now only that addon's own streams race (`raceRivals`). An episode still goes on with the source of the last one.
 
 **Tests:** a new one in `source_race_test.dart`; the whole suite. **Not checked:** 3.90 on his PC.
+
+## 2026-12-26: a report sent isn't sent again
+
+**Did:** the owner wants problems gone from the list once sent, in the three apps. The PC has no list but its log, so the next report starts after the last one the server took (`vlog.reportSent`, a line in the log itself). The log stays whole.
+
+**Tests:** a new one in `settings_upkeep_test.dart`; the whole suite. **Not checked:** 3.91 on his PC.

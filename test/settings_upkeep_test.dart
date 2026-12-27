@@ -258,6 +258,32 @@ void main() {
       await close(t);
     });
 
+    testWidgets('a report sent: the next one starts after it, and the log stays', (t) async {
+      s = await open(t);
+      final logs = _temp();
+      vlog.open(logs.path);
+      addTearDown(() {
+        vlog.close();
+        logs.deleteSync(recursive: true);
+      });
+      await t.runAsync(() async {
+        vlog.info('player', 'an old one');
+        await vlog.flush();
+        final at = DateTime.now();
+        expect(await s.problemReport(), contains('an old one'));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        vlog.info('player', 'while it was sent');
+        vlog.reportSent(at);
+        final next = await s.problemReport();
+        expect(next, isNot(contains('an old one')));
+        expect(next, contains('while it was sent'));
+        vlog.reportSent(DateTime.now());
+        expect(await s.problemReport(), contains('Nothing new.'));
+        expect((await vlog.recent()).join(), contains('an old one'));
+      });
+      await close(t);
+    });
+
     testWidgets('What is new shows once after an update, never on a first run, and can be turned off', (t) async {
       s = await open(t);
       expect(versionToAnnounce(s), isNull, reason: 'a first run has nothing new');

@@ -80,7 +80,7 @@ String buildReport({required String version, required String system, required Ma
     if (plays.isNotEmpty) 'How things played, two weeks:\n$plays',
     '',
     'Recent log',
-    if (logLines.isEmpty) 'Nothing logged yet.',
+    if (logLines.isEmpty) 'Nothing new.',
     ...logLines,
     '',
   ].join('\n');
@@ -162,7 +162,7 @@ extension UpkeepData on Store {
     final items = {
       for (final e in libraryCounts().entries) (const {'live': 'channels', 'movie': 'movies', 'series': 'series'}[e.key] ?? e.key): e.value,
     };
-    return vlog.clean(buildReport(version: vesperVersion, system: '${Platform.operatingSystem} ${Platform.operatingSystemVersion}', sources: kinds, library: items, plays: PlayLog.i.summary, logLines: await vlog.recent(lines: lines)));
+    return vlog.clean(buildReport(version: vesperVersion, system: '${Platform.operatingSystem} ${Platform.operatingSystemVersion}', sources: kinds, library: items, plays: PlayLog.i.summary, logLines: await vlog.recent(lines: lines, unsent: true)));
   }
 
   /// Writes a report next to recordings and returns its path.

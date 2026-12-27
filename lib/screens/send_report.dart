@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/data/upkeep_data.dart';
 import '../core/data/settings_data.dart' show vesperVersion;
+import '../core/log.dart';
 import '../core/play_log.dart';
 import '../core/play_watch.dart';
 import '../core/report_issue.dart';
@@ -61,9 +62,11 @@ Future<void> didntWork(BuildContext context) async {
     ),
   );
   if (yes != true) return;
+  final at = DateTime.now();
   final (about, log) = _halves(await s.problemReport());
   final w = reportWords(version: vesperVersion, said: 'didn\'t work, $now', about: about, parts: ['DIDN\'T WORK, just now\n${more.join('\n')}', ...log]);
   final ok = await s.sendReport(w.title, w.body);
+  if (ok) vlog.reportSent(at);
   if (context.mounted) tell(context, ok ? 'Report sent. Thank you.' : 'It couldn\'t be sent. Try again in a while.');
 }
 

@@ -380,6 +380,7 @@ class _SupportSectionState extends State<SupportSection> {
 
   Future<void> _report() async {
     final s = context.storeOnce;
+    final at = DateTime.now();
     final text = await s.problemReport();
     final account = await s.accountSession();
     if (!mounted) return;
@@ -388,6 +389,7 @@ class _SupportSectionState extends State<SupportSection> {
       builder: (_) => SendReportDialog(text, version: vesperVersion, signedIn: s.syncReady && account != null, canBrowse: highlightsPlayHere, send: s.sendReport),
     );
     if (done == ReportDone.signIn) settingsJump.value = 'Account';
+    if (done == ReportDone.sent) vlog.reportSent(at);
     if (done == ReportDone.sent && mounted) tell(context, 'Report sent. Thank you.');
     if (done != ReportDone.save) return;
     final path = await s.saveReport(text);

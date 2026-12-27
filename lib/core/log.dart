@@ -155,8 +155,23 @@ class Vlog {
     if (now != null && await now.exists()) await now.writeAsString('');
   }
 
-  /// The newest lines, oldest first, cleaned again on the way out.
-  Future<List<String>> recent({int lines = 300}) async {
+  static const _sent = ' report: sent up to ';
+
+  /// A report made at [at] was sent: the next one starts after it (the owner, 2026-12-26). The log itself stays, to
+  /// look into later; a line in it says up to when.
+  void reportSent(DateTime at) => _add('report', 'sent up to ${at.toIso8601String()}');
+
+  /// The newest lines, oldest first, cleaned again on the way out. [unsent]: only those after the last report sent.
+  Future<List<String>> recent({int lines = 300, bool unsent = false}) async {
+    final all = await _recent(lines);
+    if (!unsent) return all;
+    final k = all.lastIndexWhere((l) => l.contains(_sent));
+    if (k < 0) return all;
+    final upTo = all[k].split(_sent).last.trim();
+    return [for (final l in all) if (!l.contains(_sent) && l.split(' ').first.compareTo(upTo) > 0) l];
+  }
+
+  Future<List<String>> _recent(int lines) async {
     await flush();
     final dir = _dir;
     if (dir == null) return const [];
