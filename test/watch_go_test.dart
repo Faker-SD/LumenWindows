@@ -147,6 +147,15 @@ void main() {
     await t.pump(const Duration(seconds: 5)); // the race between sources is over
   });
 
+  testWidgets('First addon, best quality takes its sharpest, not its first', (t) async {
+    final router = await boot(t, before: (s) => s.setWatchPref(watchAutoplayPref, 'firstbest'));
+    unawaited(router.push(watchGoPath('movie', 'tt9000001')));
+    await _settle(t);
+    expect(played!.stream.url, 'https://cdn.example.test/s/1080-token', reason: 'its first is the 720p');
+    expect(played!.streams.first.url, 'https://cdn.example.test/s/1080-token');
+    await t.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('an episode started before plays from its place', (t) async {
     final router = await boot(
       t,

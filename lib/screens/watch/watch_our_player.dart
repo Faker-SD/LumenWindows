@@ -39,7 +39,7 @@ import '../../core/downloads/downloader.dart';
 import '../../core/sources/failure.dart' show downloadNotReady;
 import 'watch_download_keys.dart' show watchDownloadsPath;
 import 'watch_download_progress.dart' show tellTopRight;
-import 'watch_go.dart' show firstAddonStream, watchAutoplay;
+import 'watch_go.dart' show firstAddonStream, watchAutoplay, watchByAddon, watchOrder;
 import 'watch_our_popout.dart';
 import 'watch_our_subs.dart';
 import 'watch_play_args.dart';
@@ -119,7 +119,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     // their way are joined, not asked again.
     unawaited(_s.loadStreams(_item0.type, widget.args.videoId, (groups) {
       if (!mounted) return;
-      final all = [for (final g in groups) ...g.streams];
+      final all = watchAutoplay(_s) == 'firstbest' ? watchOrder(_s, groups, StreamPrefs.read(_s.watchPref)) : [for (final g in groups) ...g.streams];
       _seed(all);
       _subs0.streams = all;
     }));
@@ -239,8 +239,9 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     final done = Completer<WatchStream?>();
     Timer? grace;
     var groups0 = <StreamGroup>[];
-    final first = watchAutoplay(_s) == 'first';
-    WatchStream? choice() => pick?.find(ranked) ?? (first ? firstAddonStream(groups0) : bestStream(ranked, prefs: prefs) ?? ranked.firstOrNull);
+    final first = watchByAddon(_s);
+    final sharpest = watchAutoplay(_s) == 'firstbest' ? prefs : null;
+    WatchStream? choice() => pick?.find(ranked) ?? (first ? firstAddonStream(groups0, sharpest: sharpest) : bestStream(ranked, prefs: prefs) ?? ranked.firstOrNull);
     // Waits while the choice is not yet known (an addon above still answering),
     // unless every addon has answered: then the best of what came.
     void decide({bool end = false}) {
@@ -252,11 +253,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
 
     unawaited(_s.loadStreams(_item0.type, v.id, (groups) {
       groups0 = groups;
-      ranked = rankStreams(prefs: prefs, [
-        for (final g in groups)
-          for (final w in g.streams)
-            if (w.playable) w,
-      ]);
+      ranked = watchOrder(_s, groups, prefs);
       if (pick?.find(ranked) != null || (first && firstAddonStream(groups) != null)) return decide();
       if (ranked.isNotEmpty) grace ??= Timer(const Duration(milliseconds: 700), decide);
     }).then((_) => decide(end: true), onError: (Object _) => decide(end: true)));
@@ -287,7 +284,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     keepEngine: () => _handed,
     pauseExtra: _cast,
     pauseSide: _castSide,
-    nextByAddon: watchAutoplay(_s) == 'first',
+    nextByAddon: watchByAddon(_s),
   );
 
   // Download: this film, or the episode playing, from the stream playing. The

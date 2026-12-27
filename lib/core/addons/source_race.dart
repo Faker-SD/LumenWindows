@@ -6,9 +6,10 @@ import 'streams.dart';
 
 /// Those that may take [chosen]'s place in the race. [ownOnly] ("First addon in my list"): only its own addon's, so a
 /// quicker addon below it never does (the owner, 2026-12-26: the second in his list always played).
-List<WatchStream> raceRivals(WatchStream chosen, List<WatchStream> ranked, {required bool ownOnly}) => [
+/// [asSharp] ("First addon, best quality"): nor a quicker one of a lower quality.
+List<WatchStream> raceRivals(WatchStream chosen, List<WatchStream> ranked, {required bool ownOnly, bool asSharp = false}) => [
   for (final x in ranked)
-    if (x.url != chosen.url && (!ownOnly || x.addonName == chosen.addonName)) x,
+    if (x.url != chosen.url && (!ownOnly || x.addonName == chosen.addonName) && (!asSharp || (x.quality ?? 0) >= (chosen.quality ?? 0))) x,
 ];
 
 /// Which of a few streams answers first, so a film opens on a server that is awake (the owner, 2026-12-22: "que

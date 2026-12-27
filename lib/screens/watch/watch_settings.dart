@@ -43,7 +43,7 @@ part 'watch_settings_play.dart';
 /// What Play does: straight to the best ready stream (the default), the same
 /// source as last time, or the streams page to pick. Read by watch_go.dart.
 const watchAutoplayPref = 'watch.autoplay';
-const watchAutoplayChoices = {'first': 'First addon in my list', 'best': 'Best ready stream', 'last': 'Same as last time', 'off': 'Off, I pick'};
+const watchAutoplayChoices = {'first': 'First addon in my list', 'firstbest': 'First addon, best quality', 'best': 'Best ready stream', 'last': 'Same as last time', 'off': 'Off, I pick'};
 
 /// What clicking a film's poster does: open its page (the default), or play
 /// it at once, as Play does (the owner's ask, 2026-11-09). A series always

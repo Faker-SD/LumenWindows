@@ -250,6 +250,22 @@ List<WatchStream> rankStreams(List<WatchStream> all, {int maxQuality = 2160, Str
   });
 }
 
+/// One addon's own, for Autoplay "First addon, best quality" (the owner, 2026-12-26: his first addon had a 4K and its
+/// 1080p played): what can play, the sharpest under the cap first. Being marked ready only settles a tie; one that
+/// says it must be fetched first, a copy or another language still goes after.
+List<WatchStream> sharpestFirst(List<WatchStream> own, {StreamPrefs? prefs}) {
+  final ranked = rankStreams(own, prefs: prefs);
+  final cap = prefs?.maxQuality ?? 2160;
+  final at = {for (final (i, s) in ranked.indexed) s: i};
+  int late(WatchStream s) => lockedStream(s) || !s.playable ? 3 : (_notReady.hasMatch(s.label) ? 2 : ((prefs?.skipCam ?? false) && s.cam || (s.quality ?? 0) > cap ? 1 : 0));
+  return ranked..sort((a, b) {
+    for (final d in [late(a) - late(b), (prefs?._speaks(a) ?? 0) - (prefs?._speaks(b) ?? 0), (b.quality ?? 0) - (a.quality ?? 0)]) {
+      if (d != 0) return d;
+    }
+    return at[a]! - at[b]!;
+  });
+}
+
 /// What autoplay starts: the best ready stream at or under [maxQuality], or
 /// under the cap in [prefs], never a copy when they skip those.
 WatchStream? bestStream(List<WatchStream> all, {int maxQuality = 2160, StreamPrefs? prefs}) {

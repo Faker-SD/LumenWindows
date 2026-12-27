@@ -36,8 +36,18 @@ String watchAutoplay(Store s) => switch (s.watchPref(watchAutoplayPref)) {
   'off' => 'off',
   'last' => 'last',
   'best' => 'best',
+  'firstbest' => 'firstbest',
   _ => 'first',
 };
+
+/// Whether the list's order decides: its first addon's first stream, or that addon's sharpest.
+bool watchByAddon(Store s) => const {'first', 'firstbest'}.contains(watchAutoplay(s));
+
+/// The streams as Sources and a failed one's follow-up take them: best first, or with "First addon, best quality" each
+/// addon's sharpest, addon by addon.
+List<WatchStream> watchOrder(Store s, List<StreamGroup> groups, StreamPrefs prefs) => watchAutoplay(s) == 'firstbest'
+    ? [for (final g in groups) ...sharpestFirst([for (final x in g.streams) if (x.playable) x], prefs: prefs)]
+    : rankStreams(prefs: prefs, [for (final g in groups) for (final x in g.streams) if (x.playable) x]);
 
 /// After the first stream that could play arrives, how long the others get to
 /// answer, so a better one from a slower addon still wins. Shorter than the
@@ -72,10 +82,12 @@ void watchPlay(BuildContext context, String type, String id, {String? videoId}) 
 /// The person's own order (the owner's call, 2026-11-10): the first stream of
 /// the first addon in their list that has one. An addon above still answering
 /// is waited for, so a faster one lower down never jumps the line.
-WatchStream? firstAddonStream(List<StreamGroup> groups) {
+/// [sharpest]: that addon's sharpest by these settings, not its first.
+WatchStream? firstAddonStream(List<StreamGroup> groups, {StreamPrefs? sharpest}) {
   for (final g in groups) {
     if (g.loading) return null;
-    if (g.streams.where((s) => s.playable).firstOrNull case final s?) return s;
+    final own = [for (final s in g.streams) if (s.playable) s];
+    if (own.isNotEmpty) return sharpest == null ? own.first : sharpestFirst(own, prefs: sharpest).first;
   }
   return null;
 }
@@ -149,13 +161,9 @@ class _WatchGoPageState extends State<WatchGoPage> {
       await _s.loadStreams(widget.type, _video, (groups) {
         if (_gone) return;
         _groups = groups;
-        _ranked = rankStreams(prefs: _prefs, [
-          for (final g in groups)
-            for (final s in g.streams)
-              if (s.playable) s,
-        ]);
+        _ranked = watchOrder(_s, groups, _prefs);
         // By addon order there is nothing better to wait for once it is known.
-        if (_choice() != null) watchAutoplay(_s) == 'first' || _live ? _go() : _grace ??= Timer(goGrace, _go);
+        if (_choice() != null) watchByAddon(_s) || _live ? _go() : _grace ??= Timer(goGrace, _go);
       });
     } catch (_) {}
     // Every addon has answered, or given up.
@@ -180,7 +188,7 @@ class _WatchGoPageState extends State<WatchGoPage> {
     if (mode == 'last') {
       if (_pick?.find(_ranked) case final s?) return s;
     }
-    if (mode == 'first') return firstAddonStream(_groups);
+    if (watchByAddon(_s)) return firstAddonStream(_groups, sharpest: mode == 'firstbest' ? _prefs : null);
     // a server that keeps failing on this PC is passed over while another has it (the owner, 2026-12-25)
     return bestStream(_well(_ranked), prefs: _prefs) ?? bestStream(_ranked, prefs: _prefs);
   }
@@ -202,7 +210,7 @@ class _WatchGoPageState extends State<WatchGoPage> {
     // the same time, and one whose server answers first goes when the best is slow to (source_race.dart)
     if (chosen != null && widget.from == null && watchAutoplay(_s) != 'last' && !_s.moviesAddonsOff && _ranked.length > 1) {
       final race = Stopwatch()..start();
-      unawaited(raceStreams(chosen, raceRivals(chosen, _well(_ranked), ownOnly: watchAutoplay(_s) == 'first')).then((s) {
+      unawaited(raceStreams(chosen, raceRivals(chosen, _well(_ranked), ownOnly: watchByAddon(_s), asSharp: watchAutoplay(_s) == 'firstbest')).then((s) {
         vlog.info('player', 'The sources answered in ${race.elapsedMilliseconds} ms; ${identical(s, chosen) ? 'the best one' : 'a quicker one'} plays');
         if (!_gone && mounted) _open(s);
       }));

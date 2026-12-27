@@ -32,4 +32,13 @@ void main() {
     expect(raceRivals(first, [other, first, its], ownOnly: true).map((x) => x.url), ['https://a/2']);
     expect(raceRivals(first, [other, first, its], ownOnly: false), hasLength(2));
   });
+
+  test('first addon, best quality: its sharpest that can play now, and no lesser one takes its place', () {
+    WatchStream n(String name, String url) => parseStreams({'streams': [{'name': name, 'url': url}]}, addonId: 1, addonName: 'SELection').first;
+    final hd = n('[TB⚡] 1080p', 'https://a/1'), uhd = n('4K HDR', 'https://a/2'), later = n('[RD download] 2160p', 'https://a/3'), uhd2 = n('2160p', 'https://a/4');
+    final l = sharpestFirst([hd, later, uhd, uhd2]);
+    expect(l.map((x) => x.url), ['https://a/2', 'https://a/4', 'https://a/1', 'https://a/3']);
+    expect(sharpestFirst([hd, uhd], prefs: const StreamPrefs(maxQuality: 1080)).first, hd);
+    expect(raceRivals(uhd, l, ownOnly: true, asSharp: true).map((x) => x.url), ['https://a/4', 'https://a/3']);
+  });
 }

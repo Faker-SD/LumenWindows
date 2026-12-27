@@ -8,6 +8,7 @@ import '../log.dart';
 import '../sources/skip_segments.dart';
 import '../sources/stremio.dart';
 import '../store.dart';
+import 'addon_data.dart';
 import 'our_addons.dart';
 import 'addon_prefs.dart';
 
@@ -184,6 +185,7 @@ extension PlayExtras on Store {
   /// With [byAddon] (Autoplay "First addon in my list"), the first stream of
   /// the next addon in the person's order that has not failed yet, as they
   /// asked (2026-11-10), not the next stream of the same addon.
+  /// Under "First addon, best quality", the next as they were put in order for it.
   Future<AddonStream?> nextStream(String type, String id, Set<String> tried, {bool byAddon = false}) async {
     final a = _askFor(type, id);
     if (!a.finished && a.got.isEmpty) {
@@ -195,6 +197,7 @@ extension PlayExtras on Store {
       await done.future.timeout(const Duration(seconds: 15), onTimeout: () {});
       a.waiters.remove(seen);
     }
+    if (byAddon && watchPref('watch.autoplay') == 'firstbest') return a.got.where((f) => !tried.contains(f.stream.url)).firstOrNull?.stream;
     if (byAddon) {
       final failed = {for (final f in a.got) if (tried.contains(f.stream.url)) f.addon};
       final fresh = [for (final f in a.got) if (!failed.contains(f.addon) && !tried.contains(f.stream.url)) f];

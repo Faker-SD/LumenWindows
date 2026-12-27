@@ -208,3 +208,9 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Did:** the owner finds the scores slow. Competitions with a game on are asked first, then those with one that day, then his own order (`score_order.dart`); it asked the list from its end. Scores show as they come, at most every 1.2 s, where the whole day was waited for. One reading shares its connections. How often scores refresh is unchanged ("Update live scores").
 
 **Tests:** new `score_order_test.dart`; the whole suite. **Not checked:** 3.92 on his PC, nor how many seconds it saves.
+
+## 2026-12-26: First addon, best quality
+
+**Did:** the owner's first addon had a 4K and its 1080p played: "First addon in my list" takes that addon's first stream. A new Autoplay choice, "First addon, best quality" (`firstbest`), takes its sharpest under "Best quality up to" (`sharpestFirst`), waits for that addon, and races only against its own of the same quality. A failed one is followed by its next sharpest, then the next addon's. Off until picked; on the TV and the phone too. To reverse: take `firstbest` out of `watchAutoplayChoices` and `watchAutoplay`.
+
+**Tests:** new ones in `source_race_test.dart` and `watch_go_test.dart`; the whole suite. **Not checked:** 3.93 on his PC.
