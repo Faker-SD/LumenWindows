@@ -69,7 +69,7 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
       return widget.lead ? Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('Looking for this game in your addons…', style: ts(15, c: Ink0.dim))) : const SizedBox.shrink();
     }
     final s = context.storeOnce;
-    final found = _found;
+    final found = _once(_found);
     // once they have all answered, so the first is the first of the person's list
     if (_all && widget.lead && s.gameAddonAuto && _auto != id) {
       _auto = id;
@@ -79,7 +79,8 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
     }
     return ValueListenableBuilder(
       valueListenable: addonPreviews,
-      builder: (_, on, _) => _list(found, id, on[id]?.path),
+      // a finished game shows its highlights there
+      builder: (_, on, _) => _list(found, id, _over ? null : on[id]?.path),
     );
   }
 
@@ -96,7 +97,7 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
               child: AddonEventRow(
                 e,
                 title: _titleOf(e),
-                playing: playing == _path(e),
+                playing: playing != null && _same(e).any((x) => _path(x) == playing),
                 starting: _starting == _path(e),
                 autofocus: widget.lead && e == found.first,
                 onTap: () => _tap(e, id),
@@ -109,6 +110,18 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
 
   String _auto = '';
   bool _all = false;
+
+  bool get _over => widget.g['state'] == 'post';
+
+  /// One row for each addon: some list a game twice, "A vs B" and "A at B" (the owner, 2026-12-27: it read double).
+  /// The other is asked when the first has nothing. Not in baseball, where two teams can play twice in a day.
+  List<AddonEvent> _once(List<AddonEvent> l) {
+    final seen = <int>{};
+    return [for (final e in l) if (_twice || seen.add(e.addonId)) e];
+  }
+
+  bool get _twice => widget.g['sport'] == 'Baseball';
+  List<AddonEvent> _same(AddonEvent e) => _twice ? [e] : [for (final x in _found) if (x.addonId == e.addonId) x];
 
   static String _path(AddonEvent e) => watchGoPath(e.meta.type, e.meta.id, from: e.addonId);
 
@@ -140,15 +153,20 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
   Future<void> _tap(AddonEvent e, String id) async {
     final s = context.storeOnce;
     final path = _path(e);
-    if (s.pref(addonFullPref) == '1' || addonPreviews.value[id]?.path == path || _starting == path) return _open(e, id);
+    final now = addonPreviews.value[id]?.path;
+    if (_same(e).where((x) => _path(x) == now).firstOrNull case final on? when !_over) return _open(on, id);
+    if (_over || s.pref(addonFullPref) == '1' || _starting == path) return _open(e, id);
     setState(() => _starting = path);
-    final url = await addonEventLink(s, e);
-    // another was picked while this one was looked for
-    if (!mounted || _for != id || _starting != path) return;
-    setState(() => _starting = null);
-    if (url == null) return _open(e, id);
-    addonGamePlaying = (g: widget.g, events: List.of(_found));
-    keepAddonPreview(id, e.addonName, url, path);
+    for (final x in _same(e)) {
+      final url = await addonEventLink(s, x);
+      // another was picked while this one was looked for
+      if (!mounted || _for != id || _starting != path) return;
+      if (url == null) continue;
+      setState(() => _starting = null);
+      addonGamePlaying = (g: widget.g, events: List.of(_found));
+      return keepAddonPreview(id, x.addonName, url, _path(x));
+    }
+    _open(e, id);
   }
 
   String? _starting;
@@ -159,15 +177,10 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
     // straight to its best stream, full size, as on the phone and the TV (the owner, 2026-12-21);
     // when none plays, the go page opens the list to choose by hand. What it played is kept for the
     // preview, which plays it once the page is on screen again (game_addon_preview.dart).
-    lastAddonPlay = null;
+    addonGoing = (game: id, event: e.meta.id, addon: e.addonName);
     addonGamePlaying = (g: widget.g, events: List.of(_found));
     stopAddonPreview(id);
-    unawaited(
-      context.push(watchGoPath(e.meta.type, e.meta.id, from: e.addonId)).then((_) {
-        final p = lastAddonPlay;
-        if (p != null && p.id == e.meta.id) keepAddonPreview(id, e.addonName, p.url, p.path);
-      }),
-    );
+    unawaited(context.push(_path(e)));
   }
 }
 

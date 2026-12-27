@@ -264,6 +264,10 @@ class PlayerPrefs {
     return s == 0 ? null : Duration(milliseconds: (s * 1000).round());
   }
 
+  /// For an addon's game: straight to the player, not through the clip relay. Its address seldom says it is a list
+  /// (HLS), which the relay can't take, and the time that cost lost the source (the owner's PC, 2026-12-27).
+  PlayerPrefs get noClips => PlayerPrefs(autoNext: autoNext, nextButton: nextButton, bufferSeconds: bufferSeconds, zapDelayMs: zapDelayMs, offerSwitch: offerSwitch, lowerQuality: lowerQuality, checkFeeds: checkFeeds, hideAfterS: hideAfterS, details: details, deinterlace: deinterlace, picture: picture, zoom: zoom, spdifFilms: spdifFilms, spdifLive: spdifLive, audioDelayMs: audioDelayMs, boostDb: boostDb, threads: threads, clipBuffer: false);
+
   /// libmpv properties for one stream. Boost uses the replay gain stage, which
   /// sits ahead of the volume slider and needs no audio filter in this build.
   Map<String, String> engineProps({required bool live}) => {

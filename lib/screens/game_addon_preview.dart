@@ -15,8 +15,18 @@ import 'watch/watch_preview_deck.dart';
 // (the owner, 2026-12-21: "si le doy atrás en el add-on, que siga en el preview"), as a channel does. The link can
 // hold a key, so it stays in memory only, never logged or kept.
 
-/// The stream the go page last started for an addon's event: the event's id, the link, and how to open it again.
-({String id, String url, String path})? lastAddonPlay;
+/// The addon's event going full screen from a game's page: whose preview it goes on in when the player closes.
+({String game, String event, String addon})? addonGoing;
+
+/// The full player has [event] on, playing [url], or has moved to that source; [path] opens it again. Its game's
+/// preview has it from now, and plays it once the page is on screen again. (Kept as the player closed, it never
+/// was: the go page gives its place to the player, and its own future never ends. The owner's PC, 2026-12-27.)
+void addonPlaysFull(String event, String url, {String? path}) {
+  final to = addonGoing;
+  if (to == null || to.event != event) return;
+  final p = path ?? addonPreviews.value[to.game]?.path;
+  if (p != null) keepAddonPreview(to.game, to.addon, url, p);
+}
 
 /// The link of [e]'s best stream from the addon that listed it, unlocked first; null when it has none. Asked here
 /// so a click plays the event in the game's preview (the owner, 2026-12-22, as on the TV).

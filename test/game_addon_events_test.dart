@@ -13,6 +13,7 @@ import 'package:vesper/core/addons/watch_streams.dart';
 import 'package:vesper/core/data/addon_data.dart';
 import 'package:vesper/screens/game_addon_events.dart';
 import 'package:vesper/screens/game_addon_preview.dart';
+import 'package:vesper/screens/watch/watch_go.dart' show watchGoPath;
 import 'package:vesper/ui/look.dart';
 
 import 'quiet_store.dart';
@@ -49,11 +50,14 @@ void main() {
         if (first) await slow.future;
         return _json({
           'metas': [
+            // the other lists it twice, the first with nothing to play
+            if (!first) {'id': 'two0', 'type': 'tv', 'name': 'Los Angeles Lakers at Boston Celtics'},
             {'id': first ? 'one1' : 'two1', 'type': 'tv', 'name': 'Boston Celtics vs Los Angeles Lakers'},
           ],
         });
       }
       if (path.contains('/stream/')) {
+        if (path.contains('two0')) return _json({'streams': <Object>[]});
         final id = path.contains('one1') ? 'one1' : 'two1';
         if (first != (id == 'one1')) return _json({'streams': <Object>[]});
         return _json({
@@ -125,5 +129,12 @@ void main() {
     await t.tap(find.text('Sports Streams'));
     await settle();
     expect(went, 'one1');
+
+    // full screen, its source played, and another taken there: the preview goes on with that one after
+    addonPlaysFull('one1', 'https://cdn.example.test/one1', path: watchGoPath('tv', 'one1', from: 1));
+    addonPlaysFull('one1', 'https://cdn.example.test/one1-b');
+    expect(addonPreviews.value['NBA:1']?.url, 'https://cdn.example.test/one1-b');
+    addonPlaysFull('else', 'https://cdn.example.test/x');
+    expect(addonPreviews.value['NBA:1']?.url, 'https://cdn.example.test/one1-b');
   });
 }

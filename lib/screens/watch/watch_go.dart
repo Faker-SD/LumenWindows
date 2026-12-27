@@ -19,7 +19,7 @@ import '../../core/store.dart';
 import '../../ui/look.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
-import '../game_addon_preview.dart' show lastAddonPlay;
+import '../game_addon_preview.dart' show addonPlaysFull;
 import 'watch_download_play.dart' show playDownload;
 import 'watch_loading.dart';
 import 'watch_next.dart';
@@ -227,7 +227,7 @@ class _WatchGoPageState extends State<WatchGoPage> {
       return;
     }
     // a game's addon event: kept, so its page can go on playing it in the preview after (game_addon_preview.dart)
-    if (widget.from != null && s.url != null) lastAddonPlay = (id: widget.id, url: s.url!, path: watchGoPath(widget.type, widget.id, from: widget.from));
+    if (widget.from != null && s.url != null) addonPlaysFull(widget.id, s.url!, path: watchGoPath(widget.type, widget.id, from: widget.from));
     final k = _known;
     final v = _episode;
     final at = _place;

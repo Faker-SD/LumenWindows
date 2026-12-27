@@ -241,3 +241,15 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Did:** an addon's game opens without them (`sendHeaders(game: true)`, set as each file loads, after the engine's own options), in the player, Multi and its own window. `engine.dart`, films and Live TV channels keep theirs. To reverse: pass `game: false` in `playAddon`, and drop the line in `game_window.dart`.
 
 **Tests:** the whole suite; the real player library for 150 s on three such servers, with and without. **Open:** Live TV channels that are HLS use the same options and could end the same way; not touched (rule 14).
+
+## 2026-12-27: seen on his PC, 3.96 and after
+
+**Seen (3.96, his PC, his OK):** Sports Streams played 49ers v Chiefs for four and a half minutes with no cut, where 3.95 stopped at 23 s.
+
+**Did (3.97):** what that session showed.
+- An addon that lists a game twice ("A vs B", "A at B") has one row; the other is asked when the first has nothing. Not in baseball (`_once`, `_twice`).
+- After full screen, the addon's event goes on in the preview, with the source it was on. It never did from a second click: the go page gives its place to the player, so the future it waited on never ended (`addonPlaysFull`).
+- An addon's game skips the clip relay (`noClips`): its first source lost eight seconds there.
+- A finished game marks no addon as in preview, since its highlights are there; a click opens it full screen.
+
+**Tests:** `game_addon_events_test.dart` grown; the whole suite.

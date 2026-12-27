@@ -23,6 +23,7 @@ import 'addon_player_sheets.dart' show addonSubtitleTitles, languageName;
 import 'addon_multi_keys.dart' show MultiStart, openAddonMulti, liveKind;
 import 'addon_streams_board.dart';
 import 'addon_play_loading.dart';
+import 'game_addon_preview.dart' show addonPlaysFull;
 part 'addon_play_clip.dart'; // a source that's only a clip gives way
 
 /// Over Vesper's own player while a film or episode from the addons plays.
@@ -387,7 +388,7 @@ class _PlayOverlayState extends State<PlayOverlay> {
       _stream = st;
       _panel = null;
     });
-    widget.onNow?.call(st, v);
+    widget.onNow?.call(st, v); if (_live) addonPlaysFull(widget.item.id, st.url);
     _started();
   }
 

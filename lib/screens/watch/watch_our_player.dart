@@ -108,7 +108,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     filmPlaying = ++_playing > 0;
     unawaited(popOut.close());
     _now = Playable(_stream0.url, liveKind(widget.args.meta.type), _video0 == null ? _item0.name : _titleOf(_video0));
-    _e.prefs = _s.playerPrefs;
+    _e.prefs = _now.live ? _s.playerPrefs.noClips : _s.playerPrefs;
     // The buffer size from Settings, as Movies & Shows' own player sets it.
     _e.setBuffer(BufferSize.named(_s.pref('player.buffer')));
     // The streams Movies & Shows found are the Sources list at once, and the
