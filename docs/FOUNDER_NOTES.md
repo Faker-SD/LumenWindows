@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2026-12-27: Lights through Alexa (4.03)
+
+Everything he has at home is in Alexa, so Settings, Lights can also press three Voice Monkey buttons, each tied to one of his Alexa routines (ADR 0021). His own account and token, pasted by him. Tried against a pretend server only.
+
 ## 2026-12-27: Lights (4.02)
 
 Settings, Lights: Lutron and Govee lights go down with a film on this PC (ADR 0021). His Lutron works from the TV; not tried from the PC, nor any real Govee.

@@ -6,6 +6,7 @@ import '../core/lights/lights.dart';
 import '../core/lights/lights_hub.dart' show Light;
 import '../ui/controls.dart';
 import '../ui/look.dart';
+import '../ui/tv.dart' show TvField;
 import 'source_page.dart';
 
 /// Settings → Lights: the room's lights go down with a film (the owner, 2026-12-27, first on the TV; ADR 0021).
@@ -28,6 +29,7 @@ class _LightsSectionState extends State<LightsSection> {
   @override
   void dispose() {
     _stop?.call();
+    _token.dispose();
     super.dispose();
   }
 
@@ -55,6 +57,69 @@ class _LightsSectionState extends State<LightsSection> {
   Future<void> _use(Light x, bool on) async {
     await Lights.i.use(x, on);
     if (on && x.govee) await Lights.i.tryIt(x);
+  }
+
+  final _token = TextEditingController();
+
+  /// The rest of the house, through the person's own Alexa routines (Voice Monkey).
+  Widget _alexa(Lights l) {
+    if (!l.alexa) {
+      return Group0(
+        children: [
+          SettingLine(
+            'Connect Alexa',
+            note: 'For any light you have in Alexa, of any brand, through Voice Monkey, a free service that starts your Alexa routines.\n'
+                '1. Make a free account at voicemonkey.io/start, with the same Amazon account as your Alexa.\n'
+                '2. At app.voicemonkey.io/routines make three Routine Triggers: Movie starts, Movie paused and Movie ends.\n'
+                '3. In the Alexa app make a routine for each. When this happens: the device Alexa Voice Monkey v3, then the one with that name. Then choose your lights and what they do.\n'
+                '4. Make a token at app.voicemonkey.io/tokens and paste it here. It is like a password: do not share it.',
+            below: Row(
+              children: [
+                Expanded(child: TvField(child: TextField(controller: _token, obscureText: true, style: ts(15), decoration: const InputDecoration(isDense: true, hintText: 'Your token')))),
+                const SizedBox(width: 10),
+                Action0(
+                  'Connect',
+                  onTap: () {
+                    final t = _token.text.trim();
+                    if (t.isEmpty) return;
+                    unawaited(_do('Asking Voice Monkey…', () async {
+                      final bad = await l.connectAlexa(t);
+                      if (bad == null) _token.clear();
+                      return bad ?? 'Alexa connected.';
+                    }));
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    final names = {'': 'Nothing', for (final b in l.buttons) b.$1: b.$2};
+    const says = ['Alexa, when it starts', 'Alexa, when paused', 'Alexa, at the end'];
+    return Group0(
+      children: [
+        for (var k = 0; k < 3; k++)
+          SettingLine(
+            says[k],
+            note: l.buttons.isEmpty ? 'Voice Monkey has no buttons yet: make them there, then read them again.' : null,
+            trailing: Choose0<String>(items: names, value: names.containsKey(l.button(k)) ? l.button(k) : '', onPick: (v) => unawaited(l.put(Lights.moments[k], v))),
+          ),
+        SettingLine(
+          'Try Alexa',
+          note: 'The start\'s routine, and the end\'s a few seconds after.',
+          trailing: Action0('Try', onTap: () => _do('Trying…', () async {
+            await l.tryAlexa();
+            return '';
+          })),
+        ),
+        SettingLine('Read the buttons again', trailing: Action0('Read', onTap: () => _do('Reading…', () async {
+          await l.readAlexa();
+          return '';
+        }))),
+        SettingLine('Disconnect Alexa', trailing: Action0('Disconnect', onTap: () => unawaited(l.forgetAlexa()))),
+      ],
+    );
   }
 
   @override
@@ -108,20 +173,21 @@ class _LightsSectionState extends State<LightsSection> {
               ),
             ],
           ),
-          if (all.isNotEmpty)
+          _alexa(l),
+          if (all.isNotEmpty || l.alexa)
             Group0(
               children: [
-                SettingLine('When it starts', trailing: Choose0<int>(items: lightsStart, value: l.start, onPick: (v) => unawaited(l.put('start', v)))),
-                SettingLine('When paused', trailing: Choose0<int>(items: lightsPause, value: l.pause, onPick: (v) => unawaited(l.put('pause', v)))),
+                if (all.isNotEmpty) SettingLine('When it starts', trailing: Choose0<int>(items: lightsStart, value: l.start, onPick: (v) => unawaited(l.put('start', v)))),
+                if (all.isNotEmpty) SettingLine('When paused', trailing: Choose0<int>(items: lightsPause, value: l.pause, onPick: (v) => unawaited(l.put('pause', v)))),
                 SettingLine(
                   'From',
                   note: 'Films started before this time leave the lights alone.',
                   trailing: Choose0<int>(items: {-1: lightsHour(-1), for (var i = 0; i < 24; i++) (i + 12) % 24: lightsHour((i + 12) % 24)}, value: l.from, onPick: (v) => unawaited(l.put('from', v))),
                 ),
                 if (l.from >= 0) SettingLine('Until', trailing: Choose0<int>(items: {for (var i = 0; i < 24; i++) i: lightsHour(i)}, value: l.until, onPick: (v) => unawaited(l.put('until', v)))),
-                SettingLine('Back as they were at the end', trailing: Switch(value: l.back, onChanged: (v) => unawaited(l.put('back', v)))),
+                if (all.isNotEmpty) SettingLine('Back as they were at the end', trailing: Switch(value: l.back, onChanged: (v) => unawaited(l.put('back', v)))),
                 SettingLine('Games too', trailing: Switch(value: l.games, onChanged: (v) => unawaited(l.put('games', v)))),
-                SettingLine(
+                if (all.isNotEmpty) SettingLine(
                   'Try it',
                   note: 'The lights you picked change for a few seconds, then go back.',
                   trailing: Action0('Try', onTap: () {

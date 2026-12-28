@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'lights_hub.dart';
+import 'lights_monkey.dart';
 
 /// The room's lights go down when a film opens, up a little when it's paused, and back as they were when it's left (the
 /// owner, 2026-12-27: "it came out perfect" on the TV, then "put it on the phone and the PC"). Kept in this device's own
@@ -64,12 +65,12 @@ class Lights extends ChangeNotifier {
   Object? _owner;
   _State _want = _State.idle;
   int _turn = 0;
-  late final _makes = <_Make>[_LutronMake(this), _GoveeMake(this)];
+  late final _makes = <_Make>[_LutronMake(this), _GoveeMake(this), _AlexaMake(this)];
 
   /// A film opening, or going on after a pause.
   Future<void> playing(Object player, {required bool film}) async {
     await load();
-    if (_chosen.isEmpty || !film && !games) return;
+    if (_chosen.isEmpty && !alexa || !film && !games) return;
     // the hours count for a film starting, not for one already on
     if (_want == _State.idle && _owner == null && !inHours(DateTime.now().hour, from, until)) return;
     _owner = player;
@@ -187,6 +188,64 @@ class Lights extends ChangeNotifier {
 
   Future<void> forget() {
     for (final k in const ['pass', 'host', 'lights']) {
+      _k.remove(k);
+    }
+    return _keep();
+  }
+
+  // ---- Alexa ----
+
+  /// The button for each moment, started, paused and over: where its id is kept.
+  static const moments = ['va_start', 'va_pause', 'va_end'];
+  bool get alexa => '${_k['va'] ?? ''}'.isNotEmpty;
+  List<(String, String)> get buttons => [
+    for (final b in (_k['va_all'] as List? ?? const []))
+      if (b is List && b.length >= 2) ('${b[0]}', '${b[1]}'),
+  ];
+  String button(int moment) => '${_k[moments[moment]] ?? ''}';
+
+  /// Voice Monkey's token, tried, then kept; the buttons with it, each at the moment its name says. Null when it went well,
+  /// else what went wrong, in plain words.
+  Future<String?> connectAlexa(String token) async {
+    await load();
+    try {
+      final b = await Monkey.buttons(token);
+      _k['va'] = token;
+      await _keepButtons(b);
+      return null;
+    } on MonkeyRefused {
+      return 'Voice Monkey did not take that token. Copy it again.';
+    } on Object {
+      return 'Voice Monkey did not answer. Try again in a moment.';
+    }
+  }
+
+  Future<void> readAlexa() async => _keepButtons(await Monkey.buttons('${_k['va']}'));
+
+  Future<void> _keepButtons(List<(String, String)> b) {
+    _k['va_all'] = [
+      for (final x in b) [x.$1, x.$2],
+    ];
+    for (var i = 0; i < 3; i++) {
+      if (!b.any((x) => x.$1 == button(i))) _k[moments[i]] = Monkey.named(b, i);
+    }
+    return _keep();
+  }
+
+  Future<void> _press(int moment) async {
+    final id = button(moment);
+    if (alexa && id.isNotEmpty) await Monkey.press('${_k['va']}', id);
+  }
+
+  /// The start's routine, and the end's some seconds after.
+  Future<void> tryAlexa() async {
+    await _press(0);
+    await Future<void>.delayed(const Duration(seconds: 7));
+    await _press(2);
+  }
+
+  Future<void> forgetAlexa() {
+    for (final k in ['va', 'va_all', ...moments]) {
       _k.remove(k);
     }
     return _keep();
@@ -356,6 +415,27 @@ class _LutronMake extends _Make {
     _tend?.cancel();
     _line?.close();
     _line = null;
+  }
+}
+
+/// Alexa's routines: no levels to read or set, only the button for each moment.
+class _AlexaMake extends _Make {
+  _AlexaMake(super.o);
+
+  @override
+  bool mine(Light l) => false;
+
+  @override
+  Future<Map<Light, int>> levels(List<Light> of) async => {};
+
+  @override
+  Future<void> set(Map<Light, int> to, Map<Light, int> was, int seconds) async {}
+
+  @override
+  Future<void> _apply(_State s) async {
+    if (s == at) return;
+    await o._press(s == _State.playing ? 0 : (s == _State.paused ? 1 : 2));
+    at = s;
   }
 }
 

@@ -3,7 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:vesper/core/lights/lights.dart';
+import 'package:vesper/core/lights/lights_monkey.dart';
 
 // The room's lights with a film (the owner, 2026-12-27), against two pretend Govee lights on this machine.
 
@@ -79,4 +82,43 @@ void main() {
     a.s.close();
     b.s.close();
   }, skip: Platform.isLinux ? false : 'needs more than one local address');
+
+  test('Alexa: the token tried, the buttons by their names, one pressed at each moment', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    FlutterSecureStorage.setMockInitialValues({});
+    final pressed = <String>[];
+    Monkey.client = MockClient((r) async {
+      expect(r.url.query, isEmpty, reason: 'no token in an address');
+      if (r.headers['Authorization'] != 'Bearer right') return http.Response('{"success":false,"error":"INVALID_TOKEN"}', 401);
+      if (r.url.path == '/trigger') {
+        pressed.add('${(jsonDecode(r.body) as Map)['device']}');
+        return http.Response('{"success":true,"data":"OK"}', 200);
+      }
+      return http.Response(jsonEncode({'success': true, 'data': [
+        {'id': 'echo', 'name': 'Kitchen end', 'capability': 'speakers'},
+        {'id': 'c', 'name': 'Movie ends', 'capability': 'routines'},
+        {'id': 'b', 'name': 'Pelicula en pausa', 'capability': 'routines'},
+        {'id': 'a', 'name': 'Movie starts', 'capability': 'routines'},
+      ]}), 200);
+    });
+    addTearDown(() => Monkey.client = null);
+    final l = Lights();
+    expect(await l.connectAlexa('wrong'), contains('did not take that token'));
+    expect(l.alexa, isFalse);
+    expect(await l.connectAlexa('right'), isNull);
+    expect([for (var k = 0; k < 3; k++) l.button(k)], ['a', 'b', 'c']);
+
+    Future<void> wait(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
+    final p = Object();
+    await l.playing(p, film: true);
+    await l.playing(p, film: true);
+    await wait(100);
+    l.paused(p);
+    await wait(100);
+    await l.playing(p, film: true);
+    await wait(100);
+    l.over(p);
+    await wait(1800);
+    expect(pressed, ['a', 'b', 'a', 'c']);
+  });
 }
