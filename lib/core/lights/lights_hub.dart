@@ -10,12 +10,14 @@ import 'package:cryptography/dart.dart' show DartSha256;
 // The makes of lights Lumen can reach on the home's own network, with no cloud. The same file on the phone (lumen-tv,
 // mobile/lib) and the PC (LumenWindows, lib/core/lights); the TV has them as Lutron.java and Govee.java.
 
-/// A light: its zone's number at the Lutron hub, or "g:" and a Govee's own id; whether it dims or only goes on and off.
+/// A light: its zone's number at the Lutron hub, or its make's letter and its own id; whether it dims or only goes on and off.
 class Light {
   const Light(this.id, this.name, this.dims);
   final String id, name;
   final bool dims;
-  bool get govee => id.startsWith('g:');
+
+  /// On the Wi-Fi by itself, with no hub.
+  bool get wifi => const ['g:', 'w:', 'l:'].any(id.startsWith);
 }
 
 /// What pairing with a hub gives: Lumen's key, its certificate from the hub, who signed the hub's, and the hub's own

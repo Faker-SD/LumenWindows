@@ -129,26 +129,21 @@ void main() {
     expect(find.textContaining('Still loading'), findsNothing);
   });
 
-  testWidgets('resting the pointer on Play asks for the streams, so the list is ready on click', (t) async {
+  testWidgets('a title\'s page asks for its streams as it opens, once, so the list is ready on click', (t) async {
     slow['s.example.test'] = const Duration(milliseconds: 1500);
     slow['q.example.test'] = const Duration(milliseconds: 1500);
     final router = await boot(t, at: '/watch/title/movie/tt9000001');
     expect(find.ancestor(of: find.text('Play'), matching: find.byType(StreamsAhead)), findsOneWidget);
-    expect(asked, isEmpty, reason: 'nothing asked just for opening the page');
+    // the owner, 2026-12-28: a bit quicker on Play; no pointer has to rest on it
+    await t.pump(streamsAheadDelay + const Duration(milliseconds: 20));
+    expect(asked.toSet(), {'s.example.test movie/tt9000001.json', 'q.example.test movie/tt9000001.json'});
 
     final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: Offset.zero);
-    // Passing over Play asks nothing.
-    await mouse.moveTo(t.getCenter(find.text('Play')));
-    await t.pump(streamsAheadDelay ~/ 2);
-    await mouse.moveTo(Offset.zero);
-    await t.pump(streamsAheadDelay);
-    expect(asked, isEmpty);
-
     await mouse.moveTo(t.getCenter(find.text('Play')));
     await t.pump(streamsAheadDelay + const Duration(milliseconds: 20));
-    expect(asked.toSet(), {'s.example.test movie/tt9000001.json', 'q.example.test movie/tt9000001.json'});
+    expect(asked, hasLength(2), reason: 'the pointer on it asks nothing again');
     await t.pump(const Duration(milliseconds: 1600));
 
     // This covers the streams page; watch_go_test covers Play going straight to a stream.

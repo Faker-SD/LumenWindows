@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2026-12-28: Hue, WiZ and LIFX; two Alexa routines are enough; streams asked ahead (4.05)
+
+Lights also finds a Philips Hue bridge and WiZ and LIFX lights (`lights_hue.dart`, `lights_wifi.dart`, the same files on the phone). None tried on a real one: he has none of them. With no "paused" button, a pause says nothing to Alexa. A title's page asks for its streams as it opens, not only when the pointer rests on Play.
+
 ## 2026-12-27: Lights, gone over (4.04)
 
 Only on the network it was set up on ("Only at home", on by default); the lights come back when Lumen closes over a film (`onWindowClose`); one unplugged Govee no longer slows the others.

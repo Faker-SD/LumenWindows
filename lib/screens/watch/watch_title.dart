@@ -337,6 +337,7 @@ class _WatchTitleState extends State<WatchTitle> {
                     child: SizedBox(
                       height: isTv ? 52 : 56,
                       child: StreamsAhead(
+                        atOnce: true,
                         type: m.type,
                         id: m.id,
                         videoId: next.videoId,

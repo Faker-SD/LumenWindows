@@ -4,7 +4,7 @@ Accepted, 2026-12-27, at the owner's request, after it worked on his TV: lights 
 
 ## Decision
 
-- Spoken to directly: only makes that answer on the home's own network, with no cloud and no account of theirs: a Lutron Smart Hub (its button pressed once) and Govee lights with LAN Control on. Anything that wants another company's password (newer Kasa, Tuya) is left out.
+- Spoken to directly: only makes that answer on the home's own network, with no cloud and no account of theirs: a Lutron Smart Hub (its button pressed once), a Philips Hue bridge (the same), and Govee lights with LAN Control on, WiZ and LIFX (nothing to press), the last three and Hue added 2026-12-28 at his request. Anything that wants another company's password (newer Kasa, Tuya) is left out.
 - `lib/core/lights/lights_hub.dart` speaks to them, `lights.dart` decides. Both are the same files as the phone's (`lumen-tv/mobile/lib`): change them together. The TV has the same in Java.
 - Everything is kept in the OS keystore, on this device only. No table, no schema change, never synced.
 - The hub's own certificate has no name to check, so the one it shows right after its button is pressed is kept, and only that one is spoken to afterwards.

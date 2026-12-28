@@ -62,8 +62,27 @@ class _LightsSectionState extends State<LightsSection> {
 
   Future<void> _use(Light x, bool on) async {
     await Lights.i.use(x, on);
-    if (on && x.govee) await Lights.i.tryIt(x);
+    if (on && x.wifi) await Lights.i.tryIt(x);
   }
+
+  /// A hub with a button, looked for and paired.
+  Widget _hub(String title, String note, String press, Future<String?> Function(void Function(void Function() stop) ready) pair) => SettingLine(
+    title,
+    note: note,
+    trailing: Action0(
+      'Find it',
+      onTap: () => _do('Looking for it…', () async {
+        final bad = await pair((s) {
+          if (!mounted) return s();
+          setState(() {
+            _stop = s;
+            _busy = press;
+          });
+        });
+        return bad ?? 'Connected. Pick your lights.';
+      }),
+    ),
+  );
 
   final _token = TextEditingController();
 
@@ -76,8 +95,8 @@ class _LightsSectionState extends State<LightsSection> {
             'Connect Alexa',
             note: 'For any light you have in Alexa, of any brand, through Voice Monkey, a free service that starts your Alexa routines.\n'
                 '1. Make a free account at voicemonkey.io/start, with the same Amazon account as your Alexa.\n'
-                '2. At app.voicemonkey.io/routines make three Routine Triggers: Movie starts, Movie paused and Movie ends.\n'
-                '3. In the Alexa app make a routine for each. When this happens: the device Alexa Voice Monkey v3, then the one with that name. Then choose your lights and what they do.\n'
+                '2. At app.voicemonkey.io/routines make two Routine Triggers: Movie starts and Movie ends. A third, Movie paused, only if you want some light in a pause.\n'
+                '3. In the Alexa app make a routine for each. When this happens: the device Alexa Voice Monkey v3, then the one with that name. Then your lights: off when it starts, on when it ends.\n'
                 '4. Make a token at app.voicemonkey.io/tokens and paste it here. It is like a password: do not share it.',
             below: Row(
               children: [
@@ -153,37 +172,21 @@ class _LightsSectionState extends State<LightsSection> {
             Group0(
               children: [
                 for (final x in all)
-                  SettingLine(x.name, note: x.govee ? 'Changes for a moment when you pick it, so you see which one it is.' : null, trailing: Switch(value: l.uses(x), onChanged: (v) => unawaited(_use(x, v)))),
+                  SettingLine(x.name, note: x.wifi ? 'Changes for a moment when you pick it, so you see which one it is.' : null, trailing: Switch(value: l.uses(x), onChanged: (v) => unawaited(_use(x, v)))),
               ],
             ),
           Group0(
             children: [
-              if (!l.paired)
-                SettingLine(
-                  'Find my Lutron box',
-                  note: 'For Lutron lights with their Smart Hub, the small white box joined to your router.',
-                  trailing: Action0(
-                    'Find it',
-                    onTap: () => _do('Looking for it…', () async {
-                      final bad = await l.pair((s) {
-                        if (!mounted) return s();
-                        setState(() {
-                          _stop = s;
-                          _busy = 'Found it. Press the small button on the back of the box, once.';
-                        });
-                      });
-                      return bad ?? 'Connected. Pick your lights.';
-                    }),
-                  ),
-                ),
+              if (!l.paired) _hub('Find my Lutron box', 'For Lutron lights with their Smart Hub, the small white box joined to your router.', 'Found it. Press the small button on the back of the box, once.', l.pair),
+              if (!l.hue) _hub('Find my Philips Hue bridge', 'For Hue lights with their bridge, the white box joined to your router.', 'Found it. Press the big round button on the bridge, once.', l.pairHue),
               SettingLine(
-                'Find my Govee lights',
-                note: 'First, in the Govee app, open each light\'s settings and switch on LAN Control. Not every Govee light has it.',
+                'Find my Wi-Fi lights',
+                note: 'Govee, WiZ and LIFX lights, with no box. For Govee, first switch on LAN Control in each light\'s settings in the Govee app.',
                 trailing: Action0(
                   'Find them',
                   onTap: () => _do('Looking for them…', () async {
-                    final n = await l.findGovee();
-                    return n == 0 ? 'No Govee light answered. Is LAN Control on in the Govee app? If Windows asked about its firewall, allow Lumen.' : 'Govee lights found: $n. Pick them.';
+                    final n = await l.findWifi();
+                    return n == 0 ? 'No light answered. For Govee, is LAN Control on in its app? If Windows asked about its firewall, allow Lumen.' : 'Lights found: $n. Pick them.';
                   }),
                 ),
               ),
@@ -225,14 +228,15 @@ class _LightsSectionState extends State<LightsSection> {
                 ),
               ],
             ),
-          if (l.paired)
+          if (l.paired || l.hue)
             Group0(
               children: [
                 SettingLine('Read the lights again', trailing: Action0('Read', onTap: () => _do('Reading…', () async {
                   await l.read();
                   return '';
                 }))),
-                SettingLine('Forget this box', note: 'Lumen will not touch its lights until you pair it again.', trailing: Action0('Forget', onTap: () => unawaited(l.forget()))),
+                if (l.hue) SettingLine('Forget the Hue bridge', note: 'Lumen will not touch its lights until you pair it again.', trailing: Action0('Forget', onTap: () => unawaited(l.forgetHue()))),
+                if (l.paired) SettingLine('Forget the Lutron box', note: 'Lumen will not touch its lights until you pair it again.', trailing: Action0('Forget', onTap: () => unawaited(l.forget()))),
               ],
             ),
         ],

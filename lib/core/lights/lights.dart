@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'lights_hub.dart';
+import 'lights_hue.dart';
 import 'lights_monkey.dart';
+import 'lights_wifi.dart';
 
 /// The room's lights go down when a film opens, up a little when it's paused, and back as they were when it's left (the
 /// owner, 2026-12-27: "it came out perfect" on the TV, then "put it on the phone and the PC"). Kept in this device's own
@@ -53,7 +55,7 @@ class Lights extends ChangeNotifier {
 
   bool get paired => _k['pass'] is Map;
   List<Light> get all => [
-    for (final k in const ['lights', 'govee'])
+    for (final k in const ['lights', 'hue_lights', 'govee'])
       for (final l in (_k[k] as List? ?? const []))
         if (l is List && l.length >= 3) Light('${l[0]}', '${l[1]}', l[2] == true),
   ];
@@ -67,7 +69,7 @@ class Lights extends ChangeNotifier {
   Object? _owner;
   _State _want = _State.idle;
   int _turn = 0;
-  late final _makes = <_Make>[_LutronMake(this), _GoveeMake(this), _AlexaMake(this)];
+  late final _makes = <_Make>[_LutronMake(this), _HueMake(this), for (final w in WifiLights.all) _WifiMake(this, w), _AlexaMake(this)];
 
   /// A film opening, or going on after a pause.
   Future<void> playing(Object player, {required bool film}) async {
@@ -197,8 +199,10 @@ class Lights extends ChangeNotifier {
     return end;
   }
 
-  /// The hub's lights read again.
+  /// The hubs' lights read again.
   Future<void> read() async {
+    if (hue) await _readHue();
+    if (!paired) return;
     final c = await _hub();
     try {
       _k['lights'] = [
@@ -268,6 +272,9 @@ class Lights extends ChangeNotifier {
     }
   }
 
+  /// What Lumen on the TV needs of it, sent there over the home's own network by the phone (tv_send.dart).
+  Map<String, String> get alexaForTv => {'token': '${_k['va'] ?? ''}', 'start': button(0), 'pause': button(1), 'end': button(2)};
+
   Future<void> readAlexa() async => _keepButtons(await Monkey.buttons('${_k['va']}'));
 
   Future<void> _keepButtons(List<(String, String)> b) {
@@ -301,30 +308,96 @@ class Lights extends ChangeNotifier {
 
   Map<String, String> get _at => {for (final e in (_k['govee_at'] as Map? ?? const {}).entries) '${e.key}': '${e.value}'};
 
-  /// The Govee lights looked for, kept beside those known: how many answered.
-  Future<int> findGovee() async {
+  /// Govee, WiZ and LIFX lights looked for, all at once, and kept beside those known: how many answered.
+  Future<int> findWifi() async {
     await load();
-    final got = await Govee.find(await neighbours());
+    final near = await neighbours();
+    final got = await Future.wait([for (final w in WifiLights.all) w.find(near).then((m) => m, onError: (_) => <String, (String, String)>{})]);
     final at = _at;
-    final known = [for (final l in all) if (l.govee) l];
-    for (final e in got.entries) {
-      final id = 'g:${e.key}';
-      at[id] = e.value.$2;
-      if (known.any((l) => l.id == id)) continue;
-      final base = 'Govee ${e.value.$1}';
-      var name = base;
-      for (var n = 2; known.any((l) => l.name == name); n++) {
-        name = '$base ($n)';
+    final known = [for (final l in all) if (l.wifi) l];
+    var n = 0;
+    for (var k = 0; k < got.length; k++) {
+      for (final e in got[k].entries) {
+        n++;
+        final id = '${WifiLights.all[k].letter}:${e.key}';
+        at[id] = e.value.$2;
+        if (known.any((l) => l.id == id)) continue;
+        var name = e.value.$1;
+        for (var i = 2; known.any((l) => l.name == name); i++) {
+          name = '${e.value.$1} ($i)';
+        }
+        known.add(Light(id, name, true));
       }
-      known.add(Light(id, name, true));
     }
+    // kept where the Govee ones were, the first of them
     _k['govee'] = [
       for (final l in known) [l.id, l.name, true],
     ];
     _k['govee_at'] = at;
-    if (got.isNotEmpty) await hereToo();
+    if (n > 0) await hereToo();
     await _keep();
-    return got.length;
+    return n;
+  }
+
+  /// One make's looked for again: true when one had moved.
+  Future<bool> _moved(WifiLights w) async {
+    final got = await w.find(await neighbours(), wait: const Duration(milliseconds: 1500)), at = _at;
+    var moved = false;
+    for (final e in got.entries) {
+      final id = '${w.letter}:${e.key}';
+      if (at[id] != e.value.$2) moved = true;
+      at[id] = e.value.$2;
+    }
+    if (moved) {
+      _k['govee_at'] = {..._at, for (final e in at.entries) if (e.key.startsWith('${w.letter}:')) e.key: e.value};
+      await _keep();
+    }
+    return moved;
+  }
+
+  // ---- Philips Hue ----
+
+  bool get hue => _k['hue'] is Map;
+
+  /// As [pair], with a Hue bridge.
+  Future<String?> pairHue(void Function(void Function() stop) ready) async {
+    await load();
+    final at = await Hue.find(await neighbours());
+    if (at.isEmpty) return 'No Hue bridge found. Check it has power and is on the same network as this device. If you were just asked about your local network, allow it and try again.';
+    var end = 'The bridge was found but would not connect. Unplug it a moment, plug it in and try again.';
+    for (final h in at) {
+      try {
+        final b = await Hue.pair(h, ready: ready);
+        _k['hue'] = {'at': b.at, 'user': b.user, 'pin': b.pin};
+        await _readHue();
+        await hereToo();
+        return null;
+      } on TimeoutException {
+        end = 'The button was not pressed in time. Try again.';
+      } on Object {
+        // the next one, if there is another
+      }
+    }
+    return end;
+  }
+
+  Hue get _bridge {
+    final m = _k['hue'];
+    return m is Map ? Hue('${m['at']}', '${m['user']}', '${m['pin']}') : throw StateError('not paired');
+  }
+
+  Future<void> _readHue() async {
+    _k['hue_lights'] = [
+      for (final l in await _bridge.lights()) [l.id, l.name, l.dims],
+    ];
+    await _keep();
+  }
+
+  Future<void> forgetHue() {
+    _k
+      ..remove('hue')
+      ..remove('hue_lights');
+    return _keep();
   }
 }
 
@@ -426,7 +499,7 @@ class _LutronMake extends _Make {
   Timer? _tend;
 
   @override
-  bool mine(Light l) => !l.govee;
+  bool mine(Light l) => !l.id.contains(':');
 
   @override
   Future<Map<Light, int>> levels(List<Light> of) => _on((h) => h.levels(of));
@@ -483,32 +556,68 @@ class _AlexaMake extends _Make {
   @override
   Future<void> _apply(_State s) async {
     if (s == at) return;
+    // no button for a pause (two are enough): nothing said then, nor again as it goes on
+    if (s == _State.paused && o.button(1).isEmpty) return;
     await o._press(s == _State.playing ? 0 : (s == _State.paused ? 1 : 2));
     at = s;
   }
 }
 
-class _GoveeMake extends _Make {
-  _GoveeMake(super.o);
+class _HueMake extends _Make {
+  _HueMake(super.o);
+
+  @override
+  bool mine(Light l) => l.id.startsWith('h:');
+
+  @override
+  Future<Map<Light, int>> levels(List<Light> of) async {
+    try {
+      return await o._bridge.levels(of);
+    } on Object {
+      // the router gave it another number: found again, and only the one paired with is spoken to
+      final b = o._bridge;
+      for (final h in await Hue.find(await neighbours())) {
+        if (h == b.at) continue;
+        try {
+          final now = await Hue(h, b.user, b.pin).levels(of);
+          await o.put('hue', {'at': h, 'user': b.user, 'pin': b.pin});
+          return now;
+        } on Object {
+          continue;
+        }
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> set(Map<Light, int> to, Map<Light, int> was, int seconds) => o._bridge.set(to, seconds);
+}
+
+/// A make with its lights on the Wi-Fi by themselves.
+class _WifiMake extends _Make {
+  _WifiMake(super.o, this.w);
+  final WifiLights w;
   DateTime _lookedAt = DateTime(0);
 
   @override
-  bool mine(Light l) => l.govee;
+  bool mine(Light l) => l.id.startsWith('${w.letter}:');
 
   @override
   Future<Map<Light, int>> levels(List<Light> of) async {
     var at = o._at;
     Iterable<String> hosts() => [for (final l in of) at[l.id]].whereType<String>();
-    var got = await Govee.levels(hosts());
+    var got = await w.levels(hosts());
     if (got.isEmpty) {
       // the router may have given them other numbers: looked for again
-      await o.findGovee();
-      at = o._at;
-      got = await Govee.levels(hosts());
+      if (await o._moved(w)) {
+        at = o._at;
+        got = await w.levels(hosts());
+      }
     } else if (got.length < of.length && DateTime.now().difference(_lookedAt).inMinutes >= 10) {
       // one didn't answer (unplugged, or given another number): looked for after, the others not held up by it
       _lookedAt = DateTime.now();
-      Timer(const Duration(seconds: 5), () => unawaited(_inTurn(() => o.findGovee().then((_) {}, onError: (_) {}))));
+      Timer(const Duration(seconds: 5), () => unawaited(_inTurn(() => o._moved(w).then((_) {}, onError: (_) {}))));
     }
     final now = <Light, int>{};
     for (final l in of) {
@@ -525,6 +634,6 @@ class _GoveeMake extends _Make {
       for (final e in m.entries)
         if (at.containsKey(e.key.id)) at[e.key.id]!: e.value,
     };
-    return Govee.set(by(to), by(was), seconds);
+    return w.set(by(to), by(was), seconds);
   }
 }
