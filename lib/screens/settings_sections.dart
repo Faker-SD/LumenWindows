@@ -14,6 +14,7 @@ import 'settings_looks.dart';
 import 'settings_playback.dart';
 import 'settings_watching.dart';
 import 'settings_iptv.dart';
+import 'settings_lights.dart';
 import 'source_sections.dart';
 import 'titles.dart' show MovieDetailsSection;
 import 'watch/watch_account.dart' show WatchAccount;
@@ -39,6 +40,7 @@ const settingsSections = <(String, IconData)>[
   ('Profiles', Icons.people_rounded),
   ('Appearance', Icons.palette_rounded),
   ('Interface', Icons.dashboard_customize_rounded),
+  ('Lights', Icons.lightbulb_rounded),
   ('Keyboard and input', Icons.keyboard_rounded),
   ('Startup and updates', Icons.restart_alt_rounded),
   ('Watch history', Icons.history_rounded),
@@ -60,7 +62,7 @@ const settingsGroups = <(String?, List<String>)>[
   ('Sports', ['Sports look', 'Sports']),
   ('Movies', ['Your IPTV', 'Movies look', 'Addons', 'Movies playback', 'Services', 'Downloads', 'Movie details']),
   ('Live TV', ['Live TV look', 'Sources', 'Channels', 'Guide', 'Playback', 'Recording']),
-  ('App', ['Profiles', 'Appearance', 'Interface', 'Keyboard and input', 'Startup and updates', 'Watch history', 'Privacy', 'Storage', 'Advanced', 'Support', 'About']),
+  ('App', ['Profiles', 'Appearance', 'Interface', 'Lights', 'Keyboard and input', 'Startup and updates', 'Watch history', 'Privacy', 'Storage', 'Advanced', 'Support', 'About']),
 ];
 
 /// Movies' own settings pages, shown as they are (each scrolls by itself). A TV keeps them in Movies.
@@ -90,6 +92,7 @@ const settingsBlurbs = {
   'Appearance': 'Theme, accent color and the side menu.',
   'Interface': 'How big things are, where Lumen opens and how times read.',
   'Keyboard and input': 'Shortcuts, and changing any key.',
+  'Lights': 'Your lights go down when a film or an episode starts here, and come back at the end.',
   'Playback': 'The Live TV player: buffering, picture, sound and subtitles.',
   'Addons': 'Where Movies finds films, series and their streams.',
   'Movies playback': 'Starting, picking a stream, skipping intros and subtitles in Movies.',
@@ -123,6 +126,7 @@ const _searchable = <String, Map<String, String>>{
   'Channels': {'Hidden channels': 'restore review show', 'Clean up channels': 'hide country language kind show everything again', 'Group order': 'sort arrange move'},
   'Appearance': {'Theme': 'dark black oled look nightfall harbor moss hearth plum', 'Accent color': 'theme colour look', 'Menu labels': 'sidebar side menu collapse icons only narrow', 'Side menu': 'menu items hide reorder order move reset', 'Movies and Series': 'movies series vod films shows library provider source menu home'},
   'Interface': {'Interface size': 'zoom scale bigger smaller larger ctrl wheel percent', 'Density': 'compact comfortable large rows spacing room', 'Open Lumen on': 'start launch startup first screen last', 'Clock': '12 24 hour time am pm format', 'Movies sort order': 'recently added title year rating', 'Series sort order': 'recently added title year rating', 'Home sections': 'customize reset rows layout', 'Start Lumen with the TV': 'tv box boot power on wake startup launch automatically', 'Use Lumen as the home screen': 'home button launcher default apps tv box'},
+  'Lights': {'Find my Lutron box': 'lights luces lamp smart home dim caseta hub apagar', 'Find my Govee lights': 'lights luces led strip lan control'},
   'Keyboard and input': {'Shortcuts': 'keys hotkeys f1 help list', 'Change a key': 'remap rebind assign custom', 'Reset all keys': 'default restore'},
   'Playback': {'Auto-play next episode': 'autoplay series binge', 'Are you still watching?': 'asleep sleep stop ask episodes in a row', 'Next episode button': 'skip credits card', 'Open to last channel': 'instant start launch startup', 'Keep playing when I leave the player': 'pop out mini player picture in picture floating window', 'Buffer': 'cache seconds delay behind live interruptions', 'Live rewind buffer': 'memory timeshift rewind', 'Channel switching delay': 'zap zapping pause ms', 'Offer to switch freezing streams': 'stall buffering feed fallback', 'Check feeds before offering': 'spare stream background', 'Lower quality to stop buffering': 'resolution adaptive', 'Hide the controls after': 'timeout overlay never seconds', 'Show stream details': 'codec bitrate readout info', 'Resume': 'continue position', 'Smooth motion': 'judder 60 hz frames', 'Keep the last few minutes for clips': 'clip buffer disk', 'Deinterlace': 'combing interlaced picture', 'Picture shape': 'aspect ratio fit fill stretch 16:9 4:3', 'Zoom': 'crop picture', 'Preferred audio language': 'track sound dub', 'Previews start with sound': 'mute muted', 'Remember volume': 'level sound', 'Audio delay': 'sync lips lag', 'Volume boost': 'louder gain quiet', 'Dolby and DTS passthrough': 'surround receiver soundbar hdmi spdif optical', 'Preferred subtitle language': 'captions cc', 'Turn subtitles on automatically': 'captions cc', 'Subtitle font': 'captions letters typeface', 'Anime uses its own font': 'subtitle captions', 'Subtitle size': 'captions text font', 'Subtitle color': 'captions text white yellow green cyan pink orange', 'Subtitle outline color': 'captions edge border black navy', 'Subtitle outline thickness': 'captions edge border stroke', 'Subtitle background box': 'captions shade opacity dark', 'Subtitle position': 'captions height', 'Video decoding': 'hardware software safe mode gpu green black broken', 'Simple rendering': 'flicker glitches graphics', 'Decoding threads': 'software cpu', 'Reset playback settings': 'default restore'},
   'Recording': {'Recordings folder': 'clips capture save choose open location', 'Start early': 'padding before', 'End late': 'padding after extra time'},
@@ -187,6 +191,7 @@ class SettingsSection extends StatelessWidget {
     'Channels' => const ChannelsSection(),
     'Appearance' => const AppearanceSection(),
     'Interface' => const InterfaceSection(),
+    'Lights' => const LightsSection(),
     'Keyboard and input' => const KeyboardSection(),
     'Playback' => const PlaybackSection(),
     'Recording' => const RecordingSection(),

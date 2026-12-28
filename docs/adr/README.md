@@ -23,3 +23,4 @@ Every locked architectural decision, one file each. A new decision takes the nex
 | [0017](0017-popout-window.md) | The Movies & Shows pop-out is its own window, a second Vesper |
 | [0018](0018-team-colors.md) | Team colours on game cards, and schema version 12 |
 | [0019](0019-downloads.md) | Downloads of movies and episodes, kept per profile |
+| [0021](0021-lights.md) | The room's lights, on the home's own network |

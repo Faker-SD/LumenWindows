@@ -9,7 +9,7 @@ import '../core/addons/stream_headers.dart' show playAddon; import '../core/data
 import '../core/data/player_prefs.dart';
 import '../core/device.dart' show hasWindow, isTv;
 import '../core/engine.dart';
-import '../core/knobs.dart' show playerOnTop;
+import '../core/knobs.dart' show playerOnTop; import '../core/lights/lights_watch.dart';
 import '../core/sources/skip_segments.dart' show SkipPart;
 import '../core/sources/stremio.dart';
 import '../core/sources/tmdb_more.dart';
@@ -92,7 +92,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
   // mpv is told to play as the stream opens, before media_kit hears of it,
   // so its playing flag can stay false: mpv's own pause is asked instead.
   bool _playing = true;
-  Timer? _ask;
+  Timer? _ask; LightsWatch? _lights;
 
   // Until the first picture, the title's backdrop shows, as in Nuvio.
   late bool _begun = _e.player.state.position > Duration.zero;
@@ -113,6 +113,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
       if (p > Duration.zero && !_begun && mounted) setState(() => _begun = true);
     }));
     _ask = Timer.periodic(const Duration(seconds: 1), (_) => _readPause());
+    _lights = LightsWatch(film: !liveKind(_kind), playing: () => _playing);
     _panel.addListener(_redraw);
     // The position redraws only the foot (see build), not the picture and all over it.
     for (final st in [_e.player.stream.duration, _e.player.stream.buffering, _e.player.stream.volume]) {
@@ -180,6 +181,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     }
   }
 
+  static void _end(StreamSubscription<Object?> s) => unawaited(s.cancel());
   Future<void> _readPause() async {
     final n = _e.player.mpv;
     if (n == null) return;
@@ -347,10 +349,8 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
     playerOnTop = false;
     Future.microtask(widget.store.caughtUp);
     _hide?.cancel();
-    _ask?.cancel();
-    for (final s in _subs) {
-      unawaited(s.cancel());
-    }
+    _ask?.cancel(); _lights?.stop();
+    _subs.forEach(_end);
     _e.failed.removeListener(_redraw);
     _e.status.removeListener(_redraw);
     _panel.removeListener(_redraw);
