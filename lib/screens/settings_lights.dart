@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/lights/lights.dart';
 import '../core/lights/lights_hub.dart' show Light;
+import '../core/sync/lumen_sync.dart' show LumenSync, LumenAlexa;
+import '../core/sync/vesper_account.dart';
 import '../ui/controls.dart';
 import '../ui/look.dart';
 import '../ui/tv.dart' show TvField;
@@ -88,9 +90,16 @@ class _LightsSectionState extends State<LightsSection> {
 
   /// The rest of the house, through the person's own Alexa routines (Voice Monkey).
   Widget _alexa(Lights l) {
+    final account = LumenSync.running;
     if (!l.alexa) {
       return Group0(
         children: [
+          if (account != null && account.s.accountNow != null)
+            SettingLine(
+              'Use the Alexa from my account',
+              note: 'Already connected on another device with this Lumen account? It comes here with its buttons, nothing to paste.',
+              trailing: Action0('Use it', onTap: () => _do('Asking your account…', () async => await account.alexaTake() ?? 'Alexa connected.')),
+            ),
           SettingLine(
             'Connect Alexa',
             note: 'For any light you have in Alexa, of any brand, through Voice Monkey, a free service that starts your Alexa routines.\n'
@@ -109,7 +118,10 @@ class _LightsSectionState extends State<LightsSection> {
                     if (t.isEmpty) return;
                     unawaited(_do('Asking Voice Monkey…', () async {
                       final bad = await l.connectAlexa(t);
-                      if (bad == null) _token.clear();
+                      if (bad == null) {
+                        _token.clear();
+                        await account?.alexaKeep();
+                      }
                       return bad ?? 'Alexa connected.';
                     }));
                   },
@@ -128,7 +140,7 @@ class _LightsSectionState extends State<LightsSection> {
           SettingLine(
             says[k],
             note: l.buttons.isEmpty ? 'Voice Monkey has no buttons yet: make them there, then read them again.' : null,
-            trailing: Choose0<String>(items: names, value: names.containsKey(l.button(k)) ? l.button(k) : '', onPick: (v) => unawaited(l.put(Lights.moments[k], v))),
+            trailing: Choose0<String>(items: names, value: names.containsKey(l.button(k)) ? l.button(k) : '', onPick: (v) => unawaited(l.put(Lights.moments[k], v).then((_) => account?.alexaKeep()))),
           ),
         SettingLine(
           'Try Alexa',
@@ -140,6 +152,7 @@ class _LightsSectionState extends State<LightsSection> {
         ),
         SettingLine('Read the buttons again', trailing: Action0('Read', onTap: () => _do('Reading…', () async {
           await l.readAlexa();
+          await account?.alexaKeep();
           return '';
         }))),
         SettingLine('Disconnect Alexa', trailing: Action0('Disconnect', onTap: () => unawaited(l.forgetAlexa()))),

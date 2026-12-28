@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2026-12-28: Alexa from the account (4.06)
+
+His Alexa token is on the TV and he wants it on the PC without looking for it: Settings, Lights, "Use the Alexa from my account". It travels locked with the lists' key (SECURITY.md, ADR 0021). Tried with a pretend account (`lumen_alexa_test.dart`), not on his PC.
+
 ## 2026-12-28: Hue, WiZ and LIFX; two Alexa routines are enough; streams asked ahead (4.05)
 
 Lights also finds a Philips Hue bridge and WiZ and LIFX lights (`lights_hue.dart`, `lights_wifi.dart`, the same files on the phone). None tried on a real one: he has none of them. With no "paused" button, a pause says nothing to Alexa. A title's page asks for its streams as it opens, not only when the pointer rests on Play.

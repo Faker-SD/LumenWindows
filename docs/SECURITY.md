@@ -50,7 +50,7 @@ Beyond the user's own provider, this is the complete list. Adding to it is a Tie
 | The same, from the player's Didn't work key | The same report, with what the player was doing just then: the addon's name, how long it took to open, its stops, the kind of picture and sound. Never the title, the channel or an address. How things played over two weeks goes in every report as sums and addons' names; a server is kept on this PC as a number only | Only when a signed-in person presses Send report in the question it asks. Added 2026-12-25 at the owner's request |
 | Check Lumen: github.com, the Lumen account's server, each TV source's own server and each addon's | One plain request each, the same Lumen already makes of them: is it there. A source is asked with its own sign-in, only of its own server. Nothing is kept or sent on | Only when a person presses Check. Added 2026-12-25 at the owner's request |
 | The person's own lights, on their own network and nowhere else: a Lutron Smart Hub, a Philips Hue bridge, and Govee (with LAN Control on), WiZ and LIFX lights (ADR 0021) | How bright to be, and how bright they are. To find them, each address of this PC's own home network is asked once: a connection to a hub's own ports, or a make's own "who is there" message. Never what plays. Lumen's key for the hub is made here and kept, with the whole of Lights' settings, only in the OS keystore | Finding: only when a person presses Find in Settings, Lights, or when a light set up there has moved. The rest: when a film starts, is paused or ends here, with a light picked. Added 2026-12-27 at the owner's request |
-| Voice Monkey (api-v3.voicemonkey.io), a service the person signs up for themselves, which starts their own Alexa routines (ADR 0021) | The person's own token, in the header, and the id of the button they picked for that moment; to list the buttons, the token alone. Never what plays. The token is kept only in the OS keystore, never logged or shown | Only with a token pasted in Settings, Lights: when it is connected, read again or tried, and when a film starts, is paused or ends here. Added 2026-12-27 at the owner's request |
+| Voice Monkey (api-v3.voicemonkey.io), a service the person signs up for themselves, which starts their own Alexa routines (ADR 0021) | The person's own token, in the header, and the id of the button they picked for that moment; to list the buttons, the token alone. Never what plays. The token is kept in the OS keystore, never logged or shown, and since 2026-12-28 on the person's Lumen account, locked (below) | Only with a token pasted in Settings, Lights: when it is connected, read again or tried, and when a film starts, is paused or ends here. Added 2026-12-27 at the owner's request |
 | github.com, `Faker-SD/lumen-tv` | A plain request for `lumen-windows-test.json`, beside the usual one, carrying no user data | Only where New versions first is on, with the usual update check. Added 2026-12-25 at the owner's request |
 | github.com, `Anarr9/vesper-releases` | A plain request for `latest.json`, carrying no user data. The installer or APK is downloaded only when the person presses Update, and its SHA-256 is checked before it runs | When Vesper opens and every hour while open, unless turned off under About. Added 2026-11-02 at the owner's request, for friends' updates |
 
@@ -115,6 +115,11 @@ MDBList and YouTube go to the owner's Lumen account when the account has none,
 as the phone already keeps them there, so they come back after signing out
 and reach the phone and the TV. They are the person's own keys to public
 film, ratings and video data; never provider logins.
+
+Alexa (2026-12-28, the owner's ask): Voice Monkey's token and the ids of the
+buttons go to the Lumen account locked as the Live TV lists are (AES-GCM, the
+key from the account's password), so the server cannot read them. Another
+device takes them only when the person presses "Use the Alexa from my account".
 
 Continue watching's source (2026-12-24, at the owner's OK): each place in
 Continue watching carries the source it played from by name only (the addon's

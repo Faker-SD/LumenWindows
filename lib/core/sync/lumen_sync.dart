@@ -25,11 +25,14 @@ import '../data/title_data.dart' show tmdbKeyName;
 import '../data/tracking_data.dart' show mdbListKeyName;
 import '../data/watch_look_data.dart';
 import '../db.dart' show activeProfile; import '../log.dart';
+import '../lights/lights.dart';
+import '../lights/lights_monkey.dart';
 import '../store.dart';
 import 'vesper_account.dart';
 import 'vesper_sync.dart' show SyncState, syncState;
 import 'film_hold.dart';
 
+part 'lumen_alexa.dart';
 part 'lumen_home_parts.dart';
 part 'lumen_lists.dart';
 part 'lumen_movies.dart';
@@ -148,6 +151,7 @@ class LumenSync {
           await _part('progress', remote, base, newBase, up, _progressHere, (x) => '${_obj(x)['meta']}', _putProgress, strings: true, newer: _newer); _seen(remote, up);
         }
         said = await _lists(remote, up);
+        await _alexaUp(remote, up);
         await _keys(remote['prefs']);
         if (_pinsUp(remote['sports']) case final sports?) {
           up.add({'key': 'sports', 'value': sports});

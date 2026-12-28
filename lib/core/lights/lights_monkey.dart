@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'lights.dart';
+
 /// Alexa, by way of Voice Monkey (voicemonkey.io): a button of the person's own there starts the Alexa routine they tied to
 /// it (the owner, 2026-12-27: everything at home is in Alexa). Only the button's id goes, with the person's own token: never
 /// what plays. Amazon lets no app speak to Alexa by itself. The same file on the phone and the PC; Monkey.java on the TV.
@@ -56,4 +58,18 @@ class Monkey {
 /// The token isn't taken: mistyped, or taken back on their site.
 class MonkeyRefused implements Exception {
   const MonkeyRefused();
+}
+
+/// The Alexa of another device, from the account ({token, start, pause, end}): its token and its buttons as they are there.
+extension TakeAlexa on Lights {
+  /// Null when it went well, else what went wrong, in plain words.
+  Future<String?> takeAlexa(Map of) async {
+    final bad = await connectAlexa('${of['token'] ?? ''}');
+    if (bad != null) return bad.contains('take that token') ? 'The token on your account no longer works. Connect Alexa with a new one.' : bad;
+    // an empty one is "nothing at that moment", not one to be guessed
+    for (final (k, name) in const [(0, 'start'), (1, 'pause'), (2, 'end')]) {
+      await put(Lights.moments[k], '${of[name] ?? ''}');
+    }
+    return null;
+  }
 }
