@@ -169,6 +169,16 @@ class _LightsSectionState extends State<LightsSection> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (all.isNotEmpty || l.alexa)
+            Group0(
+              children: [
+                SettingLine(
+                  'Lights with films',
+                  note: 'Off, Lumen leaves your lights alone. Everything below stays as you set it up.',
+                  trailing: Switch(value: l.on, onChanged: (v) => unawaited(l.put('on', v))),
+                ),
+              ],
+            ),
           if (_busy.isNotEmpty || _said.isNotEmpty)
             Group0(children: [SettingLine(_busy.isNotEmpty ? _busy : _said, trailing: _stop == null ? null : Action0('Stop', onTap: () => _stop?.call()))]),
           if (_away && (all.isNotEmpty || l.alexa))

@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2026-12-28: a switch for Lights (4.08)
+
+At the top of Settings, Lights: "Lights with films", on. Off, a film leaves the lights alone and everything set up stays (his ask; TV and phone too).
+
 ## 2026-12-28: Alexa from the account (4.06)
 
 His Alexa token is on the TV and he wants it on the PC without looking for it: Settings, Lights, "Use the Alexa from my account". It travels locked with the lists' key (SECURITY.md, ADR 0021). Tried with a pretend account (`lumen_alexa_test.dart`), not on his PC.

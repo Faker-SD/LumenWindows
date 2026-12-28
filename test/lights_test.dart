@@ -80,6 +80,21 @@ void main() {
     l.over(next);
     await wait(3600);
     expect((a.now, b.now), (80, 0), reason: 'as they were');
+
+    // the switch at the top: nothing moves, and nothing is forgotten
+    await l.put('on', false);
+    final off = Object();
+    await l.playing(off, film: true);
+    await wait(1500);
+    expect(a.now, 80, reason: 'switched off');
+    expect(l.all.where(l.uses).length, 2);
+    await l.put('on', true);
+    await l.playing(off, film: true);
+    await wait(3000);
+    expect(a.now, 0);
+    l.over(off);
+    await wait(3600);
+    expect(a.now, 80);
     a.s.close();
     b.s.close();
   }, skip: Platform.isLinux ? false : 'needs more than one local address');

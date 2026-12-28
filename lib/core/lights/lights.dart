@@ -43,6 +43,7 @@ class Lights extends ChangeNotifier {
   int get start => _k['start'] as int? ?? 0;
   int get pause => _k['pause'] as int? ?? 20;
   bool get back => _k['back'] as bool? ?? true;
+  bool get on => _k['on'] as bool? ?? true;
   bool get games => _k['games'] as bool? ?? false;
   int get from => _k['from'] as int? ?? -1;
   int get until => _k['until'] as int? ?? 6;
@@ -65,7 +66,6 @@ class Lights extends ChangeNotifier {
   List<Light> get _chosen => all.where(uses).toList();
 
   // ---- the film ----
-
   Object? _owner;
   _State _want = _State.idle;
   int _turn = 0;
@@ -74,7 +74,7 @@ class Lights extends ChangeNotifier {
   /// A film opening, or going on after a pause.
   Future<void> playing(Object player, {required bool film}) async {
     await load();
-    if (_chosen.isEmpty && !alexa || !film && !games) return;
+    if (!on || _chosen.isEmpty && !alexa || !film && !games) return;
     if (!await atHome()) return;
     // it closed while this was looked up
     if (_gone[player] == true) return;
