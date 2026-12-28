@@ -20,11 +20,13 @@ import 'watch/watch_go.dart' show watchGoPath;
 /// This game in the addons' live events (a "Live Sports" addon), under the channels: each plays at once,
 /// where its links are (the owner, 2026-12-04). Nothing shows when no addon lists it.
 class GameAddonEvents extends StatefulWidget {
-  const GameAddonEvents(this.g, {super.key, required this.onOpen, this.lead = false});
+  const GameAddonEvents(this.g, {super.key, required this.onOpen, this.lead = false, this.visit});
   final Row0 g;
 
-  /// With the lists off: in the channels' place, saying so while it looks, and the first in the person's
-  /// order opened at once when Settings → Sports says so (the owner, 2026-12-21).
+  /// The page itself: its first addon opens by itself once for each time a game is pressed, not on coming back.
+  final Object? visit;
+
+  /// With the lists off: in the channels' place, saying so while it looks (the owner, 2026-12-21).
   final bool lead;
 
   /// Told first, so the preview lets go of its stream.
@@ -70,12 +72,9 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
     }
     final s = context.storeOnce;
     final found = _once(_found);
-    // once they have all answered, so the first is the first of the person's list
-    if (_all && widget.lead && s.gameAddonAuto && _auto != id) {
-      _auto = id;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _tap(found.first, id);
-      });
+    if (s.gameAddonAuto && g['state'] == 'in' && _went[widget.visit ?? this] != id && (_all || found.first.addonId == firstLiveAddon(s))) {
+      _went[widget.visit ?? this] = id;
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_openFirst(found, id)));
     }
     return ValueListenableBuilder(
       valueListenable: addonPreviews,
@@ -108,7 +107,27 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
     );
   }
 
-  String _auto = '';
+  static final _went = Expando<String>('first addon opened');
+  final _since = Stopwatch()..start();
+
+  /// Pressing a game goes straight into it when Settings → Sports says so (the owner, 2026-12-27): the first of the
+  /// person's addons that has something to play, full screen. Nothing when he has gone on to something else meanwhile.
+  Future<void> _openFirst(List<AddonEvent> found, String id) async {
+    bool still() => mounted && _for == id && (ModalRoute.of(context)?.isCurrent ?? true) && _since.elapsed < const Duration(seconds: 15);
+    if (!still() || _starting != null) return;
+    if (addonPreviews.value.containsKey(id) && addonPreviewFull(id)) return;
+    final s = context.storeOnce;
+    for (final e in found) {
+      for (final x in _same(e)) {
+        setState(() => _starting = _path(e));
+        final l = await addonEventLinks(s, x);
+        if (!still() || _starting != _path(e)) return;
+        if (l.isNotEmpty) return _open(x, id);
+      }
+    }
+    setState(() => _starting = null);
+  }
+
   bool _all = false;
 
   bool get _over => widget.g['state'] == 'post';

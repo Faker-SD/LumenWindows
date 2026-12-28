@@ -122,6 +122,9 @@ Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required
   return sorted();
 }
 
+/// The first addon, in the person's order, that lists live events; null when none does.
+int? firstLiveAddon(Store s) => s.watchAddons(enabledOnly: true).where((a) => a.manifest.catalogs.any((c) => liveCatalogType(c.type) && !c.needsExtra)).firstOrNull?.id;
+
 DateTime? _warmedAt;
 
 /// Every addon's live events read ahead, names and all, when Sports opens, so a game's page finds them kept

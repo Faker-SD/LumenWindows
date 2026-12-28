@@ -11,6 +11,7 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:vesper/core/addons/watch_streams.dart';
 import 'package:vesper/core/data/addon_data.dart';
+import 'package:vesper/core/data/sports_data.dart' show gameAddonAutoPref;
 import 'package:vesper/screens/game_addon_events.dart';
 import 'package:vesper/screens/game_addon_preview.dart';
 import 'package:vesper/screens/watch/watch_go.dart' show watchGoPath;
@@ -139,5 +140,56 @@ void main() {
     expect(addonPreviews.value['NBA:1']?.url, 'https://cdn.example.test/one1-b');
     addonPlaysFull('else', 'https://cdn.example.test/x');
     expect(addonPreviews.value['NBA:1']?.url, 'https://cdn.example.test/one1-b');
+  });
+
+  testWidgets('with the setting on, pressing a game opens the first addon full screen, once', (t) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final dir = Directory.systemTemp.createTempSync('vgaf');
+    final s = (await t.runAsync(() async {
+      final s = quietStore(p.join(dir.path, 'v.db'), dir.path);
+      await s.addAddon('https://one.example.test/k/manifest.json');
+      await s.addAddon('https://two.example.test/k/manifest.json');
+      s.setPref(gameAddonAutoPref, '1');
+      return s;
+    }))!;
+    final state = ValueNotifier('pre');
+    final visit = Object();
+    final went = <String>[];
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => Scaffold(body: ValueListenableBuilder(valueListenable: state, builder: (_, st, _) => GameAddonEvents({'id': 'NBA:1', 'home': 'Boston Celtics', 'away': 'Los Angeles Lakers', 'state': st}, visit: visit, onOpen: () {})))),
+        GoRoute(path: '/watch/go/:type/:id', builder: (_, st) {
+          went.add(st.pathParameters['id']!);
+          return const Text('Full screen');
+        }),
+      ],
+    );
+    addTearDown(() async {
+      router.dispose();
+      await t.pumpWidget(const SizedBox());
+      await t.runAsync(() async => s.dispose());
+      dir.deleteSync(recursive: true);
+    });
+    Future<void> settle() async {
+      for (var i = 0; i < 6; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await t.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await t.pumpWidget(StoreScope(store: s, child: MaterialApp.router(theme: buildTheme(Color(accents[defaultAccent]!)), routerConfig: router)));
+    await settle();
+    expect(went, isEmpty, reason: 'the first of the list has not answered, and the game is not on');
+    slow.complete();
+    await settle();
+    expect(went, isEmpty, reason: 'not on yet: its page');
+
+    state.value = 'in';
+    await settle();
+    expect(went.toSet(), {'one1'}, reason: 'the first of the list, not the first to answer');
+    router.pop();
+    await settle();
+    expect(find.byType(AddonEventRow), findsNWidgets(2));
+    expect(went.length, 1, reason: 'back on the page, it stays there');
   });
 }

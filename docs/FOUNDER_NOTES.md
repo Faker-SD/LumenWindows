@@ -263,3 +263,9 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Then (3.99; 3.98 was built, not put in the update feed):** an addon's preview starts silent, with the volume key channels' previews have, and full screen always starts with sound: his kept volume, or 100 when that is 0. Tests: the 69 files on games, previews and the player, not the whole suite, which passed just before on 3.98.
 
 **Seen (3.99, his PC, his OK):** Hornets v Heat on Sports Streams: the preview silent with its volume key; full screen within a second, with sound, the same stream (one opening in the log); 50 s on with no cut; Esc back to the preview, still playing, silent and green; one row per addon.
+
+## 2026-12-27: pressing a game opens its first addon
+
+**Did (4.00, his ask, all three apps):** Settings → Sports → "Open a game's addon at once" worked only with the lists off. Now, on, pressing a game being played opens full screen the first of the person's addons that has something to play, once a visit; Back shows the game's page with it in the preview. A game not on yet, or finished, opens its page. Given up after 15 s, or when something else was opened meanwhile (`_openFirst`). Off by default. Versions go on as 4.00, 4.01: two digits, since the phone's build number is the version without its dot.
+
+**Tests:** `game_addon_events_test.dart`; the files on games, previews, sports and settings (988 tests), not the whole suite. **Not checked:** on his PC.
