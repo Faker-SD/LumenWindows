@@ -261,3 +261,5 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Tests:** the whole suite. The hand-over itself needs a real player: to be seen on his PC.
 
 **Then (3.99; 3.98 was built, not put in the update feed):** an addon's preview starts silent, with the volume key channels' previews have, and full screen always starts with sound: his kept volume, or 100 when that is 0. Tests: the 69 files on games, previews and the player, not the whole suite, which passed just before on 3.98.
+
+**Seen (3.99, his PC, his OK):** Hornets v Heat on Sports Streams: the preview silent with its volume key; full screen within a second, with sound, the same stream (one opening in the log); 50 s on with no cut; Esc back to the preview, still playing, silent and green; one row per addon.
