@@ -259,3 +259,5 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Did (3.98, his ask):** the addon preview plays on an `Engine` now, not a `PreviewDeck`, and hands it to the full player (`WatchPlayArgs.warm`) from the row, the picture or the full screen key; closing hands it back (`giveBackAddon`). No second opening either way, and no second connection. Full quality in the preview too, so nothing changes on the way. A preview whose source shows nothing for 14 s takes the next. `engine.dart` not touched.
 
 **Tests:** the whole suite. The hand-over itself needs a real player: to be seen on his PC.
+
+**Then (3.99; 3.98 was built, not put in the update feed):** an addon's preview starts silent, with the volume key channels' previews have, and full screen always starts with sound: his kept volume, or 100 when that is 0. Tests: the 69 files on games, previews and the player, not the whole suite, which passed just before on 3.98.

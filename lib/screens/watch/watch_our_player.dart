@@ -126,7 +126,13 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
       _seed(all);
       _subs0.streams = all;
     }));
-    if (_s.keepVolume) unawaited(_e.player.setVolume(double.tryParse(_s.pref(volumePref) ?? '') ?? 100));
+    // a game always starts with its sound, as its preview is silent (the owner, 2026-12-27)
+    final kept = _s.keepVolume ? double.tryParse(_s.pref(volumePref) ?? '') ?? 100 : null;
+    if (_now.live) {
+      unawaited(_e.player.setVolume(kept == null || kept <= 0 ? 100 : kept));
+    } else if (kept != null) {
+      unawaited(_e.player.setVolume(kept));
+    }
     // a game has no place to go back to: opened at one, it showed nothing
     if (warm == null) unawaited(playAddon(_e, _now, from: _now.live ? null : widget.args.from ?? _s.addonResumeAt(_item0.id, _video0?.id)));
     _s.followAddonPlay(_e, _now, _item0, _item0.type, _video0);

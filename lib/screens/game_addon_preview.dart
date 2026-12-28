@@ -17,6 +17,7 @@ import '../core/store.dart';
 import '../ui/look.dart';
 import 'game_feeds.dart' show PlayingBars;
 import 'guide_preview.dart' show previewsOff;
+import 'popout.dart' show PreviewVolume, setPreviewVolume;
 import 'watch/watch_play_args.dart';
 
 // An addon's event played full screen from a game's page goes on in that page's preview when the player closes
@@ -119,7 +120,7 @@ bool giveBackAddon(String event, Engine e) {
   return true;
 }
 
-/// An addon's stream in a game page's preview, with sound. The same stream goes to the full player and comes back
+/// An addon's stream in a game page's preview, silent until its key says so. The same stream goes to the full player and comes back
 /// (the owner, 2026-12-27: it was already loaded, and full screen loaded it again), so neither way waits. Never
 /// two at once: under another page it stops, and starts again on return.
 class AddonGamePreview extends StatefulWidget {
@@ -182,7 +183,6 @@ class _AddonGamePreviewState extends State<AddonGamePreview> {
     final e = Engine()
       ..prefs = s.playerPrefs.noClips
       ..setBuffer(BufferSize.named(s.pref('player.buffer')));
-    if (s.keepVolume) unawaited(e.player.setVolume(double.tryParse(s.pref(volumePref) ?? '') ?? 100));
     _take(e);
     unawaited(playAddon(e, Playable(widget.on.url, true, widget.on.meta?.name ?? widget.on.name)));
     _wait = Timer(_slow, () => _on ? null : _next());
@@ -190,6 +190,8 @@ class _AddonGamePreviewState extends State<AddonGamePreview> {
 
   void _take(Engine e) {
     _e = e;
+    // silent here, with sound full screen (the owner, 2026-12-27: it was the other way round); its key turns it up
+    setPreviewVolume(e, 0);
     _on = e.player.state.position > Duration.zero;
     _pos = e.player.stream.position.listen((p) {
       if (!_on && p > Duration.zero && mounted) setState(() => _on = true);
@@ -254,7 +256,7 @@ class _AddonGamePreviewState extends State<AddonGamePreview> {
           Positioned(
             left: 12,
             bottom: 10,
-            right: 90,
+            right: 12,
             child: Row(
               children: [
                 if (_on) const Padding(padding: EdgeInsets.only(right: 8), child: PlayingBars()),
@@ -267,6 +269,7 @@ class _AddonGamePreviewState extends State<AddonGamePreview> {
             top: 8,
             child: Row(
               children: [
+                if (e != null) PreviewVolume(e),
                 IconButton(tooltip: 'Watch full screen', onPressed: _press, icon: const Icon(Icons.fullscreen_rounded, color: Colors.white)),
                 IconButton(tooltip: 'Stop preview', onPressed: widget.onClose, icon: const Icon(Icons.close_rounded, color: Colors.white)),
               ],
