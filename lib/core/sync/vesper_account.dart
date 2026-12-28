@@ -270,7 +270,11 @@ extension VesperAccount on Store {
   /// account, named as its reports are.
   Future<bool> updatesEarly() async {
     final set = pref(updateEarlyPref);
-    if (set != null) return set == '1';
+    return set != null ? set == '1' : await ownersAccount();
+  }
+
+  /// Whether it is the owner's own account that is signed in, named as its reports are.
+  Future<bool> ownersAccount() async {
     final a = await accountSession();
     return a != null && '${md5.convert(utf8.encode(a.user))}'.startsWith(ownerAccount);
   }

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:window_manager/window_manager.dart';
 
+import '../core/data/auto_report_data.dart';
 import '../core/data/backup_data.dart';
 import '../core/data/look_data.dart';
 import '../core/data/settings_data.dart';
@@ -221,7 +222,7 @@ class PrivacySection extends StatelessWidget {
               if (Platform.isWindows)
                 const _Point(Icons.schedule_rounded, 'Recordings while closed', 'When you schedule a recording, Lumen sets one Windows task, "Lumen recordings", that starts it hidden in time to record, even from sleep, while you are signed in. It sends nothing anywhere, and goes when nothing is left to record or when Lumen is uninstalled.'),
               const _Point(Icons.lightbulb_rounded, 'Your lights', 'Only when you set up Lights. Lumen looks for a Lutron box, a Hue bridge or Govee, WiZ and LIFX lights on your own network and tells them how bright to be when a film starts, stops or ends. It talks to them directly, not over the internet. If you connect Alexa there, Lumen tells Voice Monkey, a service you sign up for yourself, which of your own buttons to press. Neither is told what plays.'),
-              const _Point(Icons.bug_report_rounded, 'Problem reports', 'Only when you press Send report, after reading it. It goes to Lumen\'s account server, which puts it on GitHub, where anyone can read it. Sign-ins, addresses and channel names are taken out.'),
+              const _Point(Icons.bug_report_rounded, 'Problem reports', 'Only when you press Send report, after reading it. It goes to Lumen\'s account server, which puts it on GitHub, where anyone can read it. Sign-ins, addresses and channel names are taken out. Only on the account of Lumen\'s own developer does one go by itself.'),
               const _Point(Icons.block_rounded, 'Nothing else', 'No telemetry, analytics, crash reports or accounts. Your watch history, stars and team choices stay here.'),
             ],
           ),
@@ -378,6 +379,7 @@ class SupportSection extends StatefulWidget {
 
 class _SupportSectionState extends State<SupportSection> {
   String? _saved;
+  late final Future<bool> _mine = context.storeOnce.ownersAccount();
 
   Future<void> _report() async {
     final s = context.storeOnce;
@@ -390,7 +392,10 @@ class _SupportSectionState extends State<SupportSection> {
       builder: (_) => SendReportDialog(text, version: vesperVersion, signedIn: s.syncReady && account != null, canBrowse: highlightsPlayHere, send: s.sendReport),
     );
     if (done == ReportDone.signIn) settingsJump.value = 'Account';
-    if (done == ReportDone.sent) vlog.reportSent(at);
+    if (done == ReportDone.sent) {
+      vlog.reportSent(at);
+      autoReportUpToNow();
+    }
     if (done == ReportDone.sent && mounted) tell(context, 'Report sent. Thank you.');
     if (done != ReportDone.save) return;
     final path = await s.saveReport(text);
@@ -405,6 +410,23 @@ class _SupportSectionState extends State<SupportSection> {
         children: [
           SettingLine('Check Lumen', note: 'Asks the internet, your account, your TV sources and your addons, and says which one isn\'t working.', trailing: Action0('Check', onTap: () => CheckLumenDialog.open(context))),
           SettingLine('Report a problem', note: 'A report with recent logs. You read it first, and it goes nowhere on its own.', trailing: Action0('Send report', main: true, onTap: _report)),
+          // the owner's account alone: nobody else sees it, nor sends anything by itself (ADR 0022)
+          FutureBuilder<bool>(
+            future: _mine,
+            builder: (context, mine) => mine.data != true
+                ? const SizedBox.shrink()
+                : SettingLine(
+                    'Send reports by itself',
+                    note: 'Only on your account: an error, or something that doesn\'t open or keeps stopping. Never while something plays.',
+                    trailing: Switch(
+                      value: context.store.pref(autoReportPref) != '0',
+                      onChanged: (v) {
+                        context.storeOnce.setPref(autoReportPref, v ? '1' : '0');
+                        autoReportUpToNow();
+                      },
+                    ),
+                  ),
+          ),
         ],
       ),
       if (_saved != null) ...[

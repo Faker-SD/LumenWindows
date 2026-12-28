@@ -114,6 +114,9 @@ class PlayLog {
     gaveUp();
   }
 
+  /// Something is on, or being opened.
+  bool get busy => _on != null;
+
   /// What's on right now, for the report sent from the player.
   String get nowText {
     final t = _on;

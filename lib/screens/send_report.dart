@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/data/auto_report_data.dart';
 import '../core/data/upkeep_data.dart';
 import '../core/data/settings_data.dart' show vesperVersion;
 import '../core/log.dart';
@@ -15,16 +16,9 @@ import '../ui/look.dart';
 import 'highlights.dart' show openInBrowser;
 import 'source_page.dart' show tell;
 
-/// [report] (what `Store.problemReport` wrote) in two: its first lines, and its log, the newest line first.
-(String, List<String>) _halves(String report) {
-  final at = report.indexOf('\nRecent log\n');
-  if (at < 0) return (report, const []);
-  return (report.substring(0, at), report.substring(at + 12).split('\n').where((l) => l.trim().isNotEmpty).toList().reversed.toList());
-}
-
 /// The new issue's address for [report], as much of it as fits.
 Uri reportToSend(String report, {required String version, String said = ''}) {
-  final (about, log) = _halves(report);
+  final (about, log) = reportHalves(report);
   return reportIssue(app: 'PC', version: version, said: said, about: about, parts: log);
 }
 
@@ -63,10 +57,13 @@ Future<void> didntWork(BuildContext context) async {
   );
   if (yes != true) return;
   final at = DateTime.now();
-  final (about, log) = _halves(await s.problemReport());
+  final (about, log) = reportHalves(await s.problemReport());
   final w = reportWords(version: vesperVersion, said: 'didn\'t work, $now', about: about, parts: ['DIDN\'T WORK, just now\n${more.join('\n')}', ...log]);
   final ok = await s.sendReport(w.title, w.body);
-  if (ok) vlog.reportSent(at);
+  if (ok) {
+    vlog.reportSent(at);
+    autoReportUpToNow();
+  }
   if (context.mounted) tell(context, ok ? 'Report sent. Thank you.' : 'It couldn\'t be sent. Try again in a while.');
 }
 
@@ -106,7 +103,7 @@ class _SendReportDialogState extends State<SendReportDialog> {
       _going = true;
       _failed = false;
     });
-    final (about, log) = _halves(widget.report);
+    final (about, log) = reportHalves(widget.report);
     final w = reportWords(version: widget.version, said: _said.text, about: about, parts: log);
     final ok = await widget.send(w.title, w.body);
     if (!mounted) return;

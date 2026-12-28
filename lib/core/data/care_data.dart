@@ -2,6 +2,7 @@ import '../play_log.dart';
 import '../store.dart';
 import '../sync/vesper_account.dart';
 import '../updates.dart';
+import 'auto_report_data.dart';
 
 /// How things played on this PC, kept as [PlayLog] writes it.
 const playLogPref = 'plays.log';
@@ -13,5 +14,6 @@ void startCare(Store s) {
     ..read = (() => s.closed ? '' : s.pref(playLogPref) ?? '')
     ..write = ((t) => s.closed ? null : s.setPref(playLogPref, t));
   updateEarly = s.updatesEarly;
+  startAutoReport(s);
   watchForUpdates(() => s.pref(updateCheckPref) != '0');
 }

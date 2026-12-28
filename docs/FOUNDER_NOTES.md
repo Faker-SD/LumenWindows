@@ -293,3 +293,9 @@ title opened and when it began. Next: read the timings from the log after a few 
 **Did (4.00, his ask, all three apps):** Settings → Sports → "Open a game's addon at once" worked only with the lists off. Now, on, pressing a game being played opens full screen the first of the person's addons that has something to play, once a visit; Back shows the game's page with it in the preview. A game not on yet, or finished, opens its page. Given up after 15 s, or when something else was opened meanwhile (`_openFirst`). Off by default. Versions go on as 4.00, 4.01: two digits, since the phone's build number is the version without its dot.
 
 **Tests:** `game_addon_events_test.dart`; the files on games, previews, sports and settings (988 tests), not the whole suite. **Not checked:** on his PC.
+
+## 2026-12-28: problem reports by themselves, on the owner's account
+
+**Did (4.07, his ask, all three apps):** on his account only, an error of Lumen's own, or something that didn't open or kept stopping, sends the problem report by itself (ADR 0022). Settings → Support → Send reports by itself turns it off; nobody else sees that switch. New: `core/auto_report.dart` (the phone has the same file), `core/data/auto_report_data.dart`. Tier 2, easy to change: five stops or 30 s, every five minutes, four a day (`AutoReport.most`, `playsWrong`).
+
+**Not checked:** on his devices. A crash or a freeze of the PC's program isn't told of, only errors it lived through.
