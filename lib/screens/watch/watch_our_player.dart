@@ -43,6 +43,7 @@ import 'watch_download_progress.dart' show tellTopRight;
 import 'watch_go.dart' show firstAddonStream, watchAutoplay, watchByAddon, watchOrder;
 import 'watch_our_popout.dart';
 import 'watch_our_subs.dart';
+import '../game_addon_preview.dart' show giveBackAddon;
 import 'watch_play_args.dart';
 
 // Movies & Shows plays in our movies player (the owner's call, 2026-11-09):
@@ -95,7 +96,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
   late final _video0 = _video(widget.args);
   late final _stream0 = _stream(widget.args.stream);
   late final Playable _now;
-  late final Engine _e = PlayWatch.on(Engine(), kind: liveKind(widget.args.meta.type) ? 'event' : 'film', addon: (u) => _subs0.streamOf(u)?.addonName ?? widget.args.stream.addonName);
+  late final Engine _e = PlayWatch.on(widget.args.warm ?? Engine(), kind: liveKind(widget.args.meta.type) ? 'event' : 'film', addon: (u) => _subs0.streamOf(u)?.addonName ?? widget.args.stream.addonName);
   late final _subs0 = OurSubs(_s, _e, meta: widget.args.meta, streams: widget.args.streams, first: widget.args.stream, videoId: widget.args.videoId);
   StreamSubscription<Duration>? _place;
   var _saved = DateTime.fromMillisecondsSinceEpoch(0);
@@ -107,7 +108,8 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     super.initState();
     filmPlaying = ++_playing > 0;
     unawaited(popOut.close());
-    _now = Playable(_stream0.url, liveKind(widget.args.meta.type), _video0 == null ? _item0.name : _titleOf(_video0));
+    final warm = widget.args.warm;
+    _now = warm?.current ?? Playable(_stream0.url, liveKind(widget.args.meta.type), _video0 == null ? _item0.name : _titleOf(_video0));
     _e.prefs = _now.live ? _s.playerPrefs.noClips : _s.playerPrefs;
     // The buffer size from Settings, as Movies & Shows' own player sets it.
     _e.setBuffer(BufferSize.named(_s.pref('player.buffer')));
@@ -126,7 +128,7 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     }));
     if (_s.keepVolume) unawaited(_e.player.setVolume(double.tryParse(_s.pref(volumePref) ?? '') ?? 100));
     // a game has no place to go back to: opened at one, it showed nothing
-    unawaited(playAddon(_e, _now, from: _now.live ? null : widget.args.from ?? _s.addonResumeAt(_item0.id, _video0?.id)));
+    if (warm == null) unawaited(playAddon(_e, _now, from: _now.live ? null : widget.args.from ?? _s.addonResumeAt(_item0.id, _video0?.id)));
     _s.followAddonPlay(_e, _now, _item0, _item0.type, _video0);
     // Movies & Shows' Continue watching keeps its own place too, every ten
     // seconds, with the title's full details so its card has its picture.
@@ -283,7 +285,8 @@ class _WatchOurPlayerState extends State<WatchOurPlayer> {
     findNext: _findNext,
     onDownload: _download,
     onPopOut: _popOut,
-    keepEngine: () => _handed,
+    // a game's goes on in its page's preview
+    keepEngine: () => _handed || _now.live && giveBackAddon(_item0.id, _e),
     pauseExtra: _cast,
     pauseSide: _castSide,
     nextByAddon: watchByAddon(_s),

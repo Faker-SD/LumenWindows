@@ -226,12 +226,12 @@ class _WatchGoPageState extends State<WatchGoPage> {
       unawaited(router.pushReplacement(watchPickPath(widget.type, widget.id, videoId: widget.videoId)));
       return;
     }
-    // a game's addon event: kept, so its page can go on playing it in the preview after (game_addon_preview.dart)
-    if (widget.from != null && s.url != null) addonPlaysFull(widget.id, s.url!, path: watchGoPath(widget.type, widget.id, from: widget.from));
     final k = _known;
     final v = _episode;
     final at = _place;
     final meta = _meta ?? MetaPreview(id: widget.id, type: widget.type, name: k?.name ?? '', poster: k?.poster, background: k?.background);
+    // a game's addon event: kept, so its page can go on playing it in the preview after (game_addon_preview.dart)
+    if (widget.from != null && s.url != null) addonPlaysFull(widget.id, s.url!, path: watchGoPath(widget.type, widget.id, from: widget.from), meta: meta, streams: List.of(_ranked));
     unawaited(
       router.pushReplacement(
         '/watch/play',

@@ -253,3 +253,9 @@ title opened and when it began. Next: read the timings from the log after a few 
 - A finished game marks no addon as in preview, since its highlights are there; a click opens it full screen.
 
 **Tests:** `game_addon_events_test.dart` grown; the whole suite.
+
+## 2026-12-27: an addon's preview goes full screen as it plays
+
+**Did (3.98, his ask):** the addon preview plays on an `Engine` now, not a `PreviewDeck`, and hands it to the full player (`WatchPlayArgs.warm`) from the row, the picture or the full screen key; closing hands it back (`giveBackAddon`). No second opening either way, and no second connection. Full quality in the preview too, so nothing changes on the way. A preview whose source shows nothing for 14 s takes the next. `engine.dart` not touched.
+
+**Tests:** the whole suite. The hand-over itself needs a real player: to be seen on his PC.

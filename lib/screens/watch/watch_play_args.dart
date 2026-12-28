@@ -1,10 +1,11 @@
+import '../../core/engine.dart' show Engine;
 import '../../core/addons/streams.dart';
 import '../../core/addons/stremio.dart';
 
 /// What the Movies & Shows player opens with. The stream's link lives only in
 /// memory, for this one playback.
 class WatchPlayArgs {
-  const WatchPlayArgs({required this.meta, required this.videoId, required this.stream, this.label, this.episodeTitle, this.streams = const [], this.from});
+  const WatchPlayArgs({required this.meta, required this.videoId, required this.stream, this.label, this.episodeTitle, this.streams = const [], this.from, this.warm});
 
   /// The title: a film, or the show an episode belongs to.
   final MetaPreview meta;
@@ -22,4 +23,7 @@ class WatchPlayArgs {
 
   /// Where to start, when resuming.
   final Duration? from;
+
+  /// [stream] already playing in a game's preview, to carry on with.
+  final Engine? warm;
 }

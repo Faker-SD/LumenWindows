@@ -154,17 +154,17 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
     final s = context.storeOnce;
     final path = _path(e);
     final now = addonPreviews.value[id]?.path;
-    if (_same(e).where((x) => _path(x) == now).firstOrNull case final on? when !_over) return _open(on, id);
+    if (_same(e).where((x) => _path(x) == now).firstOrNull case final on? when !_over) return addonPreviewFull(id) ? null : _open(on, id);
     if (_over || s.pref(addonFullPref) == '1' || _starting == path) return _open(e, id);
     setState(() => _starting = path);
     for (final x in _same(e)) {
-      final url = await addonEventLink(s, x);
+      final l = await addonEventLinks(s, x);
       // another was picked while this one was looked for
       if (!mounted || _for != id || _starting != path) return;
-      if (url == null) continue;
+      if (l.isEmpty) continue;
       setState(() => _starting = null);
       addonGamePlaying = (g: widget.g, events: List.of(_found));
-      return keepAddonPreview(id, x.addonName, url, _path(x));
+      return keepAddonPreview(id, x.addonName, l.first.url!, _path(x), meta: x.meta, streams: l);
     }
     _open(e, id);
   }

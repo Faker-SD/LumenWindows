@@ -95,7 +95,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
   Timer? _ask;
 
   // Until the first picture, the title's backdrop shows, as in Nuvio.
-  bool _begun = false;
+  late bool _begun = _e.player.state.position > Duration.zero;
 
   late final _space = SpaceKey(() => unawaited(_toggle()), _focus);
 

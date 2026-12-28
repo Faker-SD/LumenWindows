@@ -118,6 +118,9 @@ void main() {
     await settle();
     expect(addonPreviews.value['NBA:1']?.url, 'https://cdn.example.test/two1');
     expect(names(), ['Sports Streams', 'Other Sports'], reason: 'the one played last stays where it is');
+    expect(addonPreviews.value['NBA:1']?.streams.length, 1, reason: 'full screen carries on with it and its others');
+    expect(addonPreviews.value['NBA:1']?.meta?.id, 'two1');
+    expect(addonPreviewFull('NBA:1'), isFalse, reason: 'no preview is on screen here: by its page');
     expect(on(), [false, true]);
     expect(find.text('In preview'), findsOneWidget);
     expect(went, isNull);
