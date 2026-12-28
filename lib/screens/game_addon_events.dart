@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/brain/addon_events.dart';
-import '../core/data/sports_data.dart' show SportsData;
 import '../core/db.dart';
 import '../core/sources/normalize.dart' show norm;
 import '../ui/look.dart';
@@ -20,11 +19,8 @@ import 'watch/watch_go.dart' show watchGoPath;
 /// This game in the addons' live events (a "Live Sports" addon), under the channels: each plays at once,
 /// where its links are (the owner, 2026-12-04). Nothing shows when no addon lists it.
 class GameAddonEvents extends StatefulWidget {
-  const GameAddonEvents(this.g, {super.key, required this.onOpen, this.lead = false, this.visit});
+  const GameAddonEvents(this.g, {super.key, required this.onOpen, this.lead = false});
   final Row0 g;
-
-  /// The page itself: its first addon opens by itself once for each time a game is pressed, not on coming back.
-  final Object? visit;
 
   /// With the lists off: in the channels' place, saying so while it looks (the owner, 2026-12-21).
   final bool lead;
@@ -46,7 +42,6 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
     if (_for != id) {
       _for = id;
       _found = const [];
-      _all = false;
       _starting = null;
       addonEventsFor(
         context.storeOnce,
@@ -60,22 +55,14 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
         },
       ).then((l) {
         if (mounted && _for == id) {
-          setState(() {
-            _found = l;
-            _all = true;
-          });
+          setState(() => _found = l);
         }
       });
     }
     if (_found.isEmpty) {
       return widget.lead ? Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('Looking for this game in your addons…', style: ts(15, c: Ink0.dim))) : const SizedBox.shrink();
     }
-    final s = context.storeOnce;
     final found = _once(_found);
-    if (s.gameAddonAuto && g['state'] == 'in' && _went[widget.visit ?? this] != id && (_all || found.first.addonId == firstLiveAddon(s))) {
-      _went[widget.visit ?? this] = id;
-      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_openFirst(found, id)));
-    }
     return ValueListenableBuilder(
       valueListenable: addonPreviews,
       // a finished game shows its highlights there
@@ -106,29 +93,6 @@ class _GameAddonEventsState extends State<GameAddonEvents> {
       ],
     );
   }
-
-  static final _went = Expando<String>('first addon opened');
-  final _since = Stopwatch()..start();
-
-  /// Pressing a game goes straight into it when Settings → Sports says so (the owner, 2026-12-27): the first of the
-  /// person's addons that has something to play, full screen. Nothing when he has gone on to something else meanwhile.
-  Future<void> _openFirst(List<AddonEvent> found, String id) async {
-    bool still() => mounted && _for == id && (ModalRoute.of(context)?.isCurrent ?? true) && _since.elapsed < const Duration(seconds: 15);
-    if (!still() || _starting != null) return;
-    if (addonPreviews.value.containsKey(id) && addonPreviewFull(id)) return;
-    final s = context.storeOnce;
-    for (final e in found) {
-      for (final x in _same(e)) {
-        setState(() => _starting = _path(e));
-        final l = await addonEventLinks(s, x);
-        if (!still() || _starting != _path(e)) return;
-        if (l.isNotEmpty) return _open(x, id);
-      }
-    }
-    setState(() => _starting = null);
-  }
-
-  bool _all = false;
 
   bool get _over => widget.g['state'] == 'post';
 

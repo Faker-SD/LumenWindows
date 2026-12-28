@@ -28,6 +28,17 @@ class _RefreshScoresKeyState extends State<RefreshScoresKey> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) warmAddonEvents(context.storeOnce);
     });
+    // and again while it stays open, so a game pressed starts at once (the owner, 2026-12-27)
+    _ahead = Timer.periodic(const Duration(minutes: 4), (_) {
+      if (mounted && TickerMode.valuesOf(context).enabled) warmAddonEvents(context.storeOnce);
+    });
+  }
+
+  Timer? _ahead;
+  @override
+  void dispose() {
+    _ahead?.cancel();
+    super.dispose();
   }
 
   Future<void> _go() async {

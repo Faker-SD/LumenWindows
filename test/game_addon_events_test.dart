@@ -11,10 +11,13 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:vesper/core/addons/watch_streams.dart';
 import 'package:vesper/core/data/addon_data.dart';
-import 'package:vesper/core/data/sports_data.dart' show gameAddonAutoPref;
+import 'package:vesper/core/data/sports_data.dart' show gameAddonAutoPref, gameBackSportsPref;
+import 'package:vesper/screens/game.dart';
 import 'package:vesper/screens/game_addon_events.dart';
 import 'package:vesper/screens/game_addon_preview.dart';
+import 'package:vesper/screens/game_entry.dart';
 import 'package:vesper/screens/watch/watch_go.dart' show watchGoPath;
+import 'package:vesper/screens/watch/watch_play_args.dart';
 import 'package:vesper/ui/look.dart';
 
 import 'quiet_store.dart';
@@ -142,7 +145,7 @@ void main() {
     expect(addonPreviews.value['NBA:1']?.url, 'https://cdn.example.test/one1-b');
   });
 
-  testWidgets('with the setting on, pressing a game opens the first addon full screen, once', (t) async {
+  testWidgets('with the setting on, a game pressed goes straight into its first addon; Back: its page, or skips it', (t) async {
     FlutterSecureStorage.setMockInitialValues({});
     final dir = Directory.systemTemp.createTempSync('vgaf');
     final s = (await t.runAsync(() async {
@@ -152,14 +155,18 @@ void main() {
       s.setPref(gameAddonAutoPref, '1');
       return s;
     }))!;
-    final state = ValueNotifier('pre');
-    final visit = Object();
+    void game(String state) => s.db.execute(
+      "INSERT OR REPLACE INTO game (id, league, home, away, home_short, away_short, home_score, away_score, state, clock, start_at, networks, sport, kind) VALUES ('NBA:1','NBA','Boston Celtics','Los Angeles Lakers','','','1','2',?,'Q3',?,'','Basketball','team')",
+      [state, DateTime.now().millisecondsSinceEpoch ~/ 1000],
+    );
+    game('pre');
     final went = <String>[];
     final router = GoRouter(
       routes: [
-        GoRoute(path: '/', builder: (_, _) => Scaffold(body: ValueListenableBuilder(valueListenable: state, builder: (_, st, _) => GameAddonEvents({'id': 'NBA:1', 'home': 'Boston Celtics', 'away': 'Los Angeles Lakers', 'state': st}, visit: visit, onOpen: () {})))),
-        GoRoute(path: '/watch/go/:type/:id', builder: (_, st) {
-          went.add(st.pathParameters['id']!);
+        GoRoute(path: '/', builder: (_, _) => const Text('Sports here')),
+        GoRoute(path: '/game/:id', builder: (_, st) => Scaffold(body: GameEntry(id: st.pathParameters['id']!))),
+        GoRoute(path: '/watch/play', builder: (_, st) {
+          went.add((st.extra! as WatchPlayArgs).videoId);
           return const Text('Full screen');
         }),
       ],
@@ -170,26 +177,46 @@ void main() {
       await t.runAsync(() async => s.dispose());
       dir.deleteSync(recursive: true);
     });
-    Future<void> settle() async {
-      for (var i = 0; i < 6; i++) {
+    Future<void> settle([int n = 6]) async {
+      for (var i = 0; i < n; i++) {
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
-        await t.pump(const Duration(milliseconds: 50));
+        await t.pump(const Duration(milliseconds: 100));
       }
     }
 
     await t.pumpWidget(StoreScope(store: s, child: MaterialApp.router(theme: buildTheme(Color(accents[defaultAccent]!)), routerConfig: router)));
+    unawaited(router.push('/game/NBA:1'));
     await settle();
-    expect(went, isEmpty, reason: 'the first of the list has not answered, and the game is not on');
-    slow.complete();
-    await settle();
-    expect(went, isEmpty, reason: 'not on yet: its page');
-
-    state.value = 'in';
-    await settle();
-    expect(went.toSet(), {'one1'}, reason: 'the first of the list, not the first to answer');
+    expect(find.byType(GameScreen), findsOneWidget, reason: 'not on yet: its page');
     router.pop();
     await settle();
-    expect(find.byType(AddonEventRow), findsNWidgets(2));
-    expect(went.length, 1, reason: 'back on the page, it stays there');
+
+    game('in');
+    unawaited(router.push('/game/NBA:1'));
+    await settle();
+    expect(find.text('Opening the game'), findsOneWidget, reason: 'Loading from the press, the first of the list not answering yet');
+    expect(went, isEmpty);
+    slow.complete();
+    await settle();
+    expect(went.toSet(), {'one1'}, reason: 'the first of the list, not the first to answer');
+    await settle(12);
+    expect(addonPreviews.value['NBA:1']?.meta?.id, 'one1', reason: 'kept for the preview');
+    addonPreviews.value = const {}; // no real player in a test
+    router.pop();
+    await settle();
+    expect(find.byType(GameScreen), findsOneWidget);
+    expect(find.text('Opening the game'), findsNothing);
+    router.pop();
+    await settle();
+
+    s.setPref(gameBackSportsPref, '1');
+    went.clear();
+    unawaited(router.push('/game/NBA:1'));
+    await settle(16);
+    expect(went.toSet(), {'one1'});
+    router.pop();
+    await settle();
+    expect(find.text('Sports here'), findsOneWidget, reason: 'its page skipped');
+    expect(find.byType(GameScreen), findsNothing);
   });
 }

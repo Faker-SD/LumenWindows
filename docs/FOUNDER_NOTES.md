@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2026-12-27: a game starts at once, Back straight to Sports, Reload (4.01)
+
+With "Open a game's addon at once" on, a game pressed shows Loading at once and goes straight into its first addon (`lib/screens/game_entry.dart`); its page is made behind it, and Back shows the game in the preview. New switch under it: "Back goes straight to Sports" skips that page (off by default). Addon games have a Reload key in the player and in the preview. The addons' events are read again every 4 minutes while Sports is open. Not seen on his PC yet.
+
 ## 2026-12-26, PC: a game in another window, and THIS GAME first
 
 **Did:** three things the owner asked for.

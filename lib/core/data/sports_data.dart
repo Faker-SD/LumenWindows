@@ -16,6 +16,9 @@ const autoPreviewPref = 'sports.auto_preview';
 
 /// Settings → Sports: with the lists off, a game opens its first addon at once instead of its page.
 const gameAddonAutoPref = 'sports.game_addon_auto';
+
+/// Back from a game opened that way goes straight to where it was pressed, not to its page (the owner, 2026-12-27).
+const gameBackSportsPref = 'sports.game_back_sports';
 const feedLanguagePref = 'sports.feed_lang';
 const homeAreaPref = 'sports.home_area';
 const hiddenSportsPref = 'sports.hidden';
@@ -217,6 +220,7 @@ extension SportsData on Store {
   /// On unless the user turned it off in Settings.
   bool get autoPreview => pref(autoPreviewPref) != '0';
   bool get gameAddonAuto => pref(gameAddonAutoPref) == '1';
+  bool get gameBackSports => pref(gameBackSportsPref) == '1';
 
   /// Whether the lists are switched off in Settings → Sources: a game then has no channels, only its addons.
   bool get listsOff => pref(listsOffPref) == '1';

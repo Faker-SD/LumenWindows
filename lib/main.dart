@@ -37,7 +37,7 @@ import 'screens/ambient.dart';
 import 'screens/app_keys.dart';
 import 'screens/box_apps.dart';
 import 'screens/browse.dart';
-import 'screens/game.dart';
+import 'screens/game_entry.dart';
 import 'screens/guide.dart';
 import 'screens/home.dart';
 import 'screens/live.dart';
@@ -354,7 +354,7 @@ final _router = GoRouter(
         ),
         GoRoute(
           path: '/game/:id',
-          pageBuilder: (_, s) => shellPage(s, GameScreen(id: s.pathParameters['id']!)),
+          pageBuilder: (_, s) => shellPage(s, GameEntry(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
         ),
         GoRoute(
           path: '/title/:id',

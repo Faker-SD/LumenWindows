@@ -246,6 +246,7 @@ class SportsSection extends StatelessWidget {
             SettingLine('Preview games automatically', note: 'Two seconds after you open a game that is on, or starts within 15 minutes, its best feed plays muted on the game page.', trailing: Switch(value: s.autoPreview, onChanged: (v) => s.setPref(autoPreviewPref, v ? '1' : '0'))),
             SettingLine('Addons open full screen', note: 'Off: a game\'s addon plays in its preview, and opens full screen when you click it again. On: straight to full screen.', trailing: Switch(value: s.pref(addonFullPref) == '1', onChanged: (v) => s.setPref(addonFullPref, v ? '1' : '0'))),
             SettingLine('Open a game\'s addon at once', note: 'Click a game being played and its first addon opens full screen. Back shows the game\'s page.', trailing: Switch(value: s.gameAddonAuto, onChanged: (v) => s.setPref(gameAddonAutoPref, v ? '1' : '0'))),
+            SettingLine('Back goes straight to Sports', note: 'After a game opened that way, Back skips the game\'s page.', trailing: Switch(value: s.gameBackSports, onChanged: (v) => s.setPref(gameBackSportsPref, v ? '1' : '0'))),
             SettingLine(
               'Scores and schedules',
               note: 'Fetches public game data for the Sports screen and team search. Turn it off and Lumen sends no score requests.',

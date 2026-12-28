@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart' show AudioTrack, Tracks;
 import 'package:window_manager/window_manager.dart';
 
-import '../core/data/our_addons.dart' show kindOf;
+import '../core/addons/stream_headers.dart' show playAddon; import '../core/data/our_addons.dart' show kindOf;
 import '../core/data/player_prefs.dart';
 import '../core/device.dart' show hasWindow, isTv;
 import '../core/engine.dart';
@@ -589,7 +589,7 @@ class _AddonPlayerScreenState extends State<AddonPlayerScreen> {
             // the same order on the TV, the phone and here (the owner, 2026-12-03): sources, the episodes, then "…" holding the picture's size, the speed, download and details, for films too
             _btn(Icons.cloud_outlined, 'Sources', () => _panel.value = 'sources'),
             if (series) _btn(Icons.filter_none_rounded, 'Episodes', () => _panel.value = 'episodes'),
-            if (!series && liveKind(_kind)) _btn(Icons.grid_view_rounded, 'Multi', () => openAddonMulti(context, MultiStart(widget.item.name, _stream.url, _kind, _video?.id ?? widget.item.id))),
+            if (!series && liveKind(_kind)) ...[_btn(Icons.refresh_rounded, 'Reload, when it froze', () => _e.current == null ? null : unawaited(playAddon(_e, _e.current!, fresh: true))), _btn(Icons.grid_view_rounded, 'Multi', () => openAddonMulti(context, MultiStart(widget.item.name, _stream.url, _kind, _video?.id ?? widget.item.id)))],
             PopupMenuButton<String>(
               tooltip: 'More',
               color: const Color(0xF0141416),

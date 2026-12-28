@@ -71,14 +71,14 @@ Future<List<AddonEvent>> _allEvents(Store s) async {
 
 /// Each catalog counted the moment it answers, not when the slowest has (the owner, 2026-12-21: the add-ons took
 /// too long on a game's page): [onSome] hears the list each time it grows, its events with names first, then
-/// those whose names had to be asked for.
-Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required String away, String homeShort = '', String awayShort = '', void Function(List<AddonEvent> sofar)? onSome}) async {
+/// those whose names had to be asked for. [only]: one addon's; [kept]: how old a kept list may be, not asked again.
+Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required String away, String homeShort = '', String awayShort = '', void Function(List<AddonEvent> sofar)? onSome, int? only, Duration kept = const Duration(minutes: 2)}) async {
   if (norm(home).isEmpty || norm(away).isEmpty) return const [];
   final seen = <String>{};
   final out = <AddonEvent>[];
   // by the person's own order of addons, whichever answers first (the owner, 2026-12-27: the one played last jumped
   // to the top, and he looks for each where he put it); one addon's own as it lists them
-  final addons = s.watchAddons(enabledOnly: true);
+  final addons = s.watchAddons(enabledOnly: true).where((a) => only == null || a.id == only).toList();
   final place = {for (final (i, a) in addons.indexed) a.id: i};
   List<AddonEvent> sorted() => [for (final (i, _) in addons.indexed) ...out.where((e) => place[e.addonId] == i)];
   bool take(AddonEvent e) {
@@ -92,7 +92,7 @@ Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required
   Future<void> one(WatchAddon a, AddonCatalog c) async {
     final List<MetaPreview> l;
     try {
-      l = await s.watchFetch(a.id, AddonClient.catalogPath(c.type, c.id), parseMetas, fresh: const Duration(minutes: 2), newest: const Duration(seconds: 8)) ?? const [];
+      l = await s.watchFetch(a.id, AddonClient.catalogPath(c.type, c.id), parseMetas, fresh: kept, newest: const Duration(seconds: 8)) ?? const [];
     } catch (_) {
       return;
     }
@@ -122,8 +122,11 @@ Future<List<AddonEvent>> addonEventsFor(Store s, {required String home, required
   return sorted();
 }
 
-/// The first addon, in the person's order, that lists live events; null when none does.
-int? firstLiveAddon(Store s) => s.watchAddons(enabledOnly: true).where((a) => a.manifest.catalogs.any((c) => liveCatalogType(c.type) && !c.needsExtra)).firstOrNull?.id;
+/// The addons that list live events, in the person's order.
+List<int> liveAddons(Store s) => [
+  for (final a in s.watchAddons(enabledOnly: true))
+    if (a.manifest.catalogs.any((c) => liveCatalogType(c.type) && !c.needsExtra)) a.id,
+];
 
 DateTime? _warmedAt;
 

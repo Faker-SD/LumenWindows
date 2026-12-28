@@ -270,6 +270,7 @@ class _AddonGamePreviewState extends State<AddonGamePreview> {
             child: Row(
               children: [
                 if (e != null) PreviewVolume(e),
+                if (e?.current case final now?) IconButton(tooltip: 'Reload, when it froze', onPressed: () => unawaited(playAddon(e!, now, fresh: true)), icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
                 IconButton(tooltip: 'Watch full screen', onPressed: _press, icon: const Icon(Icons.fullscreen_rounded, color: Colors.white)),
                 IconButton(tooltip: 'Stop preview', onPressed: widget.onClose, icon: const Icon(Icons.close_rounded, color: Colors.white)),
               ],

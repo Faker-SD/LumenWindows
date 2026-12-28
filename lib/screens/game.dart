@@ -246,7 +246,7 @@ class _GameScreenState extends State<GameScreen> {
       final finding = _feeds == null;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [if (!s.listsOff) finding ? Text('Finding feeds for this game.', style: ts(15, c: Ink0.dim)) : NoFeed(g), if (!s.listsOff) search, GameAddonEvents(g, visit: this, lead: s.listsOff, onOpen: () => _preview(null))],
+        children: [if (!s.listsOff) finding ? Text('Finding feeds for this game.', style: ts(15, c: Ink0.dim)) : NoFeed(g), if (!s.listsOff) search, GameAddonEvents(g, lead: s.listsOff, onOpen: () => _preview(null))],
       );
     }
     final best = feeds.first;
@@ -267,7 +267,7 @@ class _GameScreenState extends State<GameScreen> {
           ),
         ),
         // the addons' live events for this game before the other feeds (the owner, 2026-12-04; first, 2026-12-20)
-        GameAddonEvents(g, visit: this, onOpen: () => _preview(null)),
+        GameAddonEvents(g, onOpen: () => _preview(null)),
         search,
         if (feeds.length > 1) ...[
           const Section('Other feeds'),
@@ -287,7 +287,7 @@ class _GameScreenState extends State<GameScreen> {
     none: s.listsOff ? const SizedBox.shrink() : NoFeed(g),
     row: (f, _) => _dragged(s, g, f, feeds, _row(s, g, f, shown)),
     onRecheck: () => setState(_kept.stale),
-    addons: GameAddonEvents(g, visit: this, lead: s.listsOff, onOpen: () => _preview(null)),
+    addons: GameAddonEvents(g, lead: s.listsOff, onOpen: () => _preview(null)),
     search: FeedSearch(row: (f) => _row(s, g, f, shown), onFound: (found) => setState(() => _found = found)),
     removed: RemovedFeedsBar(onChanged: () => setState(_kept.stale), league: '${g['league'] ?? ''}'),
   );
