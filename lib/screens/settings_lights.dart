@@ -23,7 +23,13 @@ class _LightsSectionState extends State<LightsSection> {
   @override
   void initState() {
     super.initState();
-    unawaited(Lights.i.load());
+    unawaited(Lights.i.load().then((_) => _look()));
+  }
+
+  bool _away = false;
+  Future<void> _look() async {
+    final a = !await Lights.i.atHome();
+    if (mounted && a != _away) setState(() => _away = a);
   }
 
   @override
@@ -133,6 +139,16 @@ class _LightsSectionState extends State<LightsSection> {
         children: [
           if (_busy.isNotEmpty || _said.isNotEmpty)
             Group0(children: [SettingLine(_busy.isNotEmpty ? _busy : _said, trailing: _stop == null ? null : Action0('Stop', onTap: () => _stop?.call()))]),
+          if (_away && (all.isNotEmpty || l.alexa))
+            Group0(
+              children: [
+                SettingLine(
+                  'Not on this network yet',
+                  note: 'Lights was set up on another one, so films here leave them alone.',
+                  trailing: Action0('This is home too', onTap: () => unawaited(l.hereToo().then((_) => _look()))),
+                ),
+              ],
+            ),
           if (all.isNotEmpty)
             Group0(
               children: [
@@ -186,6 +202,18 @@ class _LightsSectionState extends State<LightsSection> {
                 ),
                 if (l.from >= 0) SettingLine('Until', trailing: Choose0<int>(items: {for (var i = 0; i < 24; i++) i: lightsHour(i)}, value: l.until, onPick: (v) => unawaited(l.put('until', v)))),
                 if (all.isNotEmpty) SettingLine('Back as they were at the end', trailing: Switch(value: l.back, onChanged: (v) => unawaited(l.put('back', v)))),
+                SettingLine(
+                  'Only at home',
+                  note: 'Only on the network where you set it up, so a film somewhere else leaves your house alone.',
+                  trailing: Switch(
+                    value: l.homeOnly,
+                    onChanged: (v) async {
+                      await l.put('home_only', v);
+                      if (v) await l.hereToo();
+                      await _look();
+                    },
+                  ),
+                ),
                 SettingLine('Games too', trailing: Switch(value: l.games, onChanged: (v) => unawaited(l.put('games', v)))),
                 if (all.isNotEmpty) SettingLine(
                   'Try it',

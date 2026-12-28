@@ -22,7 +22,7 @@ import 'core/data/upkeep_data.dart';
 import 'core/data/watch_data.dart';
 import 'core/data_folder.dart';
 import 'core/downloads/downloader.dart' show Downloader;
-import 'core/log.dart';
+import 'core/lights/lights.dart' show Lights; import 'core/log.dart';
 import 'core/popout_wire.dart' show popOutFlag;
 import 'core/store.dart';
 import 'core/addons/watch_rows.dart' show WatchRows;
@@ -248,7 +248,7 @@ class _Closing with WindowListener {
       // The background copy carries on either way, and Windows lets go of the lock when this one ends.
       await handOffRecordings(store).timeout(const Duration(seconds: 5), onTimeout: () {});
       // A pop-out recording a show marks it finished, but is not waited on for long.
-      await popOut.close().timeout(_closeWait, onTimeout: () {});
+      await popOut.close().timeout(_closeWait, onTimeout: () {}); await Lights.i.closing(); // a film was on: the room's lights back
       // The pop-out window says where it got to, and closes. It would close anyway, as this one ends.
       await watchWindow.close().timeout(_closeWait, onTimeout: () {});
       await LumenSync.running?.clock.closing(); // what was just watched, for the TV and the phone

@@ -57,6 +57,7 @@ void main() {
     await a.open('127.0.0.2');
     await b.open('127.0.0.3');
     final l = Lights();
+    await l.put('home_only', false);
     final first = Object(), next = Object();
     Future<void> wait(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
 
@@ -103,6 +104,7 @@ void main() {
     });
     addTearDown(() => Monkey.client = null);
     final l = Lights();
+    await l.put('home_only', false);
     expect(await l.connectAlexa('wrong'), contains('did not take that token'));
     expect(l.alexa, isFalse);
     expect(await l.connectAlexa('right'), isNull);
@@ -120,5 +122,25 @@ void main() {
     l.over(p);
     await wait(1800);
     expect(pressed, ['a', 'b', 'a', 'c']);
+
+    // the app closed over a film: the end said before it goes; and a player gone before it was looked up takes nothing
+    final q = Object(), r = Object();
+    await l.playing(q, film: true);
+    await wait(100);
+    await l.closing();
+    expect(pressed.skip(4), ['a', 'c']);
+    final late = l.playing(r, film: true);
+    l.over(r);
+    await late;
+    await wait(200);
+    expect(pressed.length, 6);
+
+    // away from home
+    await l.put('home_only', true);
+    await l.put('home', ['1.2.3']);
+    expect(await l.atHome(), isFalse);
+    await l.playing(Object(), film: true);
+    await wait(200);
+    expect(pressed.length, 6);
   });
 }

@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2026-12-27: Lights, gone over (4.04)
+
+Only on the network it was set up on ("Only at home", on by default); the lights come back when Lumen closes over a film (`onWindowClose`); one unplugged Govee no longer slows the others.
+
 ## 2026-12-27: Lights through Alexa (4.03)
 
 Everything he has at home is in Alexa, so Settings, Lights can also press three Voice Monkey buttons, each tied to one of his Alexa routines (ADR 0021). His own account and token, pasted by him. Tried against a pretend server only.

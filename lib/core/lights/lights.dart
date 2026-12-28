@@ -44,7 +44,9 @@ class Lights extends ChangeNotifier {
   bool get games => _k['games'] as bool? ?? false;
   int get from => _k['from'] as int? ?? -1;
   int get until => _k['until'] as int? ?? 6;
-  Future<void> put(String key, Object value) {
+  Future<void> put(String key, Object value) async {
+    // never over what's kept, before it's read
+    await load();
     _k[key] = value;
     return _keep();
   }
@@ -71,6 +73,9 @@ class Lights extends ChangeNotifier {
   Future<void> playing(Object player, {required bool film}) async {
     await load();
     if (_chosen.isEmpty && !alexa || !film && !games) return;
+    if (!await atHome()) return;
+    // it closed while this was looked up
+    if (_gone[player] == true) return;
     // the hours count for a film starting, not for one already on
     if (_want == _State.idle && _owner == null && !inHours(DateTime.now().hour, from, until)) return;
     _owner = player;
@@ -83,9 +88,50 @@ class Lights extends ChangeNotifier {
 
   /// Its player closed. A moment's wait: the next episode's may be opening.
   void over(Object player) {
+    _gone[player] = true;
     if (!identical(_owner, player)) return;
     _owner = null;
     _to(_State.idle, after: const Duration(milliseconds: 1500));
+  }
+
+  final _gone = Expando<bool>();
+
+  /// Let go for now, the player still there: it may take them again.
+  void letGo(Object player) {
+    if (!identical(_owner, player)) return;
+    _owner = null;
+    _to(_State.idle);
+  }
+
+  /// The app is closing over a film: the lights back now, nothing left to do it later.
+  Future<void> closing() async {
+    if (_want == _State.idle && _makes.every((m) => m.at == _State.idle)) return;
+    _owner = null;
+    _want = _State.idle;
+    _turn++;
+    await Future.wait([for (final m in _makes) m._inTurn(() => m._apply(_State.idle)).then((_) {}, onError: (_) {})]).timeout(const Duration(seconds: 4), onTimeout: () => const []);
+  }
+
+  // ---- at home ----
+
+  /// Only on the Wi-Fi it was set up on: a film on the train must not put the lights out over whoever is at home.
+  bool get homeOnly => _k['home_only'] as bool? ?? true;
+  List<String> get _home => [for (final n in (_k['home'] as List? ?? const [])) '$n'];
+
+  Future<bool> atHome() async {
+    if (!homeOnly) return true;
+    final now = (await networks()).keys;
+    if (now.isEmpty) return false;
+    if (_home.isEmpty) await hereToo();
+    return now.any(_home.contains);
+  }
+
+  /// This Wi-Fi is home as well.
+  Future<void> hereToo() async {
+    final now = (await networks()).keys;
+    if (now.isEmpty) return;
+    _k['home'] = {..._home, ...now}.toList();
+    await _keep();
   }
 
   void _to(_State s, {Duration after = Duration.zero}) {
@@ -128,7 +174,7 @@ class Lights extends ChangeNotifier {
   Future<String?> pair(void Function(void Function() stop) ready) async {
     await load();
     final hubs = await findHubs();
-    if (hubs.isEmpty) return 'No Lutron box found. Check it has power and is on the same network as this device.';
+    if (hubs.isEmpty) return 'No Lutron box found. Check it has power and is on the same network as this device. If you were just asked about your local network, allow it and try again.';
     var end = 'The box was found but would not connect. Unplug it a moment, plug it in and try again.';
     for (final h in hubs) {
       var asked = false;
@@ -140,6 +186,7 @@ class Lights extends ChangeNotifier {
         _k['pass'] = {'key': p.key, 'cert': p.cert, 'ca': p.ca, 'hub': p.hub};
         _k['host'] = h;
         await read();
+        await hereToo();
         return null;
       } on TimeoutException {
         if (asked) end = 'The button was not pressed in time. Try again.';
@@ -212,6 +259,7 @@ class Lights extends ChangeNotifier {
       final b = await Monkey.buttons(token);
       _k['va'] = token;
       await _keepButtons(b);
+      await hereToo();
       return null;
     } on MonkeyRefused {
       return 'Voice Monkey did not take that token. Copy it again.';
@@ -274,6 +322,7 @@ class Lights extends ChangeNotifier {
       for (final l in known) [l.id, l.name, true],
     ];
     _k['govee_at'] = at;
+    if (got.isNotEmpty) await hereToo();
     await _keep();
     return got.length;
   }
@@ -441,6 +490,7 @@ class _AlexaMake extends _Make {
 
 class _GoveeMake extends _Make {
   _GoveeMake(super.o);
+  DateTime _lookedAt = DateTime(0);
 
   @override
   bool mine(Light l) => l.govee;
@@ -450,11 +500,15 @@ class _GoveeMake extends _Make {
     var at = o._at;
     Iterable<String> hosts() => [for (final l in of) at[l.id]].whereType<String>();
     var got = await Govee.levels(hosts());
-    if (got.length < of.length) {
-      // the router gave one another number: looked for again
+    if (got.isEmpty) {
+      // the router may have given them other numbers: looked for again
       await o.findGovee();
       at = o._at;
       got = await Govee.levels(hosts());
+    } else if (got.length < of.length && DateTime.now().difference(_lookedAt).inMinutes >= 10) {
+      // one didn't answer (unplugged, or given another number): looked for after, the others not held up by it
+      _lookedAt = DateTime.now();
+      Timer(const Duration(seconds: 5), () => unawaited(_inTurn(() => o.findGovee().then((_) {}, onError: (_) {}))));
     }
     final now = <Light, int>{};
     for (final l in of) {

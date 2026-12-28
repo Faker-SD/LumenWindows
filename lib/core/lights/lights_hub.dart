@@ -352,26 +352,26 @@ class Govee {
 }
 
 /// Every other address of this device's own home network.
-Future<List<String>> neighbours() async {
-  final l = <String>[];
+Future<List<String>> neighbours() async => [for (final e in (await networks()).entries) for (var i = 1; i < 255; i++) if ('$i' != e.value) '${e.key}.$i'];
+
+/// The home networks this device is on now: the first three numbers of its address there, and its last. None away from any
+/// Wi-Fi.
+Future<Map<String, String>> networks() async {
+  final nets = <String, String>{};
   try {
-    final nets = <String>{};
     for (final n in await NetworkInterface.list(type: InternetAddressType.IPv4)) {
       // a virtual machine's, or a private tunnel's
       if (RegExp('^(utun|tun|ppp|ipsec|pdp_ip|rmnet|docker|br-)|vEthernet|WSL|VirtualBox|VMware', caseSensitive: false).hasMatch(n.name)) continue;
       for (final a in n.addresses) {
         final p = a.address.split('.');
         final home = p[0] == '10' || p[0] == '192' && p[1] == '168' || p[0] == '172' && int.parse(p[1]) >= 16 && int.parse(p[1]) < 32;
-        if (!home || nets.length >= 3 || !nets.add(p.take(3).join('.'))) continue;
-        for (var i = 1; i < 255; i++) {
-          if ('$i' != p[3]) l.add('${p.take(3).join('.')}.$i');
-        }
+        if (home && nets.length < 3) nets[p.take(3).join('.')] = p[3];
       }
     }
   } on Object {
     // no network
   }
-  return l;
+  return nets;
 }
 
 /// The Lutron hubs on this network: each address knocked on at the hub's own two doors.
