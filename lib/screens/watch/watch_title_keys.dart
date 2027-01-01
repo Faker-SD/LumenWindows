@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/addons/stremio.dart';
 import '../../core/addons/watch_next.dart' show outVideos;
+import '../../core/data/shelf_data.dart';
 import '../../core/data/watch_library_data.dart';
 import '../../core/data/watch_progress_data.dart';
 import '../../ui/look.dart';
@@ -15,6 +16,7 @@ import 'watch_download_keys.dart';
 import 'watch_episodes.dart';
 import 'watch_go.dart';
 import 'watch_next.dart';
+import 'watch_library.dart' show shelfMenu;
 
 // The title page's round keys and its episode and season menus. Split from
 // watch_title_more.dart.
@@ -48,7 +50,9 @@ List<Widget> watchTitleKeys(BuildContext context, Meta m, {ValueListenable<int?>
         ),
       ),
     titleDownloadKey(context, m, season: season, size: watchKeySize),
-    WRound(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, tip: saved ? 'Remove from Library' : 'Save to Library', size: watchKeySize, onTap: () => saved ? store.removeFromLibrary(m.type, m.id) : store.saveToLibrary(m)),
+    WRound(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, tip: saved ? 'Remove from Library' : 'Save to Library', size: watchKeySize, onTap: () => store.bookmark(m, !saved)),
+    // which of the Library's lists it's on
+    Builder(builder: (at) => WRound(Icons.playlist_add_check_rounded, tip: 'Lists', size: watchKeySize, onTap: () => shelfMenu(at, m))),
   ];
 }
 

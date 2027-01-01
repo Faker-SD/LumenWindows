@@ -7,6 +7,21 @@ part of 'lumen_sync.dart';
 extension LumenSeen on LumenSync {
   static const _most = 6000;
 
+  /// The Library's lists chosen by hand, on every device (the owner, 2027-01-01): the row "shelf", {"v": {title id:
+  /// [list, when, type, name, poster]}}, the later word on each title.
+  void _shelf(Map<String, Object?> remote, List<Map<String, Object?>> up) {
+    final r = remote['shelf'];
+    final theirs = ShelfMark.read(r is Map ? r['v'] : null), mine = s.shelfMarks();
+    final all = joinMarks(mine, theirs);
+    if (!sameMarks(all, mine)) s.putShelfMarks(all);
+    if (!sameMarks(all, theirs)) {
+      up.add({
+        'key': 'shelf',
+        'value': {'v': ShelfMark.write(all)},
+      });
+    }
+  }
+
   void _seen(Map<String, Object?> remote, List<Map<String, Object?>> up) {
     final theirs = <String, List<Object?>>{};
     final r = remote['seen'];

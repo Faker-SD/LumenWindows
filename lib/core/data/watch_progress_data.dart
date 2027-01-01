@@ -171,10 +171,10 @@ extension WatchProgressData on Store {
   /// Each title's newest place, newest first. A finished film leaves; a
   /// finished episode is replaced by the show's next one, at its start, once
   /// the show's details have been read. Reading them starts here by itself.
-  List<WatchProgress> continueWatching({int limit = 20}) {
+  List<WatchProgress> continueWatching({int limit = 20, bool ask = true}) {
     if (kidsMode) return const [];
-    final (list, ask) = _continue(limit);
-    if (ask.isNotEmpty) unawaited(_settle(ask));
+    final (list, todo) = _continue(limit);
+    if (ask && todo.isNotEmpty) unawaited(_settle(todo));
     return list;
   }
 
@@ -183,6 +183,30 @@ extension WatchProgressData on Store {
   Future<void> settleUpNext({int limit = 20}) async {
     if (kidsMode) return;
     await _settle(_continue(limit).$2, force: true);
+  }
+
+  /// The same for every show ever watched, a few at a time: the Library says which were seen to their end.
+  Future<void> settleAll({bool Function()? stop}) async {
+    if (kidsMode) return;
+    final todo = _continue(500).$2;
+    for (var i = 0; i < todo.length; i += 6) {
+      if (closed || (stop?.call() ?? false)) return;
+      await _settle(todo.skip(i).take(6).toList());
+    }
+    // a film watched on another device came with no name or poster
+    final bare = [for (final r in sql("SELECT id, MAX(at) at FROM me.watch_progress WHERE type = 'movie' AND name = '' GROUP BY id ORDER BY at DESC LIMIT 200")) r['id'] as String].where(RegExp(r'^(tt\d+|tmdb:\d+)$').hasMatch).toList();
+    for (var i = 0; i < bare.length; i += 6) {
+      if (closed || (stop?.call() ?? false)) return;
+      await Future.wait([
+        for (final id in bare.skip(i).take(6))
+          () async {
+            final m = await loadMeta('movie', id);
+            if (m == null || closed) return;
+            db.execute("UPDATE me.watch_progress SET name = ?, poster = COALESCE(poster, ?) WHERE type = 'movie' AND id = ? AND name = ''", [m.name, _art(m.poster), id]);
+          }(),
+      ]);
+      if (!closed) changed();
+    }
   }
 
   (List<WatchProgress>, List<WatchProgress>) _continue(int limit) {

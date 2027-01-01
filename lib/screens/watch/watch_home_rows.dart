@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/addons/stremio.dart';
 import '../../core/addons/watch_rows.dart';
+import '../../core/data/shelf_data.dart';
 import '../../core/data/watch_library_data.dart';
 import '../../ui/art.dart';
 import '../../ui/look.dart';
@@ -236,7 +237,7 @@ Future<void> posterMenu(BuildContext at, MetaPreview m) async {
   final saved = store.inLibrary(m.type, m.id);
   final go = await showMenuBelow<bool>(at, [PopupMenuItem(value: true, child: Text(saved ? 'Remove from Library' : 'Save to Library'))]);
   if (go != true) return;
-  saved ? store.removeFromLibrary(m.type, m.id) : store.saveToLibrary(m);
+  store.bookmark(m, !saved);
 }
 
 final _imdb = RegExp(r'^tt\d+$');

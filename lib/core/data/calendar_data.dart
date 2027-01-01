@@ -7,6 +7,7 @@ import '../addons/watch_rows.dart';
 import '../brain/calendar.dart';
 import '../store.dart';
 import 'profile_data.dart';
+import 'shelf_data.dart';
 import 'watch_library_data.dart';
 import 'watch_progress_data.dart';
 
@@ -83,16 +84,20 @@ AirShow airShowOf(MetaPreview m, Meta x, DateTime now) => AirShow(
 );
 
 extension CalendarData on Store {
-  /// What's yours, each once: saved, then the series being watched. At most 200.
+  /// What's yours, each once: saved, then the series being watched, then those watched. At most 300.
   List<MetaPreview> calendarTitles() {
     if (kidsMode) return const [];
-    final out = <String, MetaPreview>{};
+    final out = <String, MetaPreview>{}, quiet = quietTitles();
     for (final m in watchLibrary()) {
       if (const {'series', 'anime', 'movie'}.contains(m.type)) out.putIfAbsent(m.id, () => m);
     }
     for (final w in continueWatching(limit: 200)) {
       if (w.type != 'movie') out.putIfAbsent(w.id, () => MetaPreview(id: w.id, type: w.type, name: w.name, poster: w.poster, background: w.background));
     }
-    return out.values.take(200).toList();
+    // the shows watched and on no row any more: their new seasons come out too
+    for (final w in watchHistory()) {
+      if (w.type != 'movie') out.putIfAbsent(w.id, () => MetaPreview(id: w.id, type: w.type, name: w.name, poster: w.poster, background: w.background));
+    }
+    return out.values.where((m) => !quiet.contains(m.id)).take(300).toList();
   }
 }

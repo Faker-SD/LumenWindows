@@ -122,6 +122,11 @@ buttons go to the Lumen account locked as the Live TV lists are (AES-GCM, the
 key from the account's password), so the server cannot read them. Another
 device takes them only when the person presses "Use the Alexa from my account".
 
+The Library's lists (2027-01-01, the owner's ask): a title put on a list by
+hand goes to the Lumen account with the list, when, and the title's id, kind,
+name and poster, so every device has it on the same list. A poster whose link
+holds an addon's key is left out.
+
 Continue watching's source (2026-12-24, at the owner's OK): each place in
 Continue watching carries the source it played from by name only (the addon's
 name, its binge group or season pack's first line, and its release group), so

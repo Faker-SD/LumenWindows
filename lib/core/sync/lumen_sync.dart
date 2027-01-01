@@ -13,6 +13,7 @@ import '../addons/addon_client.dart' show addonBase, vesperCatalogLink;
 import '../addons/watch_collections.dart' show CollectionSource, WatchCollection, WatchCollections, watchCollectionList, watchCollectionsPref;
 import 'lumen_parts.dart'; import 'lumen_src.dart';
 import '../addons/watch_rows.dart' show watchRowsPref, watchRowNamesPref, watchRowShapesPref;
+import '../brain/shelf.dart' show ShelfMark, joinMarks, sameMarks; import '../data/shelf_data.dart';
 import '../brain/lumen_picks.dart' show byCard, byName, channelCountry, lumenLeague, lumenSportsPref;
 import '../data/addon_data.dart';
 import '../data/addon_missed.dart';
@@ -148,7 +149,7 @@ class LumenSync {
           await _part('addons', remote, base, newBase, up, _addonsHere, _addonKey, _putAddons, strings: true);
           // Library's titles as objects, as the TV keeps them (the TV and the phone read either)
           await _part('library', remote, base, newBase, up, _libraryHere, (x) => '${_obj(x)['id']}', _putLibrary);
-          await _part('progress', remote, base, newBase, up, _progressHere, (x) => '${_obj(x)['meta']}', _putProgress, strings: true, newer: _newer); _seen(remote, up);
+          await _part('progress', remote, base, newBase, up, _progressHere, (x) => '${_obj(x)['meta']}', _putProgress, strings: true, newer: _newer); _seen(remote, up); _shelf(remote, up);
         }
         said = await _lists(remote, up);
         await _alexaUp(remote, up);

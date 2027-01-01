@@ -11,6 +11,9 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:vesper/core/addons/stremio.dart';
 import 'package:vesper/core/data/addon_data.dart';
+import 'package:vesper/core/brain/shelf.dart';
+import 'package:vesper/core/data/calendar_data.dart';
+import 'package:vesper/core/data/shelf_data.dart';
 import 'package:vesper/core/data/watch_library_data.dart';
 import 'package:vesper/core/data/watch_progress_data.dart';
 import 'package:vesper/core/store.dart';
@@ -101,16 +104,16 @@ void main() {
     return found;
   }
 
-  testWidgets('with nothing saved, Saved says how to save', (t) async {
+  testWidgets('with nothing in it, it says how to fill it', (t) async {
     await boot(t);
-    expect(find.text('Saved'), findsOneWidget);
-    expect(find.text('Watching'), findsOneWidget);
-    expect(find.text('Watched'), findsOneWidget);
-    expect(find.text('Nothing saved yet'), findsOneWidget);
+    for (final l in ['All', 'Watching', 'Plan to watch', 'On hold', 'Completed', 'Dropped']) {
+      expect(find.text(l), findsOneWidget);
+    }
+    expect(find.text('Nothing here yet'), findsOneWidget);
     expect(find.textContaining('bookmark'), findsOneWidget);
   });
 
-  testWidgets('Saved is a poster grid with names and years, newest first, filtered and sorted', (t) async {
+  testWidgets('what is saved is a poster grid with names and years, newest first, filtered and sorted', (t) async {
     await boot(t, before: saveAll);
     expect(find.text('2025'), findsOneWidget, reason: 'the year under the poster');
     expect(namesInOrder(t, ['The Glass Orchard', 'Ember Line', 'Northbound']), ['Northbound', 'Ember Line', 'The Glass Orchard']);
@@ -123,10 +126,10 @@ void main() {
     await settle(t);
     expect(find.text('Ember Line'), findsNothing);
     expect(find.text('Northbound'), findsOneWidget);
-    await t.tap(find.text('All'));
+    await t.tap(find.text('Movies and series'));
     await settle(t);
 
-    await t.tap(find.text('Recently added'));
+    await t.tap(find.text('Most recent'));
     await settle(t);
     await t.tap(find.text('Name').last);
     await settle(t);
@@ -149,13 +152,12 @@ void main() {
     await boot(t, before: (s) => s.saveToLibrary(_orchard));
     await t.tap(find.text('Series'));
     await settle(t);
-    expect(find.text('No series saved'), findsOneWidget);
+    expect(find.text('No series here'), findsOneWidget);
   });
 
   testWidgets('Watching is Continue watching as a grid, and empty it says what to do', (t) async {
     final router = await boot(t, before: (s) => s.saveWatchProgress(meta: _north, videoId: 'tt9100001:1:2', posMs: 10 * _min, lenMs: 52 * _min, label: 'S1 · E2'));
-    await t.tap(find.text('Watching'));
-    await settle(t);
+    // it opens there, as there's something
     expect(find.text('Northbound'), findsOneWidget);
     expect(find.text('S1 · E2 · 42m left'), findsOneWidget);
     await t.tap(find.text('Northbound'));
@@ -164,28 +166,49 @@ void main() {
     store.forgetWatchProgress('series', 'tt9100001');
     router.pop();
     await settle(t);
+    await t.tap(find.byKey(const ValueKey('library list watching')));
+    await settle(t);
     expect(find.text('Nothing in progress'), findsOneWidget);
   });
 
-  testWidgets('Watched is the history, newest first, and empty it says what to do', (t) async {
+  testWidgets('a film finished, and a show seen to its end, are Completed', (t) async {
     await boot(t, before: (s) {
       s.markWatched(_orchard, [('tt9000001', null)], before: DateTime.now().millisecondsSinceEpoch - 1000);
-      s.markWatched(_north, [('tt9100001:1:1', 'S1 · E1')]);
+      s.markWatched(_north, [('tt9100001:1:9', 'S1 · E9')]);
+      s.db.execute("INSERT OR REPLACE INTO me.watch_up_next (type, id, after_id, checked_at, hidden) VALUES ('series', 'tt9100001', 'tt9100001:1:9', ?, 0)", [DateTime.now().millisecondsSinceEpoch]);
     });
-    await t.tap(find.text('Watched'));
+    await t.tap(find.byKey(const ValueKey('library list completed')));
     await settle(t);
     expect(namesInOrder(t, ['The Glass Orchard', 'Northbound']), ['Northbound', 'The Glass Orchard']);
-    expect(find.text('S1 · E1'), findsOneWidget);
     store.markUnwatched('movie', 'tt9000001', ['tt9000001']);
-    store.markUnwatched('series', 'tt9100001', ['tt9100001:1:1']);
+    store.markUnwatched('series', 'tt9100001', ['tt9100001:1:9']);
     await settle(t);
-    expect(find.text('Nothing watched yet'), findsOneWidget);
+    expect(find.text('Nothing finished yet'), findsOneWidget);
   });
 
-  testWidgets('on a TV focus starts on Saved, and the remote reaches a poster and opens it', (t) async {
+  testWidgets('moved by hand from its three dots, it stays till it is watched again', (t) async {
+    await boot(t, before: (s) => s.saveWatchProgress(meta: _north, videoId: 'tt9100001:1:2', posMs: 10 * _min, lenMs: 52 * _min, label: 'S1 · E2'));
+    await t.tap(find.byKey(const ValueKey('library move tt9100001')));
+    await settle(t);
+    await t.tap(find.text('Dropped').last);
+    await settle(t);
+    expect(store.shelf().single.shelf, Shelf.dropped);
+    expect(store.calendarTitles(), isEmpty, reason: 'dropped: nothing of it on the calendar');
+    store.db.execute('UPDATE me.watch_progress SET at = at + 60000');
+    expect(store.shelf().single.shelf, Shelf.watching);
+    store.putOnShelf(_orchard, Shelf.plan.name);
+    expect(store.inLibrary('movie', 'tt9000001'), isTrue);
+    store.bookmark(_orchard, false);
+    expect(store.shelf().length, 1);
+    store.putOnShelf(_orchard, ShelfMark.off);
+    store.bookmark(_orchard, true);
+    expect(store.shelf().length, 2);
+  });
+
+  testWidgets('on a TV focus starts on the list shown, and the remote reaches a poster and opens it', (t) async {
     final router = await boot(t, tv: true, before: (s) => s.saveToLibrary(_orchard));
     await settle(t);
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'watch library tab saved');
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'watch library tab all');
     for (var i = 0; i < 4 && !(FocusManager.instance.primaryFocus?.debugLabel ?? '').startsWith('watch library poster'); i++) {
       await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await settle(t);

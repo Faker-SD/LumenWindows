@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/addons/stremio.dart';
+import '../../core/data/shelf_data.dart';
 import '../../core/data/watch_library_data.dart';
 import '../../core/data/watch_progress_data.dart';
 import '../../core/store.dart';
@@ -148,7 +149,7 @@ class _WatchHoverCardState extends State<WatchHoverCard> {
 
   void _save() {
     final s = context.storeOnce;
-    s.inLibrary(widget.m.type, widget.m.id) ? s.removeFromLibrary(widget.m.type, widget.m.id) : s.saveToLibrary(_m);
+    s.bookmark(_m, !s.inLibrary(widget.m.type, widget.m.id));
   }
 
   @override
