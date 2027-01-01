@@ -13,6 +13,7 @@ import '../../ui/strip.dart';
 import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
 
+const watchAllSagasPath = '/watch/sagas';
 String watchSagaPath(Saga s) => '/watch/saga/${s.id}';
 
 Widget _picture(String url, double width) {
@@ -46,8 +47,10 @@ class _WatchSagaRowState extends State<WatchSagaRow> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: WatchSagas.i,
     builder: (context, _) {
-      final store = context.store, l = WatchSagas.i.all;
-      if (l.isEmpty || !store.sagasShown || store.moviesAddonsOff) return const SizedBox.shrink();
+      final store = context.store;
+      if (WatchSagas.i.all.isEmpty || !store.sagasShown || store.moviesAddonsOff) return const SizedBox.shrink();
+      final watched = store.sagaWatched();
+      final l = rowSagas(WatchSagas.i.all, (s) => store.sagaCount(s, watched), 24);
       final w = isTv ? 220.0 : 320.0, h = w * 9 / 16;
       const lift = 10.0;
       return Padding(
@@ -57,7 +60,12 @@ class _WatchSagaRowState extends State<WatchSagaRow> {
           children: [
             Padding(
               padding: EdgeInsets.symmetric(horizontal: widget.side),
-              child: Text('Sagas', style: wt(isTv ? 18 : 21, w: FontWeight.w700)),
+              child: Row(
+                children: [
+                  Expanded(child: Text('Sagas', style: wt(isTv ? 18 : 21, w: FontWeight.w700))),
+                  WPill('See all', key: const ValueKey('sagas all'), onTap: () => context.push(watchAllSagasPath)),
+                ],
+              ),
             ),
             const SizedBox(height: 2),
             SizedBox(
@@ -72,7 +80,7 @@ class _WatchSagaRowState extends State<WatchSagaRow> {
                   padding: EdgeInsets.symmetric(horizontal: widget.side, vertical: lift),
                   itemCount: l.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (_, i) => _Card(l[i], w, h),
+                  itemBuilder: (_, i) => WatchSagaCard(l[i], w, h, store.sagaCount(l[i], watched)),
                 ),
               ),
             ),
@@ -83,15 +91,17 @@ class _WatchSagaRowState extends State<WatchSagaRow> {
   );
 }
 
-class _Card extends StatelessWidget {
-  const _Card(this.s, this.w, this.h);
+class WatchSagaCard extends StatelessWidget {
+  const WatchSagaCard(this.s, this.w, this.h, this.count, {super.key});
   final Saga s;
   final double w, h;
 
+  /// (seen, all) of its titles.
+  final (int, int) count;
+
   @override
   Widget build(BuildContext context) {
-    final done = context.store.sagaDone(s.titles);
-    final seen = done.values.where((d) => d >= 1).length, all = done.length;
+    final (seen, all) = count;
     final color = Color(s.color);
     return Semantics(
       button: true,

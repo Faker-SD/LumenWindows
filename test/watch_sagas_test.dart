@@ -13,6 +13,7 @@ import 'package:vesper/core/data/saga_data.dart';
 import 'package:vesper/core/data/watch_progress_data.dart';
 import 'package:vesper/core/store.dart';
 import 'package:vesper/screens/watch/watch_sagas.dart';
+import 'package:vesper/screens/watch/watch_sagas_all.dart';
 import 'package:vesper/ui/look.dart';
 
 import 'quiet_store.dart';
@@ -111,6 +112,23 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('all of them by kind, and found by a title of theirs', (t) async {
+    await boot(t, const WatchAllSagas(), before: (s) => s.markSaga(WatchSagas.i.of('rocky')!.titles.first, true));
+    expect(find.byType(WatchSagaCard), findsOneWidget, reason: 'opens on what is begun');
+    await t.tap(find.byKey(const ValueKey('sagas Horror')));
+    await settle(t);
+    expect(find.byKey(const ValueKey('saga halloween')), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'skyfall');
+    await settle(t);
+    expect(find.byKey(const ValueKey('saga james-bond')), findsOneWidget);
+    expect(find.byType(WatchSagaCard), findsOneWidget);
+    for (final size in const [Size(520, 800), Size(3440, 1000)]) {
+      t.view.physicalSize = size;
+      await settle(t);
+      expect(t.takeException(), isNull, reason: '$size');
+    }
+  });
+
   testWidgets('right-click marks a film, on a narrow window too', (t) async {
     final s = await boot(t, const WatchSagaPage(id: 'rocky'), size: const Size(520, 900));
     await t.tap(find.byKey(const ValueKey('saga stop tt0075148')), buttons: 2);
@@ -126,6 +144,10 @@ void main() {
     final s = await boot(t, const WatchSagaRow(side: 32));
     expect(find.text('Sagas'), findsOneWidget);
     expect(find.text('39 titles'), findsOneWidget);
+    expect(find.byKey(const ValueKey('sagas all')), findsOneWidget);
+    s.markSaga(WatchSagas.i.of('james-bond')!.titles.first, true);
+    await settle(t);
+    expect(find.byKey(const ValueKey('saga james-bond')), findsOneWidget, reason: 'begun: first in the row');
     s.sagasShown = false;
     await settle(t);
     expect(find.text('Sagas'), findsNothing);

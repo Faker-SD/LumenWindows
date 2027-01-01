@@ -9,6 +9,7 @@ import '../brain/calendar.dart';
 import '../brain/sagas.dart';
 import '../store.dart';
 import 'addon_data.dart';
+import 'profile_data.dart';
 import 'watch_progress_data.dart';
 
 const _shownPref = 'watch.sagas_off';
@@ -51,10 +52,11 @@ class WatchSagas extends ChangeNotifier {
   Future<void> begun(Store store) async {
     await load();
     final ids = {for (final s in all) ...s.series};
+    final w = store.sagaWatched();
     await _ask(store, [
       for (final s in all)
         for (final t in s.titles)
-          if (!t.film && ids.remove(t.id) && store.watchedVideos(t.type, t.id).isNotEmpty) t,
+          if (!t.film && ids.remove(t.id) && w.seen.containsKey('${t.type}|${t.id}')) t,
     ]);
   }
 
@@ -92,20 +94,44 @@ String? _label(String id) {
   return m == null ? null : 'S${m[1]} · E${m[2]}';
 }
 
+/// Every film and episode finished, by "type|id", and how far the last one left was.
+typedef SagaWatched = ({Map<String, Set<String>> seen, Map<String, double> part});
+
 extension SagaData on Store {
   /// The row on Movies, on unless switched off in Customize.
   bool get sagasShown => watchPref(_shownPref) != '1';
   set sagasShown(bool v) => setWatchPref(_shownPref, v ? '0' : '1');
 
+  /// What's watched, all at once: asked title by title, two hundred sagas were a thousand questions to the database.
+  SagaWatched sagaWatched() {
+    final seen = <String, Set<String>>{}, part = <String, double>{};
+    if (kidsMode) return (seen: seen, part: part);
+    for (final r in sql('SELECT type, id, video_id, pos_ms, len_ms FROM me.watch_progress ORDER BY at')) {
+      final len = r['len_ms'] as int, pos = r['pos_ms'] as int;
+      if (len > 0 && pos >= len * watchDoneAt) {
+        (seen['${r['type']}|${r['id']}'] ??= {}).add(r['video_id'] as String);
+      } else if (len > 0) {
+        part['${r['type']}|${r['id']}'] = pos / len;
+      }
+    }
+    return (seen: seen, part: part);
+  }
+
+  /// (seen, all) of a saga's titles.
+  (int, int) sagaCount(Saga s, SagaWatched w) {
+    final d = sagaDone(s.titles, w);
+    return (d.values.where((x) => x >= 1).length, d.length);
+  }
+
   /// How far through each of [l], 0 to 1, by [SagaTitle.key].
-  Map<String, double> sagaDone(Iterable<SagaTitle> l) {
-    final seen = <String, Set<String>>{};
+  Map<String, double> sagaDone(Iterable<SagaTitle> l, [SagaWatched? watched]) {
+    final w = watched ?? sagaWatched();
     return {
       for (final t in l)
         if (!WatchSagas.i.wrong.contains(t.id))
           t.key: () {
-            final had = seen[t.id] ??= watchedVideos(t.type, t.id);
-            final part = t.film && !had.contains(t.id) ? watchProgress(t.type, t.id)?.fraction ?? 0.0 : 0.0;
+            final had = w.seen['${t.type}|${t.id}'] ?? const <String>{};
+            final part = t.film && !had.contains(t.id) ? w.part['${t.type}|${t.id}'] ?? 0.0 : 0.0;
             return stopDone(t, seen: had.contains, out: WatchSagas.i.seasons[t.id], part: part);
           }(),
     };

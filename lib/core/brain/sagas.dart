@@ -42,7 +42,10 @@ class Saga {
   final String id, name, picture;
   final int color;
   final List<SagaRoute> routes;
-  const Saga(this.id, this.name, this.picture, this.color, this.routes);
+
+  /// "Superheroes", "Horror": where it is among all of them.
+  final String group;
+  const Saga(this.id, this.name, this.picture, this.color, this.routes, [this.group = '']);
   List<SagaTitle> get titles => routes.first.titles;
   String get wide => 'https://images.metahub.space/background/medium/$picture/img';
 
@@ -63,9 +66,26 @@ List<Saga> readSagas(Object? j) {
         SagaRoute('${r['name']}', [
           for (final c in r['chapters'] as List) SagaChapter('${c['name']}', [for (final k in c['titles'] as List) if (t[k] != null) t[k]!]),
         ]),
-    ]));
+    ], '${s['group'] ?? ''}'));
   }
   return out;
+}
+
+/// Those begun and not seen whole first, then the rest in the list's order: the [most] a row has.
+List<Saga> rowSagas(List<Saga> all, (int, int) Function(Saga s) count, int most) {
+  final on = <Saga>[], rest = <Saga>[];
+  for (final s in all) {
+    final (seen, of) = count(s);
+    (seen > 0 && seen < of ? on : rest).add(s);
+  }
+  return [...on, ...rest].take(most).toList();
+}
+
+/// The kinds there are, in the list's order.
+List<String> sagaGroups(List<Saga> all) {
+  const first = ['Superheroes', 'Action', 'Sci-fi and fantasy', 'Horror', 'Family', 'Comedy and romance', 'Series'];
+  final has = {for (final s in all) if (s.group.isNotEmpty) s.group};
+  return [...first.where(has.contains), ...has.where((g) => !first.contains(g))];
 }
 
 /// A series' episodes out by [today], by season, the specials aside: {1: [ids in order]}.

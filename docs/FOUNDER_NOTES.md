@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2027-01-01: 203 sagas (4.12)
+
+The list grew from 28 to 203 (his ask: all we can). Movies' row shows the ones begun first and 24 at most, with See all: `/watch/sagas`, by kind, with a search by saga or title. What's watched is read from the database in one question (`sagaWatched`), not one for each title. Not seen on his PC.
+
 ## 2027-01-01: Sagas (4.11)
 
 Movies has a row of sagas under Continue watching (Marvel, Star Wars, Rocky, Breaking Bad and 24 more) and a page for each (`/watch/saga/:id`): its titles chapter by chapter on one line, in release or story order, how many are seen and the next one. Right-click marks a title watched. The list is `assets/sagas/sagas.json`, written by lumen-tv's `tools/dev/sagas.py`, the same file as the TV's and the phone's; the rules are `core/brain/sagas.dart`, the same as the phone's. It holds names, years and IMDb numbers, no content. Switched off in Customize. Our own look. Not seen on his PC.
