@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/addons/watch_collections.dart';
 import '../../core/addons/watch_rows.dart';
+import '../../core/data/saga_data.dart';
 import '../../ui/look.dart';
 import '../../ui/watch_look.dart';
 
@@ -217,6 +218,19 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                               on: s.continueShown,
                               onChanged: (v) {
                                 s.continueShown = v;
+                                _done();
+                              },
+                            ),
+                            watchArrangeCard(
+                              lead: const Padding(
+                                padding: EdgeInsets.all(6),
+                                child: Icon(Icons.route_rounded, size: 20, color: W0.text2),
+                              ),
+                              title: 'Sagas',
+                              note: 'Films and series in order',
+                              on: s.sagasShown,
+                              onChanged: (v) {
+                                s.sagasShown = v;
                                 _done();
                               },
                             ),

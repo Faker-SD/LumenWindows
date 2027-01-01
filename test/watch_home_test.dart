@@ -13,6 +13,8 @@ import 'package:path/path.dart' as p;
 import 'package:vesper/core/addons/stremio.dart';
 import 'package:vesper/core/addons/watch_collections.dart';
 import 'package:vesper/core/addons/watch_rows.dart';
+import 'package:vesper/core/brain/sagas.dart';
+import 'package:vesper/core/data/saga_data.dart';
 import 'package:vesper/core/data/addon_data.dart';
 import 'package:vesper/core/data/watch_look_data.dart';
 import 'package:vesper/core/data/watch_library_data.dart';
@@ -66,6 +68,8 @@ void main() {
       if (addon) await s.addAddon('https://a.example.test/k/manifest.json');
       return s;
     }))!;
+    // the sagas' row aside: these look at the addons' own
+    store.sagasShown = false;
     final root = GlobalKey<NavigatorState>();
     final router = GoRouter(
       navigatorKey: root,
@@ -123,6 +127,22 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     expect(find.text('Popular movies'), findsNothing);
     expect(find.text('Add an addon'), findsOneWidget, reason: 'Sam has no addons yet');
+  });
+
+  testWidgets('the sagas have a row of their own, one opens its page', (t) async {
+    final router = await boot(t);
+    WatchSagas.i.show(readSagas(jsonDecode(File('assets/sagas/sagas.json').readAsStringSync())));
+    store.sagasShown = true;
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.ensureVisible(find.byKey(const ValueKey('saga star-wars')));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byKey(const ValueKey('saga star-wars')));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(router.state.uri.path, '/watch/saga/star-wars');
+    expect(find.text('0 of 22 watched'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('the look settings shape Home', (t) async {

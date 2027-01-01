@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2027-01-01: Sagas (4.11)
+
+Movies has a row of sagas under Continue watching (Marvel, Star Wars, Rocky, Breaking Bad and 24 more) and a page for each (`/watch/saga/:id`): its titles chapter by chapter on one line, in release or story order, how many are seen and the next one. Right-click marks a title watched. The list is `assets/sagas/sagas.json`, written by lumen-tv's `tools/dev/sagas.py`, the same file as the TV's and the phone's; the rules are `core/brain/sagas.dart`, the same as the phone's. It holds names, years and IMDb numbers, no content. Switched off in Customize. Our own look. Not seen on his PC.
+
 ## 2027-01-01: the Library's lists (4.10)
 
 The Library has All, Watching, Plan to watch, On hold, Completed and Dropped in place of Saved, Watching and Watched. They sort themselves from what is saved and watched; one moved by hand (its three dots, a right-click, or Lists on its page) stays there till it is watched again. Rules in `core/brain/shelf.dart`, the same file as the phone's. What was chosen by hand is a setting of the profile's own (`watch.shelf_marks`, no new table) and goes to the Lumen account as the row "shelf", so the TV and the phone have it too (SECURITY.md). Opening the Library reads, six at a time, the details of shows whose next episode isn't known yet. A Kids profile still has no Library. Not seen on his PC.

@@ -12,6 +12,7 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:vesper/core/addons/stremio.dart';
 import 'package:vesper/core/addons/watch_streams.dart';
+import 'package:vesper/core/data/saga_data.dart';
 import 'package:vesper/core/data/addon_data.dart';
 import 'package:vesper/core/data/watch_library_data.dart';
 import 'package:vesper/core/data/watch_progress_data.dart';
@@ -70,6 +71,8 @@ void main() {
       before?.call(s);
       return s;
     }))!;
+    // the sagas' row aside: these look at the addons' own
+    store.sagasShown = false;
     final root = GlobalKey<NavigatorState>();
     final router = GoRouter(
       navigatorKey: root,

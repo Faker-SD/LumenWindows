@@ -44,6 +44,7 @@ flutter:
   assets:
     - assets/lumen_mark.png
     - assets/avatars/
+    - assets/sagas/
     - assets/fonts/OFL-AtkinsonHyperlegible.txt
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-Archivo.txt

@@ -28,6 +28,7 @@ import 'watch_grid.dart';
 import 'watch_hero.dart';
 import 'watch_home_rows.dart';
 import 'watch_home_empty.dart';
+import 'watch_sagas.dart';
 import 'watch_hover.dart';
 import 'watch_hover_card.dart';
 import 'watch_pc_hero.dart';
@@ -342,8 +343,8 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
         padding: EdgeInsets.only(bottom: isTv ? 18 : 26),
         child: WatchContinueRow(key: const ValueKey('watch continue'), items: started, side: side, firstNode: isTv ? _firstCard : null, onFocusItem: isTv ? _focused : null),
       ),
-    // Collections, rows of big cards each a folder of titles, sit among the
-    // rows in Home's one order; one never placed comes before the rows.
+    WatchSagaRow(key: const ValueKey('watch sagas'), side: side),
+    // Collections sit among the rows in Home's one order; one never placed comes before them.
     for (final e in _mixed(shown))
       if (e case final WatchCollection c)
         Padding(
@@ -373,8 +374,7 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
   List<Object> _mixed(List<WatchRow> shown) {
     final s = context.store;
     final cols = [
-      // add-ons off: no collections either, Lumen's catalog alone (the owner, 2026-12-23)
-      if (!s.moviesAddonsOff)
+      if (!s.moviesAddonsOff) // no collections either, Lumen's catalog alone (the owner, 2026-12-23)
       for (final c in s.watchCollections)
         // one whose lists need a TMDB key shows too, saying so (WatchCollectionRow)
         if (!c.hidden && c.folders.any((f) => f.sources.isEmpty || context.storeOnce.folderSources(f).isNotEmpty || f.sources.any((x) => x.addon == 'vesper.catalog'))) c,

@@ -9,6 +9,7 @@ import '../shortcuts_sheet.dart' show settingsJump;
 import 'watch_calendar.dart';
 import 'watch_collections_view.dart';
 import 'watch_see_all.dart';
+import 'watch_sagas.dart';
 import 'watch_settings.dart';
 import 'watch_home.dart';
 import 'watch_go.dart';
@@ -91,6 +92,10 @@ final watchRoutes = ShellRoute(
           child: WatchStreamsPage(type: s.pathParameters['type']!, id: s.pathParameters['id']!, videoId: s.uri.queryParameters['video'], pick: s.uri.queryParameters['pick'] == '1'),
         ),
       ),
+    ),
+    GoRoute(
+      path: '/watch/saga/:id',
+      pageBuilder: (_, s) => shellPage(s, _PerProfile(child: WatchSagaPage(id: s.pathParameters['id']!))),
     ),
     GoRoute(
       path: '/watch/title/:type/:id',
