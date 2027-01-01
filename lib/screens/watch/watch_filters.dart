@@ -274,6 +274,7 @@ class _WatchFilterBarState extends State<WatchFilterBar> {
     if (widget.places && !isTv) {
       pills.addAll([
         WPill('Library', key: const ValueKey('watch place library'), icon: Icons.bookmark_outline_rounded, onTap: () => context.go('/watch/library')),
+        WPill('Calendar', key: const ValueKey('watch place calendar'), icon: Icons.calendar_month_outlined, onTap: () => context.go('/watch/calendar')),
         WPill('Downloads', key: const ValueKey('watch place downloads'), icon: Icons.download_outlined, onTap: () => context.go('/watch/downloads')),
       ]);
     }

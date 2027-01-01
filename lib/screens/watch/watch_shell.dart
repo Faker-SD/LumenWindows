@@ -21,6 +21,7 @@ const watchPlaces = [
   ('/watch', 'Home', Icons.home_outlined, Icons.home_rounded),
   ('/watch/search', 'Search', Icons.search_rounded, Icons.search_rounded),
   ('/watch/library', 'Library', Icons.bookmark_outline_rounded, Icons.bookmark_rounded),
+  ('/watch/calendar', 'Calendar', Icons.calendar_month_outlined, Icons.calendar_month_rounded),
   // Downloads keep files on a PC, so a TV leaves them out (ADR 0019).
   ('/watch/downloads', 'Downloads', Icons.download_outlined, Icons.download_rounded),
   ('/watch/settings', 'Settings', Icons.settings_outlined, Icons.settings_rounded),
@@ -32,6 +33,7 @@ const watchPcTabs = [
   ('/watch', 'Home', Icons.home_outlined, Icons.home_rounded),
   ('/watch/search', 'Search', Icons.search_rounded, Icons.search_rounded),
   ('/watch/library', 'Library', Icons.bookmark_outline_rounded, Icons.bookmark_rounded),
+  ('/watch/calendar', 'Calendar', Icons.calendar_month_outlined, Icons.calendar_month_rounded),
   ('/watch/downloads', 'Downloads', Icons.download_outlined, Icons.download_rounded),
 ];
 
@@ -170,7 +172,7 @@ class _WatchShellState extends State<WatchShell> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // with Lumen's menu at the bottom, Library and Downloads sit by Home's menus, and Search is the menu's
+        // with Lumen's menu at the bottom, Library, Calendar and Downloads sit by Home's menus, and Search is the menu's
         if (keys && !context.store.bottomMenu && !context.store.railMenu)
           Padding(
             padding: EdgeInsets.fromLTRB(W0.side(context) - 8, 0, 16, 6),

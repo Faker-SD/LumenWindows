@@ -6,6 +6,7 @@ import '../../core/device.dart';
 import '../../main.dart' show shellPage;
 import '../../ui/look.dart';
 import '../shortcuts_sheet.dart' show settingsJump;
+import 'watch_calendar.dart';
 import 'watch_collections_view.dart';
 import 'watch_see_all.dart';
 import 'watch_settings.dart';
@@ -40,6 +41,10 @@ final watchRoutes = ShellRoute(
     GoRoute(
       path: '/watch/library',
       pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchLibrary())),
+    ),
+    GoRoute(
+      path: watchCalendarPath,
+      pageBuilder: (_, s) => shellPage(s, const _PerProfile(child: WatchCalendarPage())),
     ),
     GoRoute(
       path: watchDownloadsPath,

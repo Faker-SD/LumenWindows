@@ -2,6 +2,12 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2027-01-01: the Calendar (4.09)
+
+Movies has a Calendar (`/watch/calendar`): the month with each day filled by its title's picture and the day's list beside it, or an agenda of what's ahead. It shows saved series and films and the series being watched, with the dates the addons already give; nothing new leaves the PC, and no new table. Rules in `core/brain/calendar.dart`, the same file as the phone's. It is beside Library in every menu; a Kids profile has none. Our own look: if the owner doesn't like it, the layout moves closer to the one he sent. Not seen on his PC.
+
+Three Guide tests in `channel_ui_test.dart` fail when run in the last hour before midnight and pass at any other, with or without this change.
+
 ## 2026-12-28: a switch for Lights (4.08)
 
 At the top of Settings, Lights: "Lights with films", on. Off, a film leaves the lights alone and everything set up stays (his ask; TV and phone too).
