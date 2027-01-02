@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/addons/stremio.dart';
 import '../../core/addons/watch_rows.dart';
+import '../../core/data/profile_data.dart' show ProfileData;
 import '../../core/data/shelf_data.dart';
 import '../../core/data/watch_library_data.dart';
 import '../../ui/art.dart';
@@ -11,6 +12,7 @@ import '../../ui/tv.dart';
 import '../../ui/watch_look.dart';
 import 'watch_hero.dart';
 import 'watch_hover.dart';
+import 'watch_library.dart' show shelfMenu;
 import 'watch_release.dart' show WatchCinemaTag;
 
 /// Poster size: 176x264 on a PC and 150x225 on a TV at Medium, scaled by the
@@ -235,8 +237,12 @@ Widget watchSeeAllTitle(Widget title, String name, VoidCallback? see) => see == 
 Future<void> posterMenu(BuildContext at, MetaPreview m) async {
   final store = at.storeOnce;
   final saved = store.inLibrary(m.type, m.id);
-  final go = await showMenuBelow<bool>(at, [PopupMenuItem(value: true, child: Text(saved ? 'Remove from Library' : 'Save to Library'))]);
-  if (go != true) return;
+  final go = await showMenuBelow<String>(at, [
+    PopupMenuItem(value: 'save', child: Text(saved ? 'Remove from Library' : 'Save to Library')),
+    if (!store.kidsMode) const PopupMenuItem(value: 'list', child: Text('Move to a list…')),
+  ]);
+  if (go == 'list' && at.mounted) return shelfMenu(at, m);
+  if (go != 'save') return;
   store.bookmark(m, !saved);
 }
 

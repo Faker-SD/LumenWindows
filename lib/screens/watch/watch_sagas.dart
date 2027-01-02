@@ -50,7 +50,7 @@ class _WatchSagaRowState extends State<WatchSagaRow> {
       final store = context.store;
       if (WatchSagas.i.all.isEmpty || !store.sagasShown || store.moviesAddonsOff) return const SizedBox.shrink();
       final watched = store.sagaWatched();
-      final l = rowSagas(WatchSagas.i.all, (s) => store.sagaCount(s, watched), 24);
+      final l = rowSagas(WatchSagas.i.all, store.sagasBegun(watched), 24);
       final w = isTv ? 220.0 : 320.0, h = w * 9 / 16;
       const lift = 10.0;
       return Padding(

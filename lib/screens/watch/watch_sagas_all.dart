@@ -43,10 +43,7 @@ class _WatchAllSagasState extends State<WatchAllSagas> {
       final store = context.store, side = W0.side(context);
       final all = WatchSagas.i.all, watched = store.sagaWatched();
       final count = {for (final s in all) s.id: store.sagaCount(s, watched)};
-      final on = [
-        for (final s in all)
-          if (count[s.id]! case (final n, final of) when n > 0 && n < of) s,
-      ];
+      final on = all.where(store.sagasBegun(watched)).toList();
       final groups = [if (on.isNotEmpty) _on, ...sagaGroups(all)];
       final at = groups.contains(group) ? group : groups.firstOrNull;
       final q = _find.text.trim().toLowerCase();

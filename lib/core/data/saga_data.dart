@@ -119,6 +119,12 @@ extension SagaData on Store {
   }
 
   /// (seen, all) of a saga's titles.
+  /// Those begun, first in the row and in "Started".
+  bool Function(Saga s) sagasBegun(SagaWatched w) {
+    final seasons = seasonsSeen(w.seen.values.expand((x) => x));
+    return (s) => sagaBegun(s, sagaCount(s, w), seasons);
+  }
+
   (int, int) sagaCount(Saga s, SagaWatched w) {
     final d = sagaDone(s.titles, w);
     return (d.values.where((x) => x >= 1).length, d.length);

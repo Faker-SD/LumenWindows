@@ -141,7 +141,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(milliseconds: 400));
     expect(router.state.uri.path, '/watch/saga/star-wars');
-    expect(find.text('0 of 22 watched'), findsOneWidget);
+    expect(find.text('0 of 23 watched'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

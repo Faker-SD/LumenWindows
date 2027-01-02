@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2027-01-01: a saga begun by any episode (4.16)
+
+A saga counts as begun from the first episode seen of any of its series, not only from a whole season, the same rule as on the phone and the TV (`sagaBegun`). Right-click on a poster also offers "Move to a list…" (the Library's).
+
 ## 2027-01-01: 678 sagas (4.15)
 
 The list grew from 264 to 678, series by seasons among them, and the older ones got what they lacked (the new Harry Potter series, Scary Movie 5 and the 2026 one). The list is made in lumen-tv (`tools/dev/sagas.py`) and copied here.

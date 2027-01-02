@@ -72,13 +72,30 @@ List<Saga> readSagas(Object? j) {
 }
 
 /// Those begun and not seen whole first, then the rest in the list's order: the [most] a row has.
-List<Saga> rowSagas(List<Saga> all, (int, int) Function(Saga s) count, int most) {
+List<Saga> rowSagas(List<Saga> all, bool Function(Saga s) begun, int most) {
   final on = <Saga>[], rest = <Saga>[];
   for (final s in all) {
-    final (seen, of) = count(s);
-    (seen > 0 && seen < of ? on : rest).add(s);
+    (begun(s) ? on : rest).add(s);
   }
   return [...on, ...rest].take(most).toList();
+}
+
+/// The series and the seasons something was watched of, from the ids of the episodes seen: "tt0108778", "tt0108778:8".
+Set<String> seasonsSeen(Iterable<String> episodes) {
+  final out = <String>{};
+  for (final e in episodes) {
+    final m = RegExp(r'^(.+):(\d+):\d+$').firstMatch(e);
+    if (m != null) out.addAll([m[1]!, '${m[1]}:${int.parse(m[2]!)}']);
+  }
+  return out;
+}
+
+/// Begun and not seen whole: one of its titles seen, or an episode of one. Told from the episode itself, whether or not
+/// this device knows how many its season has (the owner, 2027-01-01: Friends was begun on the TV and not on the phone).
+bool sagaBegun(Saga s, (int, int) count, Set<String> seasons) {
+  final (seen, of) = count;
+  if (of == 0 || seen >= of) return false;
+  return seen > 0 || s.titles.any((t) => !t.film && seasons.contains(t.season == null ? t.id : '${t.id}:${t.season}'));
 }
 
 /// The kinds there are, in the list's order.
