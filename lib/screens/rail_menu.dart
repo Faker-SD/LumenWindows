@@ -39,11 +39,13 @@ class _RailMenuState extends State<RailMenu> {
   Widget build(BuildContext context) {
     final s = context.store;
     final path = widget.path;
+    final mine = s.railMine;
+    final own = _extra(path, mine);
     final mode = s.railOpen;
     final open = mode == 'names' || (mode == 'hover' && _open);
     final off = {...(s.pref(railHiddenPref) ?? '').split(',').where((x) => x.isNotEmpty)};
     final places = [
-      for (final p in BottomMenu.placesOf(s, kids: widget.kids)) (p.$1, p.$2, path.startsWith(p.$1) && !_extra(path) ? p.$4 : p.$3, path.startsWith(p.$1) && !_extra(path)),
+      for (final p in BottomMenu.placesOf(s, kids: widget.kids)) (p.$1, p.$2, path.startsWith(p.$1) && !own ? p.$4 : p.$3, path.startsWith(p.$1) && !own),
     ];
     final extras = [
       ('/watch/search', 'Search', Icons.search_rounded, path.startsWith('/watch/search')),
@@ -51,7 +53,7 @@ class _RailMenuState extends State<RailMenu> {
       if (!widget.kids) ('/watch/calendar', 'Calendar', Icons.calendar_month_rounded, path.startsWith('/watch/calendar')),
       if (!widget.kids) ('/watch/sagas', 'Sagas', Icons.route_rounded, path.startsWith('/watch/saga')),
       if (!widget.kids) ('/watch/downloads', 'Downloads', Icons.download_for_offline_rounded, path.startsWith('/watch/downloads')),
-    ].where((p) => !off.contains(p.$1)).toList();
+    ].where((p) => moviesOwnPages.contains(p.$1) ? mine.contains(p.$1) : !off.contains(p.$1)).toList();
     void menu(Offset at, String? p) => _railMenu(context, at, p, [for (final x in places) x.$1]);
     return MouseRegion(
       // opens as the mouse moves on it, not when a page comes up under a mouse already there (the owner,
@@ -113,7 +115,8 @@ class _RailMenuState extends State<RailMenu> {
     List<String> list(String pref) => [for (final x in (s.pref(pref) ?? '').split(',')) if (x.isNotEmpty) x];
     const extraNames = {'/watch/search': 'Search', '/watch/library': 'Library', '/watch/calendar': 'Calendar', '/watch/sagas': 'Sagas', '/watch/downloads': 'Downloads'};
     final name = {for (final p in [...bottomPlaces, ...iptvPlaces]) p.$1: p.$2, ...extraNames};
-    final offPlaces = list(bottomHiddenPref), offExtras = list(railHiddenPref);
+    final offPlaces = list(bottomHiddenPref), offExtras = [for (final x in list(railHiddenPref)) if (!moviesOwnPages.contains(x)) x];
+    final away = [for (final x in moviesOwnPages) if (!s.railMine.contains(x)) x];
     final pick = await showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx + 1, at.dy + 1),
@@ -123,9 +126,11 @@ class _RailMenuState extends State<RailMenu> {
         if (k > 0) PopupMenuItem(value: 'up   $path', child: Row(children: [const Icon(Icons.arrow_upward_rounded, size: 18), const SizedBox(width: 12), Text('Move ${name[path]} up', style: ts(14.5))])),
         if (k >= 0 && k < shown - 1) PopupMenuItem(value: 'down $path', child: Row(children: [const Icon(Icons.arrow_downward_rounded, size: 18), const SizedBox(width: 12), Text('Move ${name[path]} down', style: ts(14.5))])),
         if (path != null && (extraNames.containsKey(path) || shown > 1))
-          PopupMenuItem(value: 'hide $path', child: Row(children: [const Icon(Icons.visibility_off_rounded, size: 18), const SizedBox(width: 12), Text('Take ${name[path]} off the menu', style: ts(14.5))])),
+          PopupMenuItem(value: 'hide $path', child: Row(children: [const Icon(Icons.visibility_off_rounded, size: 18), const SizedBox(width: 12), Text(moviesOwnPages.contains(path) ? 'Move ${name[path]} to the top of Movies' : 'Take ${name[path]} off the menu', style: ts(14.5))])),
         for (final h in [...offPlaces, ...offExtras])
           if (name.containsKey(h)) PopupMenuItem(value: 'show $h', child: Row(children: [const Icon(Icons.add_rounded, size: 18), const SizedBox(width: 12), Text('Put ${name[h]} back', style: ts(14.5))])),
+        for (final h in away)
+          if (!context.storeOnce.kidsMode) PopupMenuItem(value: 'show $h', child: Row(children: [const Icon(Icons.add_rounded, size: 18), const SizedBox(width: 12), Text('Put ${name[h]} here', style: ts(14.5))])),
         if (path == null && offPlaces.isEmpty && offExtras.isEmpty) PopupMenuItem(enabled: false, child: Text('Right-click a place to take it off', style: ts(14, c: Ink0.dim))),
       ],
     );
@@ -139,13 +144,20 @@ class _RailMenuState extends State<RailMenu> {
       s.setPref(bottomOrderPref, [...next, ...rest].join(','));
       return;
     }
+    if (moviesOwnPages.contains(p)) return s.setRailMine(p, pick.startsWith('show'));
     final pref = extraNames.containsKey(p) ? railHiddenPref : bottomHiddenPref;
     final now = list(pref);
     s.setPref(pref, (pick.startsWith('hide') ? [...now, p] : [for (final h in now) if (h != p) h]).join(','));
   }
 
-  // Search, Library and Downloads are under /watch, but light themselves, not Movies.
-  static bool _extra(String path) => path.startsWith('/watch/search') || path.startsWith('/watch/library') || path.startsWith('/watch/calendar') || path.startsWith('/watch/saga') || path.startsWith('/watch/downloads');
+  // Search and Downloads are under /watch, but light themselves, not Movies; so do Library, Calendar and Sagas
+  // once they are on this menu.
+  static bool _extra(String path, Set<String> mine) =>
+      path.startsWith('/watch/search') ||
+      path.startsWith('/watch/downloads') ||
+      (path.startsWith('/watch/library') && mine.contains('/watch/library')) ||
+      (path.startsWith('/watch/calendar') && mine.contains('/watch/calendar')) ||
+      (path.startsWith('/watch/saga') && mine.contains('/watch/sagas'));
 }
 
 class _Item extends StatefulWidget {

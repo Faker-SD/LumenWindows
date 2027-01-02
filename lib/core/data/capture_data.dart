@@ -8,6 +8,7 @@ import '../log.dart';
 import '../recorder.dart';
 import '../store.dart';
 import 'play_data.dart';
+import 'later_data.dart';
 
 const recordingDirPref = 'recording.dir';
 const startEarlyPref = 'recording.early_s';
@@ -68,6 +69,7 @@ extension CaptureData on Store {
   /// Null goes back to the first folder. False leaves things as they were.
   Future<bool> setRecordingsDir(String? path) async {
     if (path == null) {
+      later.dropPref(recordingDirPref);
       db.execute('DELETE FROM pref WHERE name = ?', [recordingDirPref]);
       changed();
       return true;

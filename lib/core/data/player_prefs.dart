@@ -5,6 +5,7 @@ import '../device.dart';
 import '../knobs.dart';
 import '../store.dart';
 import 'play_data.dart';
+import 'later_data.dart';
 
 // What the Playback page saves, and the decisions made from it. Everything that
 // can go wrong here is a plain function, because a real player can't run in a test.
@@ -413,6 +414,7 @@ extension PlayerPrefData on Store {
 
   void resetPlayback() {
     for (final name in playbackPrefs) {
+      later.dropPref(name);
       db.execute('DELETE FROM pref WHERE name = ?', [name]);
     }
     changed();

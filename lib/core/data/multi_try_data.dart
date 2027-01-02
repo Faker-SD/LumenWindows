@@ -1,4 +1,5 @@
 import '../store.dart';
+import 'later_data.dart';
 
 /// How many streams can run at once. [most] is null when nobody has said.
 /// [byHand] is when the person typed that number on the source page.
@@ -86,6 +87,7 @@ extension MultiTryData on Store {
     if (on) {
       setPref(_handKey(sourceId), '1');
     } else {
+      later.dropPref(_handKey(sourceId));
       db.execute('DELETE FROM pref WHERE name = ?', [_handKey(sourceId)]);
       changed();
     }

@@ -1,6 +1,7 @@
 import '../store.dart';
 import 'channel_data.dart';
 import 'explore_data.dart';
+import 'later_data.dart';
 
 // A channel that only marks where a part of a group starts, as ###### UK ######.
 final _mark = RegExp(r'^\s*[#=*~\-_|]{2,}\s*(.*?)\s*[#=*~\-_|]{2,}\s*$');
@@ -86,5 +87,5 @@ extension LiveSectionsData on Store {
 extension QuietPref on Store {
   /// Keeps a preference that only one screen reads, as which folds are open,
   /// without telling the rest of the app: nothing else needs to redraw for it.
-  void keepQuiet(String name, String value) => db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [name, value]);
+  void keepQuiet(String name, String value) => later.putPref(name, value);
 }

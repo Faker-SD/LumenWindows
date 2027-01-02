@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/addons/watch_collections.dart';
 import '../../core/addons/watch_rows.dart';
+import '../../core/data/look_data.dart';
 import '../../core/data/saga_data.dart';
 import '../../ui/look.dart';
 import '../../ui/watch_look.dart';
@@ -234,6 +235,17 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                                 _done();
                               },
                             ),
+                            if (s.railMenu)
+                              watchArrangeCard(
+                                lead: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.view_sidebar_rounded, size: 20, color: W0.text2)),
+                                title: 'Library, Calendar and Sagas on the left',
+                                note: 'In the left menu, not at the top of Movies',
+                                on: s.railMine.length == moviesOwnPages.length,
+                                onChanged: (v) {
+                                  s.setPref(railMinePref, v ? moviesOwnPages.join(',') : '');
+                                  _done();
+                                },
+                              ),
                             // collections and lists in one order, dragged among each other (the owner, 2026-12-05)
                             watchArrangeSection(
                               'Collections and lists · ${all.length - hidden.length + cols.where((c) => !c.hidden).length} on Home',

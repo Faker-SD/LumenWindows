@@ -302,7 +302,7 @@ class _WatchPopOut extends ChangeNotifier implements PopOutGuest {
     _save();
     _stop();
     _gone = true;
-    if (s.keepVolume) s.db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [volumePref, '${deck.volume}']);
+    if (s.keepVolume) s.later.putPref(volumePref, '${deck.volume}');
     tracks.dispose();
     tune.dispose();
     deck.dispose();

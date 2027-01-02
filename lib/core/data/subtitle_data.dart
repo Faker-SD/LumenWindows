@@ -1,5 +1,6 @@
 import '../store.dart';
 import 'player_prefs.dart';
+import 'later_data.dart';
 
 // How subtitles look, as saved on the Playback page and in the Movies & Shows
 // player's Style tab. One reading for both, so a change in either shows in the
@@ -131,6 +132,7 @@ extension SubtitleData on Store {
 
   void resetSubtitleStyle() {
     for (final name in subtitleStylePrefs) {
+      later.dropPref(name);
       db.execute('DELETE FROM pref WHERE name = ?', [name]);
     }
     changed();

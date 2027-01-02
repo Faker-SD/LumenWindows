@@ -12,6 +12,7 @@ import 'capture_data.dart';
 import 'guide_data.dart';
 import 'settings_data.dart';
 import 'sports_data.dart';
+import 'later_data.dart';
 
 const alertsPref = 'sports.alerts';
 
@@ -321,7 +322,7 @@ extension AlertData on Store {
   /// Keeps a reminder row for each coming game of a team with Remind me on.
   /// A cancelled row stays, marked done, so this does not bring it back.
   void syncGameReminders(int now) {
-    if (!sportsEnabled) return;
+    if (!sportsEnabled || later.busy) return; // next time, not waiting for an import
     final teams = _following('remind');
     final games = sql("SELECT * FROM game WHERE state = 'pre' AND start_at > ? AND start_at <= ?", [now, now + _remindAheadS]);
     final wanted = <String>{};
@@ -344,7 +345,7 @@ extension AlertData on Store {
   /// Each reminder is marked done before its note goes up, so it can only show once.
   void fireReminders(int now) {
     final due = sql('SELECT * FROM reminder WHERE done = 0 AND at <= ? AND kind IN $_shownKinds ORDER BY at', [now]);
-    if (due.isEmpty) return;
+    if (due.isEmpty || later.busy) return;
     for (final r in due) {
       db.execute('UPDATE reminder SET done = 1 WHERE id = ?', [r['id']]);
       if (now - (r['at'] as int) >= missedForS) continue;

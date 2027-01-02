@@ -34,6 +34,7 @@ import 'sources/espn_scores.dart';
 import 'sources/normalize.dart';
 import 'sources/portal_client.dart';
 import 'sources/xtream_client.dart';
+import 'data/later_data.dart';
 
 /// Live channels the user has not hidden, directly or through their category,
 /// and that the open profile may see.
@@ -129,10 +130,10 @@ class Store extends ChangeNotifier {
   String? lastError;
 
   List<Row0> sql(String s, [List<Object?> a = const []]) => q(db, s, a);
-  String? pref(String name) => sql('SELECT value FROM pref WHERE name = ?', [name]).firstOrNull?['value'] as String?;
+  String? pref(String name) => later.pref(name) ?? sql('SELECT value FROM pref WHERE name = ?', [name]).firstOrNull?['value'] as String?;
   void setPref(String name, String value) {
     if (pref(name) == value) return; // the same again: nothing to write, and no screen to draw again
-    db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [name, value]);
+    later.putPref(name, value);
     changed();
   }
 
@@ -168,7 +169,7 @@ class Store extends ChangeNotifier {
   bool get hasSource => sql('SELECT 1 FROM source LIMIT 1').isNotEmpty;
 
   Future<String?> _import(ImportJob job) async {
-    lastError = null;
+    lastError = null; db.execute('PRAGMA wal_autocheckpoint = 0'); // the import's big disk work isn't the screens' connection's
     vlog.info('import', 'Started a ${job.type} source');
     await for (final e in runImport(job)) {
       stage = e.finished ? null : e.stage;
@@ -177,7 +178,7 @@ class Store extends ChangeNotifier {
       if (closed) return lastError; notifyListeners(); // closed while it read: nothing left to tell
     }
     // The import may have moved which guide ids a source's guide time covers.
-    syncGuideShift();
+    syncGuideShift(); db.execute('PRAGMA wal_autocheckpoint = 1000');
     _hideSourcesFromLog();
     refreshLiveHosts();
     await markForYou();
@@ -588,24 +589,18 @@ class Store extends ChangeNotifier {
   @visibleForTesting
   Future<void> Function()? liveRefresh;
 
-  void _writeGames(List<Map<String, Object?>> rows) {
-    if (rows.isEmpty) return;
-    final was = gamesBefore(rows);
+  void _writeGames(List<Map<String, Object?>> rows) => rows.isEmpty ? null : _filed(rows, gamesBefore(rows));
+  void _filed(List<Map<String, Object?>> rows, Map<String, Row0?> was) => later.put(after: () => noticeGames(rows, was), (db) {
     final add = db.prepare('INSERT OR REPLACE INTO game (${gameColumns.join(', ')}) VALUES (${gameColumns.map((_) => '?').join(',')})');
-    db.execute('BEGIN');
     try {
       for (final r in rows) {
         add.execute([for (final c in gameColumns) r[c]]);
       } // a game put off or called off ('off') is on no board (the owner, 2026-12-22)
-      db.execute("DELETE FROM game WHERE state = 'off'"); db.execute('COMMIT');
-    } catch (_) {
-      db.execute('ROLLBACK');
-      rethrow;
+      db.execute("DELETE FROM game WHERE state = 'off'");
     } finally {
       add.close();
     }
-    noticeGames(rows, was);
-  }
+  });
 
   List<Row0> games({String? league}) =>
       sql("SELECT * FROM game WHERE start_at < ${nowS() + 129600} AND ${league == null ? '1 = 1' : 'league = ?'} ORDER BY CASE state WHEN 'in' THEN 0 WHEN 'pre' THEN 1 ELSE 2 END, start_at LIMIT 120", [?league]);
@@ -641,6 +636,7 @@ class Store extends ChangeNotifier {
     }
     _quick.cancel();
     alertBook.dispose();
+    later.close();
     db.close();
     super.dispose();
   }

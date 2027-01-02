@@ -14,6 +14,7 @@ import '../core/knobs.dart' show videoHwdec, videoOutput, videoSimple;
 import '../core/store.dart';
 import '../ui/look.dart';
 import 'game_addon_preview.dart';
+import '../core/data/later_data.dart';
 
 // A game in a window of its own, to take to another screen while Lumen goes on here: from Multi (the owner,
 // 2026-12-07: two monitors, one Lumen), and with a right click on a game in Sports or on an addon in its page
@@ -76,7 +77,7 @@ Future<bool> openGameWindow(Store s, String label, String url, {Map<String, Stri
         case PopFrom.place:
           final v = [for (final k in const ['x', 'y', 'w', 'h']) m.number(k)];
           // quietly: nothing on screen shows it
-          if (!v.contains(null)) s.db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [gameWindowPlacePref, v.map((x) => x!.toStringAsFixed(0)).join(',')]);
+          if (!v.contains(null)) s.later.putPref(gameWindowPlacePref, v.map((x) => x!.toStringAsFixed(0)).join(','));
         case PopFrom.failed:
           if (next.isNotEmpty) {
             final w = next.removeAt(0);

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/store.dart';
 import '../ui/look.dart';
 import 'settings_about.dart' show showNewPref;
+import '../core/data/later_data.dart';
 
 // A short card at launch with what changed since the person last opened
 // Vesper (the owner's ask, 2026-11-17), apart from the version's own notes:
@@ -52,7 +53,7 @@ List<String> changesToAnnounce(Store s) {
   final seen = s.pref(changesSeenPref);
   if (seen == newest) return const [];
   if (seen == null && !s.hasSource) return const [];
-  s.db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [changesSeenPref, newest]);
+  s.later.putPref(changesSeenPref, newest);
   if (s.pref(showNewPref) == '0') return const [];
   if (seen == null) return [newest];
   return [for (final k in changeNotes.keys) if (k.compareTo(seen) > 0) k];

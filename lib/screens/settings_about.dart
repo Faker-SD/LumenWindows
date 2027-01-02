@@ -13,6 +13,7 @@ import 'source_page.dart' show SettingLine, tell;
 import 'update_prompt.dart' show CheckForUpdates;
 import 'whats_changed.dart' show changeNotes, showChanges;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import '../core/data/later_data.dart';
 
 const seenVersionPref = 'about.seen';
 const showNewPref = 'about.show_new';
@@ -94,7 +95,7 @@ const releaseNotes = <String, List<(String, String)>>{
 String? versionToAnnounce(Store s) {
   final seen = s.pref(seenVersionPref);
   if (seen == vesperVersion) return null;
-  s.db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [seenVersionPref, vesperVersion]);
+  s.later.putPref(seenVersionPref, vesperVersion);
   if (seen == null || s.pref(showNewPref) == '0') return null;
   final unseen = releaseNotes.keys.where((v) => compareVersions(v, seen) > 0 && compareVersions(v, vesperVersion) <= 0);
   return unseen.isEmpty ? null : unseen.reduce((a, b) => compareVersions(a, b) >= 0 ? a : b);

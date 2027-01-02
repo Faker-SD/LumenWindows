@@ -7,6 +7,7 @@ import '../sources/tmdb.dart';
 import '../store.dart';
 import 'for_you_data.dart';
 import 'title_data.dart';
+import 'later_data.dart';
 
 // A title with no IMDb id may get one later, so that answer is asked again.
 const _askAgainAfter = 7 * 86400;
@@ -56,9 +57,11 @@ extension CatalogData on Store {
   void _rememberImdb(String media, Map<int, String> ids) {
     if (closed) return;
     final at = nowS();
-    for (final e in ids.entries) {
-      db.execute('INSERT OR REPLACE INTO tmdb_imdb (kind, tmdb_id, imdb_id, checked_at) VALUES (?, ?, ?, ?)', [media, e.key, e.value.isEmpty ? null : e.value, at]);
-    }
+    later.put((db) {
+      for (final e in ids.entries) {
+        db.execute('INSERT OR REPLACE INTO tmdb_imdb (kind, tmdb_id, imdb_id, checked_at) VALUES (?, ?, ?, ?)', [media, e.key, e.value.isEmpty ? null : e.value, at]);
+      }
+    });
   }
 }
 
@@ -70,7 +73,7 @@ extension CatalogUpkeep on Store {
   /// past [catalogIdsKept]. A forgotten id costs one more call when it shows.
   void pruneCatalogMemory({int keep = catalogIdsKept}) {
     if (closed) return;
-    db.execute('DELETE FROM tmdb_imdb WHERE checked_at < ?', [nowS() - 90 * 86400]);
-    db.execute('DELETE FROM tmdb_imdb WHERE (kind, tmdb_id) IN (SELECT kind, tmdb_id FROM tmdb_imdb ORDER BY checked_at DESC LIMIT -1 OFFSET ?)', [keep]);
+    later.put((db) => db.execute('DELETE FROM tmdb_imdb WHERE checked_at < ?', [nowS() - 90 * 86400]));
+    later.put((db) => db.execute('DELETE FROM tmdb_imdb WHERE (kind, tmdb_id) IN (SELECT kind, tmdb_id FROM tmdb_imdb ORDER BY checked_at DESC LIMIT -1 OFFSET ?)', [keep]));
   }
 }

@@ -60,6 +60,7 @@ import 'watch_player_settings.dart';
 import 'watch_popout_keys.dart';
 
 import '../space_key.dart';
+import '../../core/data/later_data.dart';
 
 part 'watch_player_episodes.dart';
 part 'watch_player_game.dart';
@@ -474,7 +475,7 @@ class _WatchPlayerState extends State<WatchPlayer> {
     _save();
     _settleJumps(closing: true);
     // Muted on the way out is kept as the level before muting.
-    if (_s.keepVolume) _s.db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [volumePref, '${_d.volume > 0 ? _d.volume : _unmuted}']);
+    if (_s.keepVolume) _s.later.putPref(volumePref, '${_d.volume > 0 ? _d.volume : _unmuted}');
     for (final t in [_hide, _beat, _noteOff, _click, _pauseWait]) {
       t?.cancel();
     }

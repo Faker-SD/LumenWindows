@@ -34,6 +34,7 @@ import 'watch_hover_card.dart';
 import 'watch_pc_hero.dart';
 import 'watch_preview.dart';
 import 'watch_soon.dart';
+import 'watch_top_keys.dart';
 
 // The TV rail already sits on the left, so the page needs less margin there.
 const _tvSide = 24.0;
@@ -291,11 +292,11 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
   Widget build(BuildContext context) {
     if (!settled.isEmpty) return WatchHoverHost(key: _hover, onOpen: _open, child: _filtered(isTv ? _tvSide : W0.side(context)));
     final rows = _rows;
-    if (rows == null) return const SizedBox.expand();
+    if (rows == null) return _keyed(const SizedBox.expand());
     if (rows.isEmpty) {
       // Addons that only give streams, such as AIOStreams, bring no rows of their own.
       final names = [if (!context.store.moviesAddonsOff) for (final a in context.store.watchAddons(enabledOnly: true)) a.manifest.name];
-      return WatchHomeEmpty(streamsOnly: names);
+      return _keyed(WatchHomeEmpty(streamsOnly: names));
     }
     final shown = [
       for (final r in rows)
@@ -307,7 +308,6 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
     // Posters open their hover cards over this, and a TV's banner plays its preview.
     final page = WatchHoverHost(key: _hover, onOpen: _open, child: isTv ? _tv(shown, lead, hero) : _pc(shown, lead, hero));
     if (isTv) return page;
-    // Customize, at the top right as on our Movies Home, opens beside the page.
     return Stack(
       children: [
         Positioned.fill(
@@ -316,12 +316,9 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
         if (!_custom)
           Positioned(
             top: W0.top + 8,
+            left: 28,
             right: 28,
-            // on a dark plate of its own, so it shows over any banner (the owner, 2026-12-02)
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(999)),
-              child: WPill('Customize', icon: Icons.tune_rounded, onTap: () => setState(() => _custom = true)),
-            ),
+            child: WatchTopKeys(onCustomize: () => setState(() => _custom = true)),
           ),
         if (_custom)
           Positioned(
@@ -334,6 +331,9 @@ class _WatchHomeState extends State<WatchHome> with WatchFiltering<WatchHome> {
       ],
     );
   }
+
+  // No rows yet: Library, Calendar and Sagas are still reached from here.
+  Widget _keyed(Widget page) => isTv ? page : Stack(children: [Positioned.fill(child: page), Positioned(top: W0.top + 8, left: 28, right: 28, child: const WatchTopKeys())]);
 
   late bool _custom = widget.customize;
 

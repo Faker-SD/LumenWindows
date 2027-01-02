@@ -16,6 +16,7 @@ import 'package:vesper/core/addons/watch_rows.dart';
 import 'package:vesper/core/brain/sagas.dart';
 import 'package:vesper/core/data/saga_data.dart';
 import 'package:vesper/core/data/addon_data.dart';
+import 'package:vesper/core/data/look_data.dart';
 import 'package:vesper/core/data/watch_look_data.dart';
 import 'package:vesper/core/data/watch_library_data.dart';
 import 'package:vesper/core/data/profile_data.dart';
@@ -25,6 +26,7 @@ import 'package:vesper/main.dart';
 import 'package:vesper/screens/watch/watch_hero.dart';
 import 'package:vesper/screens/watch/watch_home_rows.dart';
 import 'package:vesper/screens/watch/watch_routes.dart';
+import 'package:vesper/screens/watch/watch_top_keys.dart';
 import 'package:vesper/ui/look.dart';
 import 'package:vesper/ui/net_image.dart' show NetImage;
 import 'package:vesper/ui/tv.dart';
@@ -143,6 +145,33 @@ void main() {
     expect(router.state.uri.path, '/watch/saga/star-wars');
     expect(find.text('0 of 23 watched'), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Library, Calendar and Sagas sit at the top beside Customize, and a right-click moves one to the left menu', (t) async {
+    final router = await boot(t);
+    for (final w in [1600.0, 820.0]) {
+      t.view.physicalSize = Size(w, 900);
+      await t.pump(const Duration(milliseconds: 400));
+      expect(t.takeException(), isNull);
+    }
+    t.view.physicalSize = const Size(1600, 1300);
+    await t.pump(const Duration(milliseconds: 400));
+    final keys = find.byType(WatchTopKeys);
+    final y = t.getCenter(find.text('Customize')).dy;
+    for (final name in ['Library', 'Calendar', 'Sagas']) {
+      expect(find.text(name), findsOneWidget, reason: name);
+      expect(find.descendant(of: keys, matching: find.text(name)), findsOneWidget);
+      expect(t.getCenter(find.text(name)).dy, closeTo(y, 1));
+    }
+    await t.tapAt(t.getCenter(find.text('Calendar')), buttons: kSecondaryButton);
+    await t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3)).catchError((_) => 0);
+    await t.tap(find.text('Put Calendar in the left menu'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(store.railMine, {'/watch/calendar'});
+    expect(find.descendant(of: keys, matching: find.text('Calendar')), findsNothing);
+    await t.tap(find.text('Library'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(router.state.uri.path, '/watch/library');
   });
 
   testWidgets('the look settings shape Home', (t) async {

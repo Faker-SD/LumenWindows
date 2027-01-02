@@ -25,3 +25,4 @@ Every locked architectural decision, one file each. A new decision takes the nex
 | [0019](0019-downloads.md) | Downloads of movies and episodes, kept per profile |
 | [0021](0021-lights.md) | The room's lights, on the home's own network |
 | [0022](0022-reports-by-themselves.md) | Problem reports by themselves, on the owner's account only |
+| [0023](0023-small-writes-never-wait.md) | Lumen's own small writes never wait for an import |

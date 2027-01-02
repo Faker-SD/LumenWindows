@@ -2,6 +2,13 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2027-01-01: Movies never waits for the channels; fewer keys on the left (4.17)
+
+**The owner:** Movies was black and frozen after an update, while Live TV loaded; and the left menu had too many keys.
+**Cause, from his log:** the channel list being filed held the database, and each small write of the screens waited up to 8 seconds for it. Those writes no longer wait (ADR 0023, `test/later_writes_test.dart`).
+**Menu:** Library, Calendar and Sagas are at the top right of Movies, beside Customize (`watch_top_keys.dart`). A right-click on one, on the left menu, or the switch in Customize puts them on the left instead (`ui.rail_mine`, which travels with the profile's settings).
+**Not checked:** on his PC.
+
 ## 2027-01-01: a saga begun by any episode (4.16)
 
 A saga counts as begun from the first episode seen of any of its series, not only from a whole season, the same rule as on the phone and the TV (`sagaBegun`). Right-click on a poster also offers "Move to a list…" (the Library's).

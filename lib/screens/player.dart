@@ -29,6 +29,7 @@ import 'player_remote.dart';
 import 'popout.dart';
 
 import 'space_key.dart';
+import '../core/data/later_data.dart';
 
 /// A past programme, played from its start.
 class CatchUp {
@@ -304,7 +305,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final v = Engine.versions;
     if (_versionSaved || v == null || v.isEmpty) return;
     _versionSaved = true;
-    _s.db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', ['about.engine', v]);
+    _s.later.putPref('about.engine', v);
   }
 
   Future<void> _readDetails() async {
@@ -785,7 +786,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _remember();
     // A stream handed back to a preview is muted there, which is not the volume to keep.
     if (!_handed || popOut.active) _heard = _e.player.state.volume;
-    if (_s.keepVolume && (!_handed || popOut.active)) _s.db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [volumePref, '${_e.player.state.volume}']);
+    if (_s.keepVolume && (!_handed || popOut.active)) _s.later.putPref(volumePref, '${_e.player.state.volume}');
     _hide?.cancel();
     _beat?.cancel();
     _noteOff?.cancel();

@@ -241,7 +241,7 @@ class _WindowOut {
   void closed() {
     save();
     // Silent only because live TV played is not a volume to keep.
-    if (s.keepVolume) s.db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [volumePref, '${volume > 0 ? volume : unmuted}']);
+    if (s.keepVolume) s.later.putPref(volumePref, '${volume > 0 ? volume : unmuted}');
     // Continue watching reads the new place.
     Future.microtask(s.changed);
   }
@@ -341,7 +341,7 @@ class WatchWindow {
           for (final k in const ['x', 'y', 'w', 'h']) m.number(k),
         ];
         // Quietly: nothing on screen shows it, so nothing needs to redraw.
-        if (!v.contains(null)) o.s.db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [popWindowPlacePref, v.map((x) => x!.toStringAsFixed(0)).join(',')]);
+        if (!v.contains(null)) o.s.later.putPref(popWindowPlacePref, v.map((x) => x!.toStringAsFixed(0)).join(','));
       case PopFrom.ended:
         o.heard(m);
         o.save();

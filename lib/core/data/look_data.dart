@@ -7,6 +7,7 @@ import 'explore_data.dart';
 import '../store.dart';
 import 'addon_data.dart' show AddonData;
 import 'player_prefs.dart';
+import 'later_data.dart';
 
 const uiScalePref = 'ui.scale';
 const openOnPref = 'ui.open_on';
@@ -29,6 +30,11 @@ const railOpenPref = 'ui.rail_open';
 
 /// Search, Library and Downloads taken off the left rail; its other places use [bottomHiddenPref].
 const railHiddenPref = 'ui.rail_hidden';
+
+/// Movies' own pages a person put on the left menu. They start at the top of Movies, beside Customize (the
+/// owner, 2027-01-01: too many keys on the left); one put here leaves there.
+const railMinePref = 'ui.rail_mine';
+const moviesOwnPages = ['/watch/library', '/watch/calendar', '/watch/sagas'];
 
 /// Lumen opens over the whole screen, the taskbar too; F, or the window's own key, leaves it.
 const startFullPref = 'ui.start_full';
@@ -143,7 +149,7 @@ extension LookData on Store {
     // With no TV source, the welcome and Settings never take the place of a
     // Movies & Shows page, so the next launch opens there again.
     if (!hasSource && !path.startsWith('/watch') && (pref(lastScreenPref)?.startsWith('/watch') ?? false)) return;
-    if (_remembered(path)) db.execute('INSERT OR REPLACE INTO pref (name, value) VALUES (?, ?)', [lastScreenPref, path]);
+    if (_remembered(path)) later.putPref(lastScreenPref, path);
   }
 
   bool get clock24 => pref(clockPref) == '24';
@@ -153,6 +159,8 @@ extension LookData on Store {
 
   /// The menu as a thin rail of icons on the left, its names sliding out under the mouse (the owner, 2026-12-02).
   /// The default too, as the owner keeps it (2026-12-21): what someone new sees.
+  Set<String> get railMine => {for (final x in (pref(railMinePref) ?? '').split(',')) if (moviesOwnPages.contains(x)) x};
+  void setRailMine(String page, bool on) => setPref(railMinePref, (on ? {...railMine, page} : railMine.difference({page})).join(','));
   bool get railMenu => !isTv && (pref(bottomMenuPref) ?? '2') == '2';
 
   /// Icons only unless another is chosen, as the owner keeps it (2026-12-21): what someone new sees.
