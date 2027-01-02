@@ -52,7 +52,16 @@ class Airing {
   }
 
   /// The wide picture: the episode's own when it's alone, else the show's.
-  String get wide => eps.length == 1 && first.still.isNotEmpty ? first.still : (show.back.isNotEmpty ? show.back : show.poster);
+  String get wide => wides.firstOrNull ?? '';
+
+  /// All it could be, the next one tried when there's nothing at the first: add-ons give an address either way (the
+  /// owner, 2027-01-01: a series just out was an empty square).
+  List<String> get wides => {
+        if (eps.length == 1) first.still,
+        show.back,
+        if (RegExp(r'^tt\d+$').hasMatch(show.id)) 'https://images.metahub.space/background/medium/${show.id}/img',
+        show.poster,
+      }.where((u) => u.isNotEmpty).toList();
 }
 
 DateTime dayOf(DateTime t) => DateTime(t.year, t.month, t.day);

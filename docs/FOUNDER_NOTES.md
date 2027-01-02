@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2027-01-01: the Calendar's empty squares (4.14)
+
+An add-on gives an address for a picture that may not be there, so a series just out was an empty square. The episode's picture, the show's, metahub's and the poster are now tried in turn (`Airing.wides`). He reported it on the TV; the PC had the same fault.
+
 ## 2027-01-01: Sagas as a button, and Anime (4.13)
 
 Sagas has its own place in Movies' menu and a button beside Library and Calendar at the top (his ask). The row is off unless switched on in Customize ("Sagas as a row"). Anime is a kind of its own with 63 families; Dragon Ball and Naruto moved there with their films. A TV's rail has no room for the new place, so it is left out there. Not seen on his PC.

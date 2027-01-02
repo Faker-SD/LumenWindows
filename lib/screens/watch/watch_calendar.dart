@@ -327,10 +327,10 @@ class _WatchCalendarPageState extends State<WatchCalendarPage> {
 }
 
 /// A picture that fills its place, or the quiet card colour.
-Widget _pic(String url, double width, {bool wide = false}) {
-  final u = watchArt(webArt(url), wide: wide && width > 400);
-  const none = ColoredBox(color: W0.card);
-  return u == null ? none : NetImage(u, failed: none, cacheWidth: (width * 2).clamp(160, 900).round());
+Widget _pic(Iterable<String> urls, double width, {bool wide = false}) {
+  if (urls.isEmpty) return const ColoredBox(color: W0.card);
+  final u = watchArt(webArt(urls.first), wide: wide && width > 400), next = _pic(urls.skip(1), width, wide: wide);
+  return u == null ? next : NetImage(u, failed: next, cacheWidth: (width * 2).clamp(160, 900).round());
 }
 
 /// A day: its first title's picture fills it, its number over it, how many more in the corner.
@@ -370,7 +370,7 @@ class _DayBox extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 if (l.isNotEmpty) ...[
-                  _pic(width > height ? l.first.wide : l.first.show.poster, width),
+                  _pic(width > height ? l.first.wides : [l.first.show.poster, ...l.first.wides], width),
                   const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, 0.45, 1], colors: [Color(0xB3000000), Color(0x00000000), Color(0x59000000)]),
@@ -457,7 +457,7 @@ class _AiringCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _pic(a.wide, 150, wide: true),
+                  _pic(a.wides, 150, wide: true),
                   if (seen)
                     const Align(
                       alignment: Alignment.bottomLeft,
