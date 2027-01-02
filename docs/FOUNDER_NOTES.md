@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2027-01-01: 678 sagas (4.15)
+
+The list grew from 264 to 678, series by seasons among them, and the older ones got what they lacked (the new Harry Potter series, Scary Movie 5 and the 2026 one). The list is made in lumen-tv (`tools/dev/sagas.py`) and copied here.
+
 ## 2027-01-01: the Calendar's empty squares (4.14)
 
 An add-on gives an address for a picture that may not be there, so a series just out was an empty square. The episode's picture, the show's, metahub's and the poster are now tried in turn (`Airing.wides`). He reported it on the TV; the PC had the same fault.
