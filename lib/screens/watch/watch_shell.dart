@@ -22,6 +22,7 @@ const watchPlaces = [
   ('/watch/search', 'Search', Icons.search_rounded, Icons.search_rounded),
   ('/watch/library', 'Library', Icons.bookmark_outline_rounded, Icons.bookmark_rounded),
   ('/watch/calendar', 'Calendar', Icons.calendar_month_outlined, Icons.calendar_month_rounded),
+  ('/watch/sagas', 'Sagas', Icons.route_outlined, Icons.route_rounded),
   // Downloads keep files on a PC, so a TV leaves them out (ADR 0019).
   ('/watch/downloads', 'Downloads', Icons.download_outlined, Icons.download_rounded),
   ('/watch/settings', 'Settings', Icons.settings_outlined, Icons.settings_rounded),
@@ -34,6 +35,7 @@ const watchPcTabs = [
   ('/watch/search', 'Search', Icons.search_rounded, Icons.search_rounded),
   ('/watch/library', 'Library', Icons.bookmark_outline_rounded, Icons.bookmark_rounded),
   ('/watch/calendar', 'Calendar', Icons.calendar_month_outlined, Icons.calendar_month_rounded),
+  ('/watch/sagas', 'Sagas', Icons.route_outlined, Icons.route_rounded),
   ('/watch/downloads', 'Downloads', Icons.download_outlined, Icons.download_rounded),
 ];
 
@@ -42,6 +44,8 @@ const watchLeaveTo = '/home';
 
 String _placeOf(String path) {
   if (path.startsWith('/watch/addons')) return '/watch/settings';
+  // a TV's rail has no room for it
+  if (path.startsWith('/watch/saga')) return isTv ? '/watch' : '/watch/sagas';
   for (final p in watchPlaces.reversed) {
     if (p.$1 != '/watch' && path.startsWith(p.$1)) return p.$1;
   }
@@ -232,7 +236,7 @@ class _WatchShellState extends State<WatchShell> {
                 children: [
                   // Its own icon tops the rail, so it reads as its own app.
                   const Padding(padding: EdgeInsets.only(bottom: 22), child: WatchAppIcon(size: 48)),
-                  for (final p in watchPlaces.where((p) => p.$1 != '/watch/downloads')) WatchRailKey(key: ValueKey('watch rail tab ${p.$1}'), node: _tab(p.$1), icon: p.$1 == here ? p.$4 : p.$3, label: p.$2, on: p.$1 == here, onTap: () => _go(p.$1)),
+                  for (final p in watchPlaces.where((p) => p.$1 != '/watch/downloads' && p.$1 != '/watch/sagas')) WatchRailKey(key: ValueKey('watch rail tab ${p.$1}'), node: _tab(p.$1), icon: p.$1 == here ? p.$4 : p.$3, label: p.$2, on: p.$1 == here, onTap: () => _go(p.$1)),
                   WatchRailKey(node: _tab('live'), icon: Icons.live_tv_rounded, label: 'Live TV', on: false, onTap: _leave),
                 ],
               ),

@@ -142,6 +142,9 @@ void main() {
 
   testWidgets('the row counts, and goes when switched off', (t) async {
     final s = await boot(t, const WatchSagaRow(side: 32));
+    expect(find.text('Sagas'), findsNothing, reason: 'off at first: a button of their own');
+    s.sagasShown = true;
+    await settle(t);
     expect(find.text('Sagas'), findsOneWidget);
     expect(find.text('39 titles'), findsOneWidget);
     expect(find.byKey(const ValueKey('sagas all')), findsOneWidget);

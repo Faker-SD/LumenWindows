@@ -226,8 +226,8 @@ class _WatchCustomizePanelState extends State<WatchCustomizePanel> {
                                 padding: EdgeInsets.all(6),
                                 child: Icon(Icons.route_rounded, size: 20, color: W0.text2),
                               ),
-                              title: 'Sagas',
-                              note: 'Films and series in order',
+                              title: 'Sagas as a row',
+                              note: 'They have their own button at the top too',
                               on: s.sagasShown,
                               onChanged: (v) {
                                 s.sagasShown = v;

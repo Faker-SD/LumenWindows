@@ -2,6 +2,10 @@
 
 Dated handoffs, newest first. Add one when a session ends or before switching machines: what we did, decisions made, what's next.
 
+## 2027-01-01: Sagas as a button, and Anime (4.13)
+
+Sagas has its own place in Movies' menu and a button beside Library and Calendar at the top (his ask). The row is off unless switched on in Customize ("Sagas as a row"). Anime is a kind of its own with 63 families; Dragon Ball and Naruto moved there with their films. A TV's rail has no room for the new place, so it is left out there. Not seen on his PC.
+
 ## 2027-01-01: 203 sagas (4.12)
 
 The list grew from 28 to 203 (his ask: all we can). Movies' row shows the ones begun first and 24 at most, with See all: `/watch/sagas`, by kind, with a search by saga or title. What's watched is read from the database in one question (`sagaWatched`), not one for each title. Not seen on his PC.

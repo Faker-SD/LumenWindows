@@ -98,8 +98,9 @@ String? _label(String id) {
 typedef SagaWatched = ({Map<String, Set<String>> seen, Map<String, double> part});
 
 extension SagaData on Store {
-  /// The row on Movies, on unless switched off in Customize.
-  bool get sagasShown => watchPref(_shownPref) != '1';
+  /// The row on Movies, off unless switched on in Customize: the sagas have a place of their own in the menu and a
+  /// button at the top (the owner, 2027-01-01).
+  bool get sagasShown => watchPref(_shownPref) == '0';
   set sagasShown(bool v) => setWatchPref(_shownPref, v ? '0' : '1');
 
   /// What's watched, all at once: asked title by title, two hundred sagas were a thousand questions to the database.

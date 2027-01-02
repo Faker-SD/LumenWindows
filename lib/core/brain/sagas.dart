@@ -83,7 +83,7 @@ List<Saga> rowSagas(List<Saga> all, (int, int) Function(Saga s) count, int most)
 
 /// The kinds there are, in the list's order.
 List<String> sagaGroups(List<Saga> all) {
-  const first = ['Superheroes', 'Action', 'Sci-fi and fantasy', 'Horror', 'Family', 'Comedy and romance', 'Series'];
+  const first = ['Superheroes', 'Anime', 'Action', 'Sci-fi and fantasy', 'Horror', 'Family', 'Comedy and romance', 'Series'];
   final has = {for (final s in all) if (s.group.isNotEmpty) s.group};
   return [...first.where(has.contains), ...has.where((g) => !first.contains(g))];
 }

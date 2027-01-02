@@ -49,6 +49,7 @@ class _RailMenuState extends State<RailMenu> {
       ('/watch/search', 'Search', Icons.search_rounded, path.startsWith('/watch/search')),
       if (!widget.kids) ('/watch/library', 'Library', Icons.bookmark_rounded, path.startsWith('/watch/library')),
       if (!widget.kids) ('/watch/calendar', 'Calendar', Icons.calendar_month_rounded, path.startsWith('/watch/calendar')),
+      if (!widget.kids) ('/watch/sagas', 'Sagas', Icons.route_rounded, path.startsWith('/watch/saga')),
       if (!widget.kids) ('/watch/downloads', 'Downloads', Icons.download_for_offline_rounded, path.startsWith('/watch/downloads')),
     ].where((p) => !off.contains(p.$1)).toList();
     void menu(Offset at, String? p) => _railMenu(context, at, p, [for (final x in places) x.$1]);
@@ -110,7 +111,7 @@ class _RailMenuState extends State<RailMenu> {
     final k = path == null ? -1 : order.indexOf(path);
     final s = context.storeOnce;
     List<String> list(String pref) => [for (final x in (s.pref(pref) ?? '').split(',')) if (x.isNotEmpty) x];
-    const extraNames = {'/watch/search': 'Search', '/watch/library': 'Library', '/watch/calendar': 'Calendar', '/watch/downloads': 'Downloads'};
+    const extraNames = {'/watch/search': 'Search', '/watch/library': 'Library', '/watch/calendar': 'Calendar', '/watch/sagas': 'Sagas', '/watch/downloads': 'Downloads'};
     final name = {for (final p in [...bottomPlaces, ...iptvPlaces]) p.$1: p.$2, ...extraNames};
     final offPlaces = list(bottomHiddenPref), offExtras = list(railHiddenPref);
     final pick = await showMenu<String>(
@@ -144,7 +145,7 @@ class _RailMenuState extends State<RailMenu> {
   }
 
   // Search, Library and Downloads are under /watch, but light themselves, not Movies.
-  static bool _extra(String path) => path.startsWith('/watch/search') || path.startsWith('/watch/library') || path.startsWith('/watch/calendar') || path.startsWith('/watch/downloads');
+  static bool _extra(String path) => path.startsWith('/watch/search') || path.startsWith('/watch/library') || path.startsWith('/watch/calendar') || path.startsWith('/watch/saga') || path.startsWith('/watch/downloads');
 }
 
 class _Item extends StatefulWidget {
